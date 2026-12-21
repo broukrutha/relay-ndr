@@ -86,7 +86,9 @@ class Engine:
     # ------------------------------------------------------------------
     # conversation start
     # ------------------------------------------------------------------
-    def start_conversation(self, tms_api_key: str, awb: str) -> tuple[str, list[str]]:
+    def start_conversation(self, tms_api_key: str, awb: str, *, channel: str = "eval") -> tuple[str, list[str]]:
+        """Open (or return) the conversation for the current open NDR of `awb`.
+        `channel` (eval | chat | voice) is recorded; behaviour is identical."""
         with self.sf.begin() as session:
             tenant = get_or_create_tenant(session, self.vault, self.clock, tms_api_key, self.settings.tenant_key_ttl_hours)
             session.expunge(tenant)
@@ -99,13 +101,13 @@ class Engine:
 
         with self.sf.begin() as session:
             ndr, _ = upsert_ndr(session, self.vault, self.clock, tenant.id, item, source="lookup")
-            conv_id = self._create_conversation(session, ndr)
+            conv_id = self._create_conversation(session, ndr, channel=channel)
             first = session.scalars(
                 select(Message).where(Message.conversation_id == conv_id, Message.actor == "bot").order_by(Message.id)
             ).first()
             return conv_id, [first.text] if first else []
 
-    def _create_conversation(self, session: Session, ndr: Ndr) -> str:
+    def _create_conversation(self, session: Session, ndr: Ndr, *, channel: str = "chat") -> str:
         now = self.clock.now()
         language = opening_language(ndr.preferred_language)
         automated = ndr.reason_code in REATTEMPT_REASONS
@@ -120,6 +122,7 @@ class Engine:
                 language=language,
                 draft={},
                 proposal_version=0,
+                channel=channel,
                 escalation_reason=None if automated else "reason_not_automated_yet",
                 created_at=now,
                 updated_at=now,
@@ -143,7 +146,9 @@ class Engine:
     # ------------------------------------------------------------------
     # customer messages
     # ------------------------------------------------------------------
-    def handle_customer_message(self, conversation_id: str, text: str) -> list[str]:
+    def handle_customer_message(self, conversation_id: str, text: str, *, channel: str | None = None) -> list[str]:
+        """Process one customer turn from any channel; returns the bot replies.
+        `channel` labels the stored message (defaults to the conversation's)."""
         action_id: uuid.UUID | None = None
         with self.sf.begin() as session:
             conv = session.get(Conversation, conversation_id, with_for_update=True)
@@ -154,7 +159,7 @@ class Engine:
             now = self.clock.now()
             parsed = parse(text, ist_now(self.clock))
             message = Message(conversation_id=conv.id, actor="customer", text=text,
-                              language=parsed.language, created_at=now)
+                              language=parsed.language, channel=channel or conv.channel, created_at=now)
             session.add(message)
             session.flush()
             marker = message.id
@@ -448,7 +453,7 @@ class Engine:
         now = self.clock.now()
         text = templates.render(key, conv.language, ist_now(self.clock), **kwargs)
         session.add(Message(conversation_id=conv.id, actor="bot", text=text, language=conv.language,
-                            template=key, created_at=now))
+                            template=key, channel=conv.channel, created_at=now))
         conv.last_bot_at = now
         audit.record(session, self.clock, kind="message.sent", actor="bot", template=key,
                      language=conv.language, **self._ctx(conv))
