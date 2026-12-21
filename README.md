@@ -1,103 +1,62 @@
-# RELAY: NDR rescue for Dellivery
+# RELAY
 
-India AI Open, Round 2, FDE Build challenge.
+**Helping customers get their orders after a missed delivery.**
 
-This README states the problem only. Design, architecture and code will follow in later pull requests.
+A courier calls while a customer is at work. The customer still wants the order and can be home tomorrow evening. By the time the operations team reaches them, the parcel may already be on its way back to the seller.
 
-## The problem
+RELAY focuses on the short window between a failed delivery and a return. **How can the customer tell the courier what needs to change while there’s still time to deliver the order?**
 
-Dellivery delivers e-commerce orders for brands across India. About **18% of cash-on-delivery (COD) shipments fail on the first delivery attempt**. When that happens, the courier files a non-delivery report (NDR).
+## Where deliveries break down
 
-Today a 40-person NDR desk in Gurugram works these failures by phone, from a spreadsheet. The desk reaches about **35% of customers**, and usually only after the courier has already marked the shipment for return.
+Dellivery handles shipments for 2,000 direct-to-consumer brands. When a delivery attempt fails, the courier files a **non-delivery report (NDR)**. A 40-person team in Gurugram works through a spreadsheet of these reports and calls customers individually.
 
-Each return-to-origin (RTO) costs the brand **₹150 to ₹200** in two-way freight. Brands are leaving Dellivery over RTO rates.
+| What happens today | Impact |
+| --- | --- |
+| About **18%** of cash-on-delivery orders fail on the first attempt | Each missed delivery creates a case for the team to investigate. |
+| The team reaches about **35%** of the customers it calls | Many customers never get a chance to correct the problem before the parcel heads back. |
+| Each **return to origin (RTO)** costs the brand **₹150–₹200** | The brand pays for freight in both directions. |
 
-## What the pilot must do
+## Why the next step depends on the customer
 
-1. **Reach every NDR customer within 30 minutes** of the failed attempt, on chat, in their own language.
-2. **Fix what can be fixed:**
-   - book a new delivery date and time slot
-   - correct a wrong or incomplete address
-   - switch the order from cash on delivery to online payment
-3. **Write the outcome into the TMS** (Dellivery's transport management system), so the courier app shows it on the next run.
-4. **Let the NDR desk see every conversation** and take over any one of them.
-5. **Show the ops head how many shipments were rescued** and what each rescue costs.
+In a sample of 2,000 failed delivery attempts, **1,219 (61%)** involved an unreachable customer or an address issue. A missed call and a missing house number require different fixes.
 
-## Why deliveries fail
+| Reported reason | Cases | What the customer needs |
+| --- | ---: | --- |
+| Customer unreachable | 757 | A chance to choose a time when someone will be home |
+| Address issue | 462 | A way to correct the address, add a landmark and check whether the PIN code is served |
+| Later delivery requested | 270 | A specific date and time slot the courier can honour |
+| Delivery refused | 266 | A chance to clarify who placed the order or confirm a return without pressure |
+| Cash unavailable | 245 | The option to pay online through the transport system’s payment link |
 
-Every NDR carries one of five reason codes. The mix across the 2,000 sample NDRs in the pilot pack, all of them COD:
+## What a good recovery looks like
 
-| Reason code | Share |
-|---|---|
-| `CUSTOMER_NOT_REACHABLE` | 38% |
-| `ADDRESS_ISSUE` | 23% |
-| `FUTURE_DELIVERY_REQUESTED` | 14% |
-| `CUSTOMER_REFUSED` | 13% |
-| `COD_NOT_READY` | 12% |
+> **Customer** · “Kal nahi, parso shaam ko bhej dena.”
+>
+> **Meaning** · “Please deliver it the evening after tomorrow.”
+>
+> If the customer sends this on Monday, the courier needs one confirmed booking for Wednesday evening. A second booking caused by a lost system response could put the same parcel on the courier’s route twice.
 
-About half of these NDRs are already on their second delivery attempt.
+```mermaid
+flowchart TD
+    A["Courier reports a failed delivery"] --> B["Message the customer within 30 minutes"]
+    B --> C{"Customer response"}
+    C -->|Wants delivery| D["Check the requested change"]
+    D --> E["Confirm the details with the customer"]
+    E --> F["Update the courier’s instructions once"]
+    C -->|Confirms refusal| G["Record the return"]
+    C -->|No reply| H["Send one reminder"]
+    H -->|Still no reply| I["Hand the case to operations"]
+    C -->|STOP| J["End all further outreach"]
+```
 
-## Who the customers are
+Customers should be able to reply in English, Hinglish, Hindi or Tamil and switch languages mid-conversation. An operations agent should be able to take over at any point, see what the customer confirmed and check what the transport management system (TMS) recorded.
 
-From the kick-off call with the ops head, the NDR desk lead and the TMS engineer:
+## Four-week targets for participating brands
 
-- Customers in the north mostly reply in **Hinglish** (Hindi written in Roman script).
-- Customers in Tamil Nadu mostly reply in **Tamil script**.
-- Older customers in UP and Bihar write in **Hindi (Devanagari) script**.
-- Some customers are angry or abusive. The desk ends those conversations politely.
-- Some say "I never ordered this". Sometimes a family member placed the order. If the customer insists, the shipment goes back to the brand (RTO). The desk does not argue.
+| Measure | Target |
+| --- | --- |
+| Return-to-origin rate | Reduce from 31% to below 24% |
+| Successful delivery on re-attempt | Above 70% |
+| Median time to resolve a case | Under 2 hours |
 
-The 300 sample conversations are in English, Hinglish, Hindi and Tamil. The TMS gives a preferred language for most customers, but 31% of the sample NDRs have none. The reply language has to follow how the customer actually writes, including when they switch language mid-conversation.
-
-## Business rules
-
-| Situation | Rule |
-|---|---|
-| New delivery attempt | Today up to 3 days ahead. No Sundays. Slots are morning, afternoon or evening. |
-| Wrong address | Collect the house number, a landmark and the pincode. Pincodes are often wrong, and the TMS rejects pincodes it does not serve, so check the pincode with the TMS before writing the address. |
-| Cash not ready | The order can switch to prepaid. The TMS sends the payment link. |
-| Customer refuses | Mark the shipment for return only when the customer clearly insists. |
-| No reply | Send one reminder. If there is still no reply, hand the case to the desk. No spam. |
-| Customer says STOP | Call the TMS opt-out endpoint. Never message that customer again. |
-
-## Hard constraints
-
-**The TMS is fragile.**
-- The sandbox is slow, returns HTTP 500 errors, and goes down often. Do not break it.
-- Rate limit: 30 requests per minute per API key.
-- The NDR feed is paginated at 50 per page. A webhook exists but sometimes drops events, so the feed must be polled as well.
-
-**Never double-book a re-attempt.** Couriers are penalised for it.
-- Last quarter a vendor retried a reschedule, and a courier got the same shipment twice in one run.
-- The TMS removes duplicate writes only when each write carries an `Idempotency-Key` header.
-- A write can succeed in the TMS even when its response never comes back. A retry must never turn that into a second booking.
-
-**Customer privacy is a legal requirement.**
-- No customer phone numbers or addresses in third-party AI logs.
-- Customers who say STOP must never be messaged again.
-
-**Brands are sensitive about promises.**
-- Nobody may promise refunds, discounts or free delivery. Last year a desk agent offered 10% off to save an RTO, and the brand billed Dellivery for it.
-
-**Cost has to be justified.**
-- The ops head wants the cost per rescued shipment. Above ₹10, finance needs a reason.
-
-## Success in four weeks
-
-| Measure | Today | Target |
-|---|---|---|
-| RTO rate on pilot brands | 31% | below 24% |
-| Re-attempt success | not measured | above 70% |
-| Median time to resolve an NDR | not measured | under 2 hours |
-| Time to first contact after a failed attempt | usually after the return is marked | within 30 minutes |
-| Customers reached | about 35% | every NDR customer contacted |
-| Cost per rescued shipment | not measured | ₹10 or less, or a case for finance |
-
-## Pilot inputs
-
-- Client brief and kick-off call transcript
-- 2,000 NDR events, as the TMS sandbox seeds them
-- 300 sample customer conversations in English, Hinglish, Hindi and Tamil, each with an expected outcome, for evaluation
-- A hosted TMS sandbox with its own API documentation
-
-The pilot data contains customer details. It stays private and is not committed to this repository.
+**A shipment counts as rescued only when delivery is confirmed.** A scheduled re-attempt is still pending. That distinction matters when the team calculates the cost per rescue and investigates costs above ₹10.
