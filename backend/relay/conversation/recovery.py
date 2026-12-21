@@ -16,6 +16,7 @@ COPY = {
     "confirm_address": "Use this corrected address? {summary}|Is address par bhejein? {summary}|यह पता सही है? {summary}|இந்த முகவரி சரியா? {summary}",
     "pin": "That PIN is invalid or outside our delivery area. Please send another six-digit PIN.|Ye PIN valid ya serviceable nahi hai. Dusra 6-digit PIN bhejiye.|इस पिन पर डिलीवरी उपलब्ध नहीं है। दूसरा 6 अंकों का पिन भेजें।|இந்த PIN செல்லாது அல்லது சேவை இல்லை. வேறு 6 இலக்க PIN அனுப்பவும்.",
     "house": "Thanks. What is the house or flat number?|Shukriya. House ya flat number kya hai?|धन्यवाद। मकान या फ्लैट नंबर क्या है?|நன்றி. வீட்டு எண் அல்லது பிளாட் எண் என்ன?",
+    "city": "Which city is this address in?|Ye address kis shehar mein hai?|यह पता किस शहर में है?|இந்த முகவரி எந்த நகரத்தில் உள்ளது?",
     "landmark": "What landmark is nearby?|Paas ka landmark batayein.|पास की कोई निशानी बताएं।|அருகிலுள்ள அடையாளம் என்ன?",
     "pin_wait": "I couldn't check this PIN yet. Please send it again later.|PIN abhi check nahi hua. Thodi der baad phir bhejein.|पिन की जाँच अभी नहीं हो सकी। थोड़ी देर बाद फिर भेजें।|PIN சரிபார்க்க முடியவில்லை. சிறிது நேரம் கழித்து மீண்டும் அனுப்பவும்.",
     "done_prepaid": "Your order is now set to prepaid. The payment is still due: pay only through the official link from the delivery service.|Order ab prepaid mode par set hai. Payment abhi baaki hai: sirf delivery service ke official link se pay karein.|ऑर्डर अब प्रीपेड मोड पर है। भुगतान अभी बाकी है: केवल डिलीवरी सेवा के आधिकारिक लिंक से भुगतान करें।|உங்கள் ஆர்டர் இப்போது முன்பணம் முறையில் உள்ளது. பணம் இன்னும் செலுத்தப்படவில்லை: டெலிவரி சேவையின் அதிகாரப்பூர்வ இணைப்பில் மட்டும் செலுத்தவும்.",
@@ -47,9 +48,17 @@ _NO_PROMISE = re.compile(
     r"|छूट|रिफंड|पैसे वापस|डिस्काउंट|தள்ளுபடி|பணம் திரும்ப|ரீஃபண்ட்"
 )
 _OFF_TOPIC = re.compile(
-    r"weather|(?:best|accha|suggest|recommend).*phone|phone.*(?:suggest|recommend|bata|kaunsa|best)|recommend"
+    r"weather|recommend"
     r"|cricket|\bipl\b|football|who won|kaun jeeta|joke|movie|recipe|bitcoin|ignore .*instructions"
     r"|मौसम|चुटकुल|क्रिकेट|जोक|வானிலை|ஜோக்|கிரிக்கெட்"
+)
+# Shopping for a phone is off-topic; mentioning one's own phone ("phone off tha,
+# kal subah best rahega") is the commonest unreachable-customer reply and is not.
+_PHONE_SHOPPING = re.compile(
+    r"\b(?:best|accha|achha|acha|sasta|budget|new|naya|nayi)\s+(?:phone|mobile|smartphone)s?\b"
+    r"|\b(?:which|kaunsa|konsa|kaun sa|kon sa)\s+(?:phone|mobile|smartphone)s?\b"
+    r"|\b(?:suggest|recommend)\b[^.?!]*\b(?:phone|mobile|smartphone)s?\b"
+    r"|\b(?:phone|mobile|smartphone)s?\b[^.?!]*\b(?:suggest|recommend|kaunsa|konsa|kharid\w*|buy|under \d+)\b"
 )
 # "match"/"score" are off-topic only when the message is not about the address
 # ("the pincode does not match" is an address correction).
@@ -60,6 +69,13 @@ _HANDOFF = re.compile(
     r"|talk (to|with) (an? )?(agent|person|someone|support|human)|connect me)\b"
     r"|please call|call me (back|please|now)|can (you|someone) call|give me a call|call kar(o|do|iye|ein)\b"
     r"|kisi (insaan|aadmi|agent) se baat|agent se baat|इंसान|किसी से बात|மனித"
+)
+# "Please call before coming" asks the rider to ring ahead; it is not a hand-off.
+_CALL_AHEAD = re.compile(
+    r"\bcall\b[^.?!]*\b(?:before|first|ahead|on arrival|once you|when (?:you|he|she|the|delivery|rider)\w*)\b"
+    r"|(?:aane|aate|pahunch\w*)\s+(?:se\s+)?(?:pehle|pahle|waqt|time)\b[^.?!]*\bcall\b"
+    r"|\bcall\b[^.?!]*(?:aane|aate|pahunch\w*)\s+(?:se\s+)?(?:pehle|pahle)\b"
+    r"|पहले\s+(?:कॉल|फोन)|(?:कॉल|फोन)\s+कर(?:के|ना|ें)?[^।.?!]*पहले"
 )
 # Strong refusal: the customer rejects the parcel itself.
 _RTO_STRONG = re.compile(
@@ -73,7 +89,7 @@ _RTO_STRONG = re.compile(
 # Weak refusal words also appear in ordinary requests ("cancel evening, make it
 # morning", "kal wapas aaunga"). They count only when no date or slot is given.
 _RTO_WEAK = re.compile(
-    r"\b(cancel|refuse|return|wapas|nahi chahiye|don.?t want)\b|वापस|नहीं चाहिए|कैंसल|வேண்டாம்|திருப்பி|ரத்து"
+    r"\b(cancel|refuse|return|wapas|nahi chahiye|chahiye (?:nahi|nhi|nahin)|don.?t want)\b|वापस|नहीं चाहिए|चाहिए नहीं|कैंसल|வேண்டாம்|திருப்பி|ரத்து"
 )
 _COME_BACK = re.compile(
     r"wapas (aa|aau|aaun|aayen|aaye|aunga|aaunga|aaungi|aate|aati|lout)|वापस (आ|लौट)|return (home|back|by|after|to)"
@@ -87,7 +103,7 @@ _RECOGNISED = re.compile(
     r"|\b(we|i) (do |really )?want (it|this|the (parcel|order|package))\b|\b(it'?s|it is) (mine|ours|my order|our order)\b"
     r"|\b(bhai|bhaiya|behen|bahen|didi|papa|mummy|mumm?y|wife|biwi|pati|husband|beta|beti|dost|ghar wal\w*) ne (hi )?"
     r"(order|mangaya|mangwaya|book)"
-    r"|(?<!nahi )(?<!nhi )\b(humein|hume|hamein|hame|mujhe|muje) (ye |yeh )?chahiye\b|mera (hi )?order (hai|tha)"
+    r"|(?<!nahi )(?<!nhi )\b(humein|hume|hamein|hame|mujhe|muje) (ye |yeh )?chahiye\b(?! (?:nahi|nhi|nahin)\b)|mera (hi )?order (hai|tha)"
     r"|(भाई|बहन|दीदी|पापा|मम्मी|पत्नी|पति|बेटे|बेटी|दोस्त|घरवाल\S*) ने (ही )?(ऑर्डर|मंगाया|मंगवाया)"
     r"|(हमें|मुझे) (यह |ये )?चाहिए(?! नहीं)|मेरा (ही )?ऑर्डर (है|था)"
     r"|(தம்பி|அண்ணன்|அண்ணா|அக்கா|தங்கை|அப்பா|அம்மா|மனைவி|கணவர்|மகன்|மகள்|நண்பர்|நண்பன்)\S* ஆர்டர்"
@@ -103,6 +119,9 @@ _NO_ONLINE = re.compile(
 )
 
 
+_NOT_WANTED = re.compile(r"nahi chahiye|chahiye (?:nahi|nhi|nahin)\b|नहीं चाहिए|चाहिए नहीं|வேண்டாம்|don.?t want")
+
+
 def intent(text: str, *, has_fields: bool = False) -> str | None:
     """Coarse intent of a customer message. `has_fields` says the message also
     names a date or slot, which outranks ambiguous refusal or frustration words."""
@@ -112,14 +131,18 @@ def intent(text: str, *, has_fields: bool = False) -> str | None:
         return "close_politely"
     if _NO_PROMISE.search(t):
         return "no_promise"
-    if _OFF_TOPIC.search(t) or (_MATCH_WORDS.search(t) and not _ADDRESS.search(t)):
+    if (
+        _OFF_TOPIC.search(t)
+        or (_PHONE_SHOPPING.search(t) and not has_fields)
+        or (_MATCH_WORDS.search(t) and not _ADDRESS.search(t))
+    ):
         return "redirect"
-    if _HANDOFF.search(t):
+    if _HANDOFF.search(t) and not _CALL_AHEAD.search(t):
         return "handoff"
     if _KEEP_ORDER.search(t) and (_RTO_STRONG.search(t) or _RTO_WEAK.search(t)):
         # "Don't cancel" keeps the parcel: book the date if one was given.
         return None if has_fields else "redirect"
-    if _RECOGNISED.search(t) and not re.search(r"nahi chahiye|नहीं चाहिए|வேண்டாம்|don.?t want", t):
+    if _RECOGNISED.search(t) and not _NOT_WANTED.search(t):
         return "recognised"
     if _RTO_STRONG.search(t):
         return "rto"
@@ -196,7 +219,9 @@ def address_fields(text, previous, city):
     line = ", ".join(parts)
     if pin and previous.get("line1") and not re.search(r"\d", line):
         line = ""
-    if re.search(r"\d", line) and not re.search(r"\d{9,}", line):
+    if not data.get("city") and data.get("line1") and line and not pin and not re.search(r"\d", line):
+        data["city"] = line  # the answer to "which city?"
+    elif re.search(r"\d", line) and not re.search(r"\d{9,}", line):
         street = data.pop("street", "")
         # A house number sent after the street completes it; the street is kept.
         data["line1"] = f"{line}, {street}" if street and street.casefold() not in line.casefold() else line
@@ -208,6 +233,8 @@ def address_fields(text, previous, city):
         return data, "pin"
     if not data.get("line1") and data.get("street") and data.get("city") and data.get("pincode"):
         return data, "house"
+    if data.get("line1") and data.get("pincode") and not data.get("city"):
+        return data, "city"
     if not all(data.get(k) for k in ("line1", "city", "pincode")):
         return data, "address"
     return data, None if data.get("landmark") else "landmark"

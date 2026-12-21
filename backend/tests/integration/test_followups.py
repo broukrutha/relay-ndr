@@ -211,7 +211,9 @@ def test_acknowledged_write_missing_from_timeline_stops_polling(engine, client, 
     assert action.evidence["verify_checks"] == MAX_READ_CHECKS
     reads = sum(1 for r in fake.request_log if r.method == "GET" and "/shipments/" in r.path)
     assert reads - reads_before == MAX_READ_CHECKS - 1  # the first check ran inside the send
-    assert _conv(sf, conv_id).state == "resolved"  # no second message, no false failure
+    conv = _conv(sf, conv_id)
+    # The desk queue must show it; the customer gets no second message and no false failure.
+    assert (conv.state, conv.escalation_reason) == ("escalated", "write_not_in_timeline")
     assert [t for t, _ in _bot(sf, conv_id)].count("booked") == 1
     with sf() as session:
         details = session.scalars(select(Event.detail).where(Event.kind == "action.escalated")).all()

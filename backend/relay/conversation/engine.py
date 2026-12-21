@@ -819,7 +819,12 @@ class Engine:
             return
         ctx = self._ctx(conv)
         if action.status in ("acknowledged", "verified"):
-            if conv.state in ("booking", "escalated") and not conv.opted_out:
+            if action.status == "acknowledged" and action.escalated:
+                # The TMS returned 2xx but the write never appeared in the
+                # timeline: an operator must check it, so the case goes to the desk.
+                if not conv.opted_out and conv.state != "escalated":
+                    self._escalate(session, conv, "write_not_in_timeline")
+            elif conv.state in ("booking", "escalated") and not conv.opted_out:
                 conv.state = "resolved"
                 audit.record(session, self.clock, kind="conversation.resolved", action_id=action.id, **ctx)
             if not action.customer_notified:

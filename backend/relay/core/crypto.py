@@ -22,6 +22,10 @@ from cryptography.fernet import Fernet
 MIN_SECRET_CHARS = 32
 
 
+class SecretKeyError(ValueError):
+    """RELAY_SECRET_KEY has the wrong shape. The message never contains the value."""
+
+
 def fernet_key(secret_key: str) -> bytes:
     raw = secret_key.strip().encode()
     try:
@@ -30,7 +34,7 @@ def fernet_key(secret_key: str) -> bytes:
     except (binascii.Error, ValueError):
         pass
     if len(secret_key.strip()) < MIN_SECRET_CHARS:
-        raise ValueError(
+        raise SecretKeyError(
             f"RELAY_SECRET_KEY must be a Fernet key or a random string of at least {MIN_SECRET_CHARS} characters"
         )
     return base64.urlsafe_b64encode(hashlib.sha256(b"relay-fernet-v1:" + raw).digest())

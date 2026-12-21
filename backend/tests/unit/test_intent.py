@@ -60,7 +60,20 @@ def classify(text: str) -> str | None:
         ("what's the score", "redirect"),
         ("tell me a joke", "redirect"),
         ("talk to a human", "handoff"),
+        ("please call me", "handoff"),
         ("kal subah", "reattempt"),
+        # the customer's own phone is not phone shopping (unreachable is the largest NDR class)
+        ("Phone off tha, kal subah best rahega", "reattempt"),
+        ("my phone was dead, tomorrow evening is best", "reattempt"),
+        ("kal shaam aana, phone pe bata dena", "reattempt"),
+        ("Which phone should I buy?", "redirect"),
+        ("best phone under 20000 bata do", "redirect"),
+        # asking the rider to ring ahead is a delivery instruction, not a hand-off
+        ("Please call before coming, tomorrow morning", "reattempt"),
+        ("kal subah aana, aane se pehle call karna", "reattempt"),
+        # "chahiye nahi" is a refusal in either word order
+        ("Mujhe ye chahiye nahi, wapas bhej do", "rto"),
+        ("mujhe chahiye nahi", "rto"),
     ],
 )
 def test_intent(text, expected):
@@ -73,3 +86,11 @@ def test_abuse_closes_even_with_a_date():
 
 def test_keep_order_without_a_date_is_a_redirect():
     assert classify("don't cancel my order") == "redirect"
+
+
+def test_an_unknown_city_is_asked_for_on_its_own():
+    """No city on the NDR: ask only for the city, then take the short answer."""
+    fields, missing = recovery.address_fields("Flat 9, Example Road, near Central Park, 560001", {}, None)
+    assert missing == "city" and fields["line1"] == "Flat 9, Example Road"
+    fields, missing = recovery.address_fields("Bengaluru", fields, None)
+    assert missing is None and fields["city"] == "Bengaluru" and fields["pincode"] == "560001"

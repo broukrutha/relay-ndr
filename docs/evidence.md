@@ -9,14 +9,16 @@ Commands run from `backend/` unless noted. Test database: local PostgreSQL 16.
 | Check | Command | Observed |
 | --- | --- | --- |
 | Lint | `ruff check .` | All checks passed |
-| Full suite, Python 3.13 (dev install) | `pytest` | **468 passed**, 1 skipped (the private replay, run separately below) |
-| Full suite, Python 3.12, pinned `requirements.txt` (the Vercel runtime set) | `pytest` in a fresh venv built from `../requirements.txt` | **468 passed**, 1 skipped |
+| Full suite, Python 3.13 (dev install) | `pytest` | **480 passed**, 1 skipped (the private replay, run separately below) |
+| Full suite, Python 3.12, pinned `requirements.txt` (the Vercel runtime set) | `pytest` in a fresh venv built from `../requirements.txt` | **480 passed**, 1 skipped |
 | 120 acceptance scenarios (30 × en, Hinglish, Hindi, Tamil) | `pytest tests/acceptance` | **120 / 120 pass**, plus a check that every `acceptance.csv` id and scenario title is covered |
 | Private 300-conversation replay | `RELAY_SAMPLE_FILE=../private/pilot/sample_conversations.jsonl pytest -s tests/test_replay.py` | **300 / 300** (en 94, Hinglish 88, Hindi 69, Tamil 49) |
 | Migrations | `pytest tests/integration/test_serverless.py -k migrat` | Empty database → head; head again (idempotent); four concurrent cold starts → one migration; downgrade to base and upgrade again |
 | Vercel-shaped run | From the repo root: `VERCEL=1 DATABASE_URL=postgres://… uvicorn api.index:app`, then `python tools/smoke_eval.py --relay http://127.0.0.1:8010 --tms http://127.0.0.1:8100` | Migrations applied on first request. Health `ok`. Smoke **PASS**: exactly one re-attempt in the TMS timeline carrying Relay's reference. Missing settings, a short secret and an unreachable database each return a JSON 503 naming the problem, never a value or password. |
 | Lost-response drill over HTTP | `python tools/live_lost_response_drill.py --tms http://127.0.0.1:8100` (local fake TMS server) | **PASS**: response dropped after commit → `outcome_unknown → reconcile → reconciled_found`, one attempt, one timeline entry, customer told booked only after evidence |
 | Browser | Playwright Chromium, desk 1360 px and customer chat 390 px, against the Vercel-shaped server | Login, **New demo**, Hinglish correction `kal nahi, parso shaam ko` → read-back → `haan` → booked; desk timeline shows the verified re-attempt; **Take over** switches to *Release to bot*; 0 page errors |
+
+An independent code review of the whole branch found five defects, all fixed with regression tests. A malformed database URL could leak into the public 503 body. A write the TMS acknowledged but never showed in the timeline did not reach the desk queue. Three intent rules misread "my phone was off, tomorrow is best", "please call before coming" and the Hinglish "chahiye nahi". A sixth finding is recorded as a risk in [the status page](status.md), not fixed.
 
 **What these runs do not show.** No model, live TMS, paid messaging or real Vercel deployment was used for this revision. The 300 samples were used during development, so 300/300 measures agreement on that set. It does not estimate accuracy on unseen conversations, translation quality, deliveries or savings.
 

@@ -111,6 +111,16 @@ def test_lazy_app_rejects_a_short_secret_without_echoing_it(vercel_env, database
     assert "too-short-secret" not in response.text
 
 
+def test_lazy_app_never_echoes_a_malformed_database_url(vercel_env):
+    # SQLAlchemy's ValueError quotes what it read as the port: here, the password.
+    vercel_env.setenv("DATABASE_URL", "postgres://relay:hunter2synthetic/nowhere_test")
+    vercel_env.setenv("RELAY_SECRET_KEY", SECRET)
+    with TestClient(LazyApp()) as c:
+        response = c.get("/healthz")
+    assert response.status_code == 503 and response.json()["error"] == "configuration invalid"
+    assert "hunter2" not in response.text and "nowhere_test" not in response.text
+
+
 def test_lazy_app_hides_database_errors(vercel_env):
     vercel_env.setenv("DATABASE_URL", "postgres://relay:hunter2-synthetic@127.0.0.1:1/nowhere_test")
     vercel_env.setenv("RELAY_SECRET_KEY", SECRET)

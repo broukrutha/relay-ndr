@@ -20,6 +20,7 @@ from typing import Any
 import anyio
 
 from relay.core.config import ConfigError, load_settings
+from relay.core.crypto import SecretKeyError
 from relay.core.privacy import configure_logging
 
 log = logging.getLogger("relay.serverless")
@@ -47,8 +48,13 @@ class LazyApp:
             if settings.auto_migrate:
                 upgrade_to_head(settings.migration_database_url or settings.database_url)
             self._app = create_app(settings)
-        except ValueError as exc:  # e.g. a too-short RELAY_SECRET_KEY
+        except SecretKeyError as exc:  # our own message: names the variable, never the value
             self._problem = {"error": "configuration invalid", "problems": [str(exc)]}
+            raise
+        except ValueError as exc:
+            # Library ValueErrors can quote their input (a malformed DATABASE_URL
+            # echoes the text it read as a port, which may be the password).
+            self._problem = {"error": "configuration invalid", "problems": [type(exc).__name__]}
             raise
         except Exception as exc:
             # Never include the exception text: driver errors can echo the URL.

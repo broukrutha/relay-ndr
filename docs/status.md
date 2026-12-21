@@ -6,7 +6,7 @@ Updated 2026-12-21. Work branch: `claude/admiring-bohr-prdas6`. It builds on `fe
 
 Relay runs the same conversation engine behind the customer chat, the operations desk and the two evaluator endpoints. Everything below the "Verified" line was executed on this revision; everything below "Not verified" was not.
 
-**Verified here (offline):** lint; 468 tests on Python 3.13 and on Python 3.12 with the pinned Vercel requirements; all 120 acceptance scenarios; 300/300 on the private sample replay; migrations up, down and under four concurrent cold starts; a Vercel-shaped run (`VERCEL=1`, auto-migration, lazy start) passing the black-box smoke and the lost-response drill against the local fake TMS; a browser pass over the desk and customer chat. Details and commands are in [the verification record](evidence.md).
+**Verified here (offline):** lint; 480 tests on Python 3.13 and on Python 3.12 with the pinned Vercel requirements; all 120 acceptance scenarios; 300/300 on the private sample replay; migrations up, down and under four concurrent cold starts; a Vercel-shaped run (`VERCEL=1`, auto-migration, lazy start) passing the black-box smoke and the lost-response drill against the local fake TMS; a browser pass over the desk and customer chat. Details and commands are in [the verification record](evidence.md).
 
 **Not verified:**
 
@@ -35,7 +35,8 @@ Either way Relay stops messaging at once, cancels unsent writes and waits for th
 3. **Rules tuned on the samples.** 300/300 is agreement on the development set. Unseen phrasing can fall through to a clarifying question or a hand-off to the desk. The acceptance scenarios were written separately from the samples, but by the same team.
 4. **Shared operator token.** The desk spans all tenants with one bearer token. Production needs scoped operator identities and expiring customer links.
 5. **Evaluator endpoints are public while enabled.** Each conversation uses its own TMS key and a bad key is refused, but conversations accumulate in the database. Disable `ENABLE_EVAL_ENDPOINTS` after the evaluation and apply a retention policy.
-6. **Serverless cold starts.** The first request after an idle period connects to Neon and checks the migration head. It can take a few seconds. Migrations run once under an advisory lock.
+6. **City on a moved address.** A corrected address keeps the NDR's original city in the `city` field. A typed city stays inside the first address line, and the read-back shows both. Asking for the city whenever the PIN changes district broke 47 of 55 address replays, so it was not shipped. The courier routes by PIN, but the stored city can be wrong.
+7. **Serverless cold starts.** The first request after an idle period connects to Neon and checks the migration head. It can take a few seconds. Migrations run once under an advisory lock.
 
 ## Next actions
 
