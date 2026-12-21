@@ -1,0 +1,207 @@
+"""HTTP client for the Dellivery TMS.
+
+Error classes say what the caller may safely assume:
+- TmsNotSent:     the request never reached the TMS; nothing happened.
+- TmsAmbiguous:   a write may or may not have been applied (timeout after
+                  sending, dropped connection, 5xx on a write). Retry only
+                  with the same Idempotency-Key and payload, after reconciling.
+- TmsRateLimited: rejected before processing; retry after `retry_after`.
+- TmsUnavailable: a read failed transiently.
+- TmsRejected:    permanent 4xx; do not retry unchanged.
+
+Exception messages never include request bodies, keys or customer data.
+
+Response shapes follow the contract in MASTER_PROMPT.md. They are tolerant
+of envelope differences until verified against the live sandbox docs.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+import httpx
+
+
+class TmsError(Exception):
+    pass
+
+
+class TmsNotSent(TmsError):
+    pass
+
+
+class TmsAmbiguous(TmsError):
+    def __init__(self, message: str, status_code: int | None = None):
+        super().__init__(message)
+        self.status_code = status_code
+
+
+class TmsRateLimited(TmsError):
+    def __init__(self, retry_after: float):
+        super().__init__(f"rate limited, retry after {retry_after}s")
+        self.retry_after = retry_after
+
+
+class TmsUnavailable(TmsError):
+    pass
+
+
+class TmsRejected(TmsError):
+    def __init__(self, status_code: int, code: str | None):
+        super().__init__(f"rejected with HTTP {status_code} ({code or 'no code'})")
+        self.status_code = status_code
+        self.code = code
+
+
+class TmsNotFound(TmsRejected):
+    pass
+
+
+@dataclass(frozen=True)
+class WriteResult:
+    status_code: int
+    body: dict[str, Any]
+    replayed: bool
+
+
+@dataclass(frozen=True)
+class NdrPage:
+    items: list[dict[str, Any]]
+    next_page: int | None
+
+
+def _retry_after(response: httpx.Response) -> float:
+    raw = response.headers.get("Retry-After", "")
+    try:
+        return max(0.0, float(raw))
+    except ValueError:
+        return 2.0
+
+
+def _error_code(response: httpx.Response) -> str | None:
+    try:
+        body = response.json()
+    except ValueError:
+        return None
+    if isinstance(body, dict):
+        value = body.get("error") or body.get("code")
+        if isinstance(value, dict):
+            value = value.get("code")
+        return str(value)[:60] if value else None
+    return None
+
+
+def _items(body: Any) -> list[dict[str, Any]]:
+    if isinstance(body, list):
+        return body
+    for key in ("items", "data", "ndrs", "results"):
+        if isinstance(body.get(key), list):
+            return body[key]
+    return []
+
+
+def _next_page(body: Any) -> int | None:
+    if not isinstance(body, dict):
+        return None
+    value = body.get("next_page")
+    if value is None and isinstance(body.get("pagination"), dict):
+        value = body["pagination"].get("next_page")
+    return int(value) if value is not None else None
+
+
+class TmsClient:
+    def __init__(
+        self,
+        base_url: str,
+        api_key: str,
+        *,
+        transport: httpx.BaseTransport | None = None,
+        timeout: float = 10.0,
+    ):
+        self._client = httpx.Client(
+            base_url=base_url.rstrip("/"),
+            headers={"Authorization": f"Bearer {api_key}", "Accept": "application/json"},
+            timeout=timeout,
+            transport=transport,
+        )
+
+    def close(self) -> None:
+        self._client.close()
+
+    def __enter__(self) -> TmsClient:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
+
+    # -- transport -------------------------------------------------------
+    def _send(
+        self,
+        method: str,
+        path: str,
+        *,
+        params: dict[str, Any] | None = None,
+        json: dict[str, Any] | None = None,
+        idempotency_key: str | None = None,
+    ) -> httpx.Response:
+        is_write = method != "GET"
+        headers = {"Idempotency-Key": idempotency_key} if idempotency_key else None
+        try:
+            response = self._client.request(method, path, params=params, json=json, headers=headers)
+        except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout) as exc:
+            raise TmsNotSent(f"{method}: not sent ({type(exc).__name__})") from None
+        except httpx.TransportError as exc:
+            if is_write:
+                raise TmsAmbiguous(f"write outcome unknown ({type(exc).__name__})") from None
+            raise TmsUnavailable(f"read failed ({type(exc).__name__})") from None
+
+        status = response.status_code
+        if status == 429:
+            raise TmsRateLimited(_retry_after(response))
+        if status >= 500:
+            if is_write:
+                raise TmsAmbiguous(f"write outcome unknown (HTTP {status})", status)
+            raise TmsUnavailable(f"read failed (HTTP {status})")
+        if status == 404:
+            raise TmsNotFound(status, _error_code(response))
+        if status >= 400:
+            raise TmsRejected(status, _error_code(response))
+        return response
+
+    def _write(self, path: str, payload: dict[str, Any], idempotency_key: str) -> WriteResult:
+        response = self._send("POST", path, json=payload, idempotency_key=idempotency_key)
+        try:
+            body = response.json() if response.content else {}
+        except ValueError:
+            body = {}
+        replayed = response.headers.get("Idempotent-Replayed", "").lower() == "true"
+        return WriteResult(response.status_code, body if isinstance(body, dict) else {}, replayed)
+
+    # -- reads -----------------------------------------------------------
+    def list_ndrs(self, *, status: str = "open", page: int = 1, per_page: int = 50) -> NdrPage:
+        body = self._send("GET", "/v1/ndr", params={"status": status, "page": page, "per_page": per_page}).json()
+        return NdrPage(items=_items(body), next_page=_next_page(body))
+
+    def find_ndrs_by_awb(self, awb: str) -> list[dict[str, Any]]:
+        return _items(self._send("GET", "/v1/ndr", params={"awb": awb}).json())
+
+    def get_shipment(self, awb: str) -> dict[str, Any]:
+        return self._send("GET", f"/v1/shipments/{awb}").json()
+
+    def check_pincode(self, pincode: str) -> dict[str, Any]:
+        return self._send("GET", f"/v1/pincodes/{pincode}").json()
+
+    # -- writes ----------------------------------------------------------
+    def reattempt(self, awb: str, payload: dict[str, Any], idempotency_key: str) -> WriteResult:
+        return self._write(f"/v1/shipments/{awb}/reattempt", payload, idempotency_key)
+
+    def opt_out(self, awb: str, idempotency_key: str) -> WriteResult:
+        return self._write(f"/v1/shipments/{awb}/opt-out", {}, idempotency_key)
+
+
+def shipment_timeline(body: dict[str, Any]) -> list[dict[str, Any]]:
+    for key in ("timeline", "events", "history"):
+        if isinstance(body.get(key), list):
+            return body[key]
+    return []
