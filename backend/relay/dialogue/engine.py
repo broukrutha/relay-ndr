@@ -15,7 +15,7 @@ import logging
 import secrets
 import uuid
 from collections.abc import Callable
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import select
@@ -25,12 +25,12 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from relay import audit
 from relay.actions.runner import SETTLED, ActionRunner
-from relay.clock import Clock, ist_now, ist_today
+from relay.clock import Clock, ist_now
 from relay.config import Settings
 from relay.crypto import Vault
 from relay.dialogue import templates
 from relay.dialogue.nlu import Parsed, parse
-from relay.dialogue.policy import check_date
+from relay.dialogue.policy import check_booking, open_slots
 from relay.ingest import upsert_ndr
 from relay.models import Action, Conversation, Message, Ndr, Tenant
 from relay.tenants import get_or_create_tenant
@@ -195,7 +195,8 @@ class Engine:
             return list(rows)
 
     def _decide(self, session: Session, conv: Conversation, ndr: Ndr, p: Parsed) -> tuple[str | None, dict[str, Any], uuid.UUID | None]:
-        today = ist_today(self.clock)
+        now = ist_now(self.clock)
+        today = now.date()
         state = conv.state
         if state == "resolved":
             booked = {"date": conv.proposal_date, "slot": conv.proposal_slot}
@@ -211,7 +212,7 @@ class Engine:
         draft = dict(conv.draft or {})
         if p.date_ambiguous:
             # "kal" just after midnight: the coming day or the day after?
-            readings = [d for d in (today, today + timedelta(days=1)) if check_date(d, today) is None]
+            readings = [d for d in (today, today + timedelta(days=1)) if check_booking(d, None, now) is None]
             if p.slot:
                 draft["slot"] = p.slot
             conv.draft = draft
@@ -226,7 +227,7 @@ class Engine:
 
         issue = None
         if p.date is not None:
-            issue = check_date(p.date, today)
+            issue = check_booking(p.date, None, now)
             if issue:
                 draft.pop("date", None)
             else:
@@ -244,7 +245,7 @@ class Engine:
 
         if state == "awaiting_confirmation" and not changed:
             if p.yes:
-                return self._confirm(session, conv, ndr, today)
+                return self._confirm(session, conv, ndr, now)
             if p.no:
                 self._clear_proposal(session, conv, reason="customer_declined")
                 conv.draft = {}
@@ -256,7 +257,16 @@ class Engine:
 
         if changed:
             if "date" in draft and "slot" in draft:
-                return self._propose(session, conv, date.fromisoformat(draft["date"]), draft["slot"])
+                day = date.fromisoformat(draft["date"])
+                if check_booking(day, draft["slot"], now) == "slot_passed":
+                    # e.g. "aaj subah" at 11:00: keep the day, ask for a slot still open
+                    passed = draft.pop("slot")
+                    conv.draft = draft
+                    if state == "awaiting_confirmation":
+                        self._clear_proposal(session, conv, reason="customer_requested_slot_passed")
+                    conv.state = "collecting"
+                    return "slot_passed", {"slot": passed, "slots": list(open_slots(day, now))}, None
+                return self._propose(session, conv, day, draft["slot"])
             conv.state = "collecting"
             if "date" in draft:
                 if p.slot_unavailable:
@@ -284,25 +294,33 @@ class Engine:
                      date=day.isoformat(), slot=slot, **self._ctx(conv))
         return "propose", {"date": day, "slot": slot}, None
 
-    def _confirm(self, session: Session, conv: Conversation, ndr: Ndr, today: date):
+    def _confirm(self, session: Session, conv: Conversation, ndr: Ndr, now: datetime):
         ctx = self._ctx(conv)
         day, slot = conv.proposal_date, conv.proposal_slot
         assert day is not None and slot is not None
-        issue = check_date(day, today)
+        issue = check_booking(day, slot, now)
         if issue:
-            # e.g. confirmed after IST midnight: the proposed date is no longer allowed
+            # e.g. confirmed after IST midnight, or after today's slot started:
+            # the proposal is no longer allowed and is never sent
             audit.record(session, self.clock, kind="proposal.invalidated", version=conv.proposal_version,
                          reason=issue, **ctx)
             self._clear_proposal(session, conv, reason=f"revalidation_{issue}")
-            conv.draft = {"slot": slot}
             conv.state = "collecting"
+            if issue == "slot_passed":
+                conv.draft = {"date": day.isoformat()}
+                return issue, {"slot": slot, "slots": list(open_slots(day, now))}, None
+            conv.draft = {"slot": slot}
             return issue, {}, None
 
         now = self.clock.now()
+        action_id = uuid.uuid4()
+        # The TMS echoes the note into the shipment timeline; the reference lets
+        # reconciliation recognise this exact write after a lost response.
+        reference = f"RL-{action_id.hex[:12]}"
         payload = {"date": day.isoformat(), "slot": slot,
-                   "note": f"Customer confirmed by chat (RELAY proposal v{conv.proposal_version})"}
+                   "note": f"Customer confirmed by chat. Ref {reference}"}
         action = Action(
-            tenant_id=conv.tenant_id, conversation_id=conv.id, ndr_pk=ndr.id, awb=ndr.awb, kind="reattempt",
+            id=action_id, tenant_id=conv.tenant_id, conversation_id=conv.id, ndr_pk=ndr.id, awb=ndr.awb, kind="reattempt",
             proposal_version=conv.proposal_version, idempotency_key=uuid.uuid4(), payload=payload,
             status="pending", attempt_count=0, next_attempt_at=now, created_at=now, updated_at=now,
         )
@@ -428,7 +446,7 @@ class Engine:
     # ------------------------------------------------------------------
     def _say(self, session: Session, conv: Conversation, key: str, **kwargs: Any) -> None:
         now = self.clock.now()
-        text = templates.render(key, conv.language, ist_today(self.clock), **kwargs)
+        text = templates.render(key, conv.language, ist_now(self.clock), **kwargs)
         session.add(Message(conversation_id=conv.id, actor="bot", text=text, language=conv.language,
                             template=key, created_at=now))
         conv.last_bot_at = now

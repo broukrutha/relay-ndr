@@ -85,7 +85,7 @@ def test_lagging_timeline_resends_with_the_same_key_and_payload(client, fake, tr
     assert len(posts) == 2
     assert posts[0].idempotency_key == posts[1].idempotency_key is not None
     assert posts[0].payload == posts[1].payload
-    assert posts[1].status == 201  # replayed response
+    assert posts[1].status == 200  # replayed response (live returns 200 for reattempt)
 
     detail = client.get(f"/api/ops/conversations/{conv_id}", headers=ops_headers).json()
     [action] = detail["actions"]

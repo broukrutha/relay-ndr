@@ -4,24 +4,26 @@ _Last updated: 2026-12-21. Keep this file current; it is how a new session resum
 
 ## Where we are
 
-Milestone 1 (discovery + first vertical slice) is done and verified offline. The slice runs NDR lookup → Hinglish conversation → date and slot extraction → explicit confirmation → TMS write → simulated lost response → safe recovery → exactly one booking → desk timeline, through the evaluator API.
+Milestone 1 (discovery + first vertical slice) is done, verified offline **and against the live TMS sandbox**. The slice runs NDR lookup → Hinglish conversation → date and slot extraction → explicit confirmation → TMS write → lost response → safe recovery → exactly one booking → desk timeline, through the evaluator API. The client and fake TMS now follow the live response shapes.
 
 ## Verified commands (run from `backend/`)
 
 | Command | Result |
 |---|---|
 | `.venv/bin/ruff check .` | All checks passed |
-| `.venv/bin/pytest` | 206 passed (158 language, 48 engine/write-back/API/privacy) |
+| `.venv/bin/pytest` | 222 passed (158 language, 64 engine/write-back/API/privacy/live-contract) |
 | `alembic upgrade head` on a fresh database | Creates 6 tables, unique and partial unique indexes |
 | `python -I ../tools/smoke_eval.py --relay http://127.0.0.1:8000 --tms http://127.0.0.1:8100` with fake TMS, API and worker as separate processes | PASS, one re-attempt in the TMS timeline |
+| `python ../tools/smoke_eval.py --relay http://127.0.0.1:8000 --tms <sandbox>` with the API pointed at the live sandbox | PASS (live), one re-attempt carrying RELAY's reference |
+| `python ../tools/live_lost_response_drill.py --tms <sandbox>` | PASS (live): TMS applied the write, response dropped, reconciled by reference, 1 attempt, 1 booking |
 | `docker compose config` | Valid (no Docker daemon here, so no build or run) |
 
 Local setup used: PostgreSQL 16 on the `/tmp` socket, databases `relay` and `relay_test`.
 
 ## Blocked on you
 
-- **Live TMS sandbox**: this environment's network policy blocks the TMS host, so the real API docs and response shapes are unverified. The client follows the contract in `MASTER_PROMPT.md` and parses envelopes tolerantly. Once the host is allowed: read the docs, adjust shapes, create a dedicated tenant, and run `tools/smoke_eval.py` against the sandbox.
-- **Decisions for the ops head** (from discovery): STOP acknowledgement (silence by default), outreach quiet hours, RTO denominator.
+- **Live sandbox access** works in the personal cloud environment `relay-ndr`, which allows the TMS host. The default environment still blocks it.
+- **Decisions for the ops head** (from discovery): STOP acknowledgement (silence by default), outreach quiet hours, RTO denominator, same-day cut-off (we assume a slot must start ≥1 h from now) and slot hours.
 
 ## Five-day plan
 
@@ -35,14 +37,14 @@ Local setup used: PostgreSQL 16 on the `/tmp` socket, databases `relay` and `rel
 
 ## Remaining risks
 
-1. Live TMS behaviour (idempotency scope, timeline format) may differ from the fake.
+1. No live 5xx has been observed yet, although the docs say the service is flaky; recovery from 5xx is proven offline and the lost-response path live.
 2. Only the re-attempt reasons are automated; other NDR reasons go straight to the desk.
 3. Hindi and Tamil reply copy needs native review.
 4. Rate limiting is per request (429 handling), not yet a shared per-key budget.
 
 ## Next action
 
-Allow the TMS host, then verify the client against the live docs. In parallel: address/pincode flow and the 300-sample harness.
+Day 2: address + pincode flow (live pincode returns `valid`/`serviceable`), COD → prepaid, refusal/RTO with confirmation, abuse/off-topic, one durable reminder, and a shared 30/min per-key budget. In parallel: the 300-sample harness.
 
 ## Resume
 

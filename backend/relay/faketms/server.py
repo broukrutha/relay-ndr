@@ -47,7 +47,7 @@ def create_app(
             try:
                 body = json.loads(raw)
             except ValueError:
-                return JSONResponse({"error": "invalid_json"}, status_code=400)
+                return JSONResponse({"error": {"code": "BAD_JSON", "message": "invalid JSON"}}, status_code=400)
         headers = {k.lower(): v for k, v in request.headers.items()}
         status, extra, payload = core.handle(
             request.method, request.url.path, dict(request.query_params), headers, body
@@ -69,6 +69,7 @@ def create_app(
                 awb_prefix=f"T{n:02d}AWB",
                 ndr_prefix=f"T{n:02d}NDR",
             )
+            payload["ndr_events"] = tenant_ndrs
         return JSONResponse(payload, status_code=status, headers=extra)
 
     app = Starlette(routes=[Route("/{path:path}", dispatch, methods=METHODS)])

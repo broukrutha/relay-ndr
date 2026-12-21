@@ -12,8 +12,10 @@ The rules, in plain words:
 4. If the outcome is unknown (timeout, dropped connection, 5xx, or a worker
    that died mid-send and let its lease expire), the action becomes
    `uncertain`. Before sending again we reconcile against the shipment
-   timeline. Only a timeline entry for the same date and slot recorded after
-   our first send counts as evidence; an older identical slot does not.
+   timeline. Each write's note carries a per-action reference (RL-...), and
+   the TMS echoes the note into the timeline, so the entry that proves OUR
+   write is unambiguous. If a TMS drops notes, only a same date+slot entry
+   recorded after our first send counts; an older identical slot does not.
 5. Success is claimed only on a 2xx from the TMS (`acknowledged`) or a
    matching timeline entry (`verified`).
 6. After max attempts the action is escalated to the desk with its evidence.
@@ -23,6 +25,7 @@ from __future__ import annotations
 
 import logging
 import random
+import re
 import socket
 import uuid
 from collections.abc import Callable
@@ -53,7 +56,7 @@ SETTLED = ("acknowledged", "verified", "failed", "cancelled")
 BACKOFF_BASE_S = 1.0
 BACKOFF_CAP_S = 60.0
 RECONCILE_SKEW = timedelta(minutes=2)
-SAFE_RESPONSE_KEYS = ("reattempt_id", "status", "date", "slot", "opted_out")
+SAFE_RESPONSE_KEYS = ("status", "next_attempt", "opted_out", "reattempt_id")
 
 
 @dataclass
@@ -70,24 +73,61 @@ def _iso(value: datetime | None) -> str | None:
     return value.isoformat() if value else None
 
 
-def find_timeline_match(shipment: dict[str, Any], payload: dict[str, Any], sent_after: datetime | None) -> dict | None:
-    """A reattempt entry for the same date+slot, recorded after our first send."""
-    if sent_after is None:
+_DETAIL = re.compile(r"^\s*(\d{4}-\d{2}-\d{2})\s+(morning|afternoon|evening)\b(?::\s*(.*))?$", re.S)
+_REF = re.compile(r"\bRef (RL-[0-9a-f]{12})\b")
+
+
+def reference_of(payload: dict[str, Any]) -> str | None:
+    match = _REF.search(str(payload.get("note") or ""))
+    return match.group(1) if match else None
+
+
+def _entry_fields(entry: dict[str, Any]) -> tuple[str | None, str | None, str]:
+    """Date, slot and note of a timeline entry. The live sandbox encodes
+    re-attempts as detail="YYYY-MM-DD slot: note"; structured fields are also accepted."""
+    detail = str(entry.get("detail") or "")
+    date_v, slot_v, note = entry.get("date"), entry.get("slot"), str(entry.get("note") or "")
+    m = _DETAIL.match(detail)
+    if m:
+        date_v, slot_v, note = date_v or m.group(1), slot_v or m.group(2), note or (m.group(3) or "")
+    return date_v, slot_v, note.strip()
+
+
+def _entry_time(entry: dict[str, Any]) -> datetime | None:
+    raw = entry.get("at") or entry.get("timestamp") or entry.get("created_at")
+    if not raw:
         return None
+    try:
+        at = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return at if at.tzinfo else None
+
+
+def find_timeline_match(shipment: dict[str, Any], payload: dict[str, Any], sent_after: datetime | None) -> dict | None:
+    """Evidence that OUR write was applied.
+
+    1. Strong: a re-attempt entry for the same date and slot whose note carries
+       this action's reference.
+    2. Fallback for TMS variants that drop notes: same date and slot, no note
+       at all, recorded after our first send. An entry with someone else's
+       note, or an older identical slot, is never evidence.
+    """
+    ref = reference_of(payload)
     for entry in shipment_timeline(shipment):
         if "REATTEMPT" not in str(entry.get("event", entry.get("type", ""))).upper():
             continue
-        if entry.get("date") != payload.get("date") or entry.get("slot") != payload.get("slot"):
+        date_v, slot_v, note = _entry_fields(entry)
+        if date_v != payload.get("date") or slot_v != payload.get("slot"):
             continue
-        raw_at = entry.get("at") or entry.get("timestamp") or entry.get("created_at")
-        if not raw_at:
-            continue  # without a timestamp it could be an older, unrelated booking
-        try:
-            at = datetime.fromisoformat(str(raw_at).replace("Z", "+00:00"))
-        except ValueError:
-            continue
-        if at.tzinfo and at >= sent_after - RECONCILE_SKEW:
-            return {k: entry.get(k) for k in ("event", "date", "slot", "at", "reattempt_id") if k in entry}
+        summary = {"event": entry.get("event"), "date": date_v, "slot": slot_v, "at": entry.get("at")}
+        if ref and ref in note:
+            return {**summary, "matched_by": "reference", "reference": ref}
+        if note:
+            continue  # another writer's re-attempt
+        at = _entry_time(entry)
+        if at and sent_after and at >= sent_after - RECONCILE_SKEW:
+            return {**summary, "matched_by": "date_slot_after_send"}
     return None
 
 

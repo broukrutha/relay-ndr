@@ -1,9 +1,10 @@
 """Black-box smoke test of the evaluator routes, from outside the app.
 
 It creates a FRESH sandbox tenant on the TMS (fake or real sandbox),
-picks an open CUSTOMER_NOT_REACHABLE NDR, runs a short Hinglish
-conversation through RELAY's public /api/eval routes, then reads the TMS
-shipment timeline directly to confirm exactly one re-attempt was booked.
+creates its OWN synthetic NDR with POST /v1/sandbox/ndr (no seeded AWB is
+used or copied), runs a short Hinglish conversation through RELAY's public
+/api/eval routes, then reads the TMS shipment timeline directly to confirm
+exactly one re-attempt was booked and that it carries RELAY's reference.
 
 Usage:
   python tools/smoke_eval.py --relay http://127.0.0.1:8000 --tms http://127.0.0.1:8100
@@ -29,19 +30,16 @@ def main() -> int:
     tms = httpx.Client(base_url=args.tms.rstrip("/"), timeout=30)
     relay = httpx.Client(base_url=args.relay.rstrip("/"), timeout=60)
 
-    key = tms.post("/v1/sandbox/tenants", json={"name": args.tenant_name}).json()["api_key"]
+    r = tms.post("/v1/sandbox/tenants", json={"name": args.tenant_name})
+    r.raise_for_status()
+    key = r.json()["api_key"]
     auth = {"Authorization": f"Bearer {key}"}
-    page, target = 1, None
-    while page and target is None:
-        body = tms.get("/v1/ndr", params={"status": "open", "page": page, "per_page": 50}, headers=auth).json()
-        items = body.get("items") or body.get("data") or []
-        target = next((n for n in items if n.get("reason_code") == "CUSTOMER_NOT_REACHABLE"), None)
-        page = body.get("next_page")
-    if target is None:
-        print("FAIL: no open CUSTOMER_NOT_REACHABLE NDR in the fresh tenant")
-        return 1
-    awb = target["awb"]
-    print(f"tenant created; using AWB …{awb[-4:]}")
+    r = tms.post("/v1/sandbox/ndr", headers=auth, json={
+        "reason_code": "CUSTOMER_NOT_REACHABLE", "language": "hi", "customer_name": "Smoke Test",
+    })
+    r.raise_for_status()
+    awb = r.json()["awb"]
+    print(f"tenant created; synthetic NDR created; AWB …{awb[-4:]}")
 
     r = relay.post("/api/eval/conversations", json={"awb": awb, "tms_api_key": key})
     r.raise_for_status()
@@ -60,7 +58,11 @@ def main() -> int:
     if len(events) != 1:
         print("FAIL: expected exactly one re-attempt")
         return 1
-    print("PASS: exactly one re-attempt booked and visible in the TMS timeline")
+    if "Ref RL-" not in str(events[0].get("detail", "")):
+        print("FAIL: re-attempt entry does not carry RELAY's reference")
+        return 1
+    print("TMS next_attempt:", shipment.get("next_attempt"))
+    print("PASS: exactly one re-attempt booked, visible in the TMS timeline with RELAY's reference")
     return 0
 
 

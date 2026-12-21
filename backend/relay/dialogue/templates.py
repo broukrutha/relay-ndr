@@ -8,7 +8,7 @@ and Tamil copy is still pending (tracked in docs/status.md).
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 
 from relay.dialogue.policy import eligible_dates, last_allowed
 
@@ -99,6 +99,18 @@ _T: dict[str, dict[str, str]] = {
         "hinglish": "Confirm kar dijiye: aapka matlab {today} hai ya {tomorrow}?",
         "hi": "पक्का करने के लिए: आपका मतलब {today} है या {tomorrow}?",
         "ta": "உறுதி செய்ய: {today} அல்லது {tomorrow}?",
+    },
+    "today_closed": {
+        "en": "Today's delivery slots are over. You can choose {options}.",
+        "hinglish": "Aaj ke delivery slot khatam ho gaye hain. Aap {options} mein se koi din chun sakte hain.",
+        "hi": "आज के डिलीवरी स्लॉट खत्म हो गए हैं। आप {options} में से कोई दिन चुन सकते हैं।",
+        "ta": "இன்றைய டெலிவரி நேரங்கள் முடிந்துவிட்டன. {options} இவற்றில் ஒரு நாளைத் தேர்ந்தெடுக்கலாம்.",
+    },
+    "slot_passed": {
+        "en": "Today's {slot} slot is no longer available. Today you can still choose: {slots}. Or pick another day.",
+        "hinglish": "Aaj ka {slot} slot ab available nahi hai. Aaj ke liye abhi {slots} chun sakte hain, ya koi aur din bataiye.",
+        "hi": "आज का {slot} स्लॉट अब उपलब्ध नहीं है। आज के लिए अभी {slots} चुन सकते हैं, या कोई और दिन बताइए।",
+        "ta": "இன்றைய {slot} நேரம் இனி கிடைக்காது. இன்று இன்னும் {slots} தேர்ந்தெடுக்கலாம், அல்லது வேறு நாள் சொல்லுங்கள்.",
     },
     "slot_unavailable": {
         "en": "Sorry, deliveries happen only in the morning, afternoon or evening. Which of these suits you?",
@@ -192,24 +204,30 @@ def slot_label(slot: str, language: str | None) -> str:
     return _SLOT[_lang(language)][slot]
 
 
-def options_text(today: date, language: str | None) -> str:
-    return ", ".join(format_date(d, language, today) for d in eligible_dates(today))
+def options_text(today: date, language: str | None, now_ist: datetime | None = None) -> str:
+    return ", ".join(format_date(d, language, today) for d in eligible_dates(today, now_ist))
 
 
-def render(key: str, language: str | None, as_of: date, **kwargs: object) -> str:
-    """Render template `key`. `as_of` is today's IST date, used for options
-    and relative labels; date-valued kwargs are formatted in the language."""
+def render(key: str, language: str | None, as_of: date | datetime, **kwargs: object) -> str:
+    """Render template `key`. `as_of` is the IST date or, better, the IST
+    datetime: with a time, today is only offered while a slot is still open.
+    Date-valued kwargs are formatted in the language; `slots` is a list of slot names."""
     lang = _lang(language)
+    now_ist = as_of if isinstance(as_of, datetime) else None
+    today = as_of.date() if isinstance(as_of, datetime) else as_of
+    eligible = eligible_dates(today, now_ist)
     values: dict[str, object] = {
-        "options": options_text(as_of, lang),
-        "first": format_date(eligible_dates(as_of)[0], lang, as_of),
-        "last": format_date(last_allowed(as_of), lang, as_of),
+        "options": options_text(today, lang, now_ist),
+        "first": format_date(eligible[0], lang, today),
+        "last": format_date(last_allowed(today), lang, today),
     }
     for name, value in kwargs.items():
         if name == "slot" and isinstance(value, str):
             values[name] = slot_label(value, lang)
+        elif name == "slots" and isinstance(value, list | tuple):
+            values[name] = ", ".join(slot_label(v, lang) for v in value)
         elif isinstance(value, date):
-            values[name] = format_date(value, lang, as_of)
+            values[name] = format_date(value, lang, today)
         else:
             values[name] = value
     return _T[key][lang].format(**values)

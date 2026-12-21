@@ -72,8 +72,9 @@ Out: real WhatsApp or SMS sending (web chat stands in), outbound voice (only aft
 
 | Assumption | If wrong |
 |---|---|
-| TMS honours Idempotency-Key per tenant key | Duplicates possible; reconciliation becomes the only guard |
-| Shipment timeline shows writes with timestamps | Lost-response cases stay "uncertain" and go to the desk |
+| TMS honours Idempotency-Key per tenant key (confirmed live: replays with `Idempotent-Replay: true`; a new key double-books) | Duplicates possible; reconciliation becomes the only guard |
+| Shipment timeline shows writes with timestamps (confirmed live: the note is echoed in `detail`) | Lost-response cases stay "uncertain" and go to the desk |
+| Slots are 09–12 / 12–16 / 16–20 IST and a same-day slot needs ≥1 h notice | Today is offered too late or too early |
 | Brief rules override sample labels | Some sample scores drop; reported separately |
 | Hinglish opener suits `hi` customers | Older Devanagari readers get a worse first message |
 | Desk takes over escalations within working hours | Escalated cases wait; need an SLA |
@@ -84,6 +85,6 @@ Sandbox outages during demo; wrong date from relative words; STOP missed in mixe
 
 ## Open questions
 
-- Ops head: RTO denominator; outreach hours; STOP acknowledgement allowed; is cost per rescue measured on delivered shipments?
-- TMS engineer: idempotency key scope and retention; does the timeline record writes and keys; pincode outage versus unserviceable responses; webhook signing.
+- Ops head: RTO denominator; outreach hours; STOP acknowledgement allowed; is cost per rescue measured on delivered shipments? Slot hours and the same-day cut-off.
+- TMS engineer: idempotency key retention; why a reused key with a different payload is replayed instead of rejected (seen live); pincode outage versus unserviceable responses; webhook signing.
 - Desk lead: takeover hand-back rules; abusive-customer script; who handles changes after booking.

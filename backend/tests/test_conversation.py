@@ -115,14 +115,48 @@ def test_no_to_proposal_books_nothing_and_no_rto(client, fake, tenant_key, sf):
 
 
 def test_ist_midnight_rollover_revalidates_before_commit(client, fake, tenant_key, sf, clock):
-    clock.set(datetime(2027, 1, 8, 23, 58, tzinfo=IST))  # Friday night
+    clock.set(datetime(2027, 1, 8, 14, 30, tzinfo=IST))  # Friday afternoon
     ndr = seed_ndr(fake, tenant_key, language="hi")
     conv_id, _ = start(client, tenant_key, ndr["awb"])
     [proposal] = say(client, conv_id, "aaj shaam")
     assert "Fri, 8 Jan (aaj)" in proposal
-    clock.advance(minutes=4)  # now Saturday 00:02 IST: the proposed date has passed
+    clock.set(datetime(2027, 1, 9, 0, 2, tzinfo=IST))  # customer answers after IST midnight
     [reply] = say(client, conv_id, "haan")
     assert "nikal chuki" in reply
+    assert _actions(sf) == [] and fake.bookings(tenant_key) == []
+
+
+def test_today_is_not_offered_once_its_slots_are_over(client, fake, tenant_key, sf, clock):
+    clock.set(datetime(2027, 1, 8, 21, 10, tzinfo=IST))  # Friday 21:10
+    ndr = seed_ndr(fake, tenant_key, language="hi")
+    conv_id, [opener] = start(client, tenant_key, ndr["awb"])
+    assert "aaj" not in opener.lower().split("(")[-1] and "Sat, 9 Jan (kal)" in opener
+    [reply] = say(client, conv_id, "aaj shaam")
+    assert reply.startswith("Aaj ke delivery slot khatam")
+    assert "Fri, 8 Jan" not in reply
+    assert _actions(sf) == []
+
+
+def test_slot_that_already_started_today_is_refused_and_day_kept(client, fake, tenant_key, sf, clock):
+    # REF is Friday 10:30: morning has started, afternoon and evening are still open
+    ndr = seed_ndr(fake, tenant_key, language="en")
+    conv_id, _ = start(client, tenant_key, ndr["awb"])
+    [reply] = say(client, conv_id, "today morning")
+    assert reply == "Today's morning slot is no longer available. Today you can still choose: afternoon, evening. Or pick another day."
+    [proposal] = say(client, conv_id, "evening")
+    assert "Fri, 8 Jan (today), evening" in proposal
+    assert _actions(sf) == []
+
+
+def test_slot_starting_while_customer_thinks_is_revalidated(client, fake, tenant_key, sf, clock):
+    clock.set(datetime(2027, 1, 8, 10, 50, tzinfo=IST))
+    ndr = seed_ndr(fake, tenant_key, language="en")
+    conv_id, _ = start(client, tenant_key, ndr["awb"])
+    [proposal] = say(client, conv_id, "today afternoon")
+    assert "Fri, 8 Jan (today), afternoon" in proposal
+    clock.set(datetime(2027, 1, 8, 11, 20, tzinfo=IST))  # less than an hour before 12:00
+    [reply] = say(client, conv_id, "yes")
+    assert reply.startswith("Today's afternoon slot is no longer available")
     assert _actions(sf) == [] and fake.bookings(tenant_key) == []
 
 

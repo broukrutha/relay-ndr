@@ -175,7 +175,10 @@ class TmsClient:
             body = response.json() if response.content else {}
         except ValueError:
             body = {}
-        replayed = response.headers.get("Idempotent-Replayed", "").lower() == "true"
+        # Live sandbox sends "Idempotent-Replay: true" (observed 2026-12-21).
+        replayed = any(
+            response.headers.get(name, "").lower() == "true" for name in ("Idempotent-Replay", "Idempotent-Replayed")
+        )
         return WriteResult(response.status_code, body if isinstance(body, dict) else {}, replayed)
 
     # -- reads -----------------------------------------------------------
