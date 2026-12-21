@@ -1,0 +1,237 @@
+"""Policy-controlled customer replies in English, Hinglish, Hindi and Tamil.
+
+Every customer-facing sentence comes from here. None of them promise
+refunds, discounts or free delivery, ask for payment details, or claim a
+booking before the TMS has accepted it. Native-speaker review of the Hindi
+and Tamil copy is still pending (tracked in docs/status.md).
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+
+from relay.dialogue.policy import eligible_dates, last_allowed
+
+LANGUAGES = ("en", "hinglish", "hi", "ta")
+
+_DAY = {
+    "en": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    "hinglish": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    "hi": ["सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार", "रविवार"],
+    "ta": ["திங்கள்", "செவ்வாய்", "புதன்", "வியாழன்", "வெள்ளி", "சனி", "ஞாயிறு"],
+}
+_MONTH = {
+    "en": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+    "hinglish": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+    "hi": ["जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"],
+    "ta": ["ஜனவரி", "பிப்ரவரி", "மார்ச்", "ஏப்ரல்", "மே", "ஜூன்", "ஜூலை", "ஆகஸ்ட்", "செப்டம்பர்", "அக்டோபர்", "நவம்பர்", "டிசம்பர்"],
+}
+_RELATIVE = {
+    "en": ("today", "tomorrow"),
+    "hinglish": ("aaj", "kal"),
+    "hi": ("आज", "कल"),
+    "ta": ("இன்று", "நாளை"),
+}
+_SLOT = {
+    "en": {"morning": "morning", "afternoon": "afternoon", "evening": "evening"},
+    "hinglish": {"morning": "subah", "afternoon": "dopahar", "evening": "shaam"},
+    "hi": {"morning": "सुबह", "afternoon": "दोपहर", "evening": "शाम"},
+    "ta": {"morning": "காலை", "afternoon": "மதியம்", "evening": "மாலை"},
+}
+
+_T: dict[str, dict[str, str]] = {
+    "opener_not_reachable": {
+        "en": "Hello from {brand} delivery support. Our courier could not reach you, so your order (AWB ending {tail}) was not delivered. When should we try again? You can pick a day from {first} to {last} (no Sundays) and a slot: morning, afternoon or evening.",
+        "hinglish": "Namaste! {brand} delivery support se message hai. Hamare courier aapse contact nahi kar paaye, isliye aapka order (AWB ending {tail}) deliver nahi ho paaya. Dobara delivery kab karein? {first} se {last} tak koi bhi din chun sakte hain (Sunday nahi), aur slot: subah, dopahar ya shaam.",
+        "hi": "नमस्ते! {brand} डिलीवरी सहायता की ओर से संदेश। हमारे कूरियर आपसे संपर्क नहीं कर पाए, इसलिए आपका ऑर्डर (AWB के आख़िरी अंक {tail}) डिलीवर नहीं हो सका। दोबारा डिलीवरी कब करें? आप {first} से {last} तक कोई भी दिन चुन सकते हैं (रविवार नहीं), और समय: सुबह, दोपहर या शाम।",
+        "ta": "வணக்கம்! {brand} டெலிவரி உதவி மையத்திலிருந்து. எங்கள் கூரியர் உங்களைத் தொடர்பு கொள்ள முடியாததால், உங்கள் ஆர்டர் (AWB கடைசி இலக்கங்கள் {tail}) டெலிவரி செய்யப்படவில்லை. மீண்டும் எப்போது டெலிவரி செய்யலாம்? {first} முதல் {last} வரை ஒரு நாளைத் தேர்ந்தெடுக்கலாம் (ஞாயிறு இல்லை), நேரம்: காலை, மதியம் அல்லது மாலை.",
+    },
+    "opener_future": {
+        "en": "Hello from {brand} delivery support. Our courier noted that you asked for delivery later (AWB ending {tail}). Which day and slot suit you? You can pick a day from {first} to {last} (no Sundays): morning, afternoon or evening.",
+        "hinglish": "Namaste! {brand} delivery support se message hai. Courier ne bataya ki aap delivery baad mein chahte hain (AWB ending {tail}). Kaunsa din aur slot theek rahega? {first} se {last} tak koi bhi din (Sunday nahi): subah, dopahar ya shaam.",
+        "hi": "नमस्ते! {brand} डिलीवरी सहायता की ओर से संदेश। कूरियर ने बताया कि आप डिलीवरी बाद में चाहते हैं (AWB के आख़िरी अंक {tail})। कौन-सा दिन और समय ठीक रहेगा? {first} से {last} तक कोई भी दिन (रविवार नहीं): सुबह, दोपहर या शाम।",
+        "ta": "வணக்கம்! {brand} டெலிவரி உதவி மையத்திலிருந்து. நீங்கள் டெலிவரியைப் பின்னர் கேட்டதாக கூரியர் குறிப்பிட்டுள்ளார் (AWB கடைசி இலக்கங்கள் {tail}). எந்த நாள், எந்த நேரம் உங்களுக்கு வசதி? {first} முதல் {last} வரை (ஞாயிறு இல்லை): காலை, மதியம் அல்லது மாலை.",
+    },
+    "opener_other": {
+        "en": "Hello from {brand} delivery support. Your order (AWB ending {tail}) could not be delivered. Our delivery team will help you with this here shortly.",
+        "hinglish": "Namaste! {brand} delivery support se message hai. Aapka order (AWB ending {tail}) deliver nahi ho paaya. Hamari delivery team jald hi yahin aapki madad karegi.",
+        "hi": "नमस्ते! {brand} डिलीवरी सहायता की ओर से संदेश। आपका ऑर्डर (AWB के आख़िरी अंक {tail}) डिलीवर नहीं हो सका। हमारी डिलीवरी टीम जल्द ही यहीं आपकी मदद करेगी।",
+        "ta": "வணக்கம்! {brand} டெலிவரி உதவி மையத்திலிருந்து. உங்கள் ஆர்டர் (AWB கடைசி இலக்கங்கள் {tail}) டெலிவரி செய்யப்படவில்லை. எங்கள் டெலிவரி குழு விரைவில் இங்கே உங்களுக்கு உதவும்.",
+    },
+    "ask_slot": {
+        "en": "Got it, {date}. Which slot works: morning, afternoon or evening?",
+        "hinglish": "Theek hai, {date}. Kaunsa slot: subah, dopahar ya shaam?",
+        "hi": "ठीक है, {date}। कौन-सा समय: सुबह, दोपहर या शाम?",
+        "ta": "சரி, {date}. எந்த நேரம்: காலை, மதியம் அல்லது மாலை?",
+    },
+    "ask_date": {
+        "en": "Sure, {slot}. Which day? You can choose {options}.",
+        "hinglish": "Theek hai, {slot}. Kaunsa din? Aap {options} mein se chun sakte hain.",
+        "hi": "ठीक है, {slot}। कौन-सा दिन? आप {options} में से चुन सकते हैं।",
+        "ta": "சரி, {slot}. எந்த நாள்? {options} இவற்றில் ஒன்றைத் தேர்ந்தெடுக்கலாம்.",
+    },
+    "ask_both": {
+        "en": "Please tell me a day ({options}) and a slot: morning, afternoon or evening.",
+        "hinglish": "Please din ({options}) aur slot (subah, dopahar ya shaam) bataiye.",
+        "hi": "कृपया दिन ({options}) और समय (सुबह, दोपहर या शाम) बताइए।",
+        "ta": "தயவுசெய்து நாள் ({options}) மற்றும் நேரம் (காலை, மதியம் அல்லது மாலை) சொல்லுங்கள்.",
+    },
+    "sunday": {
+        "en": "Sorry, we don't deliver on Sundays. You can choose {options}.",
+        "hinglish": "Maaf kijiye, Sunday ko delivery nahi hoti. Aap {options} mein se chun sakte hain.",
+        "hi": "माफ़ कीजिए, रविवार को डिलीवरी नहीं होती। आप {options} में से चुन सकते हैं।",
+        "ta": "மன்னிக்கவும், ஞாயிற்றுக்கிழமை டெலிவரி இல்லை. {options} இவற்றில் ஒன்றைத் தேர்ந்தெடுக்கலாம்.",
+    },
+    "too_far": {
+        "en": "Sorry, we can only re-deliver up to {last}. You can choose {options}.",
+        "hinglish": "Maaf kijiye, dobara delivery sirf {last} tak ho sakti hai. Aap {options} mein se chun sakte hain.",
+        "hi": "माफ़ कीजिए, दोबारा डिलीवरी सिर्फ़ {last} तक हो सकती है। आप {options} में से चुन सकते हैं।",
+        "ta": "மன்னிக்கவும், மீண்டும் டெலிவரி {last} வரை மட்டுமே செய்ய முடியும். {options} இவற்றில் ஒன்றைத் தேர்ந்தெடுக்கலாம்.",
+    },
+    "past": {
+        "en": "That date has already passed. You can choose {options}.",
+        "hinglish": "Yeh date nikal chuki hai. Aap {options} mein se chun sakte hain.",
+        "hi": "यह तारीख़ निकल चुकी है। आप {options} में से चुन सकते हैं।",
+        "ta": "அந்தத் தேதி கடந்துவிட்டது. {options} இவற்றில் ஒன்றைத் தேர்ந்தெடுக்கலாம்.",
+    },
+    "clarify_kal": {
+        "en": "Just to be sure: do you mean {today} or {tomorrow}?",
+        "hinglish": "Confirm kar dijiye: aapka matlab {today} hai ya {tomorrow}?",
+        "hi": "पक्का करने के लिए: आपका मतलब {today} है या {tomorrow}?",
+        "ta": "உறுதி செய்ய: {today} அல்லது {tomorrow}?",
+    },
+    "today_closed": {
+        "en": "Today's delivery slots are over. You can choose {options}.",
+        "hinglish": "Aaj ke delivery slot khatam ho gaye hain. Aap {options} mein se koi din chun sakte hain.",
+        "hi": "आज के डिलीवरी स्लॉट खत्म हो गए हैं। आप {options} में से कोई दिन चुन सकते हैं।",
+        "ta": "இன்றைய டெலிவரி நேரங்கள் முடிந்துவிட்டன. {options} இவற்றில் ஒரு நாளைத் தேர்ந்தெடுக்கலாம்.",
+    },
+    "slot_passed": {
+        "en": "Today's {slot} slot is no longer available. Today you can still choose: {slots}. Or pick another day.",
+        "hinglish": "Aaj ka {slot} slot ab available nahi hai. Aaj ke liye abhi {slots} chun sakte hain, ya koi aur din bataiye.",
+        "hi": "आज का {slot} स्लॉट अब उपलब्ध नहीं है। आज के लिए अभी {slots} चुन सकते हैं, या कोई और दिन बताइए।",
+        "ta": "இன்றைய {slot} நேரம் இனி கிடைக்காது. இன்று இன்னும் {slots} தேர்ந்தெடுக்கலாம், அல்லது வேறு நாள் சொல்லுங்கள்.",
+    },
+    "slot_unavailable": {
+        "en": "Sorry, deliveries happen only in the morning, afternoon or evening. Which of these suits you?",
+        "hinglish": "Maaf kijiye, delivery sirf subah, dopahar ya shaam mein hoti hai. Inmein se kaunsa theek rahega?",
+        "hi": "माफ़ कीजिए, डिलीवरी सिर्फ़ सुबह, दोपहर या शाम को होती है। इनमें से कौन-सा समय ठीक रहेगा?",
+        "ta": "மன்னிக்கவும், டெலிவரி காலை, மதியம் அல்லது மாலை நேரங்களில் மட்டுமே. இவற்றில் எது வசதி?",
+    },
+    "propose": {
+        "en": "Please confirm: re-delivery on {date}, {slot}. Reply YES to confirm, or tell me a different day or slot.",
+        "hinglish": "Confirm kijiye: dobara delivery {date}, {slot}. Theek hai to HAAN likhiye, ya koi aur din ya slot bataiye.",
+        "hi": "कृपया पुष्टि करें: दोबारा डिलीवरी {date}, {slot}। ठीक है तो 'हाँ' लिखें, या कोई और दिन या समय बताएँ।",
+        "ta": "உறுதி செய்யுங்கள்: மீண்டும் டெலிவரி {date}, {slot}. சரி என்றால் 'ஆம்' என்று பதில் அனுப்புங்கள், அல்லது வேறு நாள் அல்லது நேரம் சொல்லுங்கள்.",
+    },
+    "booked": {
+        "en": "Done. Your re-delivery is booked for {date}, {slot}.",
+        "hinglish": "Ho gaya! Aapki dobara delivery {date}, {slot} ke liye book ho gayi hai.",
+        "hi": "हो गया! आपकी दोबारा डिलीवरी {date}, {slot} के लिए बुक हो गई है।",
+        "ta": "முடிந்தது! உங்கள் மீண்டும் டெலிவரி {date}, {slot} நேரத்துக்கு பதிவு செய்யப்பட்டுள்ளது.",
+    },
+    "pending": {
+        "en": "Thanks. We're confirming this booking with our courier system and will update you here as soon as it's confirmed.",
+        "hinglish": "Dhanyavaad. Booking courier system se confirm ki ja rahi hai. Confirm hote hi yahin bataenge.",
+        "hi": "धन्यवाद। बुकिंग की पुष्टि कूरियर सिस्टम से की जा रही है। पुष्टि होते ही यहीं बताएँगे।",
+        "ta": "நன்றி. இந்த முன்பதிவை கூரியர் அமைப்புடன் உறுதி செய்து வருகிறோம். உறுதியானதும் இங்கே தெரிவிப்போம்.",
+    },
+    "failed": {
+        "en": "Sorry, I couldn't book this automatically. Our delivery team will contact you here to sort it out.",
+        "hinglish": "Maaf kijiye, yeh booking automatic nahi ho paayi. Hamari delivery team aapse yahin contact karegi.",
+        "hi": "माफ़ कीजिए, यह बुकिंग अपने-आप नहीं हो सकी। हमारी डिलीवरी टीम यहीं आपसे संपर्क करेगी।",
+        "ta": "மன்னிக்கவும், இதைத் தானாகப் பதிவு செய்ய முடியவில்லை. எங்கள் டெலிவரி குழு இங்கே உங்களைத் தொடர்பு கொள்ளும்.",
+    },
+    "declined": {
+        "en": "No problem, nothing has been booked. Which day and slot would suit you instead?",
+        "hinglish": "Koi baat nahi, abhi kuch book nahi kiya gaya. Aapke liye kaunsa din aur slot theek rahega?",
+        "hi": "कोई बात नहीं, अभी कुछ बुक नहीं किया गया है। आपके लिए कौन-सा दिन और समय ठीक रहेगा?",
+        "ta": "பரவாயில்லை, எதுவும் பதிவு செய்யப்படவில்லை. எந்த நாள், எந்த நேரம் உங்களுக்கு வசதி?",
+    },
+    "already_booked": {
+        "en": "Your re-delivery is booked for {date}, {slot}.",
+        "hinglish": "Aapki dobara delivery {date}, {slot} ke liye book hai.",
+        "hi": "आपकी दोबारा डिलीवरी {date}, {slot} के लिए बुक है।",
+        "ta": "உங்கள் மீண்டும் டெலிவரி {date}, {slot} நேரத்துக்கு பதிவு செய்யப்பட்டுள்ளது.",
+    },
+    "change_after_booking": {
+        "en": "Your re-delivery is booked for {date}, {slot}. I've asked our delivery team to help with the change; they will reply here.",
+        "hinglish": "Aapki delivery {date}, {slot} ke liye book hai. Badlav ke liye hamari team ko bata diya hai, woh yahin jawab denge.",
+        "hi": "आपकी डिलीवरी {date}, {slot} के लिए बुक है। बदलाव के लिए हमारी टीम को बता दिया गया है, वे यहीं जवाब देंगे।",
+        "ta": "உங்கள் டெலிவரி {date}, {slot} நேரத்துக்கு பதிவாகியுள்ளது. மாற்றத்துக்கு எங்கள் குழுவிடம் தெரிவித்துள்ளோம்; அவர்கள் இங்கே பதில் அளிப்பார்கள்.",
+    },
+    "fallback": {
+        "en": "Sorry, I didn't catch that. Please tell me a day ({options}) and a slot: morning, afternoon or evening.",
+        "hinglish": "Maaf kijiye, samajh nahi paaye. Please din ({options}) aur slot (subah, dopahar ya shaam) bataiye.",
+        "hi": "माफ़ कीजिए, समझ नहीं पाए। कृपया दिन ({options}) और समय (सुबह, दोपहर या शाम) बताइए।",
+        "ta": "மன்னிக்கவும், புரியவில்லை. தயவுசெய்து நாள் ({options}) மற்றும் நேரம் (காலை, மதியம் அல்லது மாலை) சொல்லுங்கள்.",
+    },
+    "reconfirm": {
+        "en": "Should I book re-delivery on {date}, {slot}? Please reply YES or NO.",
+        "hinglish": "Kya {date}, {slot} ke liye delivery book kar dein? HAAN ya NAHI likhiye.",
+        "hi": "क्या {date}, {slot} के लिए डिलीवरी बुक कर दें? 'हाँ' या 'नहीं' लिखें।",
+        "ta": "{date}, {slot} நேரத்துக்கு டெலிவரியைப் பதிவு செய்யலாமா? 'ஆம்' அல்லது 'இல்லை' என்று பதில் அனுப்புங்கள்.",
+    },
+    "handoff": {
+        "en": "I've passed this to our delivery team. They will reply to you here.",
+        "hinglish": "Hamari delivery team ko bata diya hai. Woh aapko yahin jawab denge.",
+        "hi": "हमारी डिलीवरी टीम को बता दिया गया है। वे आपको यहीं जवाब देंगे।",
+        "ta": "எங்கள் டெலிவரி குழுவிடம் தெரிவித்துள்ளோம். அவர்கள் இங்கே உங்களுக்குப் பதில் அளிப்பார்கள்.",
+    },
+    "still_confirming": {
+        "en": "We're still confirming your booking for {date}, {slot} with our courier system. We'll update you here.",
+        "hinglish": "Aapki {date}, {slot} wali booking abhi courier system se confirm ho rahi hai. Confirm hote hi yahin bataenge.",
+        "hi": "आपकी {date}, {slot} वाली बुकिंग की पुष्टि अभी कूरियर सिस्टम से हो रही है। पुष्टि होते ही यहीं बताएँगे।",
+        "ta": "உங்கள் {date}, {slot} முன்பதிவு இன்னும் கூரியர் அமைப்புடன் உறுதி செய்யப்படுகிறது. உறுதியானதும் இங்கே தெரிவிப்போம்.",
+    },
+}
+
+
+def _lang(language: str | None) -> str:
+    return language if language in LANGUAGES else "en"
+
+
+def format_date(value: date, language: str | None, today: date) -> str:
+    lang = _lang(language)
+    text = f"{_DAY[lang][value.weekday()]}, {value.day} {_MONTH[lang][value.month - 1]}"
+    delta = (value - today).days
+    if delta in (0, 1):
+        text += f" ({_RELATIVE[lang][delta]})"
+    return text
+
+
+def slot_label(slot: str, language: str | None) -> str:
+    return _SLOT[_lang(language)][slot]
+
+
+def options_text(today: date, language: str | None, now_ist: datetime | None = None) -> str:
+    return ", ".join(format_date(d, language, today) for d in eligible_dates(today, now_ist))
+
+
+def render(key: str, language: str | None, as_of: date | datetime, **kwargs: object) -> str:
+    """Render template `key`. `as_of` is the IST date or, better, the IST
+    datetime: with a time, today is only offered while a slot is still open.
+    Date-valued kwargs are formatted in the language; `slots` is a list of slot names."""
+    lang = _lang(language)
+    now_ist = as_of if isinstance(as_of, datetime) else None
+    today = as_of.date() if isinstance(as_of, datetime) else as_of
+    eligible = eligible_dates(today, now_ist)
+    values: dict[str, object] = {
+        "options": options_text(today, lang, now_ist),
+        "first": format_date(eligible[0], lang, today),
+        "last": format_date(last_allowed(today), lang, today),
+    }
+    for name, value in kwargs.items():
+        if name == "slot" and isinstance(value, str):
+            values[name] = slot_label(value, lang)
+        elif name == "slots" and isinstance(value, list | tuple):
+            values[name] = ", ".join(slot_label(v, lang) for v in value)
+        elif isinstance(value, date):
+            values[name] = format_date(value, lang, today)
+        else:
+            values[name] = value
+    return _T[key][lang].format(**values)
+
+
+def template_keys() -> list[str]:
+    return sorted(_T)

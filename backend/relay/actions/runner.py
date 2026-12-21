@@ -1,0 +1,410 @@
+"""Durable execution of TMS writes (transactional outbox).
+
+The rules, in plain words:
+1. The confirmed payload and a fresh idempotency key are saved in the same
+   database transaction that records the customer's confirmation. Nothing is
+   sent before that commit.
+2. A worker claims an action with SELECT ... FOR UPDATE SKIP LOCKED and a
+   time-limited lease, marks it in_flight, and commits BEFORE the network
+   call. No database transaction is held open during network I/O.
+3. Every retry sends the exact saved payload with the same key. A new key
+   is only ever created for a new confirmed proposal (a new action row).
+4. If the outcome is unknown (timeout, dropped connection, 5xx, or a worker
+   that died mid-send and let its lease expire), the action becomes
+   `uncertain`. Before sending again we reconcile against the shipment
+   timeline. Each write's note carries a per-action reference (RL-...), and
+   the TMS echoes the note into the timeline, so the entry that proves OUR
+   write is unambiguous. If a TMS drops notes, only a same date+slot entry
+   recorded after our first send counts; an older identical slot does not.
+5. Success is claimed only on a 2xx from the TMS (`acknowledged`) or a
+   matching timeline entry (`verified`).
+6. After max attempts the action is escalated to the desk with its evidence.
+"""
+
+from __future__ import annotations
+
+import logging
+import random
+import re
+import socket
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from typing import Any
+
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session, sessionmaker
+
+from relay import audit
+from relay.clock import Clock
+from relay.models import Action, Tenant
+from relay.tms.client import (
+    TmsAmbiguous,
+    TmsClient,
+    TmsError,
+    TmsNotSent,
+    TmsRateLimited,
+    TmsRejected,
+    shipment_timeline,
+)
+
+log = logging.getLogger("relay.actions")
+
+CLAIMABLE = ("pending", "in_flight", "uncertain", "acknowledged")
+SETTLED = ("acknowledged", "verified", "failed", "cancelled")
+BACKOFF_BASE_S = 1.0
+BACKOFF_CAP_S = 60.0
+RECONCILE_SKEW = timedelta(minutes=2)
+SAFE_RESPONSE_KEYS = ("status", "next_attempt", "opted_out", "reattempt_id")
+
+
+@dataclass
+class Outcome:
+    status: str
+    next_in_s: float | None = None
+    error: str | None = None
+    http_status: int | None = None
+    evidence: dict[str, Any] | None = None
+    events: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+
+
+def _iso(value: datetime | None) -> str | None:
+    return value.isoformat() if value else None
+
+
+_DETAIL = re.compile(r"^\s*(\d{4}-\d{2}-\d{2})\s+(morning|afternoon|evening)\b(?::\s*(.*))?$", re.S)
+_REF = re.compile(r"\bRef (RL-[0-9a-f]{12})\b")
+
+
+def reference_of(payload: dict[str, Any]) -> str | None:
+    match = _REF.search(str(payload.get("note") or ""))
+    return match.group(1) if match else None
+
+
+def _entry_fields(entry: dict[str, Any]) -> tuple[str | None, str | None, str]:
+    """Date, slot and note of a timeline entry. The live sandbox encodes
+    re-attempts as detail="YYYY-MM-DD slot: note"; structured fields are also accepted."""
+    detail = str(entry.get("detail") or "")
+    date_v, slot_v, note = entry.get("date"), entry.get("slot"), str(entry.get("note") or "")
+    m = _DETAIL.match(detail)
+    if m:
+        date_v, slot_v, note = date_v or m.group(1), slot_v or m.group(2), note or (m.group(3) or "")
+    return date_v, slot_v, note.strip()
+
+
+def _entry_time(entry: dict[str, Any]) -> datetime | None:
+    raw = entry.get("at") or entry.get("timestamp") or entry.get("created_at")
+    if not raw:
+        return None
+    try:
+        at = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return at if at.tzinfo else None
+
+
+def find_timeline_match(shipment: dict[str, Any], payload: dict[str, Any], sent_after: datetime | None) -> dict | None:
+    """Evidence that OUR write was applied.
+
+    1. Strong: a re-attempt entry for the same date and slot whose note carries
+       this action's reference.
+    2. Fallback for TMS variants that drop notes: same date and slot, no note
+       at all, recorded after our first send. An entry with someone else's
+       note, or an older identical slot, is never evidence.
+    """
+    ref = reference_of(payload)
+    for entry in shipment_timeline(shipment):
+        if "REATTEMPT" not in str(entry.get("event", entry.get("type", ""))).upper():
+            continue
+        date_v, slot_v, note = _entry_fields(entry)
+        if date_v != payload.get("date") or slot_v != payload.get("slot"):
+            continue
+        summary = {"event": entry.get("event"), "date": date_v, "slot": slot_v, "at": entry.get("at")}
+        if ref and ref in note:
+            return {**summary, "matched_by": "reference", "reference": ref}
+        if note:
+            continue  # another writer's re-attempt
+        at = _entry_time(entry)
+        if at and sent_after and at >= sent_after - RECONCILE_SKEW:
+            return {**summary, "matched_by": "date_slot_after_send"}
+    return None
+
+
+class ActionRunner:
+    def __init__(
+        self,
+        session_factory: sessionmaker,
+        clock: Clock,
+        tms_for_tenant: Callable[[Tenant], TmsClient],
+        *,
+        lease_seconds: int = 30,
+        max_attempts: int = 8,
+        worker_id: str | None = None,
+        on_settled: Callable[[Session, Action], None] | None = None,
+        rng: random.Random | None = None,
+    ):
+        self.sf = session_factory
+        self.clock = clock
+        self.tms_for_tenant = tms_for_tenant
+        self.lease = timedelta(seconds=lease_seconds)
+        self.max_attempts = max_attempts
+        self.worker_id = worker_id or f"{socket.gethostname()}:{uuid.uuid4().hex[:8]}"
+        self.on_settled = on_settled
+        self.rng = rng or random.Random()
+
+    # -- public ------------------------------------------------------------
+    def run_once(self, action_id: uuid.UUID | None = None) -> uuid.UUID | None:
+        """Claim one due action (optionally a specific one) and advance it."""
+        claim = self._claim(action_id)
+        if claim is None:
+            return None
+        action_id, mode, snapshot, client = claim
+        try:
+            outcome = self._execute(mode, snapshot, client)
+        finally:
+            client.close()
+        self._apply(action_id, mode, outcome)
+        return action_id
+
+    def run_due(self, limit: int = 20) -> int:
+        done = 0
+        while done < limit and self.run_once() is not None:
+            done += 1
+        return done
+
+    def run_until_settled(self, action_id: uuid.UUID, deadline_s: float) -> Action:
+        """Used on the synchronous path (chat/eval request): keep advancing the
+        action until it settles or the deadline passes. Waits use the clock,
+        so tests advance virtual time instead of sleeping."""
+        end = self.clock.now() + timedelta(seconds=deadline_s)
+        while True:
+            self.run_once(action_id)
+            with self.sf() as session:
+                action = session.get(Action, action_id)
+                assert action is not None
+                session.expunge(action)
+            if action.status in SETTLED or action.escalated:
+                if action.status != "acknowledged":
+                    return action
+                # acknowledged is enough to tell the customer; verification continues in the worker
+                return action
+            now = self.clock.now()
+            wait_until = action.next_attempt_at or (now + timedelta(milliseconds=200))
+            if action.lease_owner and action.lease_owner != self.worker_id and action.lease_expires_at:
+                wait_until = min(action.lease_expires_at, now + timedelta(milliseconds=500))
+            if wait_until > end:
+                return action
+            self.clock.sleep(max(0.0, (wait_until - now).total_seconds()))
+
+    # -- claim -------------------------------------------------------------
+    def _claim(self, action_id: uuid.UUID | None):
+        now = self.clock.now()
+        with self.sf.begin() as session:
+            query = (
+                select(Action)
+                .where(
+                    Action.status.in_(CLAIMABLE),
+                    Action.escalated.is_(False),
+                    or_(Action.next_attempt_at.is_(None), Action.next_attempt_at <= now),
+                    or_(Action.lease_expires_at.is_(None), Action.lease_expires_at <= now),
+                )
+                .order_by(Action.next_attempt_at.nulls_first(), Action.created_at)
+                .limit(1)
+                .with_for_update(skip_locked=True)
+            )
+            if action_id is not None:
+                query = query.where(Action.id == action_id)
+            action = session.scalars(query).first()
+            if action is None:
+                return None
+
+            ctx = dict(tenant_id=action.tenant_id, ndr_pk=action.ndr_pk, conversation_id=action.conversation_id, action_id=action.id)
+            if action.status == "in_flight":
+                # The previous holder's lease expired mid-send: it may have crashed
+                # after the TMS applied the write. Treat the outcome as unknown.
+                audit.record(session, self.clock, kind="action.lease_expired", previous_owner=action.lease_owner, **ctx)
+                action.status = "uncertain"
+
+            if action.status == "pending":
+                mode = "send"
+                action.status = "in_flight"
+                action.attempt_count += 1
+                action.first_sent_at = action.first_sent_at or now
+                action.last_attempt_at = now
+                audit.record(session, self.clock, kind="action.attempt", attempt=action.attempt_count, worker=self.worker_id, **ctx)
+            elif action.status == "uncertain":
+                mode = "reconcile"
+                audit.record(session, self.clock, kind="action.reconcile_started", attempt=action.attempt_count, **ctx)
+            else:  # acknowledged
+                mode = "verify"
+
+            action.lease_owner = self.worker_id
+            action.lease_expires_at = now + self.lease
+            action.updated_at = now
+            tenant = session.get(Tenant, action.tenant_id)
+            snapshot = {
+                "id": action.id,
+                "kind": action.kind,
+                "awb": action.awb,
+                "payload": dict(action.payload),
+                "key": str(action.idempotency_key),
+                "first_sent_at": action.first_sent_at,
+                "attempt_count": action.attempt_count,
+                "evidence": dict(action.evidence or {}),
+            }
+            try:
+                client = self.tms_for_tenant(tenant)
+            except Exception as exc:  # e.g. the tenant's TMS key expired
+                action.escalated = True
+                action.last_error = f"no TMS client: {type(exc).__name__}"
+                action.lease_owner = None
+                action.lease_expires_at = None
+                audit.record(session, self.clock, kind="action.escalated", reason="no_tms_client", **ctx)
+                if self.on_settled is not None:
+                    self.on_settled(session, action)
+                return None
+        return action.id, mode, snapshot, client
+
+    # -- network (no DB transaction open) ----------------------------------
+    def _execute(self, mode: str, snap: dict[str, Any], client: TmsClient) -> Outcome:
+        if mode == "verify":
+            return self._verify(snap, client)
+        if mode == "reconcile":
+            if snap["kind"] == "reattempt":
+                try:
+                    shipment = client.get_shipment(snap["awb"])
+                except TmsRateLimited as exc:
+                    return Outcome("uncertain", next_in_s=exc.retry_after, error="reconcile rate limited", http_status=429)
+                except TmsError as exc:
+                    return Outcome("uncertain", next_in_s=self._backoff(snap["attempt_count"]), error=f"reconcile failed: {exc}"[:200])
+                match = find_timeline_match(shipment, snap["payload"], snap["first_sent_at"])
+                if match:
+                    return Outcome("verified", evidence={"source": "timeline_reconcile", "entry": match},
+                                   events=[("action.reconciled_found", {"entry": match})])
+                return self._send(snap, client, previously_uncertain=True,
+                                  pre_events=[("action.reconciled_not_found", {})])
+            return self._send(snap, client, previously_uncertain=True)
+        return self._send(snap, client, previously_uncertain=False)
+
+    def _send(self, snap: dict[str, Any], client: TmsClient, *, previously_uncertain: bool,
+              pre_events: list | None = None) -> Outcome:
+        events = list(pre_events or [])
+        retry_status = "uncertain" if previously_uncertain else "pending"
+        if previously_uncertain:
+            self._record_resend(snap)
+        try:
+            if snap["kind"] == "reattempt":
+                result = client.reattempt(snap["awb"], snap["payload"], snap["key"])
+            elif snap["kind"] == "opt_out":
+                result = client.opt_out(snap["awb"], snap["key"])
+            else:
+                return Outcome("failed", error=f"unknown action kind {snap['kind']}")
+        except TmsRateLimited as exc:
+            events.append(("action.rate_limited", {"retry_after_s": exc.retry_after}))
+            return Outcome(retry_status, next_in_s=exc.retry_after, error="rate limited", http_status=429, events=events)
+        except TmsNotSent as exc:
+            events.append(("action.not_sent", {"error": str(exc)}))
+            return Outcome(retry_status, next_in_s=self._backoff(snap["attempt_count"]), error=str(exc), events=events)
+        except TmsAmbiguous as exc:
+            events.append(("action.outcome_unknown", {"error": str(exc), "http_status": exc.status_code}))
+            return Outcome("uncertain", next_in_s=self._backoff(snap["attempt_count"]), error=str(exc),
+                           http_status=exc.status_code, events=events)
+        except TmsRejected as exc:
+            if previously_uncertain and exc.status_code in (409, 422):
+                # An earlier attempt may have been applied; never fail without checking.
+                events.append(("action.rejected_after_uncertain", {"http_status": exc.status_code, "code": exc.code}))
+                return Outcome("uncertain", next_in_s=self._backoff(snap["attempt_count"]), error=str(exc),
+                               http_status=exc.status_code, events=events)
+            events.append(("action.rejected", {"http_status": exc.status_code, "code": exc.code}))
+            return Outcome("failed", error=str(exc), http_status=exc.status_code, events=events)
+
+        body = {k: result.body.get(k) for k in SAFE_RESPONSE_KEYS if k in result.body}
+        evidence = {"source": "tms_response", "http_status": result.status_code, "replayed": result.replayed, "response": body}
+        events.append(("action.acknowledged", {"http_status": result.status_code, "replayed": result.replayed}))
+        if snap["kind"] != "reattempt":
+            return Outcome("verified", http_status=result.status_code, evidence=evidence, events=events)
+        # Confirm in the shipment record; if that read fails, the worker verifies later.
+        snap = {**snap, "evidence": evidence}
+        verify = self._verify(snap, client)
+        verify.events = events + verify.events
+        verify.http_status = result.status_code
+        return verify
+
+    def _verify(self, snap: dict[str, Any], client: TmsClient) -> Outcome:
+        evidence = dict(snap.get("evidence") or {})
+        try:
+            shipment = client.get_shipment(snap["awb"])
+        except TmsRateLimited as exc:
+            return Outcome("acknowledged", next_in_s=exc.retry_after, evidence=evidence)
+        except TmsError:
+            return Outcome("acknowledged", next_in_s=self._backoff(snap["attempt_count"]), evidence=evidence)
+        match = find_timeline_match(shipment, snap["payload"], snap["first_sent_at"])
+        if match:
+            evidence["timeline"] = match
+            return Outcome("verified", evidence=evidence, events=[("action.verified", {"entry": match})])
+        return Outcome("acknowledged", next_in_s=self._backoff(snap["attempt_count"]), evidence=evidence,
+                       events=[("action.verify_pending", {})])
+
+    def _record_resend(self, snap: dict[str, Any]) -> None:
+        now = self.clock.now()
+        with self.sf.begin() as session:
+            action = session.get(Action, snap["id"], with_for_update=True)
+            if action is None or action.lease_owner != self.worker_id:
+                return
+            action.attempt_count += 1
+            action.last_attempt_at = now
+            action.updated_at = now
+            snap["attempt_count"] = action.attempt_count
+            audit.record(session, self.clock, kind="action.attempt", attempt=action.attempt_count, resend=True,
+                         worker=self.worker_id, tenant_id=action.tenant_id, ndr_pk=action.ndr_pk,
+                         conversation_id=action.conversation_id, action_id=action.id)
+
+    def _backoff(self, attempt: int) -> float:
+        base = min(BACKOFF_CAP_S, BACKOFF_BASE_S * (2 ** max(0, attempt - 1)))
+        return base * self.rng.uniform(0.5, 1.0)
+
+    # -- persist outcome ---------------------------------------------------
+    def _apply(self, action_id: uuid.UUID, mode: str, outcome: Outcome) -> None:
+        now = self.clock.now()
+        with self.sf.begin() as session:
+            action = session.get(Action, action_id, with_for_update=True)
+            assert action is not None
+            ctx = dict(tenant_id=action.tenant_id, ndr_pk=action.ndr_pk, conversation_id=action.conversation_id, action_id=action.id)
+            if action.lease_owner != self.worker_id:
+                # Our lease expired and another worker took over; it will reconcile.
+                audit.record(session, self.clock, kind="action.stale_result_dropped", worker=self.worker_id,
+                             outcome=outcome.status, **ctx)
+                return
+            for kind, detail in outcome.events:
+                audit.record(session, self.clock, kind=kind, **detail, **ctx)
+
+            previous = action.status
+            action.status = outcome.status
+            action.last_error = outcome.error
+            if outcome.http_status is not None:
+                action.last_http_status = outcome.http_status
+            if outcome.evidence is not None:
+                action.evidence = outcome.evidence
+            action.lease_owner = None
+            action.lease_expires_at = None
+            action.updated_at = now
+            action.next_attempt_at = now + timedelta(seconds=outcome.next_in_s) if outcome.next_in_s is not None else None
+
+            if outcome.status in ("verified", "failed", "cancelled"):
+                action.settled_at = now
+                action.next_attempt_at = None
+            elif outcome.status in ("pending", "uncertain") and action.attempt_count >= self.max_attempts:
+                action.escalated = True
+                action.next_attempt_at = None
+                audit.record(session, self.clock, kind="action.escalated", reason="max_attempts",
+                             attempts=action.attempt_count, last_error=action.last_error, **ctx)
+            if outcome.status == "verified" and previous != "verified":
+                audit.record(session, self.clock, kind="action.settled", status="verified", **ctx)
+            elif outcome.status == "failed":
+                audit.record(session, self.clock, kind="action.settled", status="failed", **ctx)
+
+            log.info("action %s %s -> %s (attempt %s)", action.id, previous, action.status, action.attempt_count)
+            notify = action.status in ("acknowledged", "verified", "failed") or action.escalated
+            if notify and self.on_settled is not None:
+                self.on_settled(session, action)

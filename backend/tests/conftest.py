@@ -1,0 +1,130 @@
+"""Shared fixtures. Tests use synthetic data only, a fake TMS behind real HTTP
+semantics, a frozen IST clock and a real PostgreSQL database."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import replace
+from datetime import datetime
+from pathlib import Path
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from cryptography.fernet import Fernet
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text
+
+from relay.api.app import create_app
+from relay.clock import IST, FrozenClock
+from relay.config import Settings
+from relay.db import make_session_factory
+from relay.faketms.core import FakeTmsCore
+from relay.faketms.transport import FaultyTransport, fake_tms_transport
+from relay.services import build_engine
+
+BACKEND = Path(__file__).resolve().parents[1]
+TEST_DB = os.environ.get("RELAY_TEST_DATABASE_URL", "postgresql+psycopg://postgres@/relay_test?host=/tmp")
+REF = datetime(2027, 1, 8, 10, 30, tzinfo=IST)  # Friday, 10:30 IST
+TABLES = "events, actions, messages, conversations, ndrs, tenants"
+
+
+@pytest.fixture(scope="session")
+def database_url() -> str:
+    engine = create_engine(TEST_DB)
+    with engine.begin() as conn:
+        conn.execute(text("DROP SCHEMA IF EXISTS public CASCADE"))
+        conn.execute(text("CREATE SCHEMA public"))
+    engine.dispose()
+    cfg = Config(str(BACKEND / "alembic.ini"))
+    cfg.set_main_option("script_location", str(BACKEND / "migrations"))
+    cfg.attributes["database_url"] = TEST_DB
+    cfg.attributes["skip_logging_config"] = True
+    command.upgrade(cfg, "head")
+    return TEST_DB
+
+
+@pytest.fixture(scope="session")
+def _session_factory(database_url):
+    return make_session_factory(database_url)
+
+
+@pytest.fixture
+def sf(_session_factory):
+    with _session_factory.begin() as session:
+        session.execute(text(f"TRUNCATE {TABLES} RESTART IDENTITY CASCADE"))
+    return _session_factory
+
+
+@pytest.fixture
+def clock() -> FrozenClock:
+    return FrozenClock(REF)
+
+
+@pytest.fixture
+def fake(clock) -> FakeTmsCore:
+    return FakeTmsCore(clock)
+
+
+@pytest.fixture
+def transport(fake) -> FaultyTransport:
+    return FaultyTransport(fake_tms_transport(fake))
+
+
+@pytest.fixture
+def settings(database_url) -> Settings:
+    return Settings(
+        database_url=database_url,
+        secret_key=Fernet.generate_key().decode(),
+        tms_base_url="http://tms.test",
+        enable_eval_endpoints=True,
+        ops_token="ops-test-token",
+        lease_seconds=30,
+        action_max_attempts=8,
+        eval_write_deadline_s=20,
+    )
+
+
+@pytest.fixture
+def make_app(sf, clock, transport):
+    def build(settings: Settings, **overrides):
+        return create_app(replace(settings, **overrides), session_factory=sf, clock=clock, tms_transport=transport)
+
+    return build
+
+
+@pytest.fixture
+def app(make_app, settings):
+    return make_app(settings)
+
+
+@pytest.fixture
+def client(app):
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+@pytest.fixture
+def engine(app):
+    return app.state.engine
+
+
+@pytest.fixture
+def new_engine(settings, clock, transport, database_url):
+    """A fresh engine with its own DB pool and worker id: a restarted process."""
+
+    def build(**overrides):
+        return build_engine(replace(settings, **overrides), make_session_factory(database_url), clock,
+                            transport=transport, worker_id="restarted-worker")
+
+    return build
+
+
+@pytest.fixture
+def tenant_key(fake) -> str:
+    return fake.create_tenant("relay-test")
+
+
+@pytest.fixture
+def ops_headers() -> dict[str, str]:
+    return {"Authorization": "Bearer ops-test-token"}
