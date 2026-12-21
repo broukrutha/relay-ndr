@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import sessionmaker
@@ -9,8 +11,8 @@ from sqlalchemy.orm import sessionmaker
 from relay.api.deps import get_engine, get_session_factory, require_ops
 from relay.api.schemas import TakeoverRequest
 from relay.conversation.engine import ConversationNotFound, Engine
-from relay.db.models import Conversation
-from relay.ops.timeline import conversation_view
+from relay.db.models import Action, Conversation, Ndr
+from relay.ops.timeline import conversation_summary, conversation_view
 
 router = APIRouter(prefix="/api/ops", tags=["ops"], dependencies=[Depends(require_ops)])
 
@@ -19,16 +21,23 @@ router = APIRouter(prefix="/api/ops", tags=["ops"], dependencies=[Depends(requir
 def ops_list(state: str | None = None, awb: str | None = None, limit: int = 100,
              sf: sessionmaker = Depends(get_session_factory)) -> dict:
     with sf() as session:
-        query = select(Conversation).order_by(Conversation.updated_at.desc()).limit(min(max(limit, 1), 500))
+        query = select(Conversation, Ndr).join(Ndr, Conversation.ndr_pk == Ndr.id)
         if state:
             query = query.where(Conversation.state == state)
-        rows = session.scalars(query).all()
-        items = [conversation_view(session, c, with_events=False) for c in rows]
-    if awb:
-        items = [i for i in items if i["shipment"]["awb"] == awb]
-    for item in items:
-        item.pop("messages", None)
-    return {"items": items}
+        if awb:
+            query = query.where(Ndr.awb == awb)
+        rows = session.execute(
+            query.order_by(Conversation.updated_at.desc(), Conversation.id).limit(min(max(limit, 1), 500))
+        ).all()
+        if not rows:
+            return {"items": []}
+        # Fetch actions once for the page. Never load transcripts for the queue.
+        by_ndr: dict[UUID, list[Action]] = {ndr.id: [] for _, ndr in rows}
+        for action in session.scalars(
+            select(Action).where(Action.ndr_pk.in_(list(by_ndr))).order_by(Action.created_at, Action.id)
+        ):
+            by_ndr[action.ndr_pk].append(action)
+        return {"items": [conversation_summary(conv, ndr, by_ndr[ndr.id]) for conv, ndr in rows]}
 
 
 @router.get("/conversations/{conversation_id}")

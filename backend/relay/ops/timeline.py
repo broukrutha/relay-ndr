@@ -34,12 +34,8 @@ def action_view(a: Action) -> dict[str, Any]:
     }
 
 
-def conversation_view(session: Session, conv: Conversation, *, with_events: bool = True) -> dict[str, Any]:
-    ndr = session.get(Ndr, conv.ndr_pk)
-    assert ndr is not None
-    messages = session.scalars(select(Message).where(Message.conversation_id == conv.id).order_by(Message.id)).all()
-    actions = session.scalars(select(Action).where(Action.ndr_pk == ndr.id).order_by(Action.created_at)).all()
-    view: dict[str, Any] = {
+def conversation_summary(conv: Conversation, ndr: Ndr, actions: list[Action]) -> dict[str, Any]:
+    return {
         "conversation_id": conv.id,
         "tenant_id": conv.tenant_id,
         "state": conv.state,
@@ -63,14 +59,22 @@ def conversation_view(session: Session, conv: Conversation, *, with_events: bool
             "payment_mode": ndr.payment_mode,
             "preferred_language": ndr.preferred_language,
         },
-        "messages": [
-            {"actor": m.actor, "text": m.text, "template": m.template, "language": m.language, "at": _ts(m.created_at)}
-            for m in messages
-        ],
         "actions": [action_view(a) for a in actions],
         "created_at": _ts(conv.created_at),
         "updated_at": _ts(conv.updated_at),
     }
+
+
+def conversation_view(session: Session, conv: Conversation, *, with_events: bool = True) -> dict[str, Any]:
+    ndr = session.get(Ndr, conv.ndr_pk)
+    assert ndr is not None
+    messages = session.scalars(select(Message).where(Message.conversation_id == conv.id).order_by(Message.id)).all()
+    actions = session.scalars(select(Action).where(Action.ndr_pk == ndr.id).order_by(Action.created_at)).all()
+    view = conversation_summary(conv, ndr, list(actions))
+    view["messages"] = [
+        {"actor": m.actor, "text": m.text, "template": m.template, "language": m.language, "at": _ts(m.created_at)}
+        for m in messages
+    ]
     if with_events:
         events = session.scalars(select(Event).where(Event.ndr_pk == ndr.id).order_by(Event.id)).all()
         view["timeline"] = [

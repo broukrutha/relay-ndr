@@ -169,3 +169,21 @@ def test_unconfirmed_write_escalates_after_max_attempts(make_app, settings, fake
     with sf() as session:
         conv = session.get(Conversation, conv_id)
         assert (conv.state, conv.escalation_reason) == ("escalated", "write_unconfirmed")
+
+
+def test_interleaved_confirmation_does_not_leak_another_turns_reply(client, engine, fake, tenant_key, monkeypatch):
+    conv, _ = start(client, tenant_key, seed_ndr(fake, tenant_key)["awb"])
+    say(client, conv, "kal dopahar")
+    original = engine.runner.run_until_settled
+    other_replies = []
+
+    def interleave(*args, **kwargs):
+        other_replies.extend(engine.handle_customer_message(conv, "haan"))
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(engine.runner, "run_until_settled", interleave)
+    replies = engine.handle_customer_message(conv, "haan")
+    assert len(other_replies) == len(replies) == 1
+    assert "book ho gayi" in replies[0]
+    assert replies != other_replies
+    assert len(fake.bookings(tenant_key)) == 1

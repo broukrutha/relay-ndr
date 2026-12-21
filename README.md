@@ -1,62 +1,64 @@
 # RELAY
 
-**Helping customers get their orders after a missed delivery.**
+**Give customers a way to fix a missed delivery before the parcel goes back.**
 
-A courier calls while a customer is at work. The customer still wants the order and can be home tomorrow evening. By the time the operations team reaches them, the parcel may already be on its way back to the seller.
+A courier calls on Monday while the customer is at work. The customer still wants the order.
 
-RELAY focuses on the short window between a failed delivery and a return. **How can the customer tell the courier what needs to change while there’s still time to deliver the order?**
+> **Customer** · Kal nahi, parso shaam ko bhej dena.<br>
+> **RELAY** · Budhwar shaam ko delivery kar dein?<br>
+> **Customer** · Haan.
 
-## Where deliveries break down
+In three short messages, “the day after tomorrow” becomes a confirmed request for Wednesday evening. The courier needs to see that request **exactly once**, even if the booking system loses its reply.
 
-Dellivery handles shipments for 2,000 direct-to-consumer brands. When a delivery attempt fails, the courier files a **non-delivery report (NDR)**. A 40-person team in Gurugram works through a spreadsheet of these reports and calls customers individually.
+[Run the local demo](docs/local-demo.md) · [Read the discovery note](docs/discovery.md) · [Explore the architecture](docs/architecture.md) · [Review the tests](backend/tests)
 
-| What happens today | Impact |
-| --- | --- |
-| About **18%** of cash-on-delivery orders fail on the first attempt | Each missed delivery creates a case for the team to investigate. |
-| The team reaches about **35%** of the customers it calls | Many customers never get a chance to correct the problem before the parcel heads back. |
-| Each **return to origin (RTO)** costs the brand **₹150–₹200** | The brand pays for freight in both directions. |
+## Why timing matters
 
-## Why the next step depends on the customer
+Dellivery ships orders for 2,000 direct-to-consumer brands. About **18% of cash-on-delivery orders** fail on the first attempt. The courier records each failure in a non-delivery report (NDR).
 
-In a sample of 2,000 failed delivery attempts, **1,219 (61%)** involved an unreachable customer or an address issue. A missed call and a missing house number require different fixes.
+A 40-person team in Gurugram calls customers from a spreadsheet. They reach about **35%** of them, often after the courier has marked the parcel for return. Each return to origin (RTO) costs the brand **₹150–₹200** in two-way freight.
 
-| Reported reason | Cases | What the customer needs |
+## What went wrong at the door?
+
+Of 2,000 failed delivery attempts in the sample, **1,219 involved a missed contact or an address problem**. The courier’s report tells the team where to start. The customer decides what happens next.
+
+| Reported reason | Cases | What needs to be resolved |
 | --- | ---: | --- |
-| Customer unreachable | 757 | A chance to choose a time when someone will be home |
-| Address issue | 462 | A way to correct the address, add a landmark and check whether the PIN code is served |
-| Later delivery requested | 270 | A specific date and time slot the courier can honour |
-| Delivery refused | 266 | A chance to clarify who placed the order or confirm a return without pressure |
-| Cash unavailable | 245 | The option to pay online through the transport system’s payment link |
+| Customer unreachable | 757 | When will someone be available to receive the parcel? |
+| Address issue | 462 | Which house number, landmark or PIN code needs correcting? |
+| Later delivery requested | 270 | Which available date and time slot works? |
+| Delivery refused | 266 | Does the customer recognise the order and still want it? |
+| Cash unavailable | 245 | Would the customer prefer to pay online? |
 
-## What a good recovery looks like
+## From missed delivery to a second attempt
 
-> **Customer** · “Kal nahi, parso shaam ko bhej dena.”
->
-> **Meaning** · “Please deliver it the evening after tomorrow.”
->
-> If the customer sends this on Monday, the courier needs one confirmed booking for Wednesday evening. A second booking caused by a lost system response could put the same parcel on the courier’s route twice.
+The current backend handles rescheduling in English, Hinglish, Hindi and Tamil. It routes address, refusal and payment cases to the operations team. An operator can take over a conversation through the API.
 
 ```mermaid
 flowchart TD
-    A["Courier reports a failed delivery"] --> B["Message the customer within 30 minutes"]
-    B --> C{"Customer response"}
-    C -->|Wants delivery| D["Check the requested change"]
-    D --> E["Confirm the details with the customer"]
-    E --> F["Update the courier’s instructions once"]
-    C -->|Confirms refusal| G["Record the return"]
-    C -->|No reply| H["Send one reminder"]
-    H -->|Still no reply| I["Hand the case to operations"]
-    C -->|STOP| J["End all further outreach"]
+    A["Courier reports a failed attempt"] --> B{"What does the customer need?"}
+    B -->|Another delivery time| C["Check the date and slot in Indian Standard Time"]
+    B -->|Address, payment or refusal| D["Send the case to operations"]
+    C --> E{"Customer confirms the slot?"}
+    E -->|Changes the time| C
+    E -->|Yes| F["Submit one booking to the transport system"]
+    F --> G{"Did the system reply?"}
+    G -->|Booking accepted| H["Record the booking"]
+    G -->|Reply lost| I["Check the shipment timeline before retrying"]
+    I -->|Booking found| H
+    I -->|Still uncertain| J["Retry with the same booking key or escalate"]
 ```
 
-Customers should be able to reply in English, Hinglish, Hindi or Tamil and switch languages mid-conversation. An operations agent should be able to take over at any point, see what the customer confirmed and check what the transport management system (TMS) recorded.
+A customer can say **STOP** at any time. RELAY must stop messaging them. If a booking was already in flight, the desk needs a record of what the courier’s system actually accepted.
 
-## Four-week targets for participating brands
+## What success looks like
+
+The goal is to contact eligible customers within **30 minutes** of a failed attempt. The following are four-week targets for participating brands.
 
 | Measure | Target |
 | --- | --- |
-| Return-to-origin rate | Reduce from 31% to below 24% |
+| Return-to-origin rate | From 31% to below 24% |
 | Successful delivery on re-attempt | Above 70% |
 | Median time to resolve a case | Under 2 hours |
 
-**A shipment counts as rescued only when delivery is confirmed.** A scheduled re-attempt is still pending. That distinction matters when the team calculates the cost per rescue and investigates costs above ₹10.
+**A booking is only a promise to try again.** Count a shipment as rescued when the courier confirms delivery. That distinction matters when deciding whether the cost per rescue stays within ₹10.

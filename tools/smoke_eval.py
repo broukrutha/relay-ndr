@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import argparse
 import sys
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -45,7 +47,11 @@ def main() -> int:
     r.raise_for_status()
     conv = r.json()["conversation_id"]
     print("BOT:", r.json()["messages"][0]["text"])
-    for text in ("kal subah", "haan"):
+    # Use a weekday to avoid both Sunday and ambiguous post-midnight requests.
+    today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+    target = today + timedelta(days=2 if today.weekday() == 5 else 1)
+    weekday = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")[target.weekday()]
+    for text in (f"{weekday} subah", "haan"):
         r = relay.post(f"/api/eval/conversations/{conv}/messages", json={"text": text})
         r.raise_for_status()
         print("CUSTOMER:", text)

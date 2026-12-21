@@ -10,10 +10,12 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime, timedelta
 
+import httpx
+import pytest
 from sqlalchemy import select
 
 from relay.db.models import Action, Message
-from relay.integrations.tms.client import TmsClient, TmsRejected
+from relay.integrations.tms.client import TmsAmbiguous, TmsClient, TmsRejected
 from relay.simulators.faketms.transport import Fault, FaultRule
 from relay.writeback.runner import find_timeline_match, reference_of
 from tests.support.factories import say, seed_ndr, start
@@ -147,3 +149,44 @@ def test_lost_response_recovers_through_the_live_timeline_format(client, fake, t
     assert action.evidence["entry"]["reference"] == reference_of(action.payload)
     assert len(fake.bookings(tenant_key, ndr["awb"])) == 1
     assert last_bot == "booked"
+
+
+def test_lookup_retries_transient_failures_before_opening(client, fake, tenant_key, transport, monkeypatch):
+    delays = []
+    monkeypatch.setattr("relay.integrations.tms.client.time.sleep", delays.append)
+    transport.add(FaultRule("GET", "/ndr", Fault.ERROR_500_BEFORE))
+    transport.add(FaultRule("GET", "/ndr", Fault.RATE_LIMIT, retry_after=2))
+    _, messages = start(client, tenant_key, seed_ndr(fake, tenant_key)["awb"])
+    assert len(messages) == 1
+    assert delays == [0.25, 2]
+
+
+def test_lookup_stops_after_three_failures(client, fake, tenant_key, transport, monkeypatch):
+    monkeypatch.setattr("relay.integrations.tms.client.time.sleep", lambda _: None)
+    transport.add(FaultRule("GET", "/ndr", Fault.ERROR_500_BEFORE, times=4))
+    awb = seed_ndr(fake, tenant_key)["awb"]
+    result = client.post("/api/eval/conversations", json={"awb": awb, "tms_api_key": tenant_key})
+    assert result.status_code == 503
+    assert len(transport.injected) == 3
+
+
+def test_synthetic_ndr_http_route_is_readable_by_engine(fake, clock, tenant_key, client):
+    from starlette.testclient import TestClient
+
+    from relay.simulators.faketms.server import create_app
+
+    with TestClient(create_app(fake, clock=clock)) as tms:
+        response = tms.post("/v1/sandbox/ndr", headers={"Authorization": f"Bearer {tenant_key}"},
+                            json={"reason_code": "CUSTOMER_NOT_REACHABLE", "language": "ta"})
+    assert response.status_code == 201
+    record = response.json()
+    assert record["customer"]["preferred_language"] == "ta"
+    _, messages = start(client, tenant_key, record["awb"])
+    assert any("\u0b80" <= char <= "\u0bff" for char in messages[0])
+
+
+def test_redirect_does_not_acknowledge_a_booking():
+    redirect = httpx.MockTransport(lambda request: httpx.Response(307, headers={"Location": "/maintenance"}))
+    with TmsClient("http://tms.test", "synthetic", transport=redirect) as tms:
+        with pytest.raises(TmsAmbiguous):
+            tms.reattempt("TEST", PAYLOAD, "test-operation")

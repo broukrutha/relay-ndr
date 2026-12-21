@@ -110,6 +110,7 @@ class Conversation(Base):
 
 class Message(Base):
     __tablename__ = "messages"
+    action_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("actions.id"))
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     conversation_id: Mapped[str] = mapped_column(ForeignKey("conversations.id"), nullable=False, index=True)

@@ -17,6 +17,7 @@ of envelope differences until verified against the live sandbox docs.
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 from typing import Any
 
@@ -159,7 +160,7 @@ class TmsClient:
         status = response.status_code
         if status == 429:
             raise TmsRateLimited(_retry_after(response))
-        if status >= 500:
+        if 300 <= status < 400 or status >= 500:
             if is_write:
                 raise TmsAmbiguous(f"write outcome unknown (HTTP {status})", status)
             raise TmsUnavailable(f"read failed (HTTP {status})")
@@ -168,6 +169,24 @@ class TmsClient:
         if status >= 400:
             raise TmsRejected(status, _error_code(response))
         return response
+
+    def _read_ndrs(self, params: dict[str, Any]) -> Any:
+        # Only feed reads retry here. The durable runner owns all write retries.
+        for attempt in range(3):
+            try:
+                response = self._send("GET", "/v1/ndr", params=params)
+                try:
+                    return response.json()
+                except ValueError:
+                    raise TmsUnavailable("invalid NDR response") from None
+            except TmsRateLimited as exc:
+                if attempt == 2 or exc.retry_after > 5:
+                    raise
+                time.sleep(exc.retry_after)
+            except (TmsUnavailable, TmsNotSent):
+                if attempt == 2:
+                    raise
+                time.sleep(0.25 * 2**attempt)
 
     def _write(self, path: str, payload: dict[str, Any], idempotency_key: str) -> WriteResult:
         response = self._send("POST", path, json=payload, idempotency_key=idempotency_key)
@@ -183,11 +202,11 @@ class TmsClient:
 
     # -- reads -----------------------------------------------------------
     def list_ndrs(self, *, status: str = "open", page: int = 1, per_page: int = 50) -> NdrPage:
-        body = self._send("GET", "/v1/ndr", params={"status": status, "page": page, "per_page": per_page}).json()
+        body = self._read_ndrs({"status": status, "page": page, "per_page": per_page})
         return NdrPage(items=_items(body), next_page=_next_page(body))
 
     def find_ndrs_by_awb(self, awb: str) -> list[dict[str, Any]]:
-        return _items(self._send("GET", "/v1/ndr", params={"awb": awb}).json())
+        return _items(self._read_ndrs({"awb": awb}))
 
     def get_shipment(self, awb: str) -> dict[str, Any]:
         return self._send("GET", f"/v1/shipments/{awb}").json()

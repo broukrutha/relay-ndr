@@ -33,6 +33,8 @@ TABLES = "events, actions, messages, conversations, ndrs, tenants"
 def database_url() -> str:
     engine = create_engine(TEST_DB)
     with engine.begin() as conn:
+        if not conn.scalar(text("SELECT current_database()")).endswith("_test"):
+            raise RuntimeError("Refusing to reset a database whose name does not end in _test")
         conn.execute(text("DROP SCHEMA IF EXISTS public CASCADE"))
         conn.execute(text("CREATE SCHEMA public"))
     engine.dispose()

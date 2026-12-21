@@ -24,6 +24,8 @@ import os
 import ssl
 import sys
 from dataclasses import replace
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -87,7 +89,11 @@ def main() -> int:
     r = client.post("/api/eval/conversations", json={"awb": awb, "tms_api_key": key})
     r.raise_for_status()
     conv = r.json()["conversation_id"]
-    for text in ("tomorrow evening", "yes"):
+    # Use a weekday to avoid both Sunday and ambiguous post-midnight requests.
+    today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+    target = today + timedelta(days=2 if today.weekday() == 5 else 1)
+    weekday = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")[target.weekday()]
+    for text in (f"{weekday} evening", "yes"):
         r = client.post(f"/api/eval/conversations/{conv}/messages", json={"text": text})
         r.raise_for_status()
         print(f"customer: {text!r} -> {len(r.json()['messages'])} bot message(s)")
