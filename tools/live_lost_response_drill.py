@@ -33,9 +33,9 @@ from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import select  # noqa: E402
 
 from relay.api.app import create_app  # noqa: E402
-from relay.config import load_settings  # noqa: E402
-from relay.db import make_session_factory  # noqa: E402
-from relay.models import Action, Event  # noqa: E402
+from relay.core.config import load_settings  # noqa: E402
+from relay.db.models import Action, Event  # noqa: E402
+from relay.db.session import make_session_factory  # noqa: E402
 
 
 class DropFirstWriteResponse(httpx.BaseTransport):

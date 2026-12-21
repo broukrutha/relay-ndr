@@ -16,12 +16,12 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
 from relay.api.app import create_app
-from relay.clock import IST, FrozenClock
-from relay.config import Settings
-from relay.db import make_session_factory
-from relay.faketms.core import FakeTmsCore
-from relay.faketms.transport import FaultyTransport, fake_tms_transport
-from relay.services import build_engine
+from relay.bootstrap import build_engine
+from relay.core.clock import IST, FrozenClock
+from relay.core.config import Settings
+from relay.db.session import make_session_factory
+from relay.simulators.faketms.core import FakeTmsCore
+from relay.simulators.faketms.transport import FaultyTransport, fake_tms_transport
 
 BACKEND = Path(__file__).resolve().parents[1]
 TEST_DB = os.environ.get("RELAY_TEST_DATABASE_URL", "postgresql+psycopg://postgres@/relay_test?host=/tmp")
