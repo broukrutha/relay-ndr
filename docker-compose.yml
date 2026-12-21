@@ -1,0 +1,65 @@
+# Local stack: PostgreSQL, the fake TMS, the RELAY API and the background worker.
+# Usage: cp .env.example .env  (fill in RELAY_SECRET_KEY and OPS_TOKEN), then  docker compose up --build
+# All ports bind to 127.0.0.1 only.
+name: relay
+
+x-backend: &backend
+  build: ./backend
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres:5432/relay
+    TMS_BASE_URL: http://faketms:8100
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: relay
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d relay"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  faketms:
+    build: ./backend
+    command: ["python", "-m", "relay.faketms.server", "--host", "0.0.0.0", "--port", "8100", "--seed", "20"]
+    ports:
+      - "127.0.0.1:8100:8100"
+
+  # One-shot migration so the API and worker never race on schema changes.
+  migrate:
+    <<: *backend
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    command: ["sh", "-c", "alembic upgrade head && uvicorn relay.api.app:create_app --factory --host 0.0.0.0 --port 8000"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      faketms:
+        condition: service_started
+
+  worker:
+    <<: *backend
+    command: ["python", "-m", "relay.worker"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      faketms:
+        condition: service_started
+
+volumes:
+  pgdata:
