@@ -6,7 +6,7 @@ Updated 2026-12-21. Work branch: `claude/admiring-bohr-prdas6`. It builds on `fe
 
 Relay runs the same conversation engine behind the customer chat, the operations desk and the two evaluator endpoints. Everything below the "Verified" line was executed on this revision; everything below "Not verified" was not.
 
-**Verified here (offline):** lint; 480 tests on Python 3.13 and on Python 3.12 with the pinned Vercel requirements; all 120 acceptance scenarios; 300/300 on the private sample replay; migrations up, down and under four concurrent cold starts; a Vercel-shaped run (`VERCEL=1`, auto-migration, lazy start) passing the black-box smoke and the lost-response drill against the local fake TMS; a browser pass over the desk and customer chat. Details and commands are in [the verification record](evidence.md).
+**Verified here (offline):** lint; 480 tests on Python 3.13 and on Python 3.12 with the pinned Vercel requirements; all 120 acceptance scenarios; 300/300 on the private sample replay; migrations up, down and under four concurrent cold starts; a Vercel-shaped run (`VERCEL=1`, auto-migration, lazy start) passing the black-box smoke and the lost-response drill against the local fake TMS; a browser pass over the desk and customer chat; GitHub Actions green on the pushed branch; a clean clone that installs and passes. Details and commands are in [the verification record](evidence.md).
 
 **Not verified:**
 
@@ -14,7 +14,6 @@ Relay runs the same conversation engine behind the customer chat, the operations
 | --- | --- | --- |
 | Live Dellivery sandbox on this revision | The sandbox host is not on this environment's network allowlist | Allow the host, then run `tools/smoke_eval.py` and `tools/live_lost_response_drill.py` against it |
 | Public Vercel deployment | Needs the owner's Vercel and Neon accounts and explicit permission | Follow [the Vercel guide](deploy-vercel.md), then run the smoke against the public URL |
-| GitHub Actions on these commits | Not pushed when this was written | Check the workflow run after the push |
 | Docker image build | No Docker daemon in this environment | `docker compose build` on a machine with Docker |
 | Hindi and Tamil wording | No native-speaker review yet | Review `relay/conversation/templates.py` and `recovery.py` copy |
 | Live model (Sarvam) | No key used; default mode is offline rules | Set `MODEL_MODE=sarvam` and `SARVAM_API_KEY`, then re-run the replay |

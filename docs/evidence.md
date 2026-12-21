@@ -48,7 +48,8 @@ An independent code review of the whole branch found five defects, all fixed wit
 | | Tenant isolation, per-conversation key, no global fallback | `test_tenants_are_isolated`, `test_bad_tms_key_is_rejected` | PASS |
 | Ops (15) | Desk: queue, filters, transcript, timeline, takeover, metrics | API tests above; browser smoke above | PASS (local) |
 | | Synthetic demo never runs against a real tenant | `test_demo_runs_against_the_simulator`, `test_demo_is_refused_for_real_tenants` | PASS |
-| Engineering (15) | Lint, tests, CI, migrations | Commands above; `.github/workflows/ci.yml` | PASS locally; CI result recorded after push |
+| Engineering (15) | Lint, tests, CI, migrations | Commands above; `.github/workflows/ci.yml` (GitHub Actions run 50880757450 on `bf5e659`) | PASS |
+| | Clean clone | Fresh `git clone` of the pushed branch, new venv, `pip install -e ".[dev]"`, `ruff check .`, `pytest` | PASS: 480 passed, 1 skipped; no `private/` data in the clone |
 | | Deployment instructions and runbook | `docs/deploy-vercel.md`, `docs/runbook.md`, `docs/local-demo.md` | PASS (written) |
 | | Real public deployment tested from outside | `tools/smoke_eval.py` against the deployed URL | **BLOCKED**: needs the owner's Vercel and Neon accounts and permission to deploy |
 | | Docker image build | `docker compose build` | UNTESTED here (no Docker daemon in this environment) |
