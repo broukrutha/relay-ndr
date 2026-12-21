@@ -10,7 +10,7 @@ A courier calls on Monday while the customer is at work. The customer still want
 
 In three short messages, “the day after tomorrow” becomes a confirmed request for Wednesday evening. The courier needs to see that request **exactly once**, even if the booking system loses its reply.
 
-[Run the local demo](docs/local-demo.md) · [Read the discovery note](docs/discovery.md) · [Explore the architecture](docs/architecture.md) · [Review the tests](backend/tests)
+[Run the local demo](docs/local-demo.md) · [Deploy on Vercel](docs/deploy-vercel.md) · [Read the discovery note](docs/discovery.md) · [Explore the architecture](docs/architecture.md) · [Check the evidence](docs/evidence.md) · [Review the tests](backend/tests)
 
 ## Why timing matters
 
@@ -66,3 +66,25 @@ The goal is to contact eligible customers within **30 minutes** of a failed atte
 | Median time to resolve a case | Under 2 hours |
 
 **A booking is only a promise to try again.** Count a shipment as rescued when the courier confirms delivery. That distinction matters when deciding whether the cost per rescue stays within ₹10.
+
+## Evaluator API
+
+Enabled only when `ENABLE_EVAL_ENDPOINTS=true`. Both routes use the same engine as the customer chat and the desk, and each reply waits for any write-back it triggers.
+
+| Route | Body | Response |
+| --- | --- | --- |
+| `POST /api/eval/conversations` | `{"awb": "...", "tms_api_key": "..."}` | `{"conversation_id": "...", "messages": [{"text": "..."}]}` |
+| `POST /api/eval/conversations/{id}/messages` | `{"text": "..."}` | `{"messages": [{"text": "..."}]}` |
+
+Every TMS call for a conversation uses the key supplied with it. The key is stored encrypted with an expiry, and there is no global fallback key. An empty `messages` array means the reply was suppressed, for example after STOP or during a human takeover. An empty `text` is treated as the customer staying silent, which triggers one reminder and then a handover to operations.
+
+## Run and verify
+
+| Goal | Where |
+| --- | --- |
+| Full local stack with a simulated TMS | [docs/local-demo.md](docs/local-demo.md) |
+| Public deployment for evaluation | [docs/deploy-vercel.md](docs/deploy-vercel.md) |
+| Rubric-to-test map with observed results | [docs/evidence.md](docs/evidence.md) |
+| Current status, risks and next action | [docs/status.md](docs/status.md) |
+| Three-minute demo and incident walkthrough | [docs/runbook.md](docs/runbook.md) |
+

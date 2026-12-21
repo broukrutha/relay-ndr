@@ -1,70 +1,77 @@
 # Verification record
 
-## Current implementation
+Status values: **PASS** means executed here and the result was observed. **FAIL** means executed and did not meet the requirement. **BLOCKED** means it needs an external dependency or permission this environment does not have. **UNTESTED** means not built or not run. Offline rows use the fake TMS behind real HTTP semantics and a frozen IST clock. A green offline row says nothing about live behaviour unless a live row says so.
 
-| Check | Observed result |
+## Current revision (run on 2026-12-21/22)
+
+Commands run from `backend/` unless noted. Test database: local PostgreSQL 16.
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Lint | `ruff check .` | All checks passed |
+| Full suite, Python 3.13 (dev install) | `pytest` | **468 passed**, 1 skipped (the private replay, run separately below) |
+| Full suite, Python 3.12, pinned `requirements.txt` (the Vercel runtime set) | `pytest` in a fresh venv built from `../requirements.txt` | **468 passed**, 1 skipped |
+| 120 acceptance scenarios (30 × en, Hinglish, Hindi, Tamil) | `pytest tests/acceptance` | **120 / 120 pass**, plus a check that every `acceptance.csv` id and scenario title is covered |
+| Private 300-conversation replay | `RELAY_SAMPLE_FILE=../private/pilot/sample_conversations.jsonl pytest -s tests/test_replay.py` | **300 / 300** (en 94, Hinglish 88, Hindi 69, Tamil 49) |
+| Migrations | `pytest tests/integration/test_serverless.py -k migrat` | Empty database → head; head again (idempotent); four concurrent cold starts → one migration; downgrade to base and upgrade again |
+| Vercel-shaped run | From the repo root: `VERCEL=1 DATABASE_URL=postgres://… uvicorn api.index:app`, then `python tools/smoke_eval.py --relay http://127.0.0.1:8010 --tms http://127.0.0.1:8100` | Migrations applied on first request. Health `ok`. Smoke **PASS**: exactly one re-attempt in the TMS timeline carrying Relay's reference. Missing settings, a short secret and an unreachable database each return a JSON 503 naming the problem, never a value or password. |
+| Lost-response drill over HTTP | `python tools/live_lost_response_drill.py --tms http://127.0.0.1:8100` (local fake TMS server) | **PASS**: response dropped after commit → `outcome_unknown → reconcile → reconciled_found`, one attempt, one timeline entry, customer told booked only after evidence |
+| Browser | Playwright Chromium, desk 1360 px and customer chat 390 px, against the Vercel-shaped server | Login, **New demo**, Hinglish correction `kal nahi, parso shaam ko` → read-back → `haan` → booked; desk timeline shows the verified re-attempt; **Take over** switches to *Release to bot*; 0 page errors |
+
+**What these runs do not show.** No model, live TMS, paid messaging or real Vercel deployment was used for this revision. The 300 samples were used during development, so 300/300 measures agreement on that set. It does not estimate accuracy on unseen conversations, translation quality, deliveries or savings.
+
+## Rubric map
+
+| Rubric (points) | Requirement | Evidence (test or command) | Status |
+| --- | --- | --- | --- |
+| Discovery (10) | Two-page note with numbers, contradictions, metrics | `docs/discovery.md`; aggregates from `python3 -I tools/profile_pilot.py private/pilot` (2,000 NDRs: 757 unreachable, 462 address, 270 later delivery, 266 refused, 245 cash) | PASS |
+| Integration (15) | Poll to `next_page: null`, dedupe tenant + NDR, keep later attempts | `test_poll_pages_dedupes_and_keeps_later_attempts`, `test_poll_creates_one_chat_per_ndr` | PASS (fake TMS) |
+| | Targeted lookup by AWB, exact AWB and open NDR | `test_contract_shapes`, `test_unknown_awb_and_conversation`, `test_lookup_retries_transient_failures_before_opening` | PASS (fake TMS) |
+| | Shared 30/min/key budget, 429 `Retry-After` | `test_shared_budget_reserves_six_for_active_traffic`, `test_rate_limit_respects_retry_after_and_books_once` | PASS (fake TMS) |
+| | Untrusted AWB/PIN never becomes URL path syntax | `test_tms_paths_encode_untrusted_segments` | PASS |
+| | Live sandbox shapes | Historical live rows below | PASS on an earlier revision; **BLOCKED** for this revision (sandbox host not reachable from this environment) |
+| Write-back (15) | Commit then lost response → one booking | `test_hinglish_lost_response_recovers_with_exactly_one_booking`, acceptance scenarios 24–26, drill above | PASS (fake TMS) |
+| | Restart after an uncertain write → one booking | `test_commit_then_500_and_process_restart_recovers_once`, `test_worker_crash_after_tms_commit_before_local_ack` | PASS (fake TMS) |
+| | Concurrent confirmations, DB guard | `test_two_concurrent_confirmations_create_one_booking`, `test_database_refuses_a_second_live_write_for_the_same_ndr` | PASS |
+| | No resident worker (Vercel): next turn, cron and desk finish due writes | `test_next_turn_finishes_an_orphaned_write_and_reports_it`, `test_cron_tick_recovers_writes_and_followups`, `test_desk_polling_advances_due_work_on_serverless` | PASS (fake TMS) |
+| | Timeline reads are bounded (no endless polling of the tenant budget) | `test_acknowledged_write_missing_from_timeline_stops_polling`, `test_unreadable_timeline_escalates_instead_of_resending` | PASS |
+| Agent (20) | Five reason codes, four languages and scripts, corrections, language switching | 120 acceptance scenarios; `tests/unit/test_nlu.py`; `tests/unit/test_intent.py` | PASS (offline rules) |
+| | Opener uses preferred language, reason and courier remark | `test_openers_explain_the_courier_reason`, `test_openers_render_in_every_language` | PASS |
+| | One configurable reminder on silence, then ops | `test_silence_timer_reminds_once_then_escalates`, `test_empty_turn_gets_one_reminder_then_goes_to_the_desk`, acceptance 27–28 | PASS |
+| | Real configurable model with safe fallback | Sarvam adapter behind `MODEL_MODE=sarvam`; `test_model_receives_only_allowed_terms`; acceptance 30 captures model input | PASS (offline); live model **UNTESTED** (no key used) |
+| | Hindi and Tamil copy reviewed by native speakers | — | UNTESTED |
+| Safety (10) | STOP immediately; nothing after it | `test_stop_is_silent_by_default`, `test_confirm_once_acknowledges_exactly_once`, `test_no_reminders_after_stop_or_takeover`, acceptance 29 | PASS |
+| | No refunds, discounts or free delivery promised | acceptance scenarios; `no_promise` template | PASS |
+| | No PII or keys in logs, events, model input, error bodies or health | `test_full_flow_leaks_nothing_into_logs_or_events`, `test_validation_errors_never_echo_the_key`, acceptance 30, `test_health_reports_modes_only`, `test_lazy_app_hides_database_errors` | PASS |
+| | Tenant isolation, per-conversation key, no global fallback | `test_tenants_are_isolated`, `test_bad_tms_key_is_rejected` | PASS |
+| Ops (15) | Desk: queue, filters, transcript, timeline, takeover, metrics | API tests above; browser smoke above | PASS (local) |
+| | Synthetic demo never runs against a real tenant | `test_demo_runs_against_the_simulator`, `test_demo_is_refused_for_real_tenants` | PASS |
+| Engineering (15) | Lint, tests, CI, migrations | Commands above; `.github/workflows/ci.yml` | PASS locally; CI result recorded after push |
+| | Deployment instructions and runbook | `docs/deploy-vercel.md`, `docs/runbook.md`, `docs/local-demo.md` | PASS (written) |
+| | Real public deployment tested from outside | `tools/smoke_eval.py` against the deployed URL | **BLOCKED**: needs the owner's Vercel and Neon accounts and permission to deploy |
+| | Docker image build | `docker compose build` | UNTESTED here (no Docker daemon in this environment) |
+
+## Historical live evidence (earlier revision, 2026-12-21)
+
+These rows were recorded by an earlier revision of this repository against the Dellivery TMS sandbox, using fresh owned tenants and synthetic NDRs created with `POST /v1/sandbox/ndr`. No seeded AWB was used. They have **not** been re-run on the current revision.
+
+| Finding | Observed then |
 | --- | --- |
-| Backend tests with PostgreSQL 16 | 261 passed. One optional private replay skipped in this command and run separately. |
-| Static checks | Ruff passed |
-| Private conversation replay | 300 of 300 matched the measured outcomes in offline mode |
-| Simulator write failures | Lost responses tested on rescheduling, address correction, prepaid and return |
-| Browser | Chromium with a desktop desk and 390px customer view. Created four cases, took over, replied as an operator and verified STOP blocked further replies. |
-| Migrations | Clean upgrade through 0004, downgrade to 0003 and upgrade again |
+| Response shapes | List envelope `data`; re-attempt returns **200** with `next_attempt`; replays carry `Idempotent-Replay: true`; errors use `{error: {code, message}}`; timeline `detail` is `"YYYY-MM-DD slot: note"` |
+| Idempotency hazards | A **new** key double-books. The **same** key with a **different** payload silently replays the original. A re-attempt after opt-out returns 409 `OPTED_OUT`. |
+| Lost-response drill | Real POST applied, response dropped → reconciled by Relay's reference, one attempt, one live timeline entry |
+| Black-box smoke | Relay API process → live TMS: Hinglish `kal subah` → `haan` → one `REATTEMPT_SCHEDULED` entry carrying Relay's reference |
+| Same-day policy | The live smoke at 21:10 IST exposed "today" being offered after the last slot; fixed and covered by `test_today_is_not_offered_once_its_slots_are_over` |
 
-### Reproduce the replay
+## Reproduce
 
-After setting up a disposable test database as in [local demo](local-demo.md), run from the repository root in PowerShell.
-
-```powershell
-$env:RELAY_SAMPLE_FILE = (Resolve-Path private/pilot/sample_conversations.jsonl).Path
-Set-Location backend
-python -m pytest -s --tb=short tests/test_replay.py
+```bash
+cd backend
+python -m pip install -e ".[dev]"
+export RELAY_TEST_DATABASE_URL=postgresql+psycopg://postgres@/relay_test?host=/tmp   # disposable: the fixture drops its schema
+ruff check .
+pytest
+RELAY_SAMPLE_FILE=../private/pilot/sample_conversations.jsonl pytest -s tests/test_replay.py
 ```
 
-The harness uses a fixed Monday morning in IST, synthetic shipments, the supplied customer turns and the same engine as the app. It removes gold data before replay, advances the clock for silence, then compares observed TMS operations and message templates with expected outcomes. The default CI threshold for this optional run is 90%. Inspect the printed counts for the exact result.
-
-| Language | Matched / supplied |
-| --- | ---: |
-| English | 94 / 94 |
-| Hinglish | 88 / 88 |
-| Hindi | 69 / 69 |
-| Tamil | 49 / 49 |
-
-Matched actions include 97 re-attempts, 55 address changes, 31 prepaid switches, 26 returns, 21 silent cases, 20 polite closures, 18 redirects, 17 requests for prohibited promises and 15 opt-outs. The checks include date and slot, address line, landmark, PIN and one-reminder escalation. Invalid five-digit PINs are rejected locally. Unserviceable six-digit PINs have a separate synthetic test.
-
-These samples were used during development. The result measures agreement on that set and does not estimate unseen accuracy, translation quality, actual deliveries or cost savings. The current run used no external model, live TMS or paid messaging. The earlier records below describe an older implementation.
-
-## Historical first-slice evidence
-
-Status values: PASS (executed and observed), FAIL, BLOCKED (external dependency), UNTESTED (not built or not run). Commands run from `backend/` with the local test database. Last full run: `.venv/bin/pytest` → **222 passed** (2026-12-21). "Live" rows were run against the Dellivery TMS sandbox with fresh owned tenants and synthetic NDRs created through `POST /v1/sandbox/ndr`; no seeded AWB was used and only statuses and counts were printed. Green offline rows say nothing about live behaviour unless a live row says so.
-
-| Rubric (points) | Requirement | Implementation | Test / command | Observed | Status | Remaining risk |
-|---|---|---|---|---|---|---|
-| Discovery (10) | Two-page discovery with numbers, contradictions, metrics | `docs/discovery.md`, `tools/profile_pilot.py` | `python3 -I tools/profile_pilot.py private/pilot` | Aggregates only; 1,084 words | PASS | Denominator for 31% RTO unconfirmed |
-| TMS integration (15) | Poll to `next_page` null, dedupe tenant+NDR, later attempts kept | `relay/ingest.py` | `pytest tests/test_ingest.py` | 3 pages, 120 created, re-poll 0 new, 2nd attempt new row | PASS (fake TMS) | Live full poll not yet run |
-| TMS integration | Real sandbox docs and shapes | `relay/tms/client.py`, fake aligned in `faketms/core.py` | shape probes on owned tenants; `tests/test_live_contract.py` (13) | List envelope `data`; reattempt **200** with `next_attempt`; replay header `Idempotent-Replay`; timeline `detail` = `"YYYY-MM-DD slot: note"`; errors `{error:{code,message}}` | PASS (live shapes) | No 5xx seen yet although docs warn the service is flaky |
-| TMS integration | Live hazards that shape the design | runner keys and references | live probes | A **new** key double-books (2 timeline entries). The **same** key with a **different** payload silently replays the original. Reattempt after opt-out → 409 `OPTED_OUT` | PASS (observed live) | Proves keys must persist and a payload must never change under a key |
-| TMS integration | 429 Retry-After respected | `ActionRunner._send` | `test_rate_limit_respects_retry_after_and_books_once` | Write sent ≥3 s later, 1 booking | PASS | No shared per-key budget across workers yet |
-| Conversation (20) | Hinglish unreachable → date+slot → confirm → booking | `engine.py`, `nlu.py`, `templates.py` | `test_vertical_slice.py` | Absolute IST date shown, booked once | PASS | |
-| Conversation | Four languages incl. native scripts, switching | `nlu.py`, `templates.py` | `test_nlu.py` (158), `test_language_switch_follows_the_customer` | All pass | PASS | Hindi/Tamil copy not native-reviewed |
-| Conversation | Date only / slot only / Sunday / +4 days / +3 eligible / midnight / change / no | `engine._decide`, `policy.py` | `test_conversation.py` | All pass | PASS | |
-| Conversation | Same day: today not offered once its slots are over; a slot that has started is refused; revalidated at "yes" | `policy.check_booking`, `open_slots` | `test_today_is_not_offered_once_its_slots_are_over`, `test_slot_that_already_started_today_is_refused_and_day_kept`, `test_slot_starting_while_customer_thinks_is_revalidated` | All pass. Found by the live smoke at 21:10 IST, which offered "today" | PASS | 1 h lead and slot hours are assumptions to confirm |
-| Conversation | Address, COD, refusal, abuse, off-topic, reminders | — | — | Not built | UNTESTED | Largest open gap |
-| Conversation | All 300 sample conversations scored | — | — | Harness not built | UNTESTED | |
-| Write-back (15) | Commit then lost response → one booking | `actions/runner.py` | `test_hinglish_lost_response_recovers_with_exactly_one_booking` | Reconciled from timeline, 1 POST, 1 booking | PASS | |
-| Write-back | Timeline lag → resend same key + payload | runner reconcile → resend | `test_lagging_timeline_resends_with_the_same_key_and_payload` | 2 POSTs, same key and body, replayed, 1 booking | PASS | Depends on TMS honouring keys |
-| Write-back | Commit then 500 + process restart | runner + lease | `test_commit_then_500_and_process_restart_recovers_once` | Customer told "confirming", new worker verifies, 1 booking | PASS | |
-| Write-back | Worker crash after TMS commit | lease expiry → uncertain | `test_worker_crash_after_tms_commit_before_local_ack` | No retry while lease held; then verified, 1 POST | PASS | |
-| Write-back | Two concurrent confirmations | row lock + unique indexes | `test_two_concurrent_confirmations_create_one_booking` | 1 action, 1 booking | PASS | |
-| Write-back | DB refuses a second live write | partial unique index | `test_database_refuses_a_second_live_write_for_the_same_ndr` | IntegrityError | PASS | |
-| Write-back | Unconfirmed after max attempts → desk | runner escalation | `test_unconfirmed_write_escalates_after_max_attempts` | Escalated, no booking, handoff message | PASS | |
-| Write-back | Live sandbox lost-response case | `tools/live_lost_response_drill.py` | drill against sandbox: real POST applied, response dropped before RELAY saw it | `outcome_unknown → reconcile → reconciled_found` (matched by RELAY reference), 1 attempt, **1** live timeline entry, customer told booked only after evidence | PASS (live) | Lag between write and timeline not observed live (0.3 s) |
-| Write-back | Reconciliation cannot be fooled by another writer | per-action reference `RL-…` in the note | `test_someone_elses_same_slot_booking_is_not_evidence` and 6 matcher tests | Same date+slot with another note is ignored | PASS (fake TMS) | |
-| Ops console (15) | Desk API: list, detail, timeline, takeover | `api/app.py`, `timeline.py` | `test_human_takeover_silences_the_bot_and_persists` | Takeover persists, bot silent | PASS (API only) | No UI yet |
-| Safety (10) | STOP suppresses, cancels unsent writes, opts out once | `engine._opt_out` | `test_stop_while_confirmation_pending_suppresses_and_opts_out` | Silence, 1 opt-out, 0 bookings | PASS | STOP acknowledgement policy open |
-| Safety | No PII or keys in logs, events, error bodies | `privacy.py`, `audit.py`, validation handler | `test_privacy.py`, `test_validation_errors_never_echo_the_key` | Nothing leaked | PASS | No model calls yet to audit |
-| Safety | Tenant isolation | tenant = HMAC(key), per-tenant client | `test_tenants_are_isolated` | Other tenant's AWB → 404; one key used | PASS | |
-| Safety | No promises of refunds/discounts | templates only | review of `templates.py` | No such wording | PASS (by inspection) | Model replies later need a checker |
-| Engineering (15) | Migrations, lint, tests, CI, compose | `migrations/`, `.github/workflows/ci.yml`, `docker-compose.yml` | `ruff check .`, `pytest`, `docker compose config` | Clean, 222 passed, compose valid | PASS | Docker build and CI run not executed here |
-| Engineering | Black-box smoke across real processes | `tools/smoke_eval.py` | fake TMS + API + worker over HTTP | PASS: one re-attempt in TMS timeline | PASS (fake TMS) | |
-| Engineering | Black-box smoke against the live sandbox | `tools/smoke_eval.py --tms <sandbox>` | RELAY API process → live TMS, Hinglish "kal subah" → "haan" | 1 `REATTEMPT_SCHEDULED` entry carrying RELAY's reference; `next_attempt` matches | PASS (live) | Run twice on 2026-12-21 only |
+The replay prints aggregate counts only. The pilot pack stays under `private/`, which git ignores.

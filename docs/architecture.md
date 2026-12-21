@@ -2,7 +2,7 @@
 
 ## One-paragraph summary
 
-RELAY is a modular monolith: one FastAPI service, one background worker and one PostgreSQL database. A customer message goes through a language layer that only *extracts* facts (language, date, slot, yes/no, STOP). A deterministic state machine decides what to do, and every consequential action becomes a row in an outbox table *before* anything is sent to the TMS. A worker (or the request itself, on the synchronous evaluator path) sends that row with a fixed idempotency key, and if the answer is lost it checks the shipment timeline before trying again. The desk sees every message, proposal, write attempt and piece of TMS evidence in one timeline.
+RELAY is a modular monolith: one FastAPI service, one background worker (replaced by request-driven maintenance on Vercel) and one PostgreSQL database. A customer message goes through a language layer that only *extracts* facts (language, date, slot, yes/no, STOP). A deterministic state machine decides what to do, and every consequential action becomes a row in an outbox table *before* anything is sent to the TMS. A worker (or the request itself, on the synchronous evaluator path) sends that row with a fixed idempotency key, and if the answer is lost it checks the shipment timeline before trying again. The desk sees every message, proposal, write attempt and piece of TMS evidence in one timeline.
 
 ```mermaid
 flowchart LR
@@ -23,7 +23,8 @@ flowchart LR
 
 | Layer | Code | Responsibility |
 |---|---|---|
-| API | `relay/api/app.py` | Evaluator contract, desk endpoints, no request-body echo on errors |
+| API | `relay/api/app.py`, `relay/api/routes/` | Evaluator contract, desk, health and maintenance endpoints, no request-body echo on errors |
+| Serverless | `relay/api/serverless.py`, `relay/db/migrate.py`, `api/index.py` | Lazy start, safe 503s, migrations under an advisory lock |
 | Engine | `relay/conversation/engine.py` | Conversation state machine, confirmation, STOP, takeover, outcome messages |
 | Language | `relay/conversation/nlu.py`, `lexicon.py` | Deterministic extraction for en, Hinglish, Hindi and Tamil script |
 | Policy | `relay/conversation/policy.py` | Re-attempt window: today to +3 days IST, no Sundays, three slots |
@@ -56,6 +57,8 @@ pending --claim--> in_flight --2xx--> acknowledged --timeline match--> verified
 uncertain --timeline match--> verified
 uncertain --no match--> resend same key+payload --> acknowledged | uncertain
 any unsettled + max attempts --> escalated (desk, with evidence)
+acknowledged + 8 timeline reads without a match --> escalated (desk; customer already told)
+uncertain + 8 failed timeline reads --> escalated (desk; never resent blind)
 pending + STOP --> cancelled
 ```
 
@@ -63,9 +66,21 @@ pending + STOP --> cancelled
 
 `opened → collecting → awaiting_confirmation → booking → resolved`, plus `escalated` (desk owns it) and `opted_out` (STOP: suppress, cancel unsent writes, record the opt-out in the TMS, never message again). Any change of date or slot creates proposal version n+1 and needs a fresh "yes". Changes after a booking go to the desk, not to a second automatic write.
 
-## Not built yet
+## Two ways to run the same code
 
-Address correction with pincode check, COD-to-prepaid, refusal/RTO, abuse and off-topic handling, one-reminder scheduling, model-backed understanding, webhook intake, shared rate-limit budget across workers, desk UI, brand configuration. See `docs/status.md`.
+| | Local / container | Vercel (serverless) |
+|---|---|---|
+| Entry | `uvicorn relay.api.app:create_app --factory` | `api/index.py` → `relay.api.serverless:app` (lazy start, JSON 503 on bad config) |
+| Migrations | `alembic upgrade head` as a release step | Applied on cold start under `pg_advisory_xact_lock`, using `DATABASE_URL_UNPOOLED` |
+| Database pool | 10 + 10 connections | 3 + 7, recycled every 5 minutes, no server-side prepared statements (works through PgBouncer/Neon pooling) |
+| Due writes and reminders | `python -m relay.worker` loop | Start of each customer turn (that conversation's unconfirmed writes), desk polling (at most every 20 s per instance), `/api/cron/tick` (Vercel Cron daily, or any pinger with `OPS_TOKEN`) |
+| TMS default | Local fake TMS | Challenge sandbox |
+
+Every path claims work through the same leased `SELECT … FOR UPDATE SKIP LOCKED` query, so a cron tick, a desk poll and a customer turn running at once still send each write once. Timeline reads for verification and reconciliation back off on their own counter. After eight reads (about 5 to 10 minutes of growing backoff) the action goes to the desk with its evidence instead of polling the tenant's 30-requests-per-minute budget forever.
+
+## Not built
+
+Webhook intake (`ndr.created`), outbound WhatsApp or voice, scoped operator identities and expiring customer links, and a React build of the desk (the desk is a single dependency-free HTML page). See `docs/status.md`.
 
 ## Live TMS findings that shaped the design (sandbox, 2026-12-21)
 
