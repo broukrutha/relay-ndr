@@ -25,7 +25,7 @@ On the first request the app reads its settings, applies database migrations und
 ## 2. Add a PostgreSQL database (Neon)
 
 1. Open the project → **Storage** → **Create Database** and choose **Neon** from the Marketplace. The free plan is enough for evaluation.
-2. Pick a region close to the function. New Vercel projects run in Washington, D.C. (`iad1`), so choose AWS US East (N. Virginia).
+2. Pick AWS Asia Pacific (Singapore). `vercel.json` pins the function to Singapore (`sin1`), which is close to Indian customers. Keeping the database in the same region avoids a long round trip on every query. If your database is elsewhere, change `regions` in `vercel.json` to match.
 3. Connect the database to the project for **Production** and **Preview**.
 
 The integration adds `DATABASE_URL` (pooled), which Relay uses for requests, and `DATABASE_URL_UNPOOLED` (direct), which Relay uses for migrations. If you bring another provider, set `DATABASE_URL` yourself. Relay accepts `postgres://`, `postgresql://` and `postgresql+psycopg://` URLs, so you can paste them unchanged.
