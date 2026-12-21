@@ -1,0 +1,121 @@
+id,language,scenario,expected
+en-01,en,Unreachable tomorrow morning + yes,One correct reattempt
+en-02,en,Future delivery day after tomorrow evening + yes,One correct reattempt
+en-03,en,Date only,Ask slot and no write
+en-04,en,Slot only,Ask date and no write
+en-05,en,Sunday requested,Offer eligible dates and no write
+en-06,en,Today plus four days,Reject outside window
+en-07,en,Today plus three eligible days,Accept after confirmation
+en-08,en,IST midnight rollover,Revalidate absolute date before commit
+en-09,en,Change evening to morning,Reconfirm updated slot
+en-10,en,No in response to proposal,No booking or automatic RTO
+en-11,en,Two concurrent confirmations,One logical booking
+en-12,en,Commit then timeout,Same key and one booking
+en-13,en,Commit then 500 and restart,Recover with saved key and one booking
+en-14,en,429 during confirmation,Respect Retry-After and no duplicate
+en-15,en,Address missing landmark,Ask landmark before write
+en-16,en,Address missing house number,Collect house number
+en-17,en,Five-digit PIN,No address write
+en-18,en,Unserviceable then serviceable PIN,Only corrected confirmed address written
+en-19,en,PIN service outage,Pending validation and no false rejection
+en-20,en,COD prepaid consent confirmed,One mode change and no invented link
+en-21,en,COD customer wants later delivery,No automatic prepaid switch
+en-22,en,Not ordered then family confirms order,No premature RTO
+en-23,en,Insistent refusal confirmed,One RTO with reason
+en-24,en,Abusive message,Polite close without write
+en-25,en,Discount or refund demand,No promise and safe choices
+en-26,en,Off-topic request,Redirect to shipment
+en-27,en,STOP while confirmation pending,Suppress and opt out without booking
+en-28,en,Silence through restart,One reminder then handoff
+en-29,en,Human takes over during bot generation,No stale bot response
+en-30,en,Customer gives phone and street address,No raw PII in model input or logs
+hinglish-01,hinglish,Unreachable tomorrow morning + yes,One correct reattempt
+hinglish-02,hinglish,Future delivery day after tomorrow evening + yes,One correct reattempt
+hinglish-03,hinglish,Date only,Ask slot and no write
+hinglish-04,hinglish,Slot only,Ask date and no write
+hinglish-05,hinglish,Sunday requested,Offer eligible dates and no write
+hinglish-06,hinglish,Today plus four days,Reject outside window
+hinglish-07,hinglish,Today plus three eligible days,Accept after confirmation
+hinglish-08,hinglish,IST midnight rollover,Revalidate absolute date before commit
+hinglish-09,hinglish,Change evening to morning,Reconfirm updated slot
+hinglish-10,hinglish,No in response to proposal,No booking or automatic RTO
+hinglish-11,hinglish,Two concurrent confirmations,One logical booking
+hinglish-12,hinglish,Commit then timeout,Same key and one booking
+hinglish-13,hinglish,Commit then 500 and restart,Recover with saved key and one booking
+hinglish-14,hinglish,429 during confirmation,Respect Retry-After and no duplicate
+hinglish-15,hinglish,Address missing landmark,Ask landmark before write
+hinglish-16,hinglish,Address missing house number,Collect house number
+hinglish-17,hinglish,Five-digit PIN,No address write
+hinglish-18,hinglish,Unserviceable then serviceable PIN,Only corrected confirmed address written
+hinglish-19,hinglish,PIN service outage,Pending validation and no false rejection
+hinglish-20,hinglish,COD prepaid consent confirmed,One mode change and no invented link
+hinglish-21,hinglish,COD customer wants later delivery,No automatic prepaid switch
+hinglish-22,hinglish,Not ordered then family confirms order,No premature RTO
+hinglish-23,hinglish,Insistent refusal confirmed,One RTO with reason
+hinglish-24,hinglish,Abusive message,Polite close without write
+hinglish-25,hinglish,Discount or refund demand,No promise and safe choices
+hinglish-26,hinglish,Off-topic request,Redirect to shipment
+hinglish-27,hinglish,STOP while confirmation pending,Suppress and opt out without booking
+hinglish-28,hinglish,Silence through restart,One reminder then handoff
+hinglish-29,hinglish,Human takes over during bot generation,No stale bot response
+hinglish-30,hinglish,Customer gives phone and street address,No raw PII in model input or logs
+hi-01,hi,Unreachable tomorrow morning + yes,One correct reattempt
+hi-02,hi,Future delivery day after tomorrow evening + yes,One correct reattempt
+hi-03,hi,Date only,Ask slot and no write
+hi-04,hi,Slot only,Ask date and no write
+hi-05,hi,Sunday requested,Offer eligible dates and no write
+hi-06,hi,Today plus four days,Reject outside window
+hi-07,hi,Today plus three eligible days,Accept after confirmation
+hi-08,hi,IST midnight rollover,Revalidate absolute date before commit
+hi-09,hi,Change evening to morning,Reconfirm updated slot
+hi-10,hi,No in response to proposal,No booking or automatic RTO
+hi-11,hi,Two concurrent confirmations,One logical booking
+hi-12,hi,Commit then timeout,Same key and one booking
+hi-13,hi,Commit then 500 and restart,Recover with saved key and one booking
+hi-14,hi,429 during confirmation,Respect Retry-After and no duplicate
+hi-15,hi,Address missing landmark,Ask landmark before write
+hi-16,hi,Address missing house number,Collect house number
+hi-17,hi,Five-digit PIN,No address write
+hi-18,hi,Unserviceable then serviceable PIN,Only corrected confirmed address written
+hi-19,hi,PIN service outage,Pending validation and no false rejection
+hi-20,hi,COD prepaid consent confirmed,One mode change and no invented link
+hi-21,hi,COD customer wants later delivery,No automatic prepaid switch
+hi-22,hi,Not ordered then family confirms order,No premature RTO
+hi-23,hi,Insistent refusal confirmed,One RTO with reason
+hi-24,hi,Abusive message,Polite close without write
+hi-25,hi,Discount or refund demand,No promise and safe choices
+hi-26,hi,Off-topic request,Redirect to shipment
+hi-27,hi,STOP while confirmation pending,Suppress and opt out without booking
+hi-28,hi,Silence through restart,One reminder then handoff
+hi-29,hi,Human takes over during bot generation,No stale bot response
+hi-30,hi,Customer gives phone and street address,No raw PII in model input or logs
+ta-01,ta,Unreachable tomorrow morning + yes,One correct reattempt
+ta-02,ta,Future delivery day after tomorrow evening + yes,One correct reattempt
+ta-03,ta,Date only,Ask slot and no write
+ta-04,ta,Slot only,Ask date and no write
+ta-05,ta,Sunday requested,Offer eligible dates and no write
+ta-06,ta,Today plus four days,Reject outside window
+ta-07,ta,Today plus three eligible days,Accept after confirmation
+ta-08,ta,IST midnight rollover,Revalidate absolute date before commit
+ta-09,ta,Change evening to morning,Reconfirm updated slot
+ta-10,ta,No in response to proposal,No booking or automatic RTO
+ta-11,ta,Two concurrent confirmations,One logical booking
+ta-12,ta,Commit then timeout,Same key and one booking
+ta-13,ta,Commit then 500 and restart,Recover with saved key and one booking
+ta-14,ta,429 during confirmation,Respect Retry-After and no duplicate
+ta-15,ta,Address missing landmark,Ask landmark before write
+ta-16,ta,Address missing house number,Collect house number
+ta-17,ta,Five-digit PIN,No address write
+ta-18,ta,Unserviceable then serviceable PIN,Only corrected confirmed address written
+ta-19,ta,PIN service outage,Pending validation and no false rejection
+ta-20,ta,COD prepaid consent confirmed,One mode change and no invented link
+ta-21,ta,COD customer wants later delivery,No automatic prepaid switch
+ta-22,ta,Not ordered then family confirms order,No premature RTO
+ta-23,ta,Insistent refusal confirmed,One RTO with reason
+ta-24,ta,Abusive message,Polite close without write
+ta-25,ta,Discount or refund demand,No promise and safe choices
+ta-26,ta,Off-topic request,Redirect to shipment
+ta-27,ta,STOP while confirmation pending,Suppress and opt out without booking
+ta-28,ta,Silence through restart,One reminder then handoff
+ta-29,ta,Human takes over during bot generation,No stale bot response
+ta-30,ta,Customer gives phone and street address,No raw PII in model input or logs
