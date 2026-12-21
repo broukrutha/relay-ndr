@@ -1,0 +1,178 @@
+import pytest
+from sqlalchemy import select
+
+from relay.bootstrap import reserve
+from relay.db.models import Action, Conversation, Message
+from relay.integrations.tms.client import TmsRateLimited
+from relay.simulators.faketms.transport import Fault, FaultRule
+from tests.support.factories import say, seed_ndr, start
+
+
+@pytest.mark.parametrize(
+    "reason,turn,confirm,path",
+    [
+        ("COD_NOT_READY", "Please send the payment link", "Yes", "payment-mode"),
+        ("CUSTOMER_REFUSED", "मैंने ऑर्डर नहीं किया", "हाँ", "rto"),
+        ("ADDRESS_ISSUE", "Flat 9, Main Road, near Test Park, 110042", "Yes", "address"),
+        ("COD_NOT_READY", "ஆன்லைனில் செலுத்தலாமா", "ஆம்", "payment-mode"),
+    ],
+)
+def test_resolution_after_dropped_response(
+    client, fake, tenant_key, transport, sf, reason, turn, confirm, path
+):
+    item = seed_ndr(fake, tenant_key, reason=reason, language="en")
+    cid, _ = start(client, tenant_key, item["awb"])
+    assert say(client, cid, turn)
+    assert not fake.writes("/" + path)
+    transport.add(FaultRule("POST", "/" + path, Fault.COMMIT_THEN_TIMEOUT))
+    assert say(client, cid, confirm)
+    assert not say(client, cid, confirm)
+    calls = fake.writes("/" + path)
+    assert len(calls) == 2 and calls[0].idempotency_key == calls[1].idempotency_key
+    with sf() as db:
+        assert db.get(Conversation, cid).state == "resolved"
+        if path == "address":
+            assert "Main Road" not in str(db.scalar(select(Action)).payload)
+
+
+def test_correct_pin_and_landmark(client, fake, tenant_key):
+    fake.unserviceable_pincodes.add("110099")
+    cid, _ = start(
+        client, tenant_key, seed_ndr(fake, tenant_key, reason="ADDRESS_ISSUE", language="en")["awb"]
+    )
+    assert "landmark" in say(client, cid, "Flat 9, Main Road, 110099")[0].lower()
+    assert "PIN" in say(client, cid, "near Test Park")[0]
+    assert not fake.writes("/address")
+    assert "110042" in say(client, cid, "110042")[0]
+    say(client, cid, "Yes")
+    assert fake.writes("/address")[0].payload == dict(
+        line1="Flat 9, Main Road", landmark="Test Park", city="Testpur", pincode="110042"
+    )
+
+
+def test_reminder_across_restart(client, fake, tenant_key, engine, clock, sf, new_engine):
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key)["awb"])
+    clock.advance(minutes=30)
+    assert engine.followups() == 1 and new_engine().followups() == 0
+    clock.advance(minutes=60)
+    assert new_engine().followups() == 1
+    with sf() as db:
+        assert db.get(Conversation, cid).escalation_reason == "no_reply"
+        assert len(db.scalars(select(Message)).all()) == 2
+
+
+def test_contact_stop_scoped_to_tenant(client, fake, tenant_key):
+    def open_one(key):
+        return start(client, key, seed_ndr(fake, key)["awb"])
+
+    cid, _ = open_one(tenant_key)
+    other, _ = open_one(tenant_key)
+    say(client, cid, "STOP")
+    assert say(client, other, "tomorrow morning") == []
+    assert not open_one(tenant_key)[1]
+    assert open_one(fake.create_tenant("other"))[1]
+
+
+def test_shared_budget_reserves_six_for_active_traffic(client, fake, tenant_key, sf, clock):
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key)["awb"])
+    with sf() as db:
+        tid = db.get(Conversation, cid).tenant_id
+    for _ in range(23):
+        reserve(sf, clock, tid, True)
+    with pytest.raises(TmsRateLimited):
+        reserve(sf, clock, tid, True)
+    for _ in range(6):
+        reserve(sf, clock, tid, False)
+    with pytest.raises(TmsRateLimited):
+        reserve(sf, clock, tid, False)
+    clock.advance(seconds=60)
+    reserve(sf, clock, tid, True)
+
+
+def test_chat_capability_and_takeover(client, ops_headers, fake, tenant_key):
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key)["awb"])
+    path = f"/api/ops/conversations/{cid}"
+    link = client.get(path + "/link", headers=ops_headers).json()["link"]
+    headers = {"Authorization": "Bearer " + link.split(".")[-1]}
+    assert client.get("/api/chat/" + cid).status_code == 403
+    assert client.post(path + "/reply", json={"text": "hello"}, headers=ops_headers).status_code == 409
+    client.post(path + "/takeover", headers=ops_headers, json={})
+    client.post(path + "/reply", headers=ops_headers, json={"text": "hello"})
+    assert client.get("/api/chat/" + cid, headers=headers).json()["messages"][-1]["actor"] == "agent"
+    client.post("/api/chat/" + cid, headers=headers, json={"text": "STOP"})
+    assert client.post(path + "/reply", json={"text": "hello"}, headers=ops_headers).status_code == 409
+
+
+def test_poll_creates_one_chat_per_ndr(fake, tenant_key, engine, sf):
+    seed_ndr(fake, tenant_key)
+    engine.poll_page(tenant_key, 1)
+    engine.poll_page(tenant_key, 1)
+    with sf() as db:
+        assert len(db.scalars(select(Message)).all()) == 1
+
+
+def test_conditional_yes_does_not_book(client, fake, tenant_key):
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key)["awb"])
+    say(client, cid, "tomorrow morning")
+    say(client, cid, "Yes but only if you can call first")
+    assert not fake.bookings(tenant_key)
+
+
+def test_final_status_must_come_from_tms(client, fake, tenant_key, ops_headers, monkeypatch):
+    from relay.integrations.tms.client import TmsClient
+
+    item = seed_ndr(fake, tenant_key)
+    cid, _ = start(client, tenant_key, item["awb"])
+    say(client, cid, "tomorrow morning")
+    say(client, cid, "yes")
+    assert client.get("/api/ops/metrics", headers=ops_headers).json()["rescued_pct"] is None
+    monkeypatch.setattr(TmsClient, "get_shipment", lambda self, awb: {"awb": awb, "status": "DELIVERED"})
+    for _ in range(2):
+        assert client.post(f"/api/ops/conversations/{cid}/refresh", headers=ops_headers).status_code == 200
+    stats = client.get("/api/ops/metrics", headers=ops_headers).json()
+    assert stats["delivered"] == stats["final_shipments"] == 1
+    assert stats["rescued_pct"] == 100
+
+
+def test_model_receives_only_allowed_terms(settings, monkeypatch):
+    from dataclasses import replace
+
+    from relay.conversation.recovery import suggest
+    from relay.integrations.sarvam.client import ChatResult, SarvamClient
+
+    def check(self, messages):
+        assert messages[1]["content"] == "need help"
+        return ChatResult("{}", 3, 1)
+
+    monkeypatch.setattr(SarvamClient, "chat", check)
+    assert (
+        suggest(
+            replace(settings, model_mode="sarvam", sarvam_api_key="synthetic"),
+            "need help Example Street 9999999999",
+        )
+        is None
+    )
+
+
+def test_brand_policy_blocks_a_confirmed_return(client, fake, tenant_key, sf, clock):
+    from relay.db.models import BrandSetting
+
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, reason="CUSTOMER_REFUSED")["awb"])
+    with sf.begin() as db:
+        conv = db.get(Conversation, cid)
+        db.add(
+            BrandSetting(
+                tenant_id=conv.tenant_id,
+                brand="Acme Test",
+                display_name="Test",
+                actions_enabled=["reattempt"],
+                languages=[],
+                created_at=clock.now(),
+                updated_at=clock.now(),
+            )
+        )
+    say(client, cid, "please return")
+    say(client, cid, "yes")
+    assert not fake.writes("/rto")
+    with sf() as db:
+        assert db.get(Conversation, cid).escalation_reason == "brand_policy"

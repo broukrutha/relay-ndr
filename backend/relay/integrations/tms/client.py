@@ -119,7 +119,9 @@ class TmsClient:
         *,
         transport: httpx.BaseTransport | None = None,
         timeout: float = 10.0,
+        reserve=None,
     ):
+        self.reserve = reserve
         self._client = httpx.Client(
             base_url=base_url.rstrip("/"),
             headers={"Authorization": f"Bearer {api_key}", "Accept": "application/json"},
@@ -146,6 +148,8 @@ class TmsClient:
         json: dict[str, Any] | None = None,
         idempotency_key: str | None = None,
     ) -> httpx.Response:
+        if self.reserve:
+            self.reserve(path=="/v1/ndr" and "page" in (params or {}))
         is_write = method != "GET"
         headers = {"Idempotency-Key": idempotency_key} if idempotency_key else None
         try:
@@ -209,14 +213,27 @@ class TmsClient:
         return _items(self._read_ndrs({"awb": awb}))
 
     def get_shipment(self, awb: str) -> dict[str, Any]:
-        return self._send("GET", f"/v1/shipments/{awb}").json()
+        return self._object(f"/v1/shipments/{awb}")
 
     def check_pincode(self, pincode: str) -> dict[str, Any]:
-        return self._send("GET", f"/v1/pincodes/{pincode}").json()
+        return self._object(f"/v1/pincodes/{pincode}")
+
+    def _object(self,path: str) -> dict[str,Any]:
+        try:
+            body=self._send("GET",path).json()
+        except ValueError:
+            raise TmsUnavailable("Invalid TMS response") from None
+        if not isinstance(body,dict):
+            raise TmsUnavailable("Expected a TMS object")
+        return body
 
     # -- writes ----------------------------------------------------------
     def reattempt(self, awb: str, payload: dict[str, Any], idempotency_key: str) -> WriteResult:
         return self._write(f"/v1/shipments/{awb}/reattempt", payload, idempotency_key)
+
+    def resolve(self, awb: str, kind: str, payload: dict, key: str) -> WriteResult:
+        route = {"address": "address", "rto": "rto", "prepaid": "payment-mode"}[kind]
+        return self._write(f"/v1/shipments/{awb}/{route}", payload, key)
 
     def opt_out(self, awb: str, idempotency_key: str) -> WriteResult:
         return self._write(f"/v1/shipments/{awb}/opt-out", {}, idempotency_key)

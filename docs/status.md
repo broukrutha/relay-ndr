@@ -1,57 +1,20 @@
-# Status
+# Relay implementation status
 
-_Last updated: 2026-12-21. Keep this file current; it is how a new session resumes._
+## Running the application
 
-## Where we are
+Start with [the local demo](local-demo.md). The FastAPI service serves both pages. The operations desk uses a bearer token. A customer opens a separate, private link scoped to one conversation. Never publish that link. Open tabs refresh every four seconds.
 
-Milestone 1 (discovery + first vertical slice) is done, verified offline **and against the live TMS sandbox**. The slice runs NDR lookup → Hinglish conversation → date and slot extraction → explicit confirmation → TMS write → lost response → safe recovery → exactly one booking → desk timeline, through the evaluator API. The client and fake TMS now follow the live response shapes.
+Apply `alembic upgrade head` before starting the API and worker. Revision 0004 adds the request window and customer matching tag. New and re-ingested shipments use a tenant-specific keyed digest of the phone or, when absent, the AWB. Existing installations need to backfill or re-ingest legacy records before relying on cross-shipment suppression. Keep the Fernet key stable.
 
-## Verified commands (run from `backend/`)
+## Operational settings
 
-| Command | Result |
-|---|---|
-| `.venv/bin/ruff check .` | All checks passed |
-| `python -m pytest` | 247 passed on isolated PostgreSQL 16 with synthetic fixtures (offline) |
-| `alembic upgrade head` on a fresh database | Applies all three migrations to a fresh test schema |
-| `python -I ../tools/smoke_eval.py --relay http://127.0.0.1:8000 --tms http://127.0.0.1:8100` with fake TMS, API and worker as separate processes | PASS, one re-attempt in the TMS timeline |
-| `python ../tools/smoke_eval.py --relay http://127.0.0.1:8000 --tms <sandbox>` with the API pointed at the live sandbox | PASS (live), one re-attempt carrying RELAY's reference |
-| `python ../tools/live_lost_response_drill.py --tms <sandbox>` | PASS (live): TMS applied the write, response dropped, reconciled by reference, 1 attempt, 1 booking |
-| `docker compose config` | Valid (no Docker daemon here, so no build or run) |
+- Leave `RELAY_POLL_KEY` blank in demo and evaluation deployments. Setting it on a worker enables periodic collection for that specific tenant. Run one feed poller per tenant. Each page is persisted and deduplicated. There is no external messaging gateway. Opening a conversation creates its first message in the web chat.
+- The API and worker share a PostgreSQL rolling budget of 30 requests per minute per key. Feed reads stop at 24, reserving six calls for interactive work. The worker sends one reminder after 30 minutes of initial silence and escalates after a further 60 minutes.
+- The default model mode is `offline-rules`. To enable optional routing suggestions, configure `MODEL_MODE=sarvam` and a server-side `SARVAM_API_KEY`. Only words from a fixed vocabulary are passed on ambiguous turns. The model cannot confirm, write or generate customer-facing text.
+- Tenant-specific rows in `brand_settings` restrict languages and confirmed actions. Action names are `reattempt`, `prepaid`, `address` and `rto`. With a policy present, an empty action list blocks all four. STOP is always honoured. Tone settings and voice are not connected.
+- The desk spans all tenants, so grant the shared operator credential only to trusted operators. A production deployment needs scoped operator identities, expiring customer links, transcript retention controls and TLS. Raw chat text is retained in PostgreSQL. Address drafts and address write payloads are encrypted.
+- **Check delivery** reads the TMS. The verified percentage uses unique delivered shipments divided by unique shipments with a checked terminal status. A successful booking alone is pending. Set `RELAY_TOTAL_COST_INR` only if the cost matches the checked cohort. The desk divides this value by confirmed deliveries after NDR. This is an observed cost per delivery, not an estimate of incremental savings.
 
-Local setup used: PostgreSQL 16 on the `/tmp` socket, databases `relay` and `relay_test`.
+## Verification and release
 
-## Local review
-
-Verified the API, worker and separate simulated TMS over HTTP with one confirmed booking. The simulator now supports creating a fresh NDR from the smoke script. Regression tests cover opt-out and takeover on duplicate starts, AWB filtering before the page limit, and bounded NDR read retries. Migration 0003 links delayed replies to their originating action, isolating concurrent confirmation responses. See [local demo](local-demo.md).
-
-Remaining risks include customer-wide suppression across separate shipments and the shared per-key request budget.
-
-## Blocked on you
-
-- **Live sandbox access** works in the personal cloud environment `relay-ndr`, which allows the TMS host. The default environment still blocks it.
-- **Decisions for the ops head** (from discovery): STOP acknowledgement (silence by default), outreach quiet hours, RTO denominator, same-day cut-off (we assume a slot must start ≥1 h from now) and slot hours.
-
-## Five-day plan
-
-| Day | Goal | Exit check |
-|---|---|---|
-| 1 | Discovery, slice, write-back recovery | Done: tests above |
-| 2 | Live sandbox integration; address + pincode, COD→prepaid, refusal/RTO, abuse, off-topic, discount guard; one durable reminder then desk; shared 30/min rate budget with priority for writes | Acceptance rows 15–28 executable in 4 languages |
-| 3 | Model-backed understanding behind the `Parsed` contract with PII placeholders and safe fallback; 300-sample harness with per-language/per-action scores, Sunday/STOP label conflicts reported separately | Harness report, no PII in prompts |
-| 4 | Desk console (React/Vite) and WhatsApp-style customer chat on the same backend; brand configuration; metrics and cost per rescued shipment | Two-browser takeover test, screenshots with synthetic data |
-| 5 | Independent review, clean-clone install, deployment (with permission), demo, incident walkthrough | Release checklist in `relay-release` skill |
-
-## Remaining risks
-
-1. No live 5xx has been observed yet, although the docs say the service is flaky; recovery from 5xx is proven offline and the lost-response path live.
-2. Only the re-attempt reasons are automated; other NDR reasons go straight to the desk.
-3. Hindi and Tamil reply copy needs native review.
-4. Rate limiting is per request (429 handling), not yet a shared per-key budget.
-
-## Next action
-
-Day 2: address + pincode flow (live pincode returns `valid`/`serviceable`), COD → prepaid, refusal/RTO with confirmation, abuse/off-topic, one durable reminder, and a shared 30/min per-key budget. In parallel: the 300-sample harness.
-
-## Resume
-
-Read `CLAUDE.md`, `MASTER_PROMPT.md`, this file and `docs/evidence.md`. Start PostgreSQL, run `.venv/bin/pytest` in `backend/`, then continue from "Next action".
+See [the verification record](evidence.md). Before public deployment run the new actions against an authorised sandbox tenant, validate the returned schemas and complete a clean Docker build. Production outbound voice, WhatsApp notifications and hosted deployment are outside the verified local setup.

@@ -238,8 +238,8 @@ def test_three_unclear_replies_hand_off(client, fake, tenant_key, sf):
     assert "passed this to our delivery team" in reply
 
 
-def test_non_reattempt_reasons_go_to_the_desk(client, fake, tenant_key, sf):
-    ndr = seed_ndr(fake, tenant_key, reason="ADDRESS_ISSUE", language="en")
+def test_unknown_reasons_go_to_the_desk(client, fake, tenant_key, sf):
+    ndr = seed_ndr(fake, tenant_key, reason="UNKNOWN_REASON", language="en")
     conv_id, opener = start(client, tenant_key, ndr["awb"])
     assert "delivery team will help" in opener[0]
     assert say(client, conv_id, "tomorrow morning") == []

@@ -142,6 +142,7 @@ class ActionRunner:
         max_attempts: int = 8,
         worker_id: str | None = None,
         on_settled: Callable[[Session, Action], None] | None = None,
+        decrypt_payload: Callable[[str], dict] | None = None,
         rng: random.Random | None = None,
     ):
         self.sf = session_factory
@@ -151,6 +152,7 @@ class ActionRunner:
         self.max_attempts = max_attempts
         self.worker_id = worker_id or f"{socket.gethostname()}:{uuid.uuid4().hex[:8]}"
         self.on_settled = on_settled
+        self.decrypt_payload = decrypt_payload
         self.rng = rng or random.Random()
 
     # -- public ------------------------------------------------------------
@@ -243,11 +245,15 @@ class ActionRunner:
             action.lease_expires_at = now + self.lease
             action.updated_at = now
             tenant = session.get(Tenant, action.tenant_id)
+            payload = dict(action.payload)
+            if action.kind == "address":
+                assert self.decrypt_payload is not None
+                payload = self.decrypt_payload(payload["sealed"])
             snapshot = {
                 "id": action.id,
                 "kind": action.kind,
                 "awb": action.awb,
-                "payload": dict(action.payload),
+                "payload": payload,
                 "key": str(action.idempotency_key),
                 "first_sent_at": action.first_sent_at,
                 "attempt_count": action.attempt_count,
@@ -296,6 +302,8 @@ class ActionRunner:
         try:
             if snap["kind"] == "reattempt":
                 result = client.reattempt(snap["awb"], snap["payload"], snap["key"])
+            elif snap["kind"] in ("address","rto","prepaid"):
+                result = client.resolve(snap["awb"], snap["kind"], snap["payload"], snap["key"])
             elif snap["kind"] == "opt_out":
                 result = client.opt_out(snap["awb"], snap["key"])
             else:

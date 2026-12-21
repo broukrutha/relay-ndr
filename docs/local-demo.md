@@ -21,6 +21,15 @@ docker compose ps
 
 Wait for migrations to finish and check [API health](http://127.0.0.1:8000/healthz). See the [route definitions](../backend/relay/api/routes/) for the API contracts.
 
+## Try both sides of a delivery
+
+1. Open [the desk](http://127.0.0.1:8000/) and enter the generated `OPS_TOKEN`. This is a shared desk credential. Never send it to a customer.
+2. Choose **New demo**, a reason and a language. This button is available only for local simulator hosts.
+3. Choose **Open customer chat**. The new tab contains a private link for that single conversation. Treat the whole link as a secret.
+4. For an address case try “Flat 9, Example Road, near Central Park, 500001”. Check the summary before confirming. For payment try “Can I pay online?” and then “Yes”.
+5. On a fresh case, select **Take over**, send a reply, and check both tabs. Open tabs refresh every four seconds. Enter STOP as the customer to verify suppression.
+6. **Check delivery** reads the shipment status. A scheduled booking alone leaves verified rescue pending.
+
 ## Verify one booking
 
 Copy the script into the running API container and execute it there. These commands work from PowerShell or Bash.

@@ -18,16 +18,32 @@ router = APIRouter(prefix="/api/ops", tags=["ops"], dependencies=[Depends(requir
 
 
 @router.get("/conversations")
-def ops_list(state: str | None = None, awb: str | None = None, limit: int = 100,
-             sf: sessionmaker = Depends(get_session_factory)) -> dict:
+def ops_list(
+    state: str | None = None,
+    awb: str | None = None,
+    limit: int = 100,
+    offset: int = 0,
+    brand: str | None = None,
+    language: str | None = None,
+    reason: str | None = None,
+    sf: sessionmaker = Depends(get_session_factory),
+) -> dict:
     with sf() as session:
         query = select(Conversation, Ndr).join(Ndr, Conversation.ndr_pk == Ndr.id)
         if state:
             query = query.where(Conversation.state == state)
+        if brand:
+            query = query.where(Ndr.brand == brand)
+        if language:
+            query = query.where(Conversation.language == language)
+        if reason:
+            query = query.where(Ndr.reason_code == reason)
         if awb:
             query = query.where(Ndr.awb == awb)
         rows = session.execute(
-            query.order_by(Conversation.updated_at.desc(), Conversation.id).limit(min(max(limit, 1), 500))
+            query.order_by(Conversation.updated_at.desc(), Conversation.id)
+            .offset(max(0, offset))
+            .limit(min(max(limit, 1), 500))
         ).all()
         if not rows:
             return {"items": []}

@@ -11,8 +11,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import sessionmaker
 
+from relay.api.routes import desk, health, ops
 from relay.api.routes import eval as eval_routes
-from relay.api.routes import health, ops
 from relay.bootstrap import build_engine
 from relay.core.clock import Clock, SystemClock
 from relay.core.config import Settings, load_settings
@@ -43,6 +43,7 @@ def create_app(
         return JSONResponse(status_code=422, content={"detail": "invalid request", "fields": fields})
 
     app.include_router(health.router)
+    app.include_router(desk.router)
     app.include_router(eval_routes.router)
     app.include_router(ops.router)
     return app

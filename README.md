@@ -30,26 +30,30 @@ Of 2,000 failed delivery attempts in the sample, **1,219 involved a missed conta
 | Delivery refused | 266 | Does the customer recognise the order and still want it? |
 | Cash unavailable | 245 | Would the customer prefer to pay online? |
 
-## From missed delivery to a second attempt
+## How Relay handles a case
 
-The current backend handles rescheduling in English, Hinglish, Hindi and Tamil. It routes address, refusal and payment cases to the operations team. An operator can take over a conversation through the API.
+The customer can reply in English, Hinglish, Hindi or Tamil. Relay checks the requested change and asks for confirmation before sending it to the transport management system (TMS).
 
 ```mermaid
 flowchart TD
-    A["Courier reports a failed attempt"] --> B{"What does the customer need?"}
-    B -->|Another delivery time| C["Check the date and slot in Indian Standard Time"]
-    B -->|Address, payment or refusal| D["Send the case to operations"]
-    C --> E{"Customer confirms the slot?"}
-    E -->|Changes the time| C
-    E -->|Yes| F["Submit one booking to the transport system"]
-    F --> G{"Did the system reply?"}
-    G -->|Booking accepted| H["Record the booking"]
-    G -->|Reply lost| I["Check the shipment timeline before retrying"]
-    I -->|Booking found| H
-    I -->|Still uncertain| J["Retry with the same booking key or escalate"]
+    A["Failed delivery"] --> B{"What does the customer need?"}
+    B -->|Different time| C["Check the date and slot"]
+    B -->|Corrected address| D["Check the landmark and PIN coverage"]
+    B -->|Payment or refusal| E["Clarify prepaid or return"]
+    C --> F["Read back the proposed change"]
+    D --> F
+    E --> F
+    F -->|Customer confirms| G["Send one request with a stable retry key"]
+    G --> H["Record the result on the shipment timeline"]
+    B -->|No reply| I["Send one reminder"]
+    I -->|Still silent| J["Hand over to operations"]
 ```
 
-A customer can say **STOP** at any time. RELAY must stop messaging them. If a booking was already in flight, the desk needs a record of what the courier’s system actually accepted.
+**When the connection drops**, the TMS may already have accepted the booking. Relay checks the shipment timeline for its reference before retrying with the same key. This protects the courier from receiving a duplicate assignment.
+
+**When someone needs help**, an operator can read the conversation, take over, reply and return control to the assistant. STOP suppresses further messages and requests a TMS opt-out.
+
+![Relay operations desk showing a synthetic conversation and shipment timeline](docs/desk.jpg)
 
 ## What success looks like
 

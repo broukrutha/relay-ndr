@@ -166,7 +166,7 @@ class FakeTmsCore:
                              "serviceable": valid and pin not in self.unserviceable_pincodes}
         if method == "POST" and path == "/v1/sandbox/ndr":
             return self._sandbox_ndr(tenant, body or {})
-        m = re.fullmatch(r"/v1/shipments/([^/]+)/(reattempt|opt-out)", path)
+        m = re.fullmatch(r"/v1/shipments/([^/]+)/(reattempt|opt-out|address|rto|payment-mode)", path)
         if method == "POST" and m:
             return self._write(tenant, m.group(1), m.group(2), headers.get("idempotency-key"), body or {})
         return 404, {}, _err("NOT_FOUND", "no such route")
@@ -236,6 +236,25 @@ class FakeTmsCore:
 
         if shipment.get("opted_out"):
             return 409, _err("OPTED_OUT", "customer opted out")
+        if op in ("address", "payment-mode", "rto"):
+            if op == "address":
+                if not all(body.get(k) for k in ("line1","landmark","city","pincode")) or body["pincode"] in self.unserviceable_pincodes:
+                    return 422, _err("BAD_ADDRESS","incomplete address")
+                shipment["address"] = dict(body)
+                event = "ADDRESS_UPDATED"
+            elif op == "payment-mode":
+                if body.get("mode") != "prepaid":
+                    return 422, _err("BAD_MODE","invalid mode")
+                shipment["payment_mode"] = "prepaid"
+                event = "PAYMENT_MODE_CHANGED"
+            else:
+                shipment["status"] = "RTO"
+                event = "RTO_CONFIRMED"
+            shipment["timeline"].append({"event":event,"at":self._now_iso(),"detail":""})
+            for ndr in tenant.ndrs.values():
+                if ndr["awb"] == awb:
+                    ndr["status"] = "actioned"
+            return 200, self._view(shipment)
         error = self._validate_reattempt(body)
         if error:
             return 422, _err("BAD_DATE" if error != "invalid_slot" else "BAD_SLOT", error)
@@ -264,8 +283,11 @@ class FakeTmsCore:
             "ndr_id": f"SBX-NDR-{suffix}{n:03d}",
             "awb": f"SBX{suffix}{n:04d}",
             "reason_code": body.get("reason_code") or "CUSTOMER_NOT_REACHABLE",
+            "brand": "Demo Store",
+            "payment_mode": "COD",
             "customer": {"preferred_language": body.get("language"),
                          "name": body.get("customer_name") or "Test Customer"},
+            "address": {"city": body.get("city") or "Hyderabad"},
             "attempt_no": 1,
             "attempted_at": self._now_iso(),
             "status": "open",
