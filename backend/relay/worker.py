@@ -10,11 +10,11 @@ import logging
 import signal
 import time
 
-from relay.clock import SystemClock
-from relay.config import load_settings
-from relay.db import make_session_factory
-from relay.privacy import configure_logging
-from relay.services import build_engine
+from relay.bootstrap import build_engine
+from relay.core.clock import SystemClock
+from relay.core.config import load_settings
+from relay.core.privacy import configure_logging
+from relay.db.session import make_session_factory
 
 log = logging.getLogger("relay.worker")
 

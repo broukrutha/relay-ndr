@@ -29,7 +29,7 @@ services:
 
   faketms:
     build: ./backend
-    command: ["python", "-m", "relay.faketms.server", "--host", "0.0.0.0", "--port", "8100", "--seed", "20"]
+    command: ["python", "-m", "relay.simulators.faketms.server", "--host", "0.0.0.0", "--port", "8100", "--seed", "20"]
     ports:
       - "127.0.0.1:8100:8100"
 

@@ -1,0 +1,81 @@
+"""Read models for the desk: what happened to a shipment, in order, with evidence."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from relay.db.models import Action, Conversation, Event, Message, Ndr
+
+
+def _ts(value) -> str | None:
+    return value.isoformat() if value else None
+
+
+def action_view(a: Action) -> dict[str, Any]:
+    return {
+        "id": str(a.id),
+        "kind": a.kind,
+        "status": a.status,
+        "escalated": a.escalated,
+        "proposal_version": a.proposal_version,
+        "idempotency_key": str(a.idempotency_key),
+        "payload": {k: v for k, v in a.payload.items() if k in ("date", "slot", "note")},
+        "attempts": a.attempt_count,
+        "first_sent_at": _ts(a.first_sent_at),
+        "last_attempt_at": _ts(a.last_attempt_at),
+        "next_attempt_at": _ts(a.next_attempt_at),
+        "last_error": a.last_error,
+        "last_http_status": a.last_http_status,
+        "evidence": a.evidence,
+        "settled_at": _ts(a.settled_at),
+    }
+
+
+def conversation_view(session: Session, conv: Conversation, *, with_events: bool = True) -> dict[str, Any]:
+    ndr = session.get(Ndr, conv.ndr_pk)
+    assert ndr is not None
+    messages = session.scalars(select(Message).where(Message.conversation_id == conv.id).order_by(Message.id)).all()
+    actions = session.scalars(select(Action).where(Action.ndr_pk == ndr.id).order_by(Action.created_at)).all()
+    view: dict[str, Any] = {
+        "conversation_id": conv.id,
+        "tenant_id": conv.tenant_id,
+        "state": conv.state,
+        "language": conv.language,
+        "human_takeover": conv.human_takeover,
+        "opted_out": conv.opted_out,
+        "escalation_reason": conv.escalation_reason,
+        "proposal": {
+            "version": conv.proposal_version,
+            "date": conv.proposal_date.isoformat() if conv.proposal_date else None,
+            "slot": conv.proposal_slot,
+        },
+        "shipment": {
+            "awb": ndr.awb,
+            "ndr_id": ndr.ndr_id,
+            "brand": ndr.brand,
+            "reason_code": ndr.reason_code,
+            "courier_remark": ndr.courier_remark,
+            "attempt_no": ndr.attempt_no,
+            "attempted_at": _ts(ndr.attempted_at),
+            "payment_mode": ndr.payment_mode,
+            "preferred_language": ndr.preferred_language,
+        },
+        "messages": [
+            {"actor": m.actor, "text": m.text, "template": m.template, "language": m.language, "at": _ts(m.created_at)}
+            for m in messages
+        ],
+        "actions": [action_view(a) for a in actions],
+        "created_at": _ts(conv.created_at),
+        "updated_at": _ts(conv.updated_at),
+    }
+    if with_events:
+        events = session.scalars(select(Event).where(Event.ndr_pk == ndr.id).order_by(Event.id)).all()
+        view["timeline"] = [
+            {"at": _ts(e.created_at), "kind": e.kind, "actor": e.actor, "detail": e.detail,
+             "action_id": str(e.action_id) if e.action_id else None}
+            for e in events
+        ]
+    return view
