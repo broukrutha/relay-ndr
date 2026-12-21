@@ -5,17 +5,16 @@ import os
 from pathlib import Path
 from statistics import median
 from typing import Literal
-from urllib.parse import urlsplit
 
 import httpx
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy import func, select
 
 from relay.api.deps import get_engine, require_ops
 from relay.api.schemas import CustomerMessage
-from relay.conversation.engine import Engine
+from relay.conversation.engine import Engine, NoOpenNdr
 from relay.core import audit
 from relay.core.tenants import TenantKeyExpired
 from relay.db.models import Conversation, Event, Message, Ndr, Tenant
@@ -107,12 +106,15 @@ def reply(cid: str, body: CustomerMessage, engine: Engine = Depends(get_engine))
 
 
 def simulated(engine):
-    return urlsplit(engine.settings.tms_base_url).hostname in {
-        "localhost",
-        "127.0.0.1",
-        "faketms",
-        "tms.test",
-    }
+    return engine.settings.tms_mode == "simulator"
+
+
+def demo_enabled(engine) -> bool:
+    """Synthetic demo shipments: always against the local simulator; against
+    the challenge's TMS sandbox only when RELAY_SANDBOX_DEMO allows it. Never
+    against a custom (production) TMS."""
+    mode = engine.settings.tms_mode
+    return mode == "simulator" or (mode == "sandbox" and engine.settings.sandbox_demo)
 
 
 @desk.post("/conversations/{cid}/refresh")
@@ -150,7 +152,10 @@ def refresh_status(cid: str, engine: Engine = Depends(get_engine)):
 
 
 @desk.get("/metrics")
-def metrics(engine: Engine = Depends(get_engine)):
+def metrics(request: Request, engine: Engine = Depends(get_engine)):
+    piggyback = getattr(request.app.state, "piggyback", None)
+    if piggyback is not None:
+        piggyback.maybe_run(engine)
     with engine.sf() as db:
         resolved = (
             select(Event.conversation_id, func.min(Event.created_at).label("resolved_at"))
@@ -199,6 +204,8 @@ def metrics(engine: Engine = Depends(get_engine)):
         "final_shipments": len(final),
         "delivered": len(rescued),
         "simulator": simulated(engine),
+        "tms_mode": engine.settings.tms_mode,
+        "demo": demo_enabled(engine),
     }
 
 
@@ -214,13 +221,14 @@ class Scenario(BaseModel):
 
 
 @desk.post("/demo")
-def demo(body: Scenario, engine: Engine = Depends(get_engine)):
-    if not simulated(engine):
+def demo(body: Scenario, request: Request, engine: Engine = Depends(get_engine)):
+    if not demo_enabled(engine):
         raise HTTPException(404)
+    transport = getattr(request.app.state, "tms_transport", None)
     try:
-        with httpx.Client(base_url=engine.settings.tms_base_url, timeout=10) as tms:
+        with httpx.Client(base_url=engine.settings.tms_base_url, timeout=10, transport=transport) as tms:
             key = (
-                tms.post("/v1/sandbox/tenants", json={"name": "Relay local demo"})
+                tms.post("/v1/sandbox/tenants", json={"name": "Relay demo"})
                 .raise_for_status()
                 .json()["api_key"]
             )
@@ -235,8 +243,8 @@ def demo(body: Scenario, engine: Engine = Depends(get_engine)):
             )
         cid, _ = engine.start_conversation(key, item["awb"], channel="chat")
         return {"conversation_id": cid}
-    except (httpx.HTTPError, TmsError, KeyError, ValueError):
-        raise HTTPException(503, detail="Local simulator unavailable") from None
+    except (httpx.HTTPError, TmsError, TenantKeyExpired, NoOpenNdr, KeyError, ValueError):
+        raise HTTPException(503, detail="Demo TMS unavailable") from None
 
 
 router.include_router(desk)

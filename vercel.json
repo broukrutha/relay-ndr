@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{private/**,docs/**,tools/**,backend/tests/**,backend/.venv/**,**/__pycache__/**,**/*.jsonl,**/*.zip,**/*.csv}"
+    }
+  },
+  "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }],
+  "crons": [{ "path": "/api/cron/tick", "schedule": "17 3 * * *" }]
+}

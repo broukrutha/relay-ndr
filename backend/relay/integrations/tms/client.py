@@ -20,8 +20,15 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass
 from typing import Any
+from urllib.parse import quote
 
 import httpx
+
+
+def _seg(value: object) -> str:
+    """One URL path segment. AWBs and PINs come from untrusted input, so "/",
+    "?" or ".." must never reach the TMS as path syntax."""
+    return quote(str(value), safe="")
 
 
 class TmsError(Exception):
@@ -213,10 +220,10 @@ class TmsClient:
         return _items(self._read_ndrs({"awb": awb}))
 
     def get_shipment(self, awb: str) -> dict[str, Any]:
-        return self._object(f"/v1/shipments/{awb}")
+        return self._object(f"/v1/shipments/{_seg(awb)}")
 
     def check_pincode(self, pincode: str) -> dict[str, Any]:
-        return self._object(f"/v1/pincodes/{pincode}")
+        return self._object(f"/v1/pincodes/{_seg(pincode)}")
 
     def _object(self,path: str) -> dict[str,Any]:
         try:
@@ -229,14 +236,14 @@ class TmsClient:
 
     # -- writes ----------------------------------------------------------
     def reattempt(self, awb: str, payload: dict[str, Any], idempotency_key: str) -> WriteResult:
-        return self._write(f"/v1/shipments/{awb}/reattempt", payload, idempotency_key)
+        return self._write(f"/v1/shipments/{_seg(awb)}/reattempt", payload, idempotency_key)
 
     def resolve(self, awb: str, kind: str, payload: dict, key: str) -> WriteResult:
         route = {"address": "address", "rto": "rto", "prepaid": "payment-mode"}[kind]
-        return self._write(f"/v1/shipments/{awb}/{route}", payload, key)
+        return self._write(f"/v1/shipments/{_seg(awb)}/{route}", payload, key)
 
     def opt_out(self, awb: str, idempotency_key: str) -> WriteResult:
-        return self._write(f"/v1/shipments/{awb}/opt-out", {}, idempotency_key)
+        return self._write(f"/v1/shipments/{_seg(awb)}/opt-out", {}, idempotency_key)
 
 
 def shipment_timeline(body: dict[str, Any]) -> list[dict[str, Any]]:

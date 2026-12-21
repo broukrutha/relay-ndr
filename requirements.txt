@@ -1,0 +1,11 @@
+# Runtime dependencies for the Vercel deployment (api/index.py).
+# Pinned to the versions the test suite runs against; local development
+# installs from backend/pyproject.toml instead (make setup).
+fastapi==0.168.4
+starlette==1.11.2
+pydantic==2.14.4
+SQLAlchemy==2.1.10
+psycopg[binary]==3.3.10
+alembic==1.20.1
+httpx==0.29.0
+cryptography==51.0.1

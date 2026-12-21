@@ -1,16 +1,65 @@
-"""Runtime settings, read once from the environment."""
+"""Runtime settings, read once from the environment.
+
+Works the same locally (Docker Compose, Makefile) and on Vercel. On Vercel the
+platform sets VERCEL=1 and the Neon integration provides DATABASE_URL (pooled)
+and DATABASE_URL_UNPOOLED; plain postgres:// URLs are accepted.
+"""
 
 from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from urllib.parse import urlsplit
+
+# The challenge's hosted TMS sandbox. Used as the default only on Vercel, where
+# a local simulator cannot exist; locally the default stays the fake TMS.
+SANDBOX_TMS_URL = "https://d2fx6o52qv8n2b.cloudfront.net"
+LOCAL_TMS_URL = "http://127.0.0.1:8100"
+LOCAL_DATABASE_URL = "postgresql+psycopg://postgres@/relay?host=/tmp"
+SIMULATOR_HOSTS = frozenset({"localhost", "127.0.0.1", "faketms", "tms.test"})
+STOP_ACK_MODES = ("silent", "confirm_once")
+
+
+class ConfigError(Exception):
+    """Required settings are missing or invalid. Carries variable NAMES only."""
+
+    def __init__(self, problems: list[str]):
+        super().__init__("; ".join(problems))
+        self.problems = problems
 
 
 def _bool(name: str, default: bool = False) -> bool:
     raw = os.environ.get(name)
-    if raw is None:
+    if raw is None or not raw.strip():
         return default
     return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def normalize_database_url(url: str) -> str:
+    """Accept the URL shapes hosting providers hand out and select psycopg 3."""
+    url = url.strip()
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
+
+
+def _first_env(*names: str) -> str | None:
+    for name in names:
+        value = os.environ.get(name)
+        if value and value.strip():
+            return value.strip()
+    return None
+
+
+def tms_mode(base_url: str) -> str:
+    """simulator | sandbox | custom: decides whether demo tooling may run."""
+    host = (urlsplit(base_url).hostname or "").lower()
+    if host in SIMULATOR_HOSTS:
+        return "simulator"
+    if host == urlsplit(SANDBOX_TMS_URL).hostname:
+        return "sandbox"
+    return "custom"
 
 
 @dataclass(frozen=True)
@@ -34,24 +83,111 @@ class Settings:
     # Voice channel (browser demo and telephony gateway). Off unless enabled.
     enable_voice: bool = False
     voice_gateway_token: str | None = None
+    # STOP handling. "silent" honours the strict brief (default); "confirm_once"
+    # sends one acknowledgement and nothing more (the sample gold behaviour).
+    stop_acknowledgement: str = "silent"
+    # Minutes of silence before the single reminder, then before handing to ops.
+    reminder_after_minutes: int = 30
+    escalate_after_minutes: int = 60
+    # Before a new customer turn, how long to spend finishing an earlier write
+    # that is still unconfirmed (serverless deployments have no resident worker).
+    recovery_deadline_s: float = 8.0
+    # Serverless / deployment
+    migration_database_url: str | None = None
+    auto_migrate: bool = False
+    serverless: bool = False
+    cron_secret: str | None = None
+    sandbox_demo: bool = False
+
+    @property
+    def tms_mode(self) -> str:
+        return tms_mode(self.tms_base_url)
+
+
+class _Numbers:
+    """Reads numeric variables, recording a problem (by NAME) instead of raising."""
+
+    def __init__(self, problems: list[str]):
+        self.problems = problems
+
+    def _read(self, name: str, default: str, cast, minimum: float):
+        raw = os.environ.get(name, "").strip() or default
+        try:
+            value = cast(raw)
+        except ValueError:
+            self.problems.append(f"{name} must be a number")
+            return cast(default)
+        if value < minimum:
+            self.problems.append(f"{name} must be at least {minimum}")
+            return cast(default)
+        return value
+
+    def integer(self, name: str, default: str, minimum: int = 0) -> int:
+        return self._read(name, default, int, minimum)
+
+    def decimal(self, name: str, default: str, minimum: float = 0.0) -> float:
+        return self._read(name, default, float, minimum)
 
 
 def load_settings() -> Settings:
+    serverless = bool(os.environ.get("VERCEL"))
+    problems: list[str] = []
+    num = _Numbers(problems)
+
+    raw_db = _first_env("DATABASE_URL", "POSTGRES_URL")
+    if raw_db is None and serverless:
+        problems.append("DATABASE_URL is not set (connect a Postgres database such as Neon)")
+    database_url = normalize_database_url(raw_db or LOCAL_DATABASE_URL)
+    raw_migration_db = _first_env("DATABASE_URL_UNPOOLED", "POSTGRES_URL_NON_POOLING")
+    migration_url = normalize_database_url(raw_migration_db) if raw_migration_db else database_url
+
+    secret_key = os.environ.get("RELAY_SECRET_KEY", "").strip()
+    if not secret_key:
+        problems.append("RELAY_SECRET_KEY is not set")
+
+    tms_base_url = _first_env("TMS_BASE_URL") or (SANDBOX_TMS_URL if serverless else LOCAL_TMS_URL)
+
+    stop_ack = os.environ.get("RELAY_STOP_ACK", "silent").strip().lower() or "silent"
+    if stop_ack not in STOP_ACK_MODES:
+        problems.append(f"RELAY_STOP_ACK must be one of {', '.join(STOP_ACK_MODES)}")
+
+    tms_timeout_s = num.decimal("TMS_TIMEOUT_S", "10", 0.5)
+    lease_seconds = num.integer("ACTION_LEASE_SECONDS", "30", 5)
+    action_max_attempts = num.integer("ACTION_MAX_ATTEMPTS", "8", 1)
+    eval_write_deadline_s = num.decimal("EVAL_WRITE_DEADLINE_S", "20", 0)
+    tenant_key_ttl_hours = num.integer("TENANT_KEY_TTL_HOURS", "72", 1)
+    sarvam_timeout_s = num.decimal("SARVAM_TIMEOUT_S", "8", 0.5)
+    reminder_after_minutes = num.integer("RELAY_REMINDER_AFTER_MINUTES", "30", 1)
+    escalate_after_minutes = num.integer("RELAY_ESCALATE_AFTER_MINUTES", "60", 1)
+    recovery_deadline_s = num.decimal("RELAY_RECOVERY_DEADLINE_S", "8", 0)
+
+    if problems:
+        raise ConfigError(problems)
+
     return Settings(
-        database_url=os.environ.get("DATABASE_URL", "postgresql+psycopg://postgres@/relay?host=/tmp"),
-        secret_key=os.environ["RELAY_SECRET_KEY"],
-        tms_base_url=os.environ.get("TMS_BASE_URL", "http://127.0.0.1:8100"),
+        database_url=database_url,
+        secret_key=secret_key,
+        tms_base_url=tms_base_url,
         enable_eval_endpoints=_bool("ENABLE_EVAL_ENDPOINTS"),
         ops_token=os.environ.get("OPS_TOKEN") or None,
-        tms_timeout_s=float(os.environ.get("TMS_TIMEOUT_S", "10")),
-        lease_seconds=int(os.environ.get("ACTION_LEASE_SECONDS", "30")),
-        action_max_attempts=int(os.environ.get("ACTION_MAX_ATTEMPTS", "8")),
-        eval_write_deadline_s=float(os.environ.get("EVAL_WRITE_DEADLINE_S", "20")),
-        tenant_key_ttl_hours=int(os.environ.get("TENANT_KEY_TTL_HOURS", "72")),
+        tms_timeout_s=tms_timeout_s,
+        lease_seconds=lease_seconds,
+        action_max_attempts=action_max_attempts,
+        eval_write_deadline_s=eval_write_deadline_s,
+        tenant_key_ttl_hours=tenant_key_ttl_hours,
         model_mode=os.environ.get("MODEL_MODE", "offline-rules"),
         sarvam_api_key=os.environ.get("SARVAM_API_KEY") or None,
         sarvam_base_url=os.environ.get("SARVAM_BASE_URL", "https://api.sarvam.ai"),
-        sarvam_timeout_s=float(os.environ.get("SARVAM_TIMEOUT_S", "8")),
+        sarvam_timeout_s=sarvam_timeout_s,
         enable_voice=_bool("ENABLE_VOICE"),
         voice_gateway_token=os.environ.get("VOICE_GATEWAY_TOKEN") or None,
+        stop_acknowledgement=stop_ack,
+        reminder_after_minutes=reminder_after_minutes,
+        escalate_after_minutes=escalate_after_minutes,
+        recovery_deadline_s=recovery_deadline_s,
+        migration_database_url=migration_url,
+        auto_migrate=_bool("RELAY_AUTO_MIGRATE", default=serverless),
+        serverless=serverless,
+        cron_secret=os.environ.get("CRON_SECRET") or None,
+        sandbox_demo=_bool("RELAY_SANDBOX_DEMO", default=tms_mode(tms_base_url) == "sandbox"),
     )

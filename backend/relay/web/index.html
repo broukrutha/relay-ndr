@@ -491,7 +491,7 @@
     <dialog id="dialog">
       <h2>Simulate a failed delivery</h2>
       <p class="muted">
-        Creates one synthetic shipment in your local simulator.
+        Creates one synthetic shipment in the local simulator or the TMS sandbox.
       </p>
       <label>Delivery issue<select id="issue"></select></label
       ><label>Language<select id="lang"></select></label>
@@ -705,9 +705,10 @@
             if (n !== seq) return;
             $("login").hidden = true;
             $("exit").hidden = false;
-            $("demo").hidden = !stats.simulator;
+            $("demo").hidden = !(stats.demo ?? stats.simulator);
             $("subtitle").textContent =
-              (stats.simulator ? "Local simulator" : "Connected TMS") +
+              ({ simulator: "Local simulator", sandbox: "TMS sandbox" }[stats.tms_mode] ||
+                (stats.simulator ? "Local simulator" : "Connected TMS")) +
               " · IST · Verified rescue uses " +
               stats.final_shipments +
               " confirmed final shipment outcomes" +
