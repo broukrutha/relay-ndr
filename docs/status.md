@@ -11,14 +11,20 @@ Milestone 1 (discovery + first vertical slice) is done, verified offline **and a
 | Command | Result |
 |---|---|
 | `.venv/bin/ruff check .` | All checks passed |
-| `.venv/bin/pytest` | 222 passed (158 language, 64 engine/write-back/API/privacy/live-contract) |
-| `alembic upgrade head` on a fresh database | Creates 6 tables, unique and partial unique indexes |
+| `python -m pytest` | 247 passed on isolated PostgreSQL 16 with synthetic fixtures (offline) |
+| `alembic upgrade head` on a fresh database | Applies all three migrations to a fresh test schema |
 | `python -I ../tools/smoke_eval.py --relay http://127.0.0.1:8000 --tms http://127.0.0.1:8100` with fake TMS, API and worker as separate processes | PASS, one re-attempt in the TMS timeline |
 | `python ../tools/smoke_eval.py --relay http://127.0.0.1:8000 --tms <sandbox>` with the API pointed at the live sandbox | PASS (live), one re-attempt carrying RELAY's reference |
 | `python ../tools/live_lost_response_drill.py --tms <sandbox>` | PASS (live): TMS applied the write, response dropped, reconciled by reference, 1 attempt, 1 booking |
 | `docker compose config` | Valid (no Docker daemon here, so no build or run) |
 
 Local setup used: PostgreSQL 16 on the `/tmp` socket, databases `relay` and `relay_test`.
+
+## Local review
+
+Verified the API, worker and separate simulated TMS over HTTP with one confirmed booking. The simulator now supports creating a fresh NDR from the smoke script. Regression tests cover opt-out and takeover on duplicate starts, AWB filtering before the page limit, and bounded NDR read retries. Migration 0003 links delayed replies to their originating action, isolating concurrent confirmation responses. See [local demo](local-demo.md).
+
+Remaining risks include customer-wide suppression across separate shipments and the shared per-key request budget.
 
 ## Blocked on you
 

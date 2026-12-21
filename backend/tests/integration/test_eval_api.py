@@ -73,3 +73,38 @@ def test_ops_routes_require_the_ops_token(client, make_app, settings):
     assert client.get("/api/ops/conversations", headers={"Authorization": "Bearer ops-test-token"}).status_code == 200
     closed = TestClient(make_app(settings, ops_token=None))
     assert closed.get("/api/ops/conversations", headers={"Authorization": "Bearer x"}).status_code == 503
+
+
+def test_restart_after_stop_is_silent(client, fake, tenant_key):
+    awb = seed_ndr(fake, tenant_key)["awb"]
+    conv, greeting = start(client, tenant_key, awb)
+    assert greeting
+    say(client, conv, "STOP")
+    assert start(client, tenant_key, awb) == (conv, [])
+    assert fake.opt_outs(tenant_key) == [awb]
+
+
+def test_restart_during_takeover_is_silent(client, fake, tenant_key):
+    awb = seed_ndr(fake, tenant_key)["awb"]
+    conv, _ = start(client, tenant_key, awb)
+    response = client.post(
+        f"/api/ops/conversations/{conv}/takeover",
+        headers={"Authorization": "Bearer ops-test-token"}, json={},
+    )
+    assert response.status_code == 200
+    assert start(client, tenant_key, awb) == (conv, [])
+
+
+def test_ops_filters_awb_before_applying_limit(client, fake, tenant_key, clock):
+    older = seed_ndr(fake, tenant_key)["awb"]
+    old_id, _ = start(client, tenant_key, older)
+    clock.sleep(1)
+    start(client, tenant_key, seed_ndr(fake, tenant_key)["awb"])
+    response = client.get(
+        "/api/ops/conversations", params={"limit": 1, "awb": older},
+        headers={"Authorization": "Bearer ops-test-token"},
+    )
+    assert response.status_code == 200
+    items = response.json()["items"]
+    assert [item["conversation_id"] for item in items] == [old_id]
+    assert "messages" not in items[0]

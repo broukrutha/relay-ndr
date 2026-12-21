@@ -102,6 +102,11 @@ class Engine:
         with self.sf.begin() as session:
             ndr, _ = upsert_ndr(session, self.vault, self.clock, tenant.id, item, source="lookup")
             conv_id = self._create_conversation(session, ndr, channel=channel)
+            # A duplicate start may arrive after a STOP or a desk takeover.
+            conv = session.get(Conversation, conv_id, with_for_update=True)
+            assert conv is not None
+            if not self._can_message(conv):
+                return conv_id, []
             first = session.scalars(
                 select(Message).where(Message.conversation_id == conv_id, Message.actor == "bot").order_by(Message.id)
             ).first()
@@ -162,7 +167,6 @@ class Engine:
                               language=parsed.language, channel=channel or conv.channel, created_at=now)
             session.add(message)
             session.flush()
-            marker = message.id
             conv.last_customer_at = now
             conv.updated_at = now
             ctx = self._ctx(conv)
@@ -183,18 +187,26 @@ class Engine:
                                  current=parsed.language, **ctx)
                     conv.language = parsed.language
                 key, kwargs, action_id = self._decide(session, conv, ndr, parsed)
+                # Synchronous replies belong only to this turn. Another
+                # confirmation may settle before this caller reads its response.
                 if key:
-                    self._say(session, conv, key, **kwargs)
+                    return [self._say(session, conv, key, **kwargs)]
 
-        if action_id is not None:
-            action = self.runner.run_until_settled(action_id, self.settings.eval_write_deadline_s)
-            if action.kind == "reattempt" and action.status not in SETTLED and not action.escalated:
-                self._pending_notice(conversation_id, action_id)
+        if action_id is None:
+            return []
+        action = self.runner.run_until_settled(action_id, self.settings.eval_write_deadline_s)
+        if action.kind == "reattempt" and action.status not in SETTLED and not action.escalated:
+            self._pending_notice(conversation_id, action_id)
 
         with self.sf() as session:
+            conv = session.get(Conversation, conversation_id)
+            if conv is None or not self._can_message(conv):
+                return []
             rows = session.scalars(
                 select(Message.text).where(
-                    Message.conversation_id == conversation_id, Message.id > marker, Message.actor == "bot"
+                    Message.conversation_id == conversation_id,
+                    Message.action_id == action_id,
+                    Message.actor == "bot",
                 ).order_by(Message.id)
             ).all()
             return list(rows)
@@ -415,7 +427,7 @@ class Engine:
             if not action.customer_notified:
                 action.customer_notified = True
                 if self._can_message(conv):
-                    self._say(session, conv, "booked", date=date.fromisoformat(action.payload["date"]),
+                    self._say(session, conv, "booked", action_id=action.id, date=date.fromisoformat(action.payload["date"]),
                               slot=action.payload["slot"])
         elif action.status == "failed" or action.escalated:
             reason = "write_failed" if action.status == "failed" else "write_unconfirmed"
@@ -424,7 +436,7 @@ class Engine:
             if not action.customer_notified:
                 action.customer_notified = True
                 if self._can_message(conv):
-                    self._say(session, conv, "failed" if action.status == "failed" else "handoff")
+                    self._say(session, conv, "failed" if action.status == "failed" else "handoff", action_id=action.id)
 
     def _pending_notice(self, conversation_id: str, action_id: uuid.UUID) -> None:
         with self.sf.begin() as session:
@@ -433,7 +445,7 @@ class Engine:
             if conv is None or action is None or action.status in SETTLED or action.customer_notified:
                 return
             if conv.state == "booking" and self._can_message(conv):
-                self._say(session, conv, "pending")
+                self._say(session, conv, "pending", action_id=action_id)
 
     # ------------------------------------------------------------------
     # desk actions
@@ -449,14 +461,17 @@ class Engine:
                          actor="agent", agent=agent, **self._ctx(conv))
 
     # ------------------------------------------------------------------
-    def _say(self, session: Session, conv: Conversation, key: str, **kwargs: Any) -> None:
+    def _say(self, session: Session, conv: Conversation, key: str, *,
+             action_id: uuid.UUID | None = None, **kwargs: Any) -> str:
         now = self.clock.now()
         text = templates.render(key, conv.language, ist_now(self.clock), **kwargs)
         session.add(Message(conversation_id=conv.id, actor="bot", text=text, language=conv.language,
-                            template=key, channel=conv.channel, created_at=now))
+                            template=key, action_id=action_id, channel=conv.channel, created_at=now))
         conv.last_bot_at = now
         audit.record(session, self.clock, kind="message.sent", actor="bot", template=key,
                      language=conv.language, **self._ctx(conv))
+
+        return text
 
     @staticmethod
     def _can_message(conv: Conversation) -> bool:

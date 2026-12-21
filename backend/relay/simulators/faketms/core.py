@@ -264,14 +264,14 @@ class FakeTmsCore:
             "ndr_id": f"SBX-NDR-{suffix}{n:03d}",
             "awb": f"SBX{suffix}{n:04d}",
             "reason_code": body.get("reason_code") or "CUSTOMER_NOT_REACHABLE",
-            "preferred_language": body.get("language"),
-            "customer_name": body.get("customer_name") or "Test Customer",
+            "customer": {"preferred_language": body.get("language"),
+                         "name": body.get("customer_name") or "Test Customer"},
             "attempt_no": 1,
             "attempted_at": self._now_iso(),
             "status": "open",
         }
         self.seed_ndr(next(k for k, t in self._tenants.items() if t is tenant), ndr)
-        return 201, json.loads(json.dumps(ndr))
+        return 201, {}, json.loads(json.dumps(ndr))
 
     def _validate_reattempt(self, body: dict[str, Any]) -> str | None:
         try:
