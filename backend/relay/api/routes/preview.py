@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 
 from relay.api.deps import get_engine
 from relay.api.routes import desk, ops
-from relay.api.schemas import CustomerMessage, TakeoverRequest
+from relay.api.schemas import ChatInput, CustomerMessage, TakeoverRequest
 from relay.bootstrap import build_engine
 from relay.conversation.engine import Engine
 from relay.db.models import Conversation, Ndr
@@ -126,8 +126,8 @@ def read(cid: str, v: Visitor = Depends(owned)):
 
 
 @router.post("/chat/{cid}")
-def send(cid: str, body: CustomerMessage, v: Visitor = Depends(owned)):
+def send(cid: str, body: ChatInput, v: Visitor = Depends(owned)):
     if not body.text.strip():
         raise HTTPException(422)
-    v.engine.handle_customer_message(cid, body.text, channel="demo")
+    v.engine.handle_customer_message(cid, body.text, channel="demo_voice" if body.dictated else "demo")
     return read(cid, v)

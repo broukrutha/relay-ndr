@@ -222,7 +222,7 @@ class Engine:
         An earlier write left unconfirmed (a serverless instance stopped
         mid-turn) is finished first, and what that settlement told the
         customer leads this turn's reply, so no confirmation is lost."""
-        if channel != "demo":
+        if channel not in ("demo", "demo_voice"):
             with self.sf() as db:
                 if db.scalar(select(Conversation.channel).where(Conversation.id == conversation_id)) == "demo":
                     raise ConversationNotFound(conversation_id)
@@ -247,7 +247,7 @@ class Engine:
                 actor="customer",
                 text=text,
                 language=parsed.language,
-                channel=channel or conv.channel,
+                channel="voice" if channel == "demo_voice" else channel or conv.channel,
                 created_at=now,
             )
             session.add(message)
@@ -260,6 +260,7 @@ class Engine:
                 session,
                 self.clock,
                 kind="message.received",
+                channel=message.channel,
                 actor="customer",
                 chars=len(text),
                 language=parsed.language,

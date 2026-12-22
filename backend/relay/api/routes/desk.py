@@ -13,7 +13,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 
 from relay.api.deps import get_engine, require_ops
-from relay.api.schemas import CustomerMessage
+from relay.api.schemas import ChatInput, CustomerMessage
 from relay.conversation.engine import Engine, NoOpenNdr
 from relay.core import audit
 from relay.core.tenants import TenantKeyExpired
@@ -23,6 +23,11 @@ from relay.integrations.tms.client import TmsError
 router = APIRouter()
 desk = APIRouter(prefix="/api/ops", dependencies=[Depends(require_ops)])
 STATIC = Path(__file__).resolve().parents[2] / "web"
+
+
+@router.get("/speech.js")
+def speech_controls():
+    return FileResponse(STATIC / "speech.js", media_type="application/javascript")
 
 
 @router.get("/ops")
@@ -69,16 +74,18 @@ def read_chat(cid: str, engine: Engine = Depends(get_engine)):
         messages = db.scalars(select(Message).where(Message.conversation_id == cid).order_by(Message.id))
         return {
             "opted_out": conv.opted_out,
+            "language": conv.language,
+            "reminded": bool(conv.reminder_count and not conv.last_customer_at),
             "human_takeover": conv.human_takeover,
-            "messages": [{"actor": m.actor, "text": m.text, "at": m.created_at} for m in messages],
+            "messages": [{"actor": m.actor, "channel": m.channel, "text": m.text, "at": m.created_at} for m in messages],
         }
 
 
 @router.post("/api/chat/{cid}", dependencies=[Depends(require_chat)])
-def send_chat(cid: str, body: CustomerMessage, engine: Engine = Depends(get_engine)):
+def send_chat(cid: str, body: ChatInput, engine: Engine = Depends(get_engine)):
     if not body.text.strip():
         raise HTTPException(422)
-    engine.handle_customer_message(cid, body.text, channel="chat")
+    engine.handle_customer_message(cid, body.text, channel="voice" if body.dictated else "chat")
     return read_chat(cid, engine)
 
 

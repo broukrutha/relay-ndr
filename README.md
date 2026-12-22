@@ -99,3 +99,9 @@ For local development, copy [.env.example](.env.example) to `.env`, set distinct
 ## AI usage log
 
 Claude Code assisted with the conversation workflows, acceptance scenarios and serverless deployment work. Codex assisted with code review, the operations desk, isolation tests, database configuration and deployment troubleshooting. See the commit history and automated tests for the implementation and verification record.
+
+## Voice replies
+
+Open customer chat and choose **Listen** to hear the latest reply. Select English, Hindi/Hinglish or Tamil and press **Speak**. Review the transcript before sending. Voice replies appear on the desk and use the same confirmation, takeover and STOP handling as typed messages.
+
+The browser provides recognition and playback. Device support varies and audio may be processed by the browser's speech service. Use fictional details only. Relay receives the submitted transcript. This feature does not place outbound phone calls.
