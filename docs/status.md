@@ -44,7 +44,7 @@ See [the verification record](evidence.md) for commands, the rubric map and earl
 | --- | --- | --- |
 | Public deployment of this branch | Vercel builds production from `main`. These commits reach it only after merge. The deployed app was last verified on `286fa86`. | Merge, then run `tools/smoke_eval.py` against the production URL and check `/healthz` reports revision 0006 |
 | Docker image build | No Docker daemon in this environment | `docker compose build` on a machine with Docker |
-| Native-language wording | No native-speaker review. This includes Hindi and Tamil copy, the STOP phrases in ten more languages and the eight fixed hand-off notices. | Review `relay/conversation/templates.py`, `recovery.py` and `lexicon.py` |
+| Native-language wording | No native-speaker review. This includes Hindi and Tamil copy, the STOP phrases in ten more languages and the eight fixed hand-off notices. | Review `relay/conversation/templates.py`, `lexicon.py` and `stop_words.py` |
 | Live model (Sarvam) | No key used; default mode is offline rules | Set `MODEL_MODE=sarvam` and `SARVAM_API_KEY`, then re-run the replay |
 | Live Sarvam speech | Speech routes ran only against an offline fake | Set `RELAY_SARVAM_SPEECH=true` with a key, record a Hindi and a Tamil note in a private chat and press Listen |
 

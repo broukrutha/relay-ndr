@@ -1,4 +1,4 @@
-"""Parser tests for the deterministic language layer (relay/dialogue/nlu.py).
+"""Parser tests for the deterministic language layer (relay/conversation/nlu.py).
 
 Every expected date is computed independently from the reference clock
 (Friday 2027-01-08, 10:30 IST), never by calling the parser. Utterances are
@@ -16,8 +16,7 @@ Known limitations (deliberately not fixed here):
   week; the confirmation step shows the absolute date so the customer can
   correct it.
 - Bare "8 baje"/"8 o'clock" is reported as ambiguous rather than guessed.
-- Numbers written as words in Devanagari/Tamil ("चार दिन बाद", "நான்கு நாள்")
-  are only partly covered (एक..पाँच in Hindi; Tamil needs digits).
+- Numbers written as words are read from one to twelve.
 - Clock times use assumed slot hours (morning 9-12, afternoon 12-16,
   evening 16-20); the TMS only names the slots.
 """
@@ -198,6 +197,77 @@ MIDNIGHT_CASES = [
 ]
 
 
+# The day or slot a customer rules out is never the one Relay proposes.
+RULED_OUT = [
+    c("please don't come tomorrow", date=None, slot=None),
+    c("don\u2019t deliver tomorrow", date=None),  # curly apostrophe, as phones type it
+    c("I won't be home tomorrow", date=None),
+    c("I will not be at home tomorrow, come on monday", date=D(3)),
+    c("not available tomorrow", date=None),
+    c("tomorrow is not possible", date=None),
+    c("tomorrow won't work, monday morning is fine", date=D(3), slot="morning"),
+    c("I can't take it tomorrow morning, evening is ok", date=D(1), slot="evening"),
+    c("don't come in the morning, come in the evening", date=None, slot="evening"),
+    c("come tomorrow, not today", date=D(1)),
+    c("kal mat aana", date=None),
+    c("kal ghar pe nahi hoon", date=None),
+    c("kal nahi hoon, parso aana", date=D(2)),
+    c("kal main ghar par nahi rahunga, monday ko bhejo", date=D(3)),
+    c("aaj nahi kal", date=D(1)),
+    c("na kal na parso", date=None),
+    c("kal subah mat aana shaam ko aana", date=D(1), slot="evening"),
+    c("कल मत आना", date=None),
+    c("कल मैं घर पर नहीं हूँ", date=None),
+    c("कल घर पर नहीं रहूँगा, सोमवार को भेजो", date=D(3)),
+    c("कल सुबह नहीं हो पाएगा, शाम को आइए", date=D(1), slot="evening"),
+    c("நாளை வர வேண்டாம்", date=None),
+    c("நாளைக்கு வீட்டில் இருக்க மாட்டேன்", date=None),
+    c("நாளை வீட்டில் இல்லை, திங்கள் வாங்க", date=D(3)),
+    c("இன்று இல்லை, நாளை வாங்க", date=D(1)),
+]
+# A "not" about something else leaves the day alone.
+STILL_WANTED = [
+    c("come tomorrow, no problem", date=D(1)),
+    c("nobody called me, come tomorrow", date=D(1)),
+    c("I was not home today, come tomorrow morning", date=D(1), slot="morning"),
+    c("courier did not come today. send tomorrow", date=D(1)),
+    c("koi call nahi aaya, kal bhej do", date=D(1)),
+    c("kal bhej do, koi call nahi aaya tha", date=D(1)),
+    c("phone nahi utha paya kal subah bhej do", date=D(1), slot="morning"),
+    c("I did not get any call tomorrow is fine", date=D(1)),
+    c("I won't be home tomorrow but my father will, you can come", date=D(1)),
+    c("same address, tomorrow", date=D(1)),
+    c("kal aana na", date=D(1)),  # "na" softens a request
+]
+TIMES = [
+    c("after 5", slot="evening"),
+    c("5 baje ke baad", slot="evening"),
+    c("before 11", slot="morning"),
+    c("not before 5", slot="evening"),
+    c("between 2 and 4", slot="afternoon"),
+    c("tomorrow 10-12", date=D(1), slot="morning"),
+    c("office till 5, uske baad aana", slot="evening"),
+    c("subah se wait kar raha hoon", slot=None),
+    c("kal saadhe paanch baje", date=D(1), slot="evening"),
+    c("tomorrow night", date=D(1), slot=None, slot_unavailable=True),
+    c("any time tomorrow", date=D(1), slot=None, slot_any=True),
+    c("good morning", date=None, slot=None),
+    c("5th cross road, 3rd floor", date=None, slot=None),
+    c("no cash at home right now, send me the link", date=None),
+    c("abhi bhej do", date=D(0)),
+]
+# A question is not an answer, and "yes, change it" is not a plain yes.
+ANSWERS = [
+    c("is it confirmed?", yes=False),
+    c("are you sure?", yes=False),
+    c("kya confirm ho gaya?", yes=False),
+    c("confirm", yes=True),
+    c("yes, change it", yes=True, changes=True),
+    c("address change kar do", yes=False, changes=True),
+    c("don't book it", yes=False, no=True),
+]
+
+
 def _check(text: str, expected: dict, now: datetime) -> None:
     parsed = parse(text, now)
     for field, value in expected.items():
@@ -222,6 +292,26 @@ def test_hindi_script(text, expected):
 
 @pytest.mark.parametrize("text,expected", TAMIL)
 def test_tamil_script(text, expected):
+    _check(text, expected, REF)
+
+
+@pytest.mark.parametrize("text,expected", RULED_OUT)
+def test_a_day_that_is_ruled_out_is_not_proposed(text, expected):
+    _check(text, expected, REF)
+
+
+@pytest.mark.parametrize("text,expected", STILL_WANTED)
+def test_a_not_about_something_else_keeps_the_day(text, expected):
+    _check(text, expected, REF)
+
+
+@pytest.mark.parametrize("text,expected", TIMES)
+def test_clock_times(text, expected):
+    _check(text, expected, REF)
+
+
+@pytest.mark.parametrize("text,expected", ANSWERS)
+def test_only_a_plain_yes_is_a_yes(text, expected):
     _check(text, expected, REF)
 
 

@@ -23,9 +23,11 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from relay.conversation import recovery, templates
+from relay.conversation import intents, languages, templates
+from relay.conversation.address import address_fields
 from relay.conversation.nlu import Parsed, parse
-from relay.conversation.policy import check_booking, open_slots
+from relay.conversation.policy import SLOTS, check_booking, open_slots
+from relay.conversation.scripts import normalise
 from relay.core import audit
 from relay.core.clock import IST, Clock, ist_now
 from relay.core.config import Settings
@@ -41,6 +43,8 @@ log = logging.getLogger("relay.engine")
 
 REATTEMPT_REASONS = {"CUSTOMER_NOT_REACHABLE", "FUTURE_DELIVERY_REQUESTED"}
 OPENERS = {"CUSTOMER_NOT_REACHABLE": "opener_not_reachable", "FUTURE_DELIVERY_REQUESTED": "opener_future"}
+# reasons that start with something other than a new day and slot
+WORKFLOWS = {"ADDRESS_ISSUE": "address", "COD_NOT_READY": "prepaid", "CUSTOMER_REFUSED": "refusal"}
 MAX_UNCLEAR = 3
 # States in which the bot is waiting for the customer (silence timer applies).
 ACTIVE_STATES = ("opened", "collecting", "awaiting_confirmation")
@@ -55,9 +59,12 @@ class NoOpenNdr(Exception):
 
 
 def opening_language(preferred: str | None) -> str:
+    """Language of the first message, from the TMS preference ("ta", "bn-IN")."""
+    code = (preferred or "").strip().lower().replace("_", "-").partition("-")[0]
     # 'hi' customers open in Roman Hinglish (most northern customers reply in it);
     # the engine switches to Devanagari as soon as the customer writes in it.
-    return {"hinglish": "hinglish", "hi": "hinglish", "ta": "ta", "en": "en"}.get(preferred or "", "en")
+    code = {"hi": "hinglish", "od": "or"}.get(code, code)
+    return code if code in languages.supported() else "en"
 
 
 def outside_quiet_hours(at: datetime, policy: BrandSetting | None) -> datetime:
@@ -154,7 +161,7 @@ class Engine:
                 .limit(1)
             )
         )
-        workflow = recovery.OPENERS.get(ndr.reason_code)
+        workflow = WORKFLOWS.get(ndr.reason_code)
         automated = workflow is not None or ndr.reason_code in REATTEMPT_REASONS
         policy = self._brand_policy(session, ndr.tenant_id, ndr.brand)
         brand_name = (policy.display_name if policy else None) or ndr.brand or "Dellivery"
@@ -244,11 +251,13 @@ class Engine:
 
         `ref` identifies one customer message across resends: a message
         whose ref is already stored is not processed again."""
-        if channel not in ("demo", "demo_voice"):
-            with self.sf() as db:
-                if db.scalar(select(Conversation.channel).where(Conversation.id == conversation_id)) == "demo":
-                    raise ConversationNotFound(conversation_id)
-        if text.strip() and parse(text, ist_now(self.clock)).stop:
+        with self.sf() as db:
+            row = db.execute(
+                select(Conversation.channel, Conversation.language).where(Conversation.id == conversation_id)
+            ).one_or_none()
+        if row is None or (row.channel == "demo" and channel not in ("demo", "demo_voice")):
+            raise ConversationNotFound(conversation_id)
+        if text.strip() and parse(text, ist_now(self.clock), row.language).stop:
             # STOP first: an older write settled afterwards is recorded, but
             # its confirmation is never sent in reply to a STOP.
             replies = self._customer_turn(conversation_id, text, channel=channel, ref=ref)
@@ -280,7 +289,7 @@ class Engine:
             # Payment secrets are masked before the text is stored, parsed or
             # shown on the desk; the turn then gets a safety notice only.
             text, payment_data = mask_payment_data(text)
-            parsed = parse(text, ist_now(self.clock))
+            parsed = parse(text, ist_now(self.clock), conv.language)
             message = Message(
                 conversation_id=conv.id,
                 actor="customer",
@@ -381,29 +390,36 @@ class Engine:
             return ("processing" if conv.state == "booking" else None), {}, None
         if conv.state in ("resolved", "booking"):
             return self._decide(session, conv, ndr, parsed)
-        intent = recovery.intent(text, has_fields=parsed.has_fields)
+        intent = intents.intent(parsed)
         if (
             not intent
             and conv.workflow != "address"
             and conv.state != "awaiting_confirmation"
             and not (parsed.has_fields or parsed.yes or parsed.no)
         ):
-            intent = recovery.suggest(self.settings, text)
+            intent = intents.suggest(self.settings, text)
         if (
             conv.state == "awaiting_confirmation"
             and parsed.yes
             and not parsed.has_fields
-            and recovery.conditional(text)
+            and intents.conditional(parsed)
         ):
             return "redirect", {}, None
         if intent == "recognised":
-            if (conv.workflow or "reattempt") in ("refusal", "rto"):
+            flow = conv.workflow or "reattempt"
+            if flow in ("refusal", "rto"):
                 # The order is wanted after all: drop any pending return, offer delivery.
                 if conv.state == "awaiting_confirmation":
                     self._clear_proposal(session, conv, reason="order_recognised")
                 conv.workflow, conv.state, conv.draft = "reattempt", "collecting", {}
                 if not parsed.has_fields:
                     return "ask_both", {}, None
+            elif conv.state != "awaiting_confirmation" and not parsed.has_fields:
+                # "don't cancel my order": the parcel is wanted, so ask for what is missing
+                if flow == "address" and not any(c.isdigit() for c in text):
+                    return "address", {}, None
+                if flow == "reattempt":
+                    return self._ask(conv)
             intent = None
         if intent in ("close_politely", "no_promise", "redirect", "handoff"):
             if conv.state == "awaiting_confirmation":
@@ -484,7 +500,7 @@ class Engine:
             and not parsed.no
             and not any(c.isdigit() for c in text)
             and len(text.split()) <= 4
-            and not recovery.intent(text)
+            and not intents.intent(parsed)
             and not parsed.has_fields
         ):
             return self._enqueue(session, conv, ndr, "address", conv.draft)
@@ -494,7 +510,7 @@ class Engine:
             return "address", {}, None
         original = self.vault.decrypt_json(ndr.pii_enc) if ndr.pii_enc else {}
         city = (original.get("address") or {}).get("city")
-        fields, missing = recovery.address_fields(text, fields, city)
+        fields, missing = address_fields(text, fields, city)
         conv.draft = {"sealed": self.vault.encrypt_json(fields)}
         if missing:
             return missing, {}, None
@@ -576,6 +592,13 @@ class Engine:
             )
         return None, {}, action.id
 
+    def _ask(self, conv: Conversation) -> tuple[str, dict[str, Any], None]:
+        """The question for what the draft still misses."""
+        draft = conv.draft or {}
+        if "date" in draft:
+            return "ask_slot", {"date": date.fromisoformat(draft["date"])}, None
+        return ("ask_date", {"slot": draft["slot"]}, None) if "slot" in draft else ("ask_both", {}, None)
+
     def _decide(
         self, session: Session, conv: Conversation, ndr: Ndr, p: Parsed
     ) -> tuple[str | None, dict[str, Any], uuid.UUID | None]:
@@ -609,16 +632,29 @@ class Engine:
             else:
                 return "sunday", {}, None
 
-        issue = None
+        if self._agrees(session, conv, p):
+            return self._confirm(session, conv, ndr, now)
+        issue = "past" if p.past_day else None
         if p.date is not None:
             issue = check_booking(p.date, None, now)
             if issue:
                 draft.pop("date", None)
             else:
                 draft["date"] = p.date.isoformat()
+        any_slot = p.slot_any and (p.date is not None or state != "awaiting_confirmation")
         if p.slot:
             draft["slot"] = p.slot
-        changed = (p.date is not None and issue is None) or p.slot is not None
+            draft.pop("any", None)
+        elif any_slot:
+            draft["any"] = True
+        elif p.slot_unavailable or p.hour_ambiguous:
+            draft.pop("slot", None)  # "tomorrow night": an earlier choice no longer holds
+            draft.pop("any", None)
+        if draft.get("any"):
+            # "any time": offer the earliest slot still open; it needs a "yes" like any other
+            day = date.fromisoformat(draft["date"]) if "date" in draft else None
+            draft["slot"] = open_slots(day, now)[0] if day else SLOTS[0]
+        changed = (p.date is not None and issue is None) or p.slot is not None or any_slot
         conv.draft = draft
 
         if issue:
@@ -628,14 +664,14 @@ class Engine:
             return issue, {}, None
 
         if state == "awaiting_confirmation" and not changed:
-            if p.yes:
-                return self._confirm(session, conv, ndr, now)
-            if p.no:
+            if p.no or p.changes:
                 self._clear_proposal(session, conv, reason="customer_declined")
                 conv.draft = {}
                 conv.state = "collecting"
                 return "declined", {}, None
-            if p.slot_unavailable:
+            if p.slot_unavailable or p.hour_ambiguous:
+                self._clear_proposal(session, conv, reason="customer_requested_slot_unavailable")
+                conv.state = "collecting"
                 return "slot_unavailable", {}, None
             return self._unclear(
                 session, conv, "reconfirm", {"date": conv.proposal_date, "slot": conv.proposal_slot}
@@ -671,7 +707,31 @@ class Engine:
         if p.date_negated or p.no:
             conv.state = "collecting"
             return "ask_both", {}, None
+        if p.yes:  # "yes" with nothing proposed yet: ask for what is missing
+            key, values, _ = self._ask(conv)
+            return self._unclear(session, conv, key, values)
         return self._unclear(session, conv, "fallback", {})
+
+    def _agrees(self, session: Session, conv: Conversation, p: Parsed) -> bool:
+        """A plain yes to the open proposal. It may repeat the proposed day and
+        slot ("yes, tomorrow morning"), but not name another time ("yes, at
+        night"), and the same message arriving twice is not an answer."""
+        if conv.state != "awaiting_confirmation" or not p.yes or p.changes:
+            return False
+        if p.date_ambiguous or p.past_day or p.slot_unavailable or p.hour_ambiguous:
+            return False
+        if p.date not in (None, conv.proposal_date) or p.slot not in (None, conv.proposal_slot):
+            return False
+        if not p.has_fields:
+            return True
+        last = session.scalars(
+            select(Message.text)
+            .where(Message.conversation_id == conv.id, Message.actor == "customer")
+            .order_by(Message.id.desc())
+            .limit(2)
+        ).all()
+        words = [[w for w in normalise(text).split() if w != ","] for text in last]
+        return len(words) < 2 or words[0] != words[1]
 
     def _propose(self, session: Session, conv: Conversation, day: date, slot: str):
         conv.proposal_version += 1
@@ -797,7 +857,7 @@ class Engine:
         if conv.proposal_date is not None:
             self._clear_proposal(session, conv, reason="unsupported_language")
         self._escalate(session, conv, f"unsupported_language_{code}")
-        return [self._say(session, conv, "unsupported_language", text=templates.UNSUPPORTED_NOTICE[code])]
+        return [self._say(session, conv, "unsupported_language", text=templates.unsupported_notice(code))]
 
     def _escalate(self, session: Session, conv: Conversation, reason: str) -> None:
         conv.state = "escalated"

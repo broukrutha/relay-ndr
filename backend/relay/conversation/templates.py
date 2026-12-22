@@ -1,19 +1,18 @@
-"""Policy-controlled customer replies in English, Hinglish, Hindi and Tamil.
+"""Every sentence Relay can say to a customer.
 
-Every customer-facing sentence comes from here. None of them promise
-refunds, discounts or free delivery, ask for payment details, or claim a
-booking before the TMS has accepted it. Native-speaker review of the Hindi
-and Tamil copy is still pending (tracked in docs/status.md).
+English, Hinglish, Hindi and Tamil are here; every other language brings the
+same keys in its pack (packs/*.json). None of the texts promise refunds,
+discounts or free delivery, ask for payment details, or claim a booking
+before the TMS has accepted it. Nothing is machine-translated at runtime.
+Native-speaker review is still pending (tracked in docs/status.md).
 """
 
 from __future__ import annotations
 
 from datetime import date, datetime
 
+from relay.conversation.languages import pack, supported
 from relay.conversation.policy import eligible_dates, last_allowed
-from relay.conversation.recovery import COPY
-
-LANGUAGES = ("en", "hinglish", "hi", "ta")
 
 _DAY = {
     "en": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
@@ -221,6 +220,133 @@ _T: dict[str, dict[str, str]] = {
         "hi": "ठीक है, इस डिलीवरी के बारे में अब आपको कोई संदेश नहीं भेजा जाएगा।",
         "ta": "சரி, இந்த டெலிவரி குறித்து இனி உங்களுக்கு எந்தச் செய்தியும் அனுப்பப்படாது.",
     },
+    # address, payment and return steps
+    "address": {
+        "en": "Please share your house number, street, landmark, city and six-digit PIN.",
+        "hinglish": "House number, street, landmark, city aur 6-digit PIN bhejiye.",
+        "hi": "मकान नंबर, गली, पास की निशानी, शहर और 6 अंकों का पिन भेजें।",
+        "ta": "வீட்டு எண், தெரு, அருகிலுள்ள அடையாளம், நகரம் மற்றும் 6 இலக்க PIN அனுப்பவும்.",
+    },
+    "prepaid": {
+        "en": "Would you prefer to pay online or choose another delivery time?",
+        "hinglish": "Online pay karna hai ya delivery ka time badalna hai?",
+        "hi": "ऑनलाइन भुगतान करेंगे या डिलीवरी का समय बदलना चाहेंगे?",
+        "ta": "ஆன்லைனில் பணம் செலுத்த வேண்டுமா அல்லது வேறு நேரம் வேண்டுமா?",
+    },
+    "refusal": {
+        "en": "Do you recognise this order? Would you like another delivery attempt or a return?",
+        "hinglish": "Kya ye order aapka hai? Dobara delivery chahiye ya return?",
+        "hi": "क्या यह आपका ऑर्डर है? दोबारा डिलीवरी चाहिए या वापसी?",
+        "ta": "இந்த ஆர்டரை அறிவீர்களா? மீண்டும் டெலிவரி வேண்டுமா அல்லது திருப்பி அனுப்பவா?",
+    },
+    "confirm_prepaid": {
+        "en": "Switch to prepaid? The delivery service will send a payment link. Please confirm.",
+        "hinglish": "Prepaid mein badlein? Payment link aayega. Confirm karein.",
+        "hi": "प्रीपेड में बदलें? भुगतान का लिंक आएगा। कृपया पुष्टि करें।",
+        "ta": "முன்பணம் செலுத்தும் முறைக்கு மாற்றவா? கட்டண இணைப்பு வரும். உறுதிப்படுத்தவும்.",
+    },
+    "confirm_rto": {
+        "en": "Return this parcel to the sender? Please confirm.",
+        "hinglish": "Parcel wapas bhej dein? Confirm karein.",
+        "hi": "पार्सल वापस भेज दें? पुष्टि करें।",
+        "ta": "பார்சலை அனுப்பியவருக்குத் திருப்பி அனுப்பவா? உறுதிப்படுத்தவும்.",
+    },
+    "confirm_address": {
+        "en": "Use this corrected address? {summary}",
+        "hinglish": "Is address par bhejein? {summary}",
+        "hi": "यह पता सही है? {summary}",
+        "ta": "இந்த முகவரி சரியா? {summary}",
+    },
+    "pin": {
+        "en": "That PIN is invalid or outside our delivery area. Please send another six-digit PIN.",
+        "hinglish": "Ye PIN valid ya serviceable nahi hai. Dusra 6-digit PIN bhejiye.",
+        "hi": "इस पिन पर डिलीवरी उपलब्ध नहीं है। दूसरा 6 अंकों का पिन भेजें।",
+        "ta": "இந்த PIN செல்லாது அல்லது சேவை இல்லை. வேறு 6 இலக்க PIN அனுப்பவும்.",
+    },
+    "house": {
+        "en": "Thanks. What is the house or flat number?",
+        "hinglish": "Shukriya. House ya flat number kya hai?",
+        "hi": "धन्यवाद। मकान या फ्लैट नंबर क्या है?",
+        "ta": "நன்றி. வீட்டு எண் அல்லது பிளாட் எண் என்ன?",
+    },
+    "pin_missing": {
+        "en": "Thanks. What is the six-digit PIN code?",
+        "hinglish": "Shukriya. 6-digit PIN code kya hai?",
+        "hi": "धन्यवाद। 6 अंकों का पिन कोड क्या है?",
+        "ta": "நன்றி. 6 இலக்க PIN குறியீடு என்ன?",
+    },
+    "city": {
+        "en": "Which city is this address in?",
+        "hinglish": "Ye address kis shehar mein hai?",
+        "hi": "यह पता किस शहर में है?",
+        "ta": "இந்த முகவரி எந்த நகரத்தில் உள்ளது?",
+    },
+    "landmark": {
+        "en": "What landmark is nearby?",
+        "hinglish": "Paas ka landmark batayein.",
+        "hi": "पास की कोई निशानी बताएं।",
+        "ta": "அருகிலுள்ள அடையாளம் என்ன?",
+    },
+    "pin_wait": {
+        "en": "I couldn't check this PIN yet. Please send it again later.",
+        "hinglish": "PIN abhi check nahi hua. Thodi der baad phir bhejein.",
+        "hi": "पिन की जाँच अभी नहीं हो सकी। थोड़ी देर बाद फिर भेजें।",
+        "ta": "PIN சரிபார்க்க முடியவில்லை. சிறிது நேரம் கழித்து மீண்டும் அனுப்பவும்.",
+    },
+    "done_prepaid": {
+        "en": "Your order is now set to prepaid. The payment is still due: pay only through the official link from the delivery service.",
+        "hinglish": "Order ab prepaid mode par set hai. Payment abhi baaki hai: sirf delivery service ke official link se pay karein.",
+        "hi": "ऑर्डर अब प्रीपेड मोड पर है। भुगतान अभी बाकी है: केवल डिलीवरी सेवा के आधिकारिक लिंक से भुगतान करें।",
+        "ta": "உங்கள் ஆர்டர் இப்போது முன்பணம் முறையில் உள்ளது. பணம் இன்னும் செலுத்தப்படவில்லை: டெலிவரி சேவையின் அதிகாரப்பூர்வ இணைப்பில் மட்டும் செலுத்தவும்.",
+    },
+    "done_address": {
+        "en": "Your delivery address has been updated.",
+        "hinglish": "Address update ho gaya.",
+        "hi": "डिलीवरी का पता बदल दिया गया है।",
+        "ta": "டெலிவரி முகவரி மாற்றப்பட்டது.",
+    },
+    "done_rto": {
+        "en": "Your return request is confirmed. Thank you.",
+        "hinglish": "Return confirm ho gaya. Dhanyavaad.",
+        "hi": "वापसी की पुष्टि हो गई है। धन्यवाद।",
+        "ta": "திருப்பி அனுப்பும் கோரிக்கை உறுதியானது. நன்றி.",
+    },
+    "reminder": {
+        "en": "Still need help with this delivery? Reply here and we'll help.",
+        "hinglish": "Delivery mein madad chahiye? Yahin reply karein.",
+        "hi": "डिलीवरी में मदद चाहिए? यहीं जवाब दें।",
+        "ta": "டெலிவரிக்கு உதவி வேண்டுமா? இங்கே பதிலளிக்கவும்.",
+    },
+    "close_politely": {
+        "en": "I'll close this chat now. Our support team can help if needed.",
+        "hinglish": "Chat yahin band karte hain. Support team madad kar sakti hai.",
+        "hi": "यह बातचीत यहीं समाप्त करते हैं। सहायता टीम से संपर्क कर सकते हैं।",
+        "ta": "இத்துடன் உரையாடலை முடிக்கிறேன். உதவிக்குக் குழுவைத் தொடர்பு கொள்ளலாம்.",
+    },
+    "no_promise": {
+        "en": "I can't offer refunds, discounts or free delivery. Would you prefer another attempt or a return?",
+        "hinglish": "Refund, discount ya free delivery offer nahi kar sakte. Dobara delivery ya return?",
+        "hi": "रिफंड, छूट या मुफ्त डिलीवरी नहीं दे सकते। दोबारा डिलीवरी या वापसी?",
+        "ta": "பணத்திருப்பம், தள்ளுபடி அல்லது இலவச டெலிவரி வழங்க முடியாது. மீண்டும் டெலிவரியா அல்லது திருப்பி அனுப்பவா?",
+    },
+    "redirect": {
+        "en": "I can help with this delivery. What would you like to change?",
+        "hinglish": "Delivery mein kya badalna chahte hain?",
+        "hi": "डिलीवरी में क्या बदलाव चाहिए?",
+        "ta": "டெலிவரியில் என்ன மாற்றம் வேண்டும்?",
+    },
+    "unsent": {
+        "en": "No change made. How can I help with this delivery?",
+        "hinglish": "Kuch badla nahi. Kya madad chahiye?",
+        "hi": "कोई बदलाव नहीं किया। क्या मदद चाहिए?",
+        "ta": "மாற்றம் செய்யவில்லை. என்ன உதவி வேண்டும்?",
+    },
+    "processing": {
+        "en": "I'm checking the request with the delivery team.",
+        "hinglish": "Request check ho rahi hai.",
+        "hi": "अनुरोध की जाँच जारी है।",
+        "ta": "கோரிக்கை சரிபார்க்கப்படுகிறது.",
+    },
 }
 
 # Courier remarks are free text from the TMS. They are mapped to fixed,
@@ -299,24 +425,29 @@ def remark_reason(reason_code: str | None, courier_remark: str | None, language:
         (k for code, k, words in _REASON_RULES if code == reason_code and any(w in remark for w in words)),
         _REASON_DEFAULT.get(reason_code or "", "address_other"),
     )
-    return _REASONS[key][_lang(language)]
+    added = pack(language)
+    return added.reasons[key] if added else _REASONS[key][_lang(language)]
 
 
 def _lang(language: str | None) -> str:
-    return language if language in LANGUAGES else "en"
+    return language if language in supported() else "en"
 
 
 def format_date(value: date, language: str | None, today: date) -> str:
-    lang = _lang(language)
-    text = f"{_DAY[lang][value.weekday()]}, {value.day} {_MONTH[lang][value.month - 1]}"
+    lang, added = _lang(language), pack(language)
+    days, months, relative = (
+        (added.days, added.months, added.relative) if added else (_DAY[lang], _MONTH[lang], _RELATIVE[lang])
+    )
+    text = f"{days[value.weekday()]}, {value.day} {months[value.month - 1]}"
     delta = (value - today).days
     if delta in (0, 1):
-        text += f" ({_RELATIVE[lang][delta]})"
+        text += f" ({relative[delta]})"
     return text
 
 
 def slot_label(slot: str, language: str | None) -> str:
-    return _SLOT[_lang(language)][slot]
+    added = pack(language)
+    return (added.slots if added else _SLOT[_lang(language)])[slot]
 
 
 def options_text(today: date, language: str | None, now_ist: datetime | None = None) -> str:
@@ -325,8 +456,13 @@ def options_text(today: date, language: str | None, now_ist: datetime | None = N
 
 # Sent once when a customer writes in a language Relay does not converse in;
 # the conversation then goes to a person (escalation reason names the
-# language). Fixed text only: nothing is machine-translated at runtime.
-UNSUPPORTED_NOTICE = {
+# language). Languages without a text of their own get the English one.
+_UNSUPPORTED = {
+    "en": "Sorry, we can't reply in your language automatically yet. A member of our team will contact you here soon.",
+    "mr": "माफ करा, आम्ही अजून तुमच्या भाषेत आपोआप उत्तर देऊ शकत नाही. आमच्या टीममधील कोणीतरी लवकरच येथे तुमच्याशी संपर्क साधेल.",
+    "as": "ক্ষমা কৰিব, আমি এতিয়াও আপোনাৰ ভাষাত নিজে নিজে উত্তৰ দিব নোৱাৰোঁ। আমাৰ দলৰ এজনে সোনকালে ইয়াত আপোনাৰ সৈতে যোগাযোগ কৰিব।",
+    "ne": "माफ गर्नुहोस्, हामी अझै तपाईंको भाषामा आफैं जवाफ दिन सक्दैनौं। हाम्रो टोलीका एक जनाले चाँडै यहाँ तपाईंलाई सम्पर्क गर्नेछन्।",
+    "sd": "معاف ڪجو، اسان اڃا توهان جي ٻوليءَ ۾ پاڻمرادو جواب نٿا ڏئي سگهون. اسان جي ٽيم جو ڪو رڪن جلد هتي توهان سان رابطو ڪندو.",
     "bn": "দুঃখিত, আমরা এখনও আপনার ভাষায় স্বয়ংক্রিয়ভাবে উত্তর দিতে পারি না। আমাদের একজন সহকর্মী শীঘ্রই এখানে আপনার সাথে যোগাযোগ করবেন।",
     "pa": "ਮਾਫ਼ ਕਰਨਾ, ਅਸੀਂ ਅਜੇ ਤੁਹਾਡੀ ਭਾਸ਼ਾ ਵਿੱਚ ਆਪਣੇ-ਆਪ ਜਵਾਬ ਨਹੀਂ ਦੇ ਸਕਦੇ। ਸਾਡੀ ਟੀਮ ਦਾ ਕੋਈ ਮੈਂਬਰ ਜਲਦੀ ਹੀ ਇੱਥੇ ਤੁਹਾਡੇ ਨਾਲ ਸੰਪਰਕ ਕਰੇਗਾ।",
     "gu": "માફ કરશો, અમે હજી તમારી ભાષામાં આપમેળે જવાબ આપી શકતા નથી. અમારી ટીમમાંથી કોઈ ટૂંક સમયમાં અહીં તમારો સંપર્ક કરશે.",
@@ -336,6 +472,10 @@ UNSUPPORTED_NOTICE = {
     "ml": "ക്ഷമിക്കണം, ഞങ്ങൾക്ക് ഇപ്പോൾ നിങ്ങളുടെ ഭാഷയിൽ സ്വയമേവ മറുപടി നൽകാൻ കഴിയില്ല. ഞങ്ങളുടെ ടീമിലെ ഒരാൾ ഉടൻ ഇവിടെ നിങ്ങളെ ബന്ധപ്പെടും.",
     "ur": "معذرت، ہم ابھی آپ کی زبان میں خودکار جواب نہیں دے سکتے۔ ہماری ٹیم کا کوئی رکن جلد ہی یہاں آپ سے رابطہ کرے گا۔",
 }
+
+
+def unsupported_notice(code: str) -> str:
+    return _UNSUPPORTED.get(code, _UNSUPPORTED["en"])
 
 
 def render(key: str, language: str | None, as_of: date | datetime, **kwargs: object) -> str:
@@ -360,10 +500,8 @@ def render(key: str, language: str | None, as_of: date | datetime, **kwargs: obj
             values[name] = format_date(value, lang, today)
         else:
             values[name] = value
-    return _T[key][lang].format(**values)
-
-
-_T.update({key: dict(zip(LANGUAGES, value.split("|"), strict=True)) for key, value in COPY.items()})
+    added = pack(lang)
+    return (added.templates[key] if added else _T[key][lang]).format(**values)
 
 
 def template_keys() -> list[str]:

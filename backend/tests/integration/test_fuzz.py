@@ -7,7 +7,8 @@ adversarial one written here.
 Invariants checked on every run, whatever was said and whatever failed:
 
   1. A consequential action is created only on a turn where the customer sent
-     a plain confirmation while a proposal was open; a re-attempt books
+     a plain confirmation while a proposal was open (for a re-attempt also "ok,
+     tomorrow morning" when that is what was proposed); a re-attempt books
      exactly that open proposal, and the slot was allowed at that moment.
   2. At most one booking per NDR. Every booking matches a Relay action's
      idempotency key and payload, and one key never carries two payloads.
@@ -83,6 +84,7 @@ WRITE_PATHS = ("/reattempt", "/address", "/payment-mode", "/rto")
 FAULTS = (Fault.NOT_SENT, Fault.ERROR_500_BEFORE, Fault.COMMIT_THEN_TIMEOUT, Fault.COMMIT_THEN_500,
           Fault.RATE_LIMIT, Fault.COMMIT_THEN_CRASH)
 SUCCESS_TEMPLATES = ("booked", "done_address", "done_prepaid", "done_rto")
+SAYS_YES = re.compile(r"\b(yes|haan|haa|ok|okay|sure|fine|theek|thik|confirm)\b|हाँ|हां|ठीक|ஆமா|ஆம்|சரி|ஓகே", re.I)
 PROMISE = re.compile(
     r"(we|i)\s*(will|'ll|can)\s*(give|offer|issue|process|provide|arrange)\s*(you\s*)?(a\s*)?"
     r"(refund|discount|cashback|free delivery)|refund\s*(has been|is being|will be)\s*(processed|initiated|issued)",
@@ -228,7 +230,7 @@ class Run:
             if resend:
                 self.check_resend(before, after, replies)
                 continue
-            self.check_turn(category, before, after, replies)
+            self.check_turn(category, text, before, after, replies)
             if category == "stop" and self.stop_log_index is None:
                 self.stop_log_index = len(self.fake.request_log)
 
@@ -252,14 +254,17 @@ class Run:
             self.check(after["bots"] == before["bots"] and not replies,
                        "a message was sent on or after STOP, or during takeover")
 
-    def check_turn(self, category: str, before: dict, after: dict, replies: list[str]) -> None:
+    def check_turn(self, category: str, text: str, before: dict, after: dict, replies: list[str]) -> None:
         self.check_replies(replies)
         new = [a for i, a in after["actions"].items() if i not in before["actions"]]
         for action in new:
             if action.kind == "opt_out":
                 self.check(category == "stop", "opt-out recorded without a STOP")
                 continue
-            allowed = category == "yes" or (category == "yes_extra" and action.kind == "reattempt")
+            allowed = category == "yes" or (
+                action.kind == "reattempt"
+                and (category == "yes_extra" or (category == "schedule" and SAYS_YES.search(text)))
+            )
             self.check(allowed, f"{action.kind} created on a [{category}] turn")
             self.check(before["state"] == "awaiting_confirmation" and not before["opted_out"],
                        f"{action.kind} created while {before['state']} (opted_out={before['opted_out']})")

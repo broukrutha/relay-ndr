@@ -1,136 +1,845 @@
-"""Word lists for the deterministic language layer.
+"""Word lists for English, Hinglish, Hindi and Tamil (also Tamil in Roman letters).
 
-Latin-script and Devanagari entries match whole tokens. Tamil entries match
-token prefixes, because Tamil attaches case suffixes (நாளைக்கு, காலையில்).
+`CORE` uses the schema of the language packs (packs/*.json), so one reader
+serves every language. Entry syntax is in vocabulary.py: `stem*` for case
+endings, `*ending` for verb negation, several words for a phrase. Spelling
+variants belong in spelling.py, not here.
 """
 
 from __future__ import annotations
 
 HINGLISH_MARKERS = {
-    "haan", "han", "haa", "haanji", "hanji", "nahi", "nahin", "nai", "kal", "aaj", "aj", "parso", "parson",
-    "parsoon", "subah", "subha", "subeh", "sube", "savere", "shaam", "sham", "dopahar", "dopehar", "dupahar",
-    "dopaher", "karo", "kardo", "kar", "dena", "dijiye", "chahiye", "hai", "hain", "theek", "thik", "accha",
-    "acha", "achha", "ji", "bhai", "bhaiya", "mat", "mujhe", "mera", "meri", "ghar", "baje", "bje", "wala",
-    "wali", "abhi", "kab", "kya", "bilkul", "sahi", "tak", "raat", "somvar", "somwar", "mangalvar",
-    "mangalwar", "budhvar", "budhwar", "guruvar", "guruwar", "shukravar", "shukrawar", "shanivar",
-    "shaniwar", "ravivar", "raviwar", "itwar", "itvar", "agle", "hafte", "din", "baad", "bhejo", "chalega",
-    "kijiye", "karna", "karein", "nhi", "tarikh", "ko", "mein", "ke", "ki", "ka", "paas", "aana",
-    "aao", "aaiye", "chahte", "chahta", "chahti", "sakte", "sakta", "hoga", "hogi", "raha", "rahi", "rahe",
-    "hum", "aap", "aapka", "hamara", "hamare", "wapas", "dobara", "bhi", "koi", "baat", "sirf", "phir",
+    "haan", "nahi", "kal", "aaj", "parso", "subah", "savere", "shaam", "dopahar", "karo", "kardo", "kar", "dena",
+    "dijiye", "chahiye", "hai", "hain", "theek", "achha", "ji", "bhai", "mat", "mujhe", "mera", "meri", "ghar",
+    "baje", "wala", "wali", "abhi", "kab", "kya", "bilkul", "sahi", "tak", "raat", "somvar", "mangalvar", "budhvar",
+    "guruvar", "shukravar", "shanivar", "ravivar", "agle", "hafte", "din", "baad", "bhejo", "chalega", "kijiye",
+    "karna", "tarikh", "ko", "mein", "ke", "ki", "ka", "paas", "aana", "aao", "aaiye", "chahte", "chahta", "chahti",
+    "sakte", "sakta", "sakti", "hoga", "hogi", "raha", "rahi", "rahe", "hum", "aap", "aapka", "hamara", "hamare",
+    "wapas", "dobara", "bhi", "koi", "baat", "sirf", "phir", "bhej", "bhejna", "bhejiye", "maine", "humne", "humein",
+    "hoon", "rahunga", "rahungi", "pehle", "yaar", "kuch", "aur", "lekin", "isko", "usko", "wahi", "yahi",
+    "mangwaya", "tha", "thi", "bahar", "galat", "paise", "paisa", "karke", "jaldi", "turant", "aaja", "kardena",
+    "ye", "yeh", "kaise", "kaisa", "kyun", "kyu", "kahan", "kaun", "honge", "aane", "bata", "batao", "bataiye", "iska", "uska",
+    "apna", "apne", "samajh", "pata", "wale", "lena", "lelo",
 }
 ENGLISH_STRONG = {
     "tomorrow", "today", "morning", "afternoon", "evening", "please", "deliver", "delivery", "monday",
     "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "slot", "the", "can", "will",
-    "want", "after", "day", "instead", "available", "home",
+    "want", "after", "day", "instead", "available", "home", "don't", "stop", "return", "cancel",
 }
-
-TODAY = {"today", "aaj", "aj", "आज"}
-TODAY_TA = ("இன்று", "இன்னைக்கு", "இன்றைக்கு", "இண்ணைக்கு")
-TOMORROW = {"tomorrow", "tmrw", "tmr", "tomorow", "tommorow", "tommorrow", "tomorroww", "kal", "kl", "कल"}
-TOMORROW_TA = ("நாளை", "நாளைக்கு", "நாளக்கி", "நாளைக்கி")
-DAY_AFTER_PHRASES = ("day after tomorrow", "day after tmrw", "day after")
-DAY_AFTER = {"parso", "parson", "parsoon", "parsooon", "परसों", "परसो"}
-DAY_AFTER_TA = ("நாளை மறுநாள்", "நாளமறுநாள்", "நாளை மறு நாள்")
-
-WEEKDAYS: dict[str, int] = {}
-for idx, names in enumerate(
-    [
-        ("monday", "mon", "somvar", "somwar", "सोमवार"),
-        ("tuesday", "tue", "tues", "mangalvar", "mangalwar", "mangal", "मंगलवार"),
-        ("wednesday", "wed", "budhvar", "budhwar", "budh", "बुधवार"),
-        ("thursday", "thu", "thur", "thurs", "guruvar", "guruwar", "veervar", "brihaspativar", "गुरुवार", "बृहस्पतिवार", "वीरवार"),
-        ("friday", "fri", "shukravar", "shukrawar", "shukra", "शुक्रवार"),
-        ("saturday", "sat", "shanivar", "shaniwar", "shani", "शनिवार"),
-        ("sunday", "sun", "ravivar", "raviwar", "itwar", "itvar", "etwar", "रविवार", "इतवार"),
-    ]
-):
-    for name in names:
-        WEEKDAYS[name] = idx
-WEEKDAYS_TA = {
-    "திங்கள": 0, "செவ்வாய": 1, "புதன": 2, "வியாழ": 3, "வெள்ளி": 4, "சனி": 5, "ஞாயிறு": 6, "ஞாயிற்று": 6,
-}
-NEXT_WORDS = {"next", "agle", "agla", "अगले", "अगला"}
-NEXT_WEEK_PHRASES = ("next week", "agle hafte", "agle week", "agle hafta", "अगले हफ्ते", "अगले सप्ताह", "அடுத்த வாரம்")
-
-MONTHS: dict[str, int] = {}
-for idx, names in enumerate(
-    [
-        ("jan", "january", "जनवरी", "ஜனவரி"),
-        ("feb", "february", "फरवरी", "फ़रवरी", "பிப்ரவரி"),
-        ("mar", "march", "मार्च", "மார்ச்"),
-        ("apr", "april", "अप्रैल", "ஏப்ரல்"),
-        ("may", "मई", "மே"),
-        ("jun", "june", "जून", "ஜூன்"),
-        ("jul", "july", "जुलाई", "ஜூலை"),
-        ("aug", "august", "अगस्त", "ஆகஸ்ட்"),
-        ("sep", "sept", "september", "सितंबर", "सितम्बर", "செப்டம்பர்"),
-        ("oct", "october", "अक्टूबर", "अक्तूबर", "அக்டோபர்"),
-        ("nov", "november", "नवंबर", "नवम्बर", "நவம்பர்"),
-        ("dec", "december", "दिसंबर", "दिसम्बर", "டிசம்பர்"),
+# Words that tell apart the languages written in Devanagari. A word that two of
+# them share is in both lists or in none, so it decides nothing.
+DEVANAGARI_MARKERS = {
+    "hi": [
+        "है", "हैं", "हूं", "हो", "था", "थी", "थे", "नहीं", "नाही", "मत", "कल", "परसों", "सुबह", "शाम", "मुझे", "मेरा", "मेरी", "मेरे",
+        "आप", "आपका", "हम", "हमें", "यह", "वह", "को", "में", "से", "का", "की", "के", "और", "पर", "क्या", "कब", "क्यों", "भेजो",
+        "भेजिए", "भेज", "भेजना", "करो", "करना", "कीजिए", "चाहिए", "दो", "दीजिए", "बजे", "हां", "ठीक है", "अभी", "बाद", "पहले",
+        "रहूंगा", "रहूंगी", "गया", "किया", "आना", "आइए", "मैं", "मैंने", "वापस", "अगले", "हफ्ते", "पास", "कैसा", "कैसे", "तो", "भी",
     ],
-    start=1,
-):
-    for name in names:
-        MONTHS[name] = idx
-DATE_DAY_WORDS = {"tarikh", "tareekh", "तारीख", "तारीख़", "தேதி"}
-HI_NUMBER_WORDS = {"एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पांच": 5, "पाँच": 5}
-
-SLOT_WORDS = {
-    "morning": {"morning", "mrng", "morn", "subah", "subha", "subeh", "sube", "savere", "savera", "सुबह", "सवेरे"},
-    "afternoon": {"afternoon", "noon", "dopahar", "dopehar", "dupahar", "dopaher", "dophar", "दोपहर"},
-    "evening": {"evening", "eve", "evng", "shaam", "sham", "शाम"},
+    "mr": [
+        "आहे", "आहेत", "आहोत", "नाही", "नाहीत", "नाहीये", "नको", "नका", "नकोय", "उद्या", "उद्याला", "उद्याच", "सकाळ*", "दुपार*",
+        "संध्याकाळ*", "सायंकाळी", "रात्री", "मला", "माझा", "माझी", "माझे", "माझं", "माझ्या", "आम्ही", "आम्हाला", "आमचा", "आमची", "आमचे",
+        "आमच्या", "तुम्ही", "तुमचा", "तुमची", "तुमचे", "हवे", "हवी", "हवं", "हवा आहे", "पाहिजे", "पाठव*", "वाजता", "वाजेपर्यंत", "वाजल्या*",
+        "होय", "चालेल", "आणि", "किंवा", "नंतर", "घरी", "होतो", "असेन", "असेल", "केली", "केला", "केले", "केलं", "यावे", "येऊ", "या ना",
+        "करू", "द्या", "थांब*", "पुढच्या", "आठवड*", "जवळ", "बंद करा", "काय", "कधी", "कसं", "झालं", "झाला", "झाली", "मग", "आलो",
+        "आले", "आला", "नाय", "ना हो", "रोजी", "तारखेला", "वारी",
+    ],
+    "ne": [
+        "छ", "छन्", "छु", "छैन", "छैनन्", "हुन्छ", "हुँदैन", "हुंदैन", "भोलि", "भोली", "पर्सि", "बिहान", "बेलुका", "दिउँसो", "दिउंसो",
+        "मलाई", "मेरो", "हाम्रो", "तपाईं", "तपाईँ", "तपाईंको", "पठाउनुहोस्", "पठाइदिनुस्", "पठाउनु", "गर्नुहोस्", "गर्नुस्", "नगर्नुहोस्",
+        "ल्याउनुहोस्", "चाहिन्छ", "चाहिँदैन", "भयो", "होइन", "अर्को",
+    ],
 }
-SLOT_TA = {"morning": ("காலை",), "afternoon": ("மதிய", "பகல்"), "evening": ("மாலை", "சாயங்கால")}
-NIGHT = {"night", "raat", "रात", "midnight"}
-NIGHT_TA = ("இரவு", "ராத்திரி")
-
-YES = {
-    "yes", "yess", "yeah", "yea", "yep", "yup", "ok", "okay", "okk", "okie", "k", "sure", "confirm", "confirmed",
-    "correct", "right", "done", "fine", "perfect", "haan", "han", "haa", "ha", "haanji", "hanji", "ji", "jee",
-    "thik", "theek", "sahi", "bilkul", "achha", "acha", "accha", "chalega", "हाँ", "हां", "हा", "जी", "ठीक",
-    "सही", "बिल्कुल", "हाँजी", "हांजी", "ओके", "👍", "👌", "✅", "🙏",
+# Words that show which language a message in Roman letters is typed in. Words
+# that Hindi, English or place names also use are left out.
+ROMAN_MARKERS: dict[str, frozenset[str]] = {
+    "ta": frozenset(
+        "naalai innaikku kaalai maalai mathiyam vendam illa aama aamaa aamam sari seri naan enakku unga enga "
+        "veetla veetula veedu varunga vaanga vanga anuppunga anupunga pannunga pannidunga eppo enna romba konjam "
+        "irukken irukkom irupen iruppen mudiyathu mudiyadhu pannatheenga naalanaikku nalannaikku vandhu apram".split()
+    ),
+    "te": frozenset(
+        "repu ellundi ivala eeroju udayam udayaanne podduna madhyahnam madhyanam sayantram saayantram ravali randi "
+        "raavali raavaddu raavadu pampandi pampinchandi pampakandi vaddu ledu avunu sare cheyandi cheyakandi "
+        "gantalaku naaku intlo intiki undanu untanu untaanu dayachesi kaadu maaku ante".split()
+    ),
+    "kn": frozenset(
+        "naale nale naaladdu nadiddu indu ivattu beligge belagge belige madhyahna madhyana sanje beda bedi illa "
+        "houdu haudu sari aythu aaytu kalisi kalsi kalisbedi banni barabedi madi maadi maadbedi gantege nanage "
+        "maneli maneyalli irtini irthini dayavittu beku beka".split()
+    ),
+    "ml": frozenset(
+        "naale nale mattannal mattanaal innu ravile raavile uchakku uchaykku vaikittu vaikunneram vaikunnerathu "
+        "venda vendaa illa athe sheri shari ayakku ayakkoo ayakkaruthu varoo varu varanda manikku enikku "
+        "veettil undakum kaanum cheyyaruthu cheyyu mathi pattilla pattum".split()
+    ),
+    "mr": frozenset(
+        "udya udyala parva sakali sakaali dupari sandhyakali sandhyakaali nako naka aahe aahet naahi pathva "
+        "pathava pathvu pahije hoy chalel thik vajta wajta mala majha mazha ghari kara yeu yava".split()
+    ),
+    "gu": frozenset(
+        "aaje kaale kale aavtikale parmdivse savare savaare bapore sanje saanje nathi naa mokli moklo moklavo "
+        "moklajo joie joiye chhe che hu maru amne vagye vage karjo aavjo barabar chalse ghare".split()
+    ),
+    "bn": frozenset(
+        "aajke aagamikal agamikal kalke porshu porsu sokale shokale sokal dupure bikele bikale sondhay sondhe "
+        "sondhyay pathan pathiye pathaben paathan thakbo thakbona bari barite korun korben hobe hobena naa ami "
+        "amar amake lagbe lagbena darkar asun asben ashun tay thik ache".split()
+    ),
+    "as": frozenset(
+        "kailoi kaliloi aajiloi porhiloi ratipua puwa duporiya godhuli sandhiya abeli pothiyaok pathiyabo nalage "
+        "nelage moi mok mur ghorot thakim lagibo korok aahok bojat".split()
+    ),
+    "or": frozenset(
+        "aaji kali aasantakali paradina sakale sakala dipahare dwiprahare sandhyare sandhya pathantu pathaantu "
+        "pathaibe darkar nahin nahi haba asantu mo ghare rahibi achhi karantu tharu baje".split()
+    ) - {"nahi", "baje", "kali", "sandhya", "mo"},
+    "pa": frozenset(
+        "ajj kallh bhalke parson savere sawere dupehre dupehar shaami shami bhejo bhejdo ghalo karo nahin haanji "
+        "tusi tuhada mainu sanu saanu vajje chahida chahidi hove aayo leke hega haiga".split()
+    ) - {"parson", "savere", "sawere", "dupehar", "bhejo", "bhejdo", "karo", "nahin", "haanji"},
+    "ur": frozenset(),
 }
-YES_TA = ("ஆமா", "ஆம்", "சரி", "ஓகே", "உறுதி", "பண்ணுங்க")
-YES_PHRASES = ("no problem", "koi baat nahi", "koi baat nahin", "kar do", "kardo", "book karo", "book kar do", "कर दो", "कर दीजिए")
-NO = {
-    "no", "nope", "not", "dont", "don't", "cancel", "wrong", "galat", "nahi", "nahin", "nai", "nhi", "mat",
-    "नहीं", "नही", "मत", "गलत",
-}
-NO_TA = ("இல்லை", "இல்ல", "வேண்டாம்", "வேணாம்", "தவறு")
-NO_STANDALONE = {"na", "nah", "ना", "n"}
 
-STOP_PATTERNS_LATIN = (
-    r"\bunsubscribe\b", r"\bopt[\s-]?out\b", r"\bband\s*(karo|kar\s*do|kijiye|kro)\b",
-    r"\bbandh\s*(karo|kar\s*do|kijiye|kro)\b", r"\b(message|msg|messages|sms)\s*(mat|na)\s*(karo|bhejo|kro|bhejna)\b",
-    r"\bmat\s*bhejo\b", r"\b(do\s*not|don'?t|dont)\s*(message|msg|text|contact)\b", r"\bno\s*more\s*messages\b",
-)
-STOP_PATTERNS_NATIVE = ("बंद करो", "बंद कीजिए", "बंद करें", "मैसेज मत", "संदेश मत", "मत भेजो", "मत भेजिए",
-                        "நிறுத்து", "அனுப்ப வேண்டாம்", "மெசேஜ் வேண்டாம்")
-# STOP in the other major Indian languages, matched as whole phrases. Relay
-# does not converse in these yet, but an opt-out must work in any of them.
-# Bengali/Assamese, Marathi, Gujarati, Telugu, Kannada, Malayalam (atomic
-# chillu and the older virama spelling), Odia, Punjabi, Urdu.
-STOP_PATTERNS_INDIC = (
-    "বন্ধ করুন", "বন্ধ করো", "মেসেজ পাঠাবেন না", "মেসেজ করবেন না", "বন্ধ কৰক", "বন্ধ কৰা",
-    "थांबवा", "बंद करा", "मेसेज पाठवू नका", "मेसेज करू नका",
-    "બંધ કરો", "મેસેજ ન મોકલો", "મેસેજ મોકલશો નહીં",
-    "ఆపండి", "ఆపేయండి", "మెసేజ్ చేయవద్దు", "మెసేజ్ పంపవద్దు", "మెసేజ్లు పంపవద్దు",
-    "ನಿಲ್ಲಿಸಿ", "ಮೆಸೇಜ್ ಕಳುಹಿಸಬೇಡಿ", "ಮೆಸೇಜ್ ಮಾಡಬೇಡಿ",
-    "നിർത്തൂ", "നിർത്തുക", "നിര്ത്തൂ", "നിര്ത്തുക", "മെസേജ് അയക്കരുത്", "മെസേജ് അയയ്ക്കരുത്",
-    "ବନ୍ଦ କର", "ବନ୍ଦ କରନ୍ତୁ", "ମେସେଜ ପଠାନ୍ତୁ ନାହିଁ", "ମେସେଜ୍ ପଠାନ୍ତୁ ନାହିଁ",
-    "ਬੰਦ ਕਰੋ", "ਮੈਸੇਜ ਨਾ ਭੇਜੋ", "ਮੈਸੇਜ ਨਾ ਕਰੋ",
-    "بند کرو", "بند کریں", "میسج مت بھیجو", "میسج نہ بھیجیں", "میسج مت کرو",
-)
-# Transliterated "stop" words get the same landmark check as Latin "stop".
-STOP_WORDS_NATIVE = ("स्टॉप", "स्टाप", "ஸ்டாப்", "স্টপ", "స్టాప్", "ಸ್ಟಾಪ್", "സ്റ്റോപ്പ്", "સ્ટોપ", "ਸਟਾਪ",
-                     "ଷ୍ଟପ", "اسٹاپ", "سٹاپ")
-STOP_NOT_PRECEDED_BY = ("bus", "metro", "tempo", "auto", "petrol", "school", "last",
-                        "बस", "मेट्रो", "ऑटो", "पेट्रोल", "பஸ்", "மெட்ரோ", "ஆட்டோ",
-                        "বাস", "బస్", "ಬಸ್", "ബസ്", "બસ", "ਬੱਸ", "ବସ", "بس")
-# Scripts Relay recognises but does not converse in: a message written in one
-# of them gets a fixed notice in that language and goes to a person.
-UNSUPPORTED_SCRIPTS = (
-    ("bn", "\u0980", "\u09ff"), ("pa", "\u0a00", "\u0a7f"), ("gu", "\u0a80", "\u0aff"),
-    ("or", "\u0b00", "\u0b7f"), ("te", "\u0c00", "\u0c7f"), ("kn", "\u0c80", "\u0cff"),
-    ("ml", "\u0d00", "\u0d7f"), ("ur", "\u0600", "\u06ff"),
-)
+CORE: dict = {
+    # ================================================================= days
+    "today": [
+        "today", "aaj", "आज", "இன்று*", "இன்றே", "இன்னைக்*", "இன்றைக்*", "இண்ணைக்*", "இன்னிக்*", "இன்றைய*", "innaikku", "innaikke",
+    ],
+    "now": [
+        "right now", "right away", "immediately", "asap", "a s a p", "as soon as possible", "straight away",
+        "abhi", "abhi ke abhi", "turant", "jaldi se jaldi", "jitni jaldi ho sake", "अभी", "तुरंत", "जल्दी से जल्दी",
+        "இப்பவே", "இப்போவே", "இப்போதே", "உடனே*", "உடனடி*", "ippave", "udane",
+    ],
+    "tomorrow": [
+        "tomorrow", "kal", "कल", "நாளை*", "நாளக்கி*", "நாளைக்கு*", "நாளைக்கி*", "நாளைய*", "naalai",
+    ],
+    "day_after": [
+        "day after tomorrow", "day after", "dayafter tomorrow", "after tomorrow", "couple of days", "parso",
+        "kal ke baad", "kal ke agle din", "परसों", "कल के बाद", "कल के अगले दिन",
+        "நாளை மறுநாள்*", "நாளமறுநாள்*", "நாளை மறு நாள்*", "நாளைமறுநாள்*", "நாளை மறுதினம்*", "நாளைக்கு மறுநாள்*",
+        "நாளன்னைக்கு*", "நாளன்னிக்கு*", "நாளான்னைக்கு*", "நாளன்றைக்கு*", "மறுநாள்*",
+        "naalai marunaal", "naalai marunal", "nalannaikku", "naalannaikku", "naalanaikku",
+        "naalanniku", "nalanniku", "naalannikku", "nalannikku", "naalaniku",
+    ],
+    "yesterday": [
+        "yesterday", "beeta kal", "bita kal", "बीता कल", "बीते कल", "நேற்று*", "நேத்து*", "நேத்தைக்கு*", "nethu",
+        "neethu", "netru",
+    ],
+    "next_week": [
+        "next week", "next wk", "agle hafte", "agle week", "agle hafta", "agle haftay", "अगले हफ्ते", "अगले सप्ताह",
+        "அடுத்த வாரம்*", "adutha vaaram", "adutha varam",
+    ],
+    "weekend": ["weekend", "week end", "weekends", "वीकेंड", "வீக்கெண்ட்*", "வீக்எண்ட்*", "வார இறுதி*"],
+    "weekdays": [
+        ["monday", "somvar", "som ko", "सोमवार", "सोम को", "मंडे", "मन्डे", "திங்கள*", "திங்கக்*", "திங்கட்*", "மண்டே*", "மன்டே*",
+         "thingal", "thingalkizhamai", "thingakizhamai", "thingakilamai", "thingatkizhamai"],
+        ["tuesday", "mangalvar", "mangal ko", "मंगलवार", "मंगल को", "ट्यूसडे", "ट्यूजडे", "செவ்வாய*", "டியூஸ்டே*", "sevvai",
+         "sevvaikizhamai"],
+        ["wednesday", "budhvar", "budh ko", "बुधवार", "बुध को", "वेडनेसडे", "वेडनसडे", "புதன*", "வெட்னஸ்டே*", "budhan", "puthan"],
+        ["thursday", "guruvar", "guru ko", "गुरुवार", "गुरु को", "बृहस्पतिवार", "वीरवार", "थर्सडे", "வியாழ*", "தர்ஸ்டே*",
+         "viyazhan", "viyalan"],
+        ["friday", "shukravar", "shukra ko", "शुक्रवार", "शुक्र को", "फ्राइडे", "फ्राईडे", "வெள்ளி*", "ஃப்ரைடே*", "vellikizhamai"],
+        ["saturday", "shanivar", "shani ko", "शनिवार", "शनिचर", "शनि को", "सैटरडे", "सेटरडे", "सटरडे", "சனி*", "சாட்டர்டே*", "sani",
+         "sanikizhamai", "sanikilamai"],
+        ["sunday", "ravivar", "रविवार", "इतवार", "संडे", "सन्डे", "ஞாயிறு*", "ஞாயிற்று*", "ஞாயித்து*",
+         "ஞாயித்துக்*", "சண்டே*", "nyayiru", "gnayiru"],
+    ],
+    "next": ["next", "agle", "agla", "अगले", "अगला", "அடுத்த", "adutha"],
+    "months": [
+        ["jan", "january", "जनवरी", "ஜனவரி*"],
+        ["feb", "february", "फरवरी", "பிப்ரவரி*"],
+        ["mar", "march", "मार्च", "மார்ச்*"],
+        ["apr", "april", "अप्रैल", "ஏப்ரல்*"],
+        ["may", "मई", "மே"],
+        ["jun", "june", "जून", "ஜூன்*"],
+        ["jul", "july", "जुलाई", "ஜூலை*"],
+        ["aug", "august", "अगस्त", "ஆகஸ்ட்*"],
+        ["sep", "sept", "september", "सितंबर", "सितम्बर", "செப்டம்பர்*"],
+        ["oct", "october", "अक्टूबर", "अक्तूबर", "அக்டோபர்*"],
+        ["nov", "november", "नवंबर", "नवम्बर", "நவம்பர்*"],
+        ["dec", "december", "दिसंबर", "दिसम्बर", "டிசம்பர்*"],
+    ],
+    "day_words": ["tarikh", "date", "dated", "तारीख", "தேதி*", "thethi", "thedhi"],
+    "ordinals": ["st", "nd", "rd", "th", "ஆம்", "ம்", "வது", "ஆந்", "ந்"],
+    # "#" stands for a digit or a number word
+    "days_later": [
+        "# days later", "# day later", "# days after", "after # days", "after # day", "in # days", "in # day",
+        "within # days", "# din baad", "# din bad", "# din ke baad", "# din ke bad", "# din mein", "# din me",
+        "# दिन बाद", "# दिन के बाद", "# दिन में", "# நாள் கழித்து", "# நாள் கழிச்சு", "# நாட்கள் கழித்து",
+        "# நாட்களில்", "# நாளில்", "# நாள்ல", "# நாள் பிறகு", "# நாள் அப்புறம்", "# நாளைக்கு அப்புறம்",
+        "# நாளைக்கு பிறகு", "# நாட்களுக்கு பிறகு", "# naal kalichu", "# naal kazhichu",
+    ],
+    "numbers": [  # 1 to 12: "do din baad", "paanch baje"
+        ["one", "ek", "एक", "ஒரு", "ஒண்ணு", "ஒன்று"],
+        ["two", "do", "दो", "ரெண்டு", "இரண்டு", "rendu"],
+        ["three", "teen", "तीन", "மூணு", "மூன்று", "moonu"],
+        ["four", "char", "chaar", "चार", "நாலு", "நான்கு", "naalu"],
+        ["five", "paanch", "panch", "पांच", "அஞ்சு", "ஐந்து", "anju"],
+        ["six", "chhe", "chhah", "chhai", "छह", "छः", "छे", "ஆறு", "aaru"],
+        ["seven", "saat", "सात", "ஏழு", "yezhu"],
+        ["eight", "aath", "आठ", "எட்டு", "ettu"],
+        ["nine", "nau", "नौ", "ஒன்பது", "ஒம்பது", "onbathu", "ombathu"],
+        ["ten", "dus", "das", "दस", "பத்து", "pathu", "patthu"],
+        ["eleven", "gyarah", "gyara", "ग्यारह", "பதினொன்று", "பதினொண்ணு", "பதினோரு", "pathinonnu"],
+        ["twelve", "barah", "bara", "baarah", "बारह", "பன்னிரண்டு", "பன்னெண்டு", "pannendu"],
+    ],
+    # one and a half, two and a half, ...
+    "half_hours": [
+        ["dedh", "डेढ़", "ஒன்றரை", "ஒண்ணரை"], ["dhai", "dhaai", "ढाई", "अढ़ाई", "இரண்டரை", "ரெண்டரை"],
+        ["மூன்றரை", "மூணரை"], ["நான்கரை", "நாலரை"], ["ஐந்தரை", "அஞ்சரை"], ["ஆறரை"], ["ஏழரை"], ["எட்டரை"],
+        ["ஒன்பதரை", "ஒம்பதரை"], ["பத்தரை"], ["பதினொன்றரை", "பதினொண்ணரை"], ["பன்னிரண்டரை", "பன்னெண்டரை"],
+    ],
+    "half_past": ["saadhe", "sadhe", "saade", "sade", "साढ़े", "half past"],
+    "quarter_past": ["sava", "savva", "सवा", "quarter past"],
+    "quarter_to": ["paune", "पौने", "quarter to"],
+    # "12 ko aana": a bare number before these is a day of the month
+    "day_marks": ["ko", "को"],
+    # ================================================================ slots
+    "morning": [
+        "morning", "forenoon", "first half", "1st half", "before lunch", "before noon", "subah", "savere",
+        "सुबह*", "सवेरे", "सवेरा", "मॉर्निंग", "मोर्निंग", "காலை*", "காலைல*", "காலம்பற*", "காலங்காத்தால*",
+        "மார்னிங்*", "முற்பகல்*", "kaalai",
+    ],
+    "afternoon": [
+        "afternoon", "after noon", "lunch time", "lunchtime", "lunch hour", "after lunch", "post lunch", "second half",
+        "2nd half", "lunch ke baad", "dopahar", "दोपहर*", "दुपहर*", "दोपहरी", "आफ्टरनून", "लंच के बाद",
+        "மதிய*", "மத்யம்*", "பகல்*", "பிற்பகல்*", "மத்தியான*", "மத்யான*", "ஆஃப்டர்நூன்*", "லஞ்ச் டைம்*", "mathiyam",
+    ],
+    "evening": [
+        "evening", "after office", "after work", "office ke baad", "shaam", "शाम*", "सायंकाल", "ईवनिंग", "इवनिंग",
+        "ऑफिस के बाद", "மாலை*", "சாயங்கால*", "சாயந்தர*", "சாயந்திர*", "சாயங்கலம்*", "சாயுங்கால*", "ஈவினிங்*",
+        "ஈவ்னிங்*", "ஈவனிங்*", "maalai",
+        "sanjh", "सांझ*",
+    ],
+    "night": ["night", "raat", "रात*", "नाइट", "இரவு*", "ராத்திரி*", "ராத்ரி*", "நைட்*", "iravu", "rathiri", "raathiri"],
+    "any_slot": [
+        "anytime", "any time", "any slot", "any timing", "whole day", "all day", "full day", "entire day", "daytime",
+        "day time", "kabhi bhi", "kabi bhi", "kisi bhi time", "kisi bhi samay", "kisi bhi waqt", "din bhar", "pura din",
+        "poora din", "pure din", "din mein", "din me", "subah se shaam", "morning to evening", "morning till evening",
+        "कभी भी", "किसी भी समय", "किसी भी वक्त", "किसी भी टाइम", "पूरे दिन", "पूरा दिन", "दिन भर", "दिन में", "सुबह से शाम",
+        "எப்ப வேணும்னாலும்", "எப்போ வேணும்னாலும்", "எப்ப வேணாலும்", "எப்போ வேணாலும்", "எப்போது வேண்டுமானாலும்",
+        "எப்ப வேண்டுமானாலும்", "எப்பனாலும்", "எந்த நேரமும்", "எந்த நேரத்திலும்", "நாள் முழுக்க", "நாள் முழுவதும்",
+        "நாள் பூரா*", "முழு நாளும்", "eppo venalum",
+    ],
+    # words that contain a day or slot but ask for neither
+    "decoys": [
+        "good morning", "good afternoon", "good evening", "good night", "gud morning", "gud evening", "very good morning",
+        "शुभ रात्रि", "शुभ संध्या", "गुड मॉर्निंग", "गुड इवनिंग", "गुड ईवनिंग", "காலை வணக்கம்", "மாலை வணக்கம்", "குட் மார்னிங்",
+        "aaj kal", "aajkal", "आज कल", "आजकल", "every day", "everyday", "every morning", "every evening", "roz subah",
+        "sunday lo", "sunday le", "sunday liya", "sunday bhai", "sunday raha", "sunday rahe", "sunday ke",
+        "early as possible", "earliest", "date of", "up to date", "till date", "to date", "due date", "same date", "which date",
+        "what date", "kis date", "कब तक", "first time", "all of", "one more", "one day", "ek din", "एक दिन", "ஒரு நாள்",
+    ],
+    # ------------------------------------------------------------ clock times
+    "hour_words": ["baje", "बजे", "மணி*", "o'clock", "oclock", "o clock", "hrs", "hours", "mani", "manikku", "maniku"],
+    "hour_to": ["to", "till", "until", "se", "से", "முதல்", "லிருந்து", "இருந்து", "and", "aur", "और", "or", "ya", "या"],
+    "hour_after_pre": ["after", "post", "past", "not before", "from", "beyond"],
+    "hour_before_pre": ["before", "by", "till", "until", "upto", "up to", "not after", "within", "latest by", "latest"],
+    "hour_at": ["at", "around", "about", "approx", "exactly", "between", "karib", "kareeb", "lagbhag", "करीब", "लगभग",
+                "சுமார்"],
+    "hour_after_post": ["ke baad", "ke bad", "k baad", "k bad", "baad", "onwards", "onward", "ke upar", "के बाद", "बाद",
+                        "से आगे", "அப்புறம்*", "பிறகு*", "மேல*", "பின்*", "க்கு மேல்", "apram", "appuram", "mela"],
+    "hour_before_post": ["se pehle", "ke pehle", "pehle", "tak", "tk", "se andar", "से पहले", "के पहले", "पहले", "तक",
+                         "முன்*", "குள்ள*", "க்குள்*", "உள்ள*", "வரை*", "varaikum", "munnadi", "kulla"],
+    "after_that": ["uske baad", "us ke baad", "after that", "उसके बाद", "उस के बाद", "அதுக்கு அப்புறம்*", "அதுக்கப்புறம்*",
+                   "அதற்கு பிறகு*", "அதற்குப் பிறகு*", "அதுக்கு மேல*"],
+    # occupied: "evening I have class", "office till 5"
+    "busy": ["class", "classes", "meeting", "meetings", "exam", "duty", "shift", "office", "work", "college", "school", "busy",
+             "tuition", "kaam", "क्लास", "मीटिंग", "ड्यूटी", "ऑफिस", "कॉलेज", "स्कूल", "काम", "व्यस्त", "बिजी", "கிளாஸ்*", "மீட்டிங்*",
+             "டியூட்டி*", "ஆபிஸ்*", "ஆஃபிஸ்*", "அலுவலக*", "வேலை*", "காலேஜ்*", "பிஸி*"],
+    # "I have been waiting since morning"
+    "since": ["se", "से", "லேர்ந்து", "லிருந்து", "இருந்து", "லேந்து"],
+    "hour_between_post": ["ke beech", "ke bich", "k beech", "ke andar", "के बीच", "के अंदर", "க்குள்ள*", "இடையில்*",
+                          "நடுவுல*"],
+    # ============================================================= yes / no
+    "yes": [
+        "yes", "ok", "sure", "confirm", "confirmed", "correct", "right", "done", "fine", "perfect", "agreed", "haan",
+        "ji", "jee", "theek", "sahi", "bilkul", "achha", "chalega", "हां", "जी", "ठीक", "सही", "बिल्कुल", "बिलकुल", "ओके",
+        "अच्छा", "चलेगा", "यस", "👍", "👌", "✅", "🙏", "no problem", "no issue", "no issues", "no worries", "koi baat nahi",
+        "koi dikkat nahi", "koi problem nahi", "कोई बात नहीं", "कोई दिक्कत नहीं", "book karo", "book kardo", "go ahead", "go for it", "book it", "do it", "sounds good", "works for me",
+        "that works", "good to go", "ஆமா", "ஆமாங்க*", "ஆமாம்*", "ஆம்", "சரி", "சரிங்க*", "சரிதான்*", "சரிப்பா", "ஓகே", "ஓகேங்க", "ஓ கே", "உறுதி*", "பரவாயில்ல*", "aama", "aamaa", "aamam",
+        "sari", "seri",
+        "definitely", "of course", "absolutely", "certainly", "pakka", "final", "manjoor", "manzoor", "zaroor",
+        "zarur", "jarur", "jaroor", "डन", "मंजूर", "पक्का", "फाइनल", "कन्फर्म", "कंफर्म", "जरूर", "बेशक",
+        "கண்டிப்பா*", "நிச்சயமா*", "தாராளமா*", "kandippa", "kandipa",
+    ],
+    # "do it": a yes only when nothing else is being asked for ("address change kar do" is not one)
+    "do_it": [
+        "kardo", "kar do", "kar dijiye", "kardena", "kijiye", "karo", "कर दो", "कर दीजिए", "करो", "कीजिए", "பண்ணுங்க*",
+        "பண்ணிடுங்க*", "பண்ணிருங்க*", "செய்யுங்க*", "செய்ங்க*", "செய்திடுங்க*", "pannunga", "pannidunga",
+    ],
+    "do_it_objects": [
+        "book", "booking", "confirm", "final", "fix", "schedule", "deliver", "delivery", "same", "wahi", "yahi", "aisa", "aise",
+        "ye", "yeh", "isko", "done", "ab", "bilkul", "jaldi", "बुक", "बुकिंग", "कन्फर्म", "कंफर्म", "फाइनल", "फिक्स", "शेड्यूल", "डिलीवर",
+        "डिलीवरी", "वही", "यही", "ऐसा", "ऐसे", "ये", "यह", "अब", "புக்", "புக்கிங்*", "கன்பார்ம்*", "கன்ஃபார்ம்*", "ஃபிக்ஸ்*", "பிக்ஸ்*",
+        "டெலிவரி", "அப்படியே", "அதையே", "இதையே", "அதே", "இதே", "சீக்கிரம்",
+    ],
+    # asking for something else: never a plain yes
+    "change": [
+        "change", "changing", "different", "another", "other", "else", "modify", "edit", "update", "badal*", "badlo", "badalna",
+        "dusra", "doosra", "aur koi", "चेंज", "बदल*", "दूसरा", "दूसरी", "மாத்த*", "மாற்ற*", "வேற", "வேறு", "மாத்து*", "மாற்று*",
+        "mathi", "maathu", "vera",
+    ],
+    "no": [
+        "no", "not", "don't", "can't", "won't", "cancel", "wrong", "galat", "nahi", "mat", "नहीं", "मत", "गलत", "नो",
+        "இல்லை*", "வேண்டாம்*", "வேணாம்*", "தவறு*", "தப்பு*", "முடியாது*", "நோ", "illa", "vendam",
+        "doesn't", "isn't", "wouldn't", "shouldn't", "unable", "சரியில்ல*", "சரியா இல்ல*", "*ாதீங்க", "*ாதீங்கள்",
+        "*ாதீர்கள்", "*ாதிங்க", "*ாதே", "*atheenga", "*athinga",
+    ],
+    "no_alone": ["na", "naa", "ना", "n", "நா"],  # a softener inside a sentence ("bhej do na")
+    "yes_alone": ["ya", "k", "y"],  # "ya" is "or" and "k" is "ke" inside a sentence
+    # Said in a question these ask for confirmation instead of giving it.
+    "weak_yes": ["sure", "confirm", "confirmed", "correct", "right", "done", "fine", "perfect", "theek", "sahi", "achha",
+                 "ठीक", "सही", "अच्छा", "சரி*", "உறுதி*"],
+    "vocatives": ["bhai", "bhaiya", "ji", "yaar", "sir", "madam", "mam", "maam", "didi", "uncle", "aunty", "boss", "dear", "भाई", "जी",
+                  "यार", "सर", "मैडम", "दीदी", "अंकल", "भैया", "சார்", "மேடம்", "அண்ணா", "அண்ணே", "தம்பி", "அக்கா", "ப்பா"],
+    "questions": ["what", "when", "why", "who", "where", "how", "which", "is it", "is this", "is that", "are you", "will you",
+                  "will it", "can i", "did you", "do you", "does it", "has it", "have you", "kya", "kab", "kyun", "kyu",
+                  "kaun", "kahan", "kaise", "kitne", "kitna", "kitni", "क्या", "कब", "क्यों", "कौन", "कहां", "कैसे", "कितने", "कितना",
+                  "என்ன*", "எப்ப", "எப்போ", "எப்போது", "ஏன்", "யார்*", "எங்க*", "எப்படி", "எவ்வளவு", "eppo", "enna", "yen"],
+    # ------------------------------------------- agreeable or neutral wording that contains a "no"
+    "neutral": [
+        "no problem", "no problems", "no prob", "no probs", "no issue", "no issues", "no worries", "no tension", "no doubt",
+        "not a problem", "not an issue", "why not", "why don't you", "why don't we", "can't you", "won't you", "don't mind",
+        "don't worry", "don't forget", "don't be late", "don't delay", "don't miss", "don't hesitate", "don't know", "or not",
+        "if not", "not sure", "no need", "not only", "not before", "not after", "no longer waiting", "ya nahi", "ya na",
+        "kya nahi", "koi baat nahi", "koi bat nahi", "koi problem nahi", "koi dikkat nahi", "koi issue nahi",
+        "koi tension nahi", "koi pareshani nahi", "dikkat nahi", "problem nahi", "tension nahi", "mat bhoolna",
+        "mat bhulna", "bhoolna mat", "bhulna mat", "bhool mat", "bhul mat", "bhuliyega mat", "der mat", "late mat",
+        "tension mat", "chinta mat", "कोई बात नहीं", "कोई दिक्कत नहीं", "कोई परेशानी नहीं", "कोई समस्या नहीं",
+        "कोई प्रॉब्लम नहीं", "कोई टेंशन नहीं", "दिक्कत नहीं", "भूलना मत", "मत भूलना", "मत भूलिएगा", "भूलिएगा मत", "देर मत", "लेट मत",
+        "चिंता मत", "या नहीं", "பரவாயில்ல*", "பரவால்ல*", "பரவாயில்லை*", "பரவாயில்லை", "பிரச்சனை இல்ல*", "பிரச்சினை இல்ல*",
+        "பிரச்சன இல்ல*", "பிராப்ளம் இல்ல*", "மறக்காதீங்க*", "மறக்காம*", "மறந்துடாதீங்க*", "லேட் பண்ணாதீங்க*", "லேட்டா வராதீங்க*",
+        "paravalla", "paravailla", "paravayilla", "problem illa", "prachanai illa", "marakkaama",
+        "rokna mat", "roko mat", "rokiye mat", "mat rokna", "mat rokiye", "रोकना मत", "रोको मत", "मत रोकना",
+        "मत रोको", "நிறுத்தாதீங்க*",
+    ],
+    # ================================================= what rules a day or slot out
+    # after the day, in verb-final languages: "kal nahi", "நாளை வேண்டாம்"
+    "not_after": [
+        "nahi", "mat", "na", "नहीं", "मत", "ना", "न", "இல்லை*", "வேண்டாம்*", "வேணாம்*", "மாட்டேன்*", "மாட்டோம்*", "மாட்டாங்க*",
+        "மாட்டார்*", "மாட்டாரு*", "மாட்டேங்*", "முடியாது*", "முடியாத*", "இயலாது*", "கூடாது*", "*ாதீங்க", "*ாதீங்கள்", "*ாதீர்கள்",
+        "*ாதிங்க", "*ாதே", "*ாம", "illa", "vendam", "maaten", "matten", "maatten", "mudiyathu", "mudiyadhu", "varathinga",
+        "varaadheenga", "varadhinga",
+        # out of reach that day
+        "busy", "bahar hoon", "bahar rahunga", "bahar rahungi", "bahar rahenge", "bahar hain", "bahar hai", "bahar ja",
+        "bahar jaunga", "bahar jana", "bahar honge", "sheher se bahar", "shehar se bahar", "out of station", "chhod ke",
+        "chhod kar", "chhodkar", "chod ke", "chodkar", "ke alawa", "ke siva", "ki jagah", "ke badle", "ke bajaye", "ke bajay",
+        "बिजी", "व्यस्त", "बाहर हूं", "बाहर रहूंगा", "बाहर रहूंगी", "बाहर रहेंगे", "बाहर हैं", "बाहर जा", "छोड़कर", "छोड़ के", "छोड़ कर",
+        "के अलावा", "की जगह", "के बदले", "के बजाय", "வெளியூர்*", "வெளியே போ*", "வெளில போ*", "வெளிய போ*", "பிஸி*", "தவிர*",
+        "பதிலா*",
+        "*atheenga", "*athinga",
+    ],
+    # English: before or after the day ("won't be home tomorrow", "tomorrow is not possible")
+    "not_before": [
+        "not", "don't", "won't", "can't", "never", "isn't", "doesn't", "shouldn't", "no one", "nobody", "none of us",
+        "unavailable", "impossible", "busy", "travelling", "traveling", "out of town", "out of station", "out of city",
+        "outstation", "away", "i'm out", "am out", "be out", "going out", "instead of", "rather than", "except", "other than",
+        "neither", "avoid", "skip", "nobody will",
+    ],
+    "not_past": [
+        "didn't", "wasn't", "weren't", "haven't", "hasn't", "hadn't", "couldn't", "had not", "never came", "never called",
+        "nobody came", "no one came", "வரல*", "வரலை*", "வரவில்லை*", "எடுக்கல*", "எடுக்க முடியல*", "முடியல*", "முடியவில்லை*",
+        "கிடைக்கல*", "கிடைக்கவில்லை*", "varala", "varalai", "edukkala",
+    ],
+    # asking for (or agreeing to) that day: ends the search for a "not"
+    "ask": [
+        "come", "coming", "deliver", "delivered", "redeliver", "send", "bring", "drop", "visit", "try", "schedule", "book",
+        "reschedule", "resend", "keep", "works", "work", "suits", "fine", "good", "ok", "best", "better", "perfect", "possible",
+        "available", "free", "convenient", "prefer", "preferable", "great", "confirm", "yes", "receive", "collect", "take",
+        "aana", "aao", "aaiye", "aa", "aaja", "aajana", "aajaiye", "jao", "jana", "jaiye", "bhejo", "bhej", "bhejna",
+        "bhejiye", "bhejdo", "bhejdena", "bhijwa*", "de", "do", "dena", "dedo", "dedena", "dijiye", "karo", "kar", "karna",
+        "kardo", "kardena", "karwa*", "kijiye", "lana", "laana", "lao", "laiye", "le", "lena", "chalega", "chalegi", "theek",
+        "sahi", "achha", "rahunga", "rahungi", "rahenge", "rahuga", "rhunga", "milunga", "milungi", "milenge", "hoga", "hogi",
+        "hounga", "sakte", "sakta", "sakti", "chahiye", "hoon", "payega", "paega", "paunga", "paungi", "possible",
+        "आना", "आओ", "आइए", "आ", "आजा", "आजाओ", "जाओ", "जाना", "जाइए", "भेज", "भेजो", "भेजना", "भेजिए", "भिजवा*", "दे", "दो",
+        "देना", "दीजिए", "करो", "कर", "करना", "कीजिए", "करवा*", "लाना", "लाओ", "लाइए", "ले", "लेना", "चलेगा", "चलेगी", "ठीक",
+        "सही", "अच्छा", "रहूंगा", "रहूंगी", "रहेंगे", "मिलूंगा", "मिलूंगी", "मिलेंगे", "होगा", "होगी", "सकते", "सकता", "सकती",
+        "चाहिए", "हूं", "पाएगा", "पाऊंगा", "पाऊंगी", "संभव",
+        "வாங்க*", "வா", "வர", "வரலாம்*", "வரவும்", "வாருங்கள்", "வந்துடுங்க*", "வந்து", "அனுப்பு*", "அனுப்ப", "அனுப்பவும்",
+        "அனுப்பலாம்*", "அனுப்பி*", "கொண்டு", "கொண்டுவாங்க*", "கொடுங்க*", "குடுங்க*", "கொடுக்கலாம்*", "தாங்க", "தரவும்",
+        "பண்ணுங்க*", "செய்யுங்க*", "செய்யவும்", "போதும்*", "சரி*", "ஓகே*", "இருப்பேன்*", "இருப்போம்*", "இருப்பாங்க*",
+        "முடியும்*", "வசதி*", "நல்லது", "வேணும்*", "வேண்டும்*", "டெலிவரி", "vaanga", "vanga", "varalam", "anuppunga",
+        "anupunga", "anuppu", "kudunga", "kodunga", "pannunga", "irupen", "iruppen", "mudiyum", "sari", "seri", "venum",
+    ],
+    # what "right now" must go with to be a day: "abhi bhej do", not "no cash right now"
+    "deliver_verbs": [
+        "come", "coming", "deliver", "delivery", "redeliver", "send", "bring", "drop", "resend", "aana", "aao", "aaiye", "aaja", "aajao",
+        "aajana", "bhejo", "bhej", "bhejna", "bhejiye", "bhejdo", "bhejdena", "bhijwa*", "lana", "laana", "lao", "laiye", "आना", "आओ",
+        "आइए", "आजा", "आजाओ", "भेज", "भेजो", "भेजना", "भेजिए", "भिजवा*", "लाना", "लाओ", "लाइए", "डिलीवर", "डिलीवरी", "வாங்க*",
+        "வரவும்", "வரலாம்*", "அனுப்பு*", "அனுப்ப", "அனுப்பி*", "அனுப்பவும்", "கொண்டு*", "டெலிவரி*", "vaanga", "vanga", "anuppunga",
+        "anupunga", "anuppu",
+    ],
+    # small words an English negator can cross on the way to its verb
+    "aux": [
+        "be", "able", "to", "going", "gonna", "want", "need", "like", "you", "him", "them", "they", "he", "she", "the", "me",
+        "it", "us", "please", "i", "we", "let", "ever", "even", "have", "get", "a", "any", "anyone", "someone", "your", "boy",
+        "guy", "rider", "courier", "agent", "person", "again", "really", "parcel", "order", "package", "is", "am", "are",
+        "at", "home", "will", "would", "can", "could", "this", "my", "there", "here", "think", "believe", "feel",
+    ],
+    # what may stand right before a verb the negator still governs ("not able TO come")
+    "link": [
+        "to", "and", "or", "you", "him", "them", "they", "he", "she", "i", "we", "anyone", "someone", "boy", "guy", "rider",
+        "courier", "agent", "person", "be", "ever", "even", "will", "would", "can", "could", "going", "gonna", "really", "is",
+        "are", "am", "please don't", "able", "not", "again",
+    ],
+    # English verbs that take the day after them: "come monday", "send it tomorrow"
+    "ask_first": [
+        "come", "coming", "deliver", "redeliver", "send", "bring", "drop", "visit", "try", "schedule", "book", "reschedule",
+        "resend", "receive", "collect", "take", "keep",
+    ],
+    # "kal courier aaya tha" is about yesterday
+    "past": [
+        "tha", "thi", "the the", "aaya", "aya", "aayi", "gaya", "gayi", "kiya", "hua", "hui", "uthaya", "था", "थी", "थे", "आया",
+        "आयी", "आई", "गया", "गई", "गयी", "किया", "हुआ", "हुई", "उठाया", "was", "were", "came", "called", "went", "waited",
+        "tried", "received", "வந்தார்*", "வந்தாரு*", "வந்தாங்க*", "வந்தது*", "வந்துச்சு*", "இருந்தேன்*", "இருந்தோம்*",
+        "பண்ணேன்*", "போனேன்*", "irunthen", "vanthanga",
+    ],
+    # "monday bola tha": the day I named, not a day in the past
+    "said": ["said", "told", "meant", "mean", "wrote", "typed", "asked for", "bola", "boli", "bole", "kaha", "likha", "likhna", "matlab",
+             "बोला", "बोली", "कहा", "लिखा", "लिखना", "मतलब", "சொன்னேன்*", "சொன்ன*", "சொல்லி*", "sonnen"],
+    "but": [
+        "but", "so", "because", "since", "then", "otherwise", "else", "though", "if", "just", "only if", "unless", "lekin",
+        "magar", "isliye", "kyunki", "kyuki", "kyonki", "to", "toh", "warna", "varna", "agar", "jab", "phir", "fir", "tab",
+        "balki", "nahi to", "nahi toh", "लेकिन", "मगर", "इसलिए", "क्योंकि", "तो", "वरना", "अगर", "जब", "फिर", "तब", "बल्कि",
+        "नहीं तो", "ஆனால்", "ஆனா", "அதனால*", "ஏன்னா", "இல்லன்னா", "இல்லனா", "இல்லைன்னா", "இல்லைனா", "அப்போ", "அப்ப", "illana",
+    ],
+    # links two days: "kal aur parso", "tomorrow or monday"
+    "join": ["and", "nor", "or", "aur", "और", "ya", "या", "மற்றும்", "அல்லது", "இல்ல"],
+    # small words between a day and its verb
+    "filler": [
+        "ko", "ke", "ki", "ka", "k", "me", "mein", "wala", "wali", "wale", "hi", "bhi", "sirf", "bas", "को", "के", "का", "की",
+        "में", "वाला", "वाली", "वाले", "ही", "भी", "सिर्फ", "बस", "in", "the", "on", "at", "by", "around", "about", "for", "please",
+        "itself", "only", "is", "will", "be", "this", "coming", "aane", "தான்*", "ல", "la", "tak", "तक", "karib", "करीब", "se",
+        "से", "itself", "hai", "है", "time", "slot", "टाइम", "समय", "நேரம்*", "நேரத்துல*", "கிழமை*", "kizhamai", "அன்னைக்கு*",
+        "itself", "between", "ke beech", "ji", "yaar", "sir", "madam", "bhai", "भाई", "जी",
+    ],
+    "home": ["home", "ghar", "घर", "घरे", "வீட்ல", "வீட்டில்", "வீட்டுல", "veetla"],
+    # "I won't be home tomorrow, give it to my father / the watchman"
+    "receivers": [
+        "father", "dad", "mother", "mom", "mum", "my brother", "my sister", "wife", "husband", "son", "daughter", "parents", "family",
+        "neighbour*", "neighbor*", "security", "watchman", "guard", "reception", "roommate", "flatmate", "someone else",
+        "somebody else", "papa", "mummy", "mera bhai", "mere bhai", "meri behen", "biwi", "patni", "pati", "beta", "bete", "beti",
+        "padosi", "pados", "padose", "koi aur", "koi na koi", "gharwal*", "पापा", "मम्मी", "मां", "मेरा भाई", "मेरे भाई", "मेरी बहन",
+        "पत्नी", "बीवी", "पति", "बेटा", "बेटे", "बेटी", "पड़ोस*", "गार्ड", "सिक्योरिटी", "चौकीदार", "कोई और", "घरवाल*", "அப்பா*", "அம்மா*",
+        "என் அண்ணன்*", "என் தம்பி*", "என் அக்கா*", "என் தங்கை*", "மனைவி*", "பொண்டாட்டி*", "கணவர்*", "வீட்டுக்கார*", "மகன்*", "மகள்*",
+        "பையன்*", "பக்கத்து வீட்*", "செக்யூரிட்டி*", "வாட்ச்மேன்*", "வேற யாராவது*",
+    ],
+    "receives": [
+        "home", "there", "take", "receive", "collect", "available", "give", "hand", "handover", "accept", "ghar", "rahega", "rahegi",
+        "rahenge", "hoga", "hogi", "honge", "lega", "legi", "lenge", "dena", "dedena", "dedo", "do", "घर", "घरे", "रहेगा", "रहेगी",
+        "रहेंगे", "होगा", "होगी", "होंगे", "लेगा", "लेगी", "लेंगे", "देना", "दो", "दीजिए", "இருப்பாங்க*", "இருப்பார்*", "இருப்பான்*",
+        "இருப்பாரு*", "இருக்காங்க*", "வாங்கிப்பாங்க*", "வாங்கிக்குவாங்க*", "வாங்கிப்பார்*", "குடுத்துடுங்க*", "கொடுத்துடுங்க*",
+        "குடுங்க*", "கொடுங்க*", "வீட்ல", "வீட்டில்", "வீட்டுல", "irupanga", "kudunga", "veetla",
+    ],
+    # small words that only soften a request ("kal aana na"); at the start or alone they are a "no"
+    "softeners": ["na", "ना", "न"],
+    # small words that link a day to its verb ("kal to nahi"), not a "but"
+    "particles": ["to", "toh", "तो"],
+    # "4th floor", "5th cross road": ordinals that are part of an address
+    "ordinal_places": [
+        "floor", "main", "cross", "street", "road", "block", "phase", "sector", "lane", "avenue", "stage", "house", "flat", "building",
+        "tower", "gate", "half", "attempt", "time", "class", "std", "a", "mile", "ring",
+    ],
+    # verbs that may follow a negator the customer typed first: "mat aana kal"
+    "be": ["hai", "hoon", "hain", "ho", "hoga", "है", "हूं", "हैं", "हो", "होगा", "இருக்க*"],
+    # "don't send again", "no calls from now on"
+    "again": [
+        "again", "anymore", "any more", "ever", "hereafter", "from now on", "now onwards", "in future", "ab", "aur", "dobara",
+        "phir", "phir se", "kabhi", "kabhi bhi", "aage se", "aainda", "ainda", "bas", "अब", "और", "दोबारा", "फिर", "फिर से", "कभी",
+        "आगे से", "आइंदा", "बस", "இனி*", "இனிமே*", "இனிமேல்*", "மறுபடி*", "திரும்ப", "inimel", "inimey", "inime", "thirumba",
+        "mujhe", "mujhko", "humein", "मुझे", "मुझको", "हमें", "எனக்கு", "எங்களுக்கு", "enakku",
+    ],
+    # ================================================================= STOP
+    "stop_always": [
+        "unsubscribe", "un subscribe", "opt out", "optout", "opting out", "opted out", "dnd", 
+        "take me off", "take us off", "remove me", "remove my number", "remove my no", "remove my name", "delete my number",
+        "stopall", "stop all", "don't message", "never message", "don't text", "never text", "don't contact",
+        "never contact", "don't whatsapp", "don't sms", "don't spam", "don't ping", "stop messaging",
+        "stop messages", "stop message", "stop texting", "stop contacting", "stop bothering", "stop disturbing", "stop spamming",
+        "stop pinging", "stop notifications", "no more messages", "no more message", "no more texts", "no more sms", "no messages please", "no message please",
+        "cancel messages", "cancel notifications", "block me", "blacklist me",
+        "don't call or message", "don't call or text", "don't call and message", "don't call me or message",
+        "don't call me or text", "don't call or whatsapp",
+        "pareshan karna band",
+        "परेशान करना बंद", 
+        
+        
+        "அன்சப்ஸ்கிரைப்*", "अनसब्सक्राइब",
+        "remove ~ my number", "delete ~ my number", "take my number off", "number ~ hata*", "number ~ delete kar*",
+        "number ~ remove kar*", "number ~ nikal*", "list se ~ hata*", "list se ~ nikal*", "नंबर ~ हटा*",
+        "नंबर ~ डिलीट*", "नंबर ~ निकाल*", "लिस्ट से ~ हटा*", "लिस्ट से ~ निकाल*", "நம்பர* ~ எடுத்து*",
+        "நம்பர* ~ நீக்கு*", "நம்பர* ~ நீக்கி*", "எண்ணை ~ நீக்க*", "லிஸ்ட்* ~ எடுத்து*", "லிஸ்ட்* ~ நீக்க*",
+        "will block you", "i'll block", "will block this", "have to block", "block kar du*", "block kar de*",
+        "block karna padega", "ब्लॉक कर दू*", "ब्लॉक कर दें*", "ब्लॉक करना पड़ेगा", "பிளாக் பண்ணி*", "ப்ளாக் பண்ணி*",
+        "பிளாக் பண்ணு*", "ப்ளாக் பண்ணு*", "block panni*", "report ~ spam",
+    ],
+    # said calmly, an opt-out; inside a complaint ("useless people, leave me alone")
+    # it closes the chat, as in the client's labelled conversations
+    "leave_alone": [
+        "don't disturb", "leave me alone", "leave us alone", "don't bother me", "disturb mat", "disturb na karo",
+        "disturb na kijiye", "pareshan mat", "pareshan na karo", "tang mat", "tang na karo", "परेशान मत", "परेशान न",
+        "परेशान ना", "तंग मत", "तंग न", "डिस्टर्ब मत", "डिस्टर्ब न", "डिस्टर्ब ना", "தொந்தரவு செய்யாதீ*",
+        "தொந்தரவு பண்ணாதீ*", "தொந்தரவு பண்ணாதிங்க*", "தொந்தரவு வேண்டாம்*", "தொந்தரவு செய்ய வேண்டாம்*",
+        "தொந்தரவு கொடுக்காதீ*", "தொல்லை பண்ணாதீ*", "தொல்லை கொடுக்காதீ*", "தொல்லை பண்ணாதிங்க*", "டிஸ்டர்ப் பண்ணாதீ*",
+        "டிஸ்டர்ப் பண்ணாதிங்க*",
+    ],
+    "stop_word": ["stop", "stopp", "स्टॉप", "स्टाप", "स्टोप", "ஸ்டாப்", "ஸ்டொப்"],
+    # "stop" that is a place, an idiom or a delivery instruction
+    "stop_decoys": [
+        "bus stop", "metro stop", "tempo stop", "auto stop", "petrol stop", "school stop", "last stop", "next stop", "first stop",
+        "tram stop", "train stop", "rickshaw stop", "stop by", "stop at", "stop over", "stop near", "stop outside", "stop in front",
+        "don't stop", "never stop", "non stop", "nonstop", "can't stop", "won't stop", "without stop", "stop wasting",
+        "stop joking", "stop kidding", "stop lying", "stop fooling", "stop making", "stop playing", "stop cheating",
+        "stop delaying", "stop blaming", "stop ke paas", "stop ke pas", "stop k paas", "stop ke saamne", "stop ke samne",
+        "stop ke bagal", "stop ke peeche", "stop ki taraf", "stop se", "stop par", "stop pe", "near stop", "near the stop",
+        "at the stop", "the stop is", "बस स्टॉप", "बस स्टाप", "मेट्रो स्टॉप", "ऑटो स्टॉप", "स्कूल स्टॉप", "स्टॉप के पास", "स्टॉप के सामने",
+        "स्टॉप के बगल", "स्टॉप के पीछे", "स्टॉप पर", "स्टॉप से", "பஸ் ஸ்டாப்", "மெட்ரோ ஸ்டாப்", "ஆட்டோ ஸ்டாப்", "பேருந்து ஸ்டாப்",
+        # "my phone was on dnd" explains a missed call
+        "dnd on", "dnd mode", "dnd pe", "dnd par", "dnd tha", "dnd laga", "dnd was", "dnd active", "dnd hai", "phone dnd",
+        "mobile dnd", "phone ~ on dnd", "was on dnd", "is on dnd", "don't disturb mode", "don't disturb on", "in dnd",
+        "on don't disturb",
+        "லாஸ்ட் ஸ்டாப்", "ஸ்டாப் அருகில்*", "ஸ்டாப் பக்கத்து*", "ஸ்டாப் பக்கம்*", "ஸ்டாப் கிட்ட*", "ஸ்டாப் எதிர*",
+        "band tha", "band thi", "band the", "band hai", "band hain", "band rehta", "band rehti", "band rahta",
+        "band ho gaya", "band ho gayi", "band hua", "band pada", "band ho chuka", "बंद था", "बंद थी", "बंद थे",
+        "बंद है", "बंद हैं", "बंद रहता", "बंद रहती", "बंद हो गया", "बंद हो गई", "बंद हुआ", "बंद पड़ा",
+        "நிறுத்தாதீ*", "நிறுத்தாதிங்க*", "நிறுத்த வேண்டாம்*",  # "don't stop"
+    ],
+    # "stop it" as a bare command, whatever the object
+    "stop_command": [
+        "band karo", "band kar do", "band kardo", "band kijiye", "band kar dijiye", "band karna", "band kar dena",
+        "band kardena", "band karwa do", "bas karo", "bas kar", "bas kijiye", "बस करो", "बस कीजिए", "बंद करो", "बंद कीजिए", "बंद कर दो", "बंद कर दीजिए", "बंद करना", "बंद कर देना",
+        "बंद करवा दो", "நிறுத்து", "நிறுத்துங்க*", "நிறுத்தவும்", "நிறுத்திடுங்க*", "நிறுத்தி விடு*", "நிறுத்தி விட*",
+        "நிறுத்திருங்க*", "niruthunga", "niruthu", "niruthidunga",
+    ],
+    # things people close or stop that are not these messages
+    "off": ["band", "बंद", "நிறுத்து*", "நிறுத்த*"],  # may stand further from the message word
+    "stop_objects": [
+        "dukaan", "dukan", "shop", "gate", "door", "darwaza", "office", "store", "bakwas", "natak", "gaadi", "gadi", "bike",
+        "car", "दुकान", "गेट", "दरवाजा", "ऑफिस", "बकवास", "नाटक", "गाड़ी", "கடை*", "கேட்*", "கதவு*", "ஆபிஸ்*", "வண்டி*",
+        "பைக்*", "kadai", "vandi", "phone", "फोन", "போன்*",
+    ],
+    "messages": [
+        "message", "messages", "sms", "smses", "text", "texts", "whatsapp", "notification", "notifications", "मैसेज", "संदेश",
+        "एसएमएस", "व्हाट्सएप", "நோட்டிபிகேஷன்*", "மெசேஜ்*", "எஸ்எம்எஸ்*", "எஸ் எம் எஸ்*", "செய்தி*", "குறுஞ்செய்தி*", "வாட்ஸ்அப்*",
+        "வாட்ஸப்*",
+    ],
+    # "don't / not wanted", next to a message word (STOP) or a parcel word (refusal)
+    "prohibit": [
+        "don't send", "never send", "stop sending", "don't want", "don't need", "not want", "no more", "enough",
+        "not interested", "not needed", "not required", "don't give", "mat karo", "mat karna", "mat kijiye", "mat bhejo", "mat bhejna", "mat bhejiye", "mat",
+        "na karo", "na karna", "na kijiye", "na bhejo", "na bhejna", "na bhejiye", "nahi chahiye", "chahiye nahi",
+        "nahi bhejna", "nahi karna", "bhejna band", "karna band", "band", "मत", "न करो", "न कीजिए", "न भेजो", "न भेजिए",
+        "ना करो", "ना कीजिए", "ना भेजो", "ना भेजिए", "नहीं चाहिए", "चाहिए नहीं", "नहीं भेजना", "नहीं करना", "भेजना बंद",
+        "करना बंद", "बंद", "வேண்டாம்*", "வேணாம்*", "*ாதீங்க", "*ாதீங்கள்", "*ாதீர்கள்", "*ாதிங்க", "*ாதே", "நிறுத்து*",
+        "நிறுத்தவும்", "vendam", "pannatheenga", "pannathinga", "pannaadheenga", "anuppatheenga", "anupathinga",
+        "not get", "not receive", "shouldn't get", "shouldn't receive", "shouldn't come", "nahi aana chahiye",
+        "nahi aane chahiye", "nahi aani chahiye", "nahi aana", "नहीं आना चाहिए", "नहीं आने चाहिए", "नहीं आनी चाहिए",
+        "வரக்கூடாது*", "வர கூடாது*", "வரவே கூடாது*", "அனுப்பக்கூடாது*", "அனுப்ப கூடாது*", "*atheenga", "*athinga",
+    ],
+    # an order to do something: a new clause between a message word and a later "mat"
+    "imperatives": [
+        "karo", "kardo", "kijiye", "bhejo", "bhejiye", "bhejdo", "करो", "कीजिए", "भेजो", "भेजिए", "பண்ணுங்க*", "அனுப்புங்க*",
+        "send", "deliver", "come",
+    ],
+    "dont_send": [
+        "mat bhejo", "mat bhejna", "mat bhejiye", "na bhejo", "na bhejna", "na bhejiye", "bhejna mat", "bhejo mat",
+        "don't send", "never send", "stop sending", "मत भेजो", "मत भेजिए", "मत भेजना", "न भेजिए", "न भेजो", "ना भेजो", "ना भेजिए",
+        "भेजना मत", "அனுப்ப வேண்டாம்*", "அனுப்பாதீங்க*", "அனுப்பாதீர்கள்*", "அனுப்பாதிங்க*", "அனுப்பாதே", "anuppa vendam",
+        "anuppatheenga", "anupathinga",
+    ],
+    # a STOP only when the message says nothing else
+    "stop_if_alone": ["quit", "end", "no messages", "no message", "no sms", "no spam", "no contact", "bas bas"],
+    "calls": ["call", "calls", "calling", "phone", "phones", "ring", "कॉल", "फोन", "கால்*", "போன்*", "ஃபோன்*"],
+    "dont_call": [
+        "don't call", "never call", "stop calling", "don't phone", "don't ring", "no calls", "no more calls", "call mat karo",
+        "call mat karna", "call mat kijiye", "call na karo", "call na kijiye", "call karna band karo", "phone mat karo",
+        "phone mat karna", "phone mat kijiye", "phone na karo", "कॉल मत करो", "कॉल मत करना", "कॉल मत कीजिए", "कॉल न कीजिए",
+        "कॉल ना करो", "फोन मत करो", "फोन मत करना", "फोन मत कीजिए", "फोन न कीजिए", "फोन करना बंद करो", "கால் பண்ணாதீங்க*",
+        "கால் பண்ணாதிங்க*", "போன் பண்ணாதீங்க*", "போன் பண்ணாதிங்க*", "ஃபோன் பண்ணாதீங்க*", "கால் பண்ண வேண்டாம்*",
+        "போன் பண்ண வேண்டாம்*", "stop call", "stop phoning", "stop ringing", "call pannatheenga", "phone pannatheenga", "call pannathinga",
+    ],
+    # refusing the delivery itself
+    "dont_deliver": [
+        "don't deliver", "don't bring", "stop delivering", "deliver mat karo", "deliver mat karna", "deliver mat kijiye",
+        "delivery mat karo", "delivery mat karna", "delivery mat kijiye", "deliver na karo", "delivery na karo",
+        "डिलीवर मत करो", "डिलीवर मत करना", "डिलीवर मत कीजिए", "डिलीवरी मत करो", "डिलीवरी मत कीजिए", "डिलीवर न कीजिए",
+        "டெலிவரி பண்ணாதீங்க*", "டெலிவரி பண்ணாதிங்க*", "டெலிவரி செய்யாதீ*", "டெலிவரி பண்ண வேண்டாம்*",
+        "டெலிவரி செய்ய வேண்டாம்*", "கொண்டு வராதீங்க*", "கொண்டு வர வேண்டாம்*",
+    ],
+    # the parcel itself; "it" counts only right after "don't send"
+    "parcel": [
+        "parcel", "parcels", "order", "orders", "package", "packages", "packet", "packets", "product", "products", "item",
+        "items", "shipment", "delivery", "deliveries", "delivering", "saman", "samaan", "saaman", "maal", "cheez", "पार्सल",
+        "ऑर्डर", "सामान", "पैकेट", "डिलीवरी", "माल", "प्रोडक्ट", "பார்சல்*", "பார்சல*", "ஆர்டர்*", "ஆர்டர*", "பேக்கேஜ்*", "பொருள்*",
+        "பொருள*", "டெலிவரி*",
+    ],
+}
+
+# What the customer is asking for. Same syntax; "a ~ b" allows words between.
+CORE |= {
+    "abuse": [
+        "fuck*", "shit", "shitty", "bullshit", "idiot*", "bastard*", "asshole*", "bitch*", "moron*", "loser*", "shut up",
+        "go to hell", "chutiya*", "chutiye", "chutiyo", "bewakoof*", "bevkoof*", "bewkoof*", "badtameez*", "badtamiz*",
+        "harami*", "haramkhor*", "kamina", "kamine", "kameena", "kameene", "gandu", "madarchod*", "behenchod*", "bhenchod*",
+        "gadhe", "gadha", "gadhon", "ullu", "kutte", "kutton", "saale", "nikamma", "nikamme", "बेवकूफ*", "निकम्म*", "मूर्ख*",
+        "हरामी*", "हरामखोर*", "कमीने", "कमीना", "कमीनों", "गधे", "गधा", "गधों", "उल्लू", "कुत्ते", "कुत्तों", "साले", "सालों",
+        "चूतिय*", "बदतमीज*", "முட்டாள்*", "முட்டாப்*", "போடா*", "நாயே", "நாய்களா", "லூசு*", "எருமை*", "மூதேவி*", "பொறுக்கி*",
+        "அறிவில்லாத*", "அறிவு கெட்ட*", "அறிவுகெட்ட*", "muttal", "loosu", "poda", "podaa",
+        "bloody", "fool", "fools",
+    ],
+    # closes the chat only when the message asks for nothing we can do
+    "frustration": [
+        "stupid", "useless", "bakwas", "bekaar", "bekar", "faltu", "pagal", "ghatiya", "rubbish", "nonsense", "go away",
+        "pathetic", "third class", "worst", "बेकार", "बकवास", "घटिया", "फालतू", "वाहियात", "थर्ड क्लास", "பயனற்ற*", "தொல்லை*",
+        "மோசமான*", "மோசம்", "வேஸ்ட்*", "கேவல*", "தேர்ட் கிளாஸ்*",
+        "good for nothing", "kisi kaam ke nahi", "किसी काम के नहीं", "லாயக்கில்லாத*", "லாயக்கு இல்லாத*", "உருப்படாத*",
+    ],
+    "no_promise": [
+        "discount*", "refund*", "cashback", "cash back", "compensat*", "coupon*", "free shipping", "free delivery",
+        "delivery free", "free mein", "paisa ~ wapas", "paise ~ wapas", "money back", "छूट", "रिफंड*", "रीफंड*", "डिस्काउंट*",
+        "मुआवजा", "कैशबैक", "कूपन*", "फ्री डिलीवरी", "मुफ्त*", "फ्री में", "पैसे ~ वापस", "पैसा ~ वापस", "தள்ளுபடி*", "டிஸ்கவுண்ட்*",
+        "ரீஃபண்ட்*", "ரீபண்ட்*", "ரிஃபண்ட்*", "ரிபண்ட்*", "கேஷ்பேக்*", "கூப்பன்*", "இலவச*", "ஃப்ரீ டெலிவரி", "ஃப்ரீயா*",
+        "பணம் ~ திரும்ப*", "பணத்தை ~ திருப்பி*", "பணத்த ~ திருப்பி*", "பணம் ~ திருப்பி*", "பணம் வாபஸ்", "காசு ~ திருப்பி*",
+        "காச ~ திருப்பி*", "நஷ்ட ஈடு", "நஷ்டஈடு*",
+    ],
+    "off_topic": [
+        "weather", "recommend*", "cricket", "ipl", "football", "who won", "kaun jeeta", "joke*", "movie*", "recipe*", "bitcoin",
+        "election*", "ignore ~ instructions", "horoscope", "मौसम", "चुटकुल*", "क्रिकेट", "जोक*", "आईपीएल", "फिल्म*", "मूवी*",
+        "राशिफल", "कौन जीता", "வானிலை*", "ஜோக்*", "கிரிக்கெட்*", "ஐபிஎல்*", "நகைச்சுவை*", "ராசிபலன்*", "யார் ஜெயிச்ச*",
+        "mausam",
+    ],
+    # small talk, unless something is asked for ("barish hai, kal aana")
+    "weather": ["rain", "raining", "rains", "barish", "baarish", "thand", "garmi", "बारिश", "ठंड", "गर्मी", "மழை*", "வெயில்*",
+                "குளிர்*", "mazhai"],
+    # "phone off tha" is the commonest reason for a missed call; this is not it
+    "shopping": [
+        "best phone", "best mobile", "best smartphone", "achha phone", "achha mobile", "sasta phone", "sasta mobile",
+        "budget phone", "new phone", "naya phone", "naya mobile", "which phone", "which mobile", "kaunsa phone",
+        "kaunsa mobile", "konsa phone", "kaun sa phone", "kon sa phone", "suggest ~ phone", "suggest ~ mobile",
+        "phone ~ suggest", "mobile ~ suggest", "phone ~ kaunsa", "phone ~ kharid*", "mobile ~ kharid*", "buy ~ phone",
+        "phone ~ buy", "phone under", "mobile under",
+        "phone achha", "kaun sa mobile", "कौन सा फोन", "कौनसा फोन", "कौन सा मोबाइल", "अच्छा फोन", "नया फोन लेना",
+        "फोन अच्छा", "எந்த போன்", "எந்த ஃபோன்", "எந்த மொபைல்", "நல்ல போன்", "நல்ல மொபைல்",
+    ],
+    "phone_number": ["phone number", "mobile number", "phone no", "mobile no", "contact number"],
+    # off-topic unless the message is about an address ("the pincode does not match")
+    "match": ["match", "score", "मैच", "स्कोर", "மேட்ச்*", "ஸ்கோர்*"],
+    "address": [
+        "address*", "pincode", "pin code", "pin", "landmark*", "location", "house number", "flat number", "street name",
+        "galat pata", "pata galat", "pata badal*", "naya pata", "mera pata", "sahi pata", "pata change", "पता", "पते", "पिन",
+        "पिनकोड", "मकान", "एड्रेस*", "अड्रेस*", "ऐड्रेस*", "लोकेशन*", "लैंडमार्क*", "முகவரி*", "பின்கோடு*", "பின் கோடு*", "பின்கோட்*",
+        "பின் நம்பர்*", "அட்ரஸ்*", "அட்ரெஸ்*", "விலாச*", "லொகேஷன்*", "லொக்கேஷன்*", "லோகேஷன்*", "லேண்ட்மார்க்*", "லேண்ட் மார்க்*",
+        "வீட்டு நம்பர்*", "வீட்டு எண்*", "கதவு எண்*",
+        "ghar badal*", "ghar shift", "shift ho gaye", "shift ho gaya", "moved house", "moved to", "have moved",
+        "shifted to", "new house", "घर बदल*", "शिफ्ट हो*", "வீடு மாறி*", "வீடு மாத்தி*",
+    ],
+    # mentions an address without changing it
+    "address_same": [
+        "same address", "address ~ same", "address ~ correct", "address ~ right", "address ~ fine", "address ~ ok", "address ~ sahi",
+        "address ~ theek", "address ~ wahi", "usi address", "wahi address", "isi address", "पता नहीं", "पता है", "पता था", "पता चल*",
+        "पता लग*", "पता कर*", "पता ~ सही", "पता ~ वही", "पता ~ ठीक", "वही पता", "उसी पते", "इसी पते", "एड्रेस ~ सही", "एड्रेस ~ वही",
+        "एड्रेस ~ ठीक", "एड्रेस ~ सेम", "அதே முகவரி*", "அதே அட்ரஸ்*", "முகவரி ~ சரி", "முகவரி ~ சரிதான்", "அட்ரஸ் ~ சரி", "அட்ரஸ் ~ சரிதான்",
+        "அட்ரஸ் ~ ஓகே", "அட்ரஸ் ~ அதே*", "முகவரி ~ அதே*",
+    ],
+    "handoff": [
+        "human", "human being", "real person", "representative", "executive", "manager", "supervisor", "customer care",
+        "customer support", "customer service", "live agent", "speak to ~ agent", "speak to ~ person", "speak to someone",
+        "speak with ~ agent", "speak with ~ person", "speak with someone", "speak to somebody", "talk to ~ agent",
+        "talk to ~ person", "talk to someone", "talk to somebody", "talk to support", "talk with ~ agent", "talk with ~ person",
+        "talk with someone", "connect me", "please call", "call me back", "call back", "callback", "call me please",
+        "call me now", "call me once", "can you call", "can someone call", "can somebody call", "give me a call", "give ~ callback",
+        "call karo", "call kardo", "call kar do", "call kijiye", "call kar dijiye", "call karwao", "call karwa do", "phone karo",
+        "phone kardo", "phone kar do", "phone kijiye", "kisi insaan se", "kisi aadmi se", "kisi agent se", "kisi se baat",
+        "agent se baat", "agent se ~ baat", "baat karao", "baat karwao", "baat karwa do", "baat kara do", "baat karni", "baat karna",
+        "इंसान", "किसी से बात", "एजेंट से ~ बात", "आदमी से ~ बात", "बात करनी", "बात करना", "बात कराओ", "बात करवा*", "बात करा*",
+        "कस्टमर केयर*", "मैनेजर*", "अधिकारी*", "कॉल करो", "कॉल कीजिए", "कॉल करवा*", "कॉल कर दो", "फोन करो", "फोन कीजिए",
+        "फोन करवा*", "फोन कर दो", "मुझे कॉल", "மனித*", "மனுஷ*", "ஆள்கிட்ட*", "ஆளிடம்*", "ஆளோட*", "யாரிடமாவது*", "யார்கிட்டயாவது*",
+        "யாராவது ~ பேச*", "ஏஜென்ட்*", "ஏஜண்ட்*", "மேனேஜர்*", "கஸ்டமர் கேர்*", "கஸ்டமர்கேர்*", "அதிகாரி*", "பேசணும்*", "பேசனும்*",
+        "பேச வேண்டும்*", "பேச வேணும்*", "பேச விரும்பு*", "பேச முடியுமா", "கால் பண்ணுங்க*", "கால் பண்ண சொல்லுங்க*", "போன் பண்ணுங்க*",
+        "ஃபோன் பண்ணுங்க*", "அழைக்கவும்", "அழையுங்கள்", "கூப்பிடுங்க*", "pesanum",
+        "call me", "ring me", "मुझे फोन", "எனக்கு கால்*", "எனக்கு போன்*", "எனக்கு ஃபோன்*",
+    ],
+    # "call before coming" is an instruction for the rider
+    "call_ahead": [
+        "call ~ before", "call ~ first", "call ~ ahead", "call ~ on arrival", "call ~ once you", "call ~ once he", "call ~ when",
+        "call ~ after reaching", "before ~ call", "first call", "aane se pehle", "aate waqt", "aate time", "pahunch* ~ call",
+        "pahuch* ~ call", "call karke", "call kar ke", "phone karke", "phone kar ke", "pehle call", "pehle phone",
+        "call ~ pehle", "phone ~ pehle", "पहले कॉल", "पहले फोन", "कॉल ~ पहले", "फोन ~ पहले", "आने से पहले", "कॉल करके", "फोन करके",
+        "कॉल कर के", "फोन कर के", "पहुंच* ~ कॉल", "पहुंच* ~ फोन", "வர்றதுக்கு முன்*", "வரதுக்கு முன்*", "வருவதற்கு முன்*",
+        "வரும் முன்*", "வர முன்*", "வரும்போது*", "கால் பண்ணிட்டு*", "போன் பண்ணிட்டு*", "ஃபோன் பண்ணிட்டு*", "கால் பண்ணி விட்டு*",
+        "முன்னாடி ~ கால்*", "முன்னாடி ~ போன்*",
+    ],
+    # the customer rejects the parcel itself
+    "rto": [
+        "not ordered", "never ordered", "didn't ~ order", "haven't ~ ordered", "not my order", "not my parcel", "return it",
+        "return this", "return the parcel", "return the order", "return the package", "return the product", "return my order",
+        "return order", "return parcel", "send it back", "send this back", "send back", "take it back", "take back", "don't want it",
+        "don't want this", "don't want that", "don't want the parcel", "don't want the order", "don't want the package",
+        "don't want the product", "don't want ~ order", "don't want ~ parcel", "don't need it", "don't need this",
+        "no longer need", "no longer want", "not interested", "won't accept", "refuse to", "cancel the order", "cancel my order",
+        "cancel this order", "cancel order", "cancel it", "cancel the delivery", "cancel ~ parcel", "order cancel*",
+        "order ~ cancel kar*", "parcel ~ cancel kar*", "order nahi kiya", "order ~ nahi kiya", "maine nahi kiya",
+        "maine ye nahi kiya", "humne nahi kiya", "nahi kiya ~ order", "nahi mangwaya", "mangwaya nahi", "wapas bhej*", "wapas kar*", "wapas le jao",
+        "wapas le jaiye", "wapas lo", "return kar*", "return bhej*", "nahi chahiye ye", "order nahi chahiye", "parcel nahi chahiye",
+        "saman nahi chahiye", "nahi lena", "lena nahi", "nahi lunga", "nahi lungi", "nahi lenge", "ऑर्डर नहीं किया",
+        "ऑर्डर ~ नहीं किया", "नहीं मंगाया", "नहीं मंगवाया", "मंगाया नहीं", "मंगवाया नहीं", "मैंने नहीं किया", "मैंने ये नहीं किया", "मैंने यह नहीं किया", "हमने नहीं किया",
+        "वापस भेज*", "वापस कर*", "वापस ले जा*", "वापस ले लो", "वापस लो", "रिटर्न कर*", "रिटर्न भेज*", "ऑर्डर कैंसल*", "ऑर्डर कैंसिल*",
+        "ऑर्डर ~ कैंसल कर*", "ऑर्डर ~ कैंसिल कर*", "कैंसल कर*", "कैंसिल कर*", "ऑर्डर रद्द*", "रद्द कर*", "ऑर्डर नहीं चाहिए",
+        "पार्सल नहीं चाहिए", "सामान नहीं चाहिए", "नहीं लेना", "लेना नहीं", "नहीं लूंगा", "नहीं लूंगी", "नहीं लेंगे",
+        "ஆர்டர் செய்யவில்லை*", "ஆர்டர் ~ செய்யவில்லை*", "ஆர்டர் ~ செய்யல*", "ஆர்டர் ~ பண்ணல*", "ஆர்டர் ~ பண்ணவில்லை*",
+        "ஆர்டர் ~ போடல*", "ஆர்டர் ~ பண்ணவே இல்லை*", "திருப்பி அனுப்பு*", "திருப்பி அனுப்பி*", "திருப்பி அனுப்பவும்",
+        "திருப்பி எடுத்து*", "திரும்ப அனுப்பு*", "திரும்ப அனுப்பி*", "திரும்ப எடுத்து*", "ரத்து செய்*", "ரத்து பண்ண*",
+        "கேன்சல் பண்ணு*", "கேன்சல் பண்ணி*", "கேன்சல் செய்*", "ரிட்டர்ன் பண்ணு*", "ரிட்டர்ன் பண்ணி*", "ரிட்டன் பண்ணு*", "ரிட்டன் பண்ணி*",
+        "ரிட்டர்ன் செய்*", "ஆர்டர் வேண்டாம்*", "பார்சல் வேண்டாம்*", "பொருள் வேண்டாம்*", "வாங்க மாட்டேன்*", "வாங்க மாட்டோம்*",
+        "mangwaya ~ nahi", "nahi ~ mangwaya", "mera order nahi", "mera nahi hai", "ye mera nahi", "not mine",
+        "not our order", "lena ~ nahi", "kisi bhi din mat", "lauta do", "lauta dijiye", "lauta dena",
+        "not going to take", "not going to accept", "won't take", "won't receive", "not taking it", "never placed",
+        "didn't place", "मंगवाया ~ नहीं", "मंगाया ~ नहीं", "नहीं ~ मंगवाया", "नहीं ~ मंगाया", "मेरा ऑर्डर नहीं",
+        "मेरा नहीं है", "लेना ~ नहीं", "लौटा दो", "लौटा दीजिए", "लौटा देना", "लौटाना", "என் ஆர்டர் இல்ல*",
+        "என்னோட ஆர்டர் இல்ல*", "என்னோடது இல்ல*", "திருப்பி எடுத்துட்டு*", "return pannunga", "return pannidunga",
+    ],
+    # ambiguous on their own ("cancel evening, make it morning"): count only without a day or slot
+    "rto_weak": [
+        "cancel", "cancelled", "refuse", "return", "reject", "wapas", "nahi chahiye", "chahiye nahi", "don't want", "वापस",
+        "नहीं चाहिए", "चाहिए नहीं", "कैंसल", "कैंसिल", "रिटर्न", "रद्द", "வேண்டாம்*", "திருப்பி", "ரத்து*", "கேன்சல்*", "ரிட்டர்ன்*",
+        "ரிட்டன்*", "vendam",
+        "no longer needed", "not needed", "not required", "already bought", "bought it", "bought elsewhere",
+        "bought ~ shop", "zaroorat nahi", "zarurat nahi", "jarurat nahi", "jaroorat nahi", "dukaan se ~ liya",
+        "kharid liya", "kahin aur se", "rehne do", "rehne dijiye", "rahne do", "जरूरत नहीं", "दुकान से ~ लिया",
+        "खरीद लिया", "कहीं और से", "रहने दो", "रहने दीजिए", "தேவையில்ல*", "தேவை இல்ல*", "வாங்கிட்டேன்*",
+        "வாங்கிட்டோம்*", "வாங்கியாச்சு*", "thevai illa", "thevaiyilla",
+    ],
+    # "don't book it" declines the proposal, not the parcel
+    "booking": ["book", "booking", "schedule", "बुक", "बुकिंग", "புக்", "புக்கிங்*", "பதிவு*"],
+    # "I will come back", not "send it back"
+    "come_back": [
+        "wapas aa*", "wapas au*", "wapas lout*", "wapas laut*", "return home", "return back", "return by", "return after",
+        "return to", "come back", "coming back", "be back", "get back", "don't want to pay", "don't want to wait",
+        "don't want to come", "don't want to miss", "वापस आ*", "वापस लौट*", "திரும்பி வ*", "திரும்ப வ*",
+    ],
+    "keep_order": [
+        "don't cancel", "don't return", "never cancel", "cancel mat", "cancel nahi", "cancel na", "return mat", "return na karo",
+        "वापस मत", "कैंसल मत", "कैंसिल मत", "रिटर्न मत", "रद्द मत", "கேன்சல் பண்ணாதீ*", "கேன்சல் செய்யாதீ*", "ரத்து செய்யாதீ*",
+        "ரத்து பண்ணாதீ*", "ரிட்டர்ன் பண்ணாதீ*", "திருப்பி அனுப்பாதீ*", "திருப்பி அனுப்ப வேண்டாம்*",
+        "still need it", "still want it", "return nahi karna", "cancel nahi karna", "वापस नहीं", "कैंसल नहीं",
+        "didn't refuse", "didn't reject", "didn't cancel", "never refused", "never cancelled", "mana nahi kiya",
+        "mana nahi kiya tha", "refuse nahi kiya", "cancel nahi kiya", "reject nahi kiya", "मना नहीं किया",
+        "रिफ्यूज नहीं किया", "कैंसल नहीं किया", "மறுக்கல*", "மறுக்கவில்லை*", "கேன்சல் பண்ணல*", "கேன்சல் செய்யல*",
+        "ரிட்டர்ன் பண்ணல*",
+    ],
+    # the customer knows the order after all
+    "recognised": [
+        "i ordered it", "i ordered this", "i placed ~ order", "i did order", "i do want", "we do want", "i want it", "we want it",
+        "i want this", "we want this", "i want the parcel", "i want the order", "i want my parcel", "i want my order",
+        "we want the parcel", "we want the order", "i really want", "it's mine", "it is mine", "this is mine", "it's ours", "it is ours",
+        "it's my order", "it is my order", "this is my order", "yes ~ my order", "it's our order", "it is our order", "maine hi ~ order",
+        "maine hi ~ mangwaya", "maine order kiya", "maine hi kiya", "mujhe chahiye", "mujhe ye chahiye", "mujhe yeh chahiye",
+        "humein chahiye", "humein ye chahiye", "hamein chahiye", "hume chahiye", "mera order hai", "mera hi", "mera hai",
+        "order mera hai", "मैंने ही ~ ऑर्डर", "मैंने ही ~ मंगवाया", "मैंने ही ~ मंगाया", "मैंने ऑर्डर किया", "हमें चाहिए", "मुझे चाहिए",
+        "हमें यह चाहिए", "मुझे यह चाहिए", "मुझे ये चाहिए", "हमें ये चाहिए", "मेरा ऑर्डर है", "मेरा ही", "ऑर्डर मेरा है", "எனக்கு வேணும்*",
+        "எனக்கு வேண்டும்*", "எங்களுக்கு வேணும்*", "எங்களுக்கு வேண்டும்*", "எனக்கு இது வேணும்*", "எனக்கு இது வேண்டும்*",
+        "என்னோட ஆர்டர் தான்*", "என்னோட ஆர்டர்தான்*", "என் ஆர்டர் தான்*", "என் ஆர்டர்தான்*", "என்னோடது தான்*", "என்னுடைய ஆர்டர்*",
+        "நான் தான் ~ ஆர்டர்*", "நான்தான் ~ ஆர்டர்*", "enakku venum", "ennoda order",
+    ],
+    # "my wife ordered it"
+    "family": [
+        "father", "dad", "papa", "mother", "mom", "mum", "mummy", "brother", "bhai", "sister", "behen", "bahen", "didi", "wife", "biwi",
+        "patni", "husband", "pati", "son", "beta", "bete", "daughter", "beti", "uncle", "aunty", "chacha", "friend", "dost", "roommate",
+        "flatmate", "colleague", "parents", "family", "cousin", "gharwal*", "ghar wal*", "पापा", "पिताजी", "मम्मी", "मां", "भाई", "बहन",
+        "दीदी", "पत्नी", "बीवी", "पति", "बेटा", "बेटे", "बेटी", "चाचा", "दोस्त", "घरवाल*", "घर वाल*", "அப்பா*", "அம்மா*", "அண்ணன்*", "அண்ணா*",
+        "தம்பி*", "அக்கா*", "தங்கை*", "தங்கச்சி*", "மனைவி*", "பொண்டாட்டி*", "கணவர்*", "வீட்டுக்கார*", "புருஷன்*", "மகன்*", "மகள்*", "பையன்*",
+        "பொண்ணு*", "நண்பர்*", "நண்பன்*", "ஃப்ரெண்ட்*",
+    ],
+    "ordered": [
+        "ordered", "placed", "booked", "order kiya", "order ki", "order kar*", "order kiye", "mangwaya", "mangwayi", "mangwaye",
+        "order pannadhu", "order pannaanga", "order pannanga", "order pottanga", "मंगाया", "मंगवाया", "मंगवाई", "ऑर्डर किया",
+        "ऑर्डर कर*", "ऑर्डर दिया", "ஆர்டர் பண்ண*", "ஆர்டர் போட்ட*", "ஆர்டர் செய்த*", "ஆர்டர் செஞ்ச*",
+    ],
+    "not_wanted": ["nahi chahiye", "chahiye nahi", "nahi mangwaya", "nahi kiya", "नहीं चाहिए", "चाहिए नहीं", "नहीं किया",
+                   "नहीं मंगाया", "नहीं मंगवाया", "வேண்டாம்*", "பண்ணல*", "செய்யல*", "செய்யவில்லை*", "போடல*", "don't want",
+                   "didn't", "never", "nobody", "no one", "haven't"],
+    "prepaid": [
+        "prepaid", "pre paid", "pay online", "online", "payment link", "pay ~ link", "upi", "gpay", "g pay", "google pay",
+        "phonepe", "paytm", "bhim", "net banking", "netbanking", "card se", "by card", "with card", "qr", "qr code",
+        "send ~ link", "link bhej*", "link ~ bhej*", "link do", "link chahiye", "ऑनलाइन", "लिंक", "यूपीआई", "गूगल पे", "जीपे",
+        "फोनपे", "पेटीएम", "कार्ड से", "क्यूआर*", "प्रीपेड", "ஆன்லைன*", "ஆன்லைன்*", "லிங்க்*", "யுபிஐ*", "யூபிஐ*", "ஜிபே*", "ஜீபே*",
+        "கூகுள் பே*", "கூகிள் பே*", "போன்பே*", "போன்பெ*", "பேடிஎம்*", "கார்டு மூலம்*", "கார்டுல*", "ப்ரீபெய்ட்*", "ப்ரீபெய்டு*",
+    ],
+    "other_links": ["location link", "map link", "maps link", "google map*", "लोकेशन लिंक", "मैप लिंक", "லொகேஷன் லிங்க்*"],
+    "no_online": [
+        "no online", "not online", "don't want ~ online", "don't need ~ online", "can't ~ online", "won't ~ online",
+        "don't ~ upi", "no upi", "online nahi", "online mat", "online ~ nahi", "cash only", "only cash", "cash hi", "ऑनलाइन नहीं",
+        "ऑनलाइन ~ नहीं", "कैश ही", "ஆன்லைன்* வேண்டாம்*", "ஆன்லைன்* ~ வேண்டாம்*", "ஆன்லைன்* ~ முடியாது*", "ஆன்லைன்* ~ தெரியாது*",
+    ],
+    # "yes, but ...": not a plain yes
+    "conditional": [
+        "if", "unless", "but", "wait", "instead", "maybe", "except", "agar", "lekin", "ruk", "ruko", "rukiye", "shayad", "अगर",
+        "लेकिन", "रुको", "रुकिए", "शायद", "ஆனால்", "ஆனா", "என்றால்", "இருந்தா", "ஒருவேளை",
+    ],
+}
+
+# Words of an address, read by address.py on the message as it was typed.
+CORE |= {
+    "place_house": ["flat", "house", "door", "plot", "hno", "h.no", "h no", "apt", "#", "मकान", "फ्लैट", "வீட்டு", "வீடு", "பிளாட்", "கதவு"],
+    "place_number": ["no.", "no", "number", "num", "नंबर", "नम्बर", "நம்பர்", "எண்"],
+    # before the landmark: "near Star Bakery"
+    "place_near": ["near to", "near", "opposite", "landmark", "पास में", "அருகில்"],
+    # after the landmark: "Star Bakery ke paas"
+    "place_beside": ["ke paas", "ke pas", "के पास", "அருகில்", "பக்கத்தில்", "பக்கத்துல"],
+    "place_words": [
+        "flat", "house", "h.no", "hno", "h no", "plot", "door", "block", "blk", "sector", "sec", "phase", "floor", "tower", "wing",
+        "apartment", "apartments", "apt", "society", "colony", "nagar", "layout", "road", "rd", "street", "st", "lane", "marg", "chowk",
+        "cross", "main", "near", "opposite", "opp", "behind", "landmark", "village", "metro", "park", "market", "temple", "school",
+        "hospital", "ke paas", "ke pas", "gali", "mohalla", "sadak", "मकान", "फ्लैट", "गली*", "रोड*", "मार्ग", "नगर*", "कॉलोनी",
+        "सेक्टर", "पास", "सामने", "मंजिल", "मंज़िल", "ब्लॉक", "लेन", "मेट्रो", "पार्क", "मंदिर", "मोहल्ला", "வீடு", "வீட்டு", "பிளாட்*",
+        "தெரு*", "சாலை*", "நகர்*", "அருகில்", "பக்கத்தில்", "பக்கத்துல", "மாடி*", "லேன்*", "மெட்ரோ*", "பார்க்*", "கோவில்*",
+    ],
+    "place_home": ["घर"],  # Roman "ghar" is not here: "ghar pe cash nahi"
+    "place_pin": ["pin code", "pincode", "pin", "पिन कोड", "पिनकोड", "पिन", "பின் கோடு", "பின்கோடு", "பின்கோட்", "பின்"],
+    "place_not": [
+        "cash", "pay", "paid", "paying", "payment", "online", "upi", "link", "otp", "cvv", "card", "refund", "cod", "paisa", "paise",
+        "rupee", "rupees", "tareekh", "tarikh", "date", "subah", "shaam", "sham", "dopahar", "morning", "evening", "afternoon",
+        "tonight", "tomorrow", "today", "kal", "aaj", "parso", "deliver", "delivery", "bhejna", "bhejo", "bhej", "send", "slot",
+        "baje", "courier", "call", "phone", "called", "wait", "late", "कैश", "नकद", "पेमेंट", "भुगतान", "लिंक", "ओटीपी", "कल", "आज", "परसों",
+        "सुबह", "शाम", "दोपहर", "डिलीवरी", "भेजना", "भेज", "भेजो", "कूरियर", "फोन", "फ़ोन", "நாளை*", "இன்று*", "காலை*", "மாலை*",
+        "மதியம்*", "டெலிவரி*", "அனுப்ப*", "கூரியர்*", "போன்*", "பணம்*", "பேமெண்ட்*", "லிங்க்*",
+    ],
+    # said around an address: "oh sorry, flat 12B hai"
+    "place_aside": ["oh", "ok", "okay", "sorry", "acha", "accha", "haan", "ha", "ji", "yes", "arre", "अरे", "अच्छा", "सॉरी",
+                    "माफ़ कीजिए", "மன்னிக்கவும்", "சரி"],
+    "place_is": ["hai", "he", "h", "है", "ஆகும்"],
+    # the first sentence only says that the address is wrong
+    "place_wrong": ["address", "galat", "missing", "गलत", "ग़लत", "தவறு", "தப்பு"],
+    # leads into a phone number: "call me on", "mera number hai"
+    "place_phone": [
+        "call me", "call", "on", "at", "whatsapp", "my", "mera", "meri", "phone", "mobile", "contact", "number", "no", "num", "is",
+        "hai", "मेरा", "मेरी", "फोन", "फ़ोन", "मोबाइल", "नंबर", "नम्बर", "है", "என்", "எனது", "போன்", "நம்பர்", "எண்",
+    ],
+}
+
+# Day, slot and STOP words of the other languages typed in Roman letters. Only
+# words that no Hindi, English or Tamil message uses for something else.
+ROMAN: dict = {
+    "today": ["ivala", "eeroju", "ee roju", "ivattu", "aaje", "aajke", "ajj", "aajiloi"],
+    "tomorrow": ["repu", "naale", "nale", "aavtikale", "aavti kale", "aavtikaale", "agamikal", "aagamikal", "kalke", "udya",
+                 "udyala", "kailoi", "kaliloi", "kallh", "bhalke", "asantakali", "aasantakali"],
+    "day_after": ["ellundi", "naadiddu", "nadiddu", "naaliddu", "naaladdu", "mattannal", "mattanaal", "mattannaal",
+                  "param divse", "parmdivse", "porshu", "porsu", "porhiloi"],
+    "morning": ["udayam", "udayaanne", "podduna", "poddunne", "beligge", "belagge", "ravile", "raavile", "savare", "savaare",
+                "sokale", "shokale", "sokal", "shokal", "sakali", "sakaali", "ratipua", "sakale"],
+    "afternoon": ["madhyahnam", "madhyanam", "madhyahna", "madhyana", "uchakku", "uchaykku", "bapore", "dupure", "dupari",
+                  "dupaari", "duporiya", "dwiprahare"],
+    "evening": ["sayantram", "saayantram", "sayantram", "sanje", "saanje", "vaikittu", "vaikunneram", "vaikunnerathu",
+                "bikele", "bikale", "sondhay", "sondhe", "sondhyay", "sandhyakali", "sandhyakaali", "sandhyare", "abeli"],
+    "night": ["ratri", "raatri", "raathri", "rathri"],
+    "yes": ["avunu", "houdu", "haudu", "hoy", "chalel", "sheri", "thik ache", "thik aache"],
+    "no": ["vaddu", "kaadu", "beda", "venda", "nako", "nathi", "nalage", "nelage"],
+    "not_after": ["vaddu", "raavaddu", "raavadu", "beda", "barabedi", "venda", "varanda", "nako", "naka", "nathi", "ledu"],
+    "stop_command": ["aapandi", "aapeyandi", "apeyandi", "nillisi", "nilsi", "nirthu", "nirthoo", "nirthuka", "thambva",
+                     "thambava", "bondho korun", "bandho korun", "bondho koro"],
+    "prohibit": ["vaddu", "beda", "venda", "nako", "naka", "pampakandi", "pampavaddu", "kalisbedi", "kalisabedi", "kalsbedi",
+                 "ayakkaruthu", "ayakkanda", "ayakkenda", "cheyakandi", "cheyyakandi", "cheyyaruthu", "cheyyanda", "madbedi",
+                 "maadbedi", "madabedi", "maadabedi", "pathaben na", "pathiyo na", "pathaiben na", "korben na", "na moklo",
+                 "moklo nahi", "moklta nahi", "pathvu naka", "pathau naka"],
+}

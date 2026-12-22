@@ -153,7 +153,7 @@ def test_returned_shipments_stay_in_the_rescue_denominator(client, fake, tenant_
 def test_model_receives_only_allowed_terms(settings, monkeypatch):
     from dataclasses import replace
 
-    from relay.conversation.recovery import suggest
+    from relay.conversation.intents import suggest
     from relay.integrations.sarvam.client import ChatResult, SarvamClient
 
     def check(self, messages):

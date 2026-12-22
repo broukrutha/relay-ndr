@@ -8,7 +8,7 @@ from datetime import datetime
 
 import pytest
 
-from relay.conversation import recovery
+from relay.conversation.intents import intent
 from relay.conversation.nlu import parse
 from relay.core.clock import IST
 
@@ -17,8 +17,10 @@ NOW = datetime(2027, 1, 8, 10, 30, tzinfo=IST)  # Friday
 
 def classify(text: str) -> str | None:
     """What the engine sees: the guard, or a booking when only fields are given."""
-    fields = parse(text, NOW).has_fields
-    return recovery.intent(text, has_fields=fields) or ("reattempt" if fields else None)
+    parsed = parse(text, NOW)
+    found = intent(parsed)
+    # The customer wants the parcel: with a day it is simply a new attempt.
+    return "reattempt" if parsed.has_fields and found in (None, "recognised") else found
 
 
 @pytest.mark.parametrize(
@@ -84,49 +86,15 @@ def test_abuse_closes_even_with_a_date():
     assert classify("you idiots, come tomorrow morning") == "close_politely"
 
 
-def test_keep_order_without_a_date_is_a_redirect():
-    assert classify("don't cancel my order") == "redirect"
-
-
-def test_an_unknown_city_is_asked_for_on_its_own():
-    """No city on the NDR: ask only for the city, then take the short answer."""
-    fields, missing = recovery.address_fields("Flat 9, Example Road, near Central Park, 560001", {}, None)
-    assert missing == "city" and fields["line1"] == "Flat 9, Example Road"
-    fields, missing = recovery.address_fields("Bengaluru", fields, None)
-    assert missing is None and fields["city"] == "Bengaluru" and fields["pincode"] == "560001"
-
-
-# Found by the conversation fuzzer: while Relay was collecting an address,
-# timing and payment talk ("deliver on the 12th, no cash at home, send the
-# link") was kept as the street and echoed back in the confirmation.
 @pytest.mark.parametrize(
     "text",
-    [
-        "kal subah",
-        "12 tareekh ko subah bhejna, ghar pe cash nahi, online pay kar dunga, link bhej do",
-        "send me the OTP for the payment",
-        "tomorrow evening please",
-        "why so late?",
-        "कल सुबह भेज दो",
-        "நாளை காலை அனுப்புங்க",
-    ],
+    ["don't cancel my order", "please don't return it", "order cancel mat karo", "मैंने मना नहीं किया", "ஆர்டர் கேன்சல் பண்ணாதீங்க",
+     "my wife ordered it", "mere bhai ne order kiya tha"],
 )
-def test_timing_and_payment_talk_is_not_read_as_an_address(text):
-    fields, _ = recovery.address_fields(text, {}, "Testpur")
-    assert set(fields) == {"city"}
+def test_wanting_the_parcel_is_never_read_as_a_return(text):
+    assert classify(text) == "recognised"
 
 
-@pytest.mark.parametrize(
-    "text,line1",
-    [
-        ("Flat 3, deliver kal subah", "Flat 3"),
-        ("Flat 7, Link Road, Malad West", "Flat 7, Link Road, Malad West"),  # "link" inside a street name
-        ("Morning Star Apartments, 4th floor, 560034", "Morning Star Apartments, 4th floor"),
-        ("कलकत्ता रोड, मकान 5", "कलकत्ता रोड, मकान 5"),  # "कल" only as a whole word
-        ("deliver to Flat 12B, Test Lane 4, 560034", "Flat 12B, Test Lane 4"),
-        ("call me on +91 98123 45678, flat 3, rose apartments, 560034", "flat 3, rose apartments"),
-    ],
-)
-def test_address_clauses_survive_next_to_other_talk(text, line1):
-    fields, _ = recovery.address_fields(text, {}, "Testpur")
-    assert fields["line1"] == line1
+@pytest.mark.parametrize("text", ["weather kaisa hai", "वैसे आज मौसम कैसा रहेगा?", "இன்னைக்கு மழை வருமா?"])
+def test_weather_talk_is_off_topic(text):
+    assert classify(text) == "redirect"

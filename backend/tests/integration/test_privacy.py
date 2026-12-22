@@ -58,6 +58,49 @@ def test_payment_secrets_are_masked_but_postal_pins_and_awbs_are_not():
         assert mask_payment_data(harmless) == (harmless, False)
 
 
+@pytest.mark.parametrize(
+    "text,secret",
+    [
+        ("मेरा ओटीपी 1234 है", "1234"),
+        ("मेरा ओटीपी १२३४ है", "१२३४"),
+        ("सीवीवी 123", "123"),
+        ("यूपीआई पिन 1234", "1234"),
+        ("मेरा कार्ड नंबर 123456789012", "123456789012"),
+        ("என் ஓடிபி 123456", "123456"),
+        ("আমার ওটিপি ১২৩৪৫৬", "১২৩৪৫৬"),
+        ("ఓటీపీ 1234", "1234"),
+        ("ಒಟಿಪಿ 1234", "1234"),
+        ("ഒടിപി 1234", "1234"),
+        ("ଓଟିପି 1234", "1234"),
+        ("ਓਟੀਪੀ 1234", "1234"),
+        ("ઓટીપી 1234", "1234"),
+        ("او ٹی پی 1234", "1234"),
+        ("482913 is my OTP", "482913"),
+        ("atm ka pin 1234", "1234"),
+        ("mpin 1234", "1234"),
+    ],
+)
+def test_payment_secrets_are_masked_in_every_script(text, secret):
+    from relay.core.privacy import mask_payment_data
+
+    masked, found = mask_payment_data(text)
+    assert found and secret not in masked and "removed]" in masked
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "पिन ५६००३४", "பின்கோடு 560034", "mera pin 560034", "send me the OTP for the payment", "expected 12/01",
+        "exact address: 12/29 Gandhi road", "Flat 9, near Test Bank ATM, PIN 560034", "Test Bank ATM ke paas pin 560034",
+        "opposite Test Bank ATM pin 560034", "टेस्ट बैंक एटीएम के पास, पिन ५६००३४",
+    ],
+)
+def test_addresses_and_dates_are_not_mistaken_for_secrets(text):
+    from relay.core.privacy import mask_payment_data
+
+    assert mask_payment_data(text) == (text, False)
+
+
 @pytest.mark.parametrize("lang", ["en", "hi", "ta"])
 def test_card_number_typed_as_a_house_number_never_reaches_the_address_or_storage(client, fake, tenant_key, sf, lang):
     """Found by the conversation fuzzer: at the house-number step any text with

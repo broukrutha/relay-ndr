@@ -246,12 +246,98 @@ def test_unknown_reasons_go_to_the_desk(client, fake, tenant_key, sf):
     assert fake.bookings(tenant_key) == []
 
 
+def test_dont_cancel_my_order_asks_for_a_day_and_returns_nothing(client, fake, tenant_key):
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
+    [reply] = say(client, cid, "please don't cancel my order")
+    assert "day" in reply and "slot" in reply and "Sorry" not in reply
+    say(client, cid, "tomorrow")
+    [reply] = say(client, cid, "don't cancel it")
+    assert "Which slot" in reply  # the day is kept
+    assert fake.writes("/rto") == [] and fake.writes("/reattempt") == []
+
+
+def test_any_time_gets_the_earliest_open_slot_and_still_needs_a_yes(client, fake, tenant_key, clock):
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
+    [reply] = say(client, cid, "any time is fine")
+    assert "Which day" in reply
+    clock.set(datetime(2027, 1, 8, 12, 30, tzinfo=IST))  # the morning and afternoon slots have started
+    [reply] = say(client, cid, "today")
+    assert "Fri, 8 Jan (today), evening" in reply and "YES" in reply
+    assert fake.writes("/reattempt") == []
+    say(client, cid, "yes")
+    [write] = fake.writes("/reattempt")
+    assert (write.payload["date"], write.payload["slot"]) == ("2027-01-08", "evening")
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["book it for yesterday night", "book it for yesterday", "yes, at night", "ok after 9 pm", "haan 8 baje", "हाँ रात को", "சரி, இரவு"],
+)
+def test_a_yes_to_another_time_does_not_confirm_the_proposal(client, fake, tenant_key, sf, text):
+    """Found by the conversation fuzzer: "book it for yesterday night" booked the open Monday proposal."""
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
+    say(client, cid, "monday evening")
+    [reply] = say(client, cid, text)
+    say(client, cid, "ok")  # answers the new question, not the old proposal
+    assert fake.writes("/reattempt") == [] and _actions(sf) == []
+    assert reply
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["yes, tomorrow morning", "haan kal subah", "tomorrow is fine", "हाँ, कल सुबह", "ஆம், நாளை காலை", "yes, I was out yesterday"],
+)
+def test_a_yes_that_repeats_the_proposal_confirms_it(client, fake, tenant_key, text):
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
+    say(client, cid, "tomorrow morning")
+    say(client, cid, text)
+    [write] = fake.writes("/reattempt")
+    assert (write.payload["date"], write.payload["slot"]) == ("2027-01-09", "morning")
+
+
+def test_the_same_message_twice_is_not_a_confirmation(client, fake, tenant_key):
+    """A double tap or a network resend must not confirm a proposal the customer has not seen."""
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
+    [first] = say(client, cid, "ok tomorrow morning")
+    [second] = say(client, cid, "Ok, tomorrow morning")
+    assert first == second and "Please confirm" in first
+    assert fake.writes("/reattempt") == []
+
+
+def test_a_yes_before_any_proposal_asks_for_the_day(client, fake, tenant_key):
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
+    [reply] = say(client, cid, "yes please")
+    assert "day" in reply and "slot" in reply and "Sorry" not in reply
+    say(client, cid, "monday")
+    [reply] = say(client, cid, "ok")
+    assert "Which slot" in reply
+
+
+def test_a_night_request_does_not_fall_back_to_an_earlier_slot(client, fake, tenant_key):
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
+    say(client, cid, "morning")
+    [reply] = say(client, cid, "tomorrow night")
+    assert "only in the morning, afternoon or evening" in reply
+    [reply] = say(client, cid, "evening then")
+    assert "Sat, 9 Jan (tomorrow), evening" in reply
+
+
+@pytest.mark.parametrize(
+    "preferred,language",
+    [("en", "en"), ("hi", "hinglish"), ("hinglish", "hinglish"), ("ta-IN", "ta"), ("TA", "ta"), ("fr", "en"), (None, "en"), ("", "en")],
+)
+def test_opening_language_follows_the_tms_preference(preferred, language):
+    from relay.conversation.engine import opening_language
+
+    assert opening_language(preferred) == language
+
+
 def test_unsupported_language_gets_one_notice_and_goes_to_a_person(client, fake, tenant_key, sf):
-    from relay.conversation.templates import UNSUPPORTED_NOTICE
+    from relay.conversation.templates import unsupported_notice
 
     cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
     say(client, cid, "tomorrow morning")  # a proposal is open
-    assert say(client, cid, "అవును, రేపు ఉదయం పంపండి") == [UNSUPPORTED_NOTICE["te"]]
+    assert say(client, cid, "అవును, రేపు ఉదయం పంపండి") == [unsupported_notice("te")]
     assert say(client, cid, "సరే") == []  # a person has it now: no loop of notices
     assert fake.writes("/reattempt") == []
     with sf() as db:
