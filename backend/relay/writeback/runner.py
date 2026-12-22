@@ -35,7 +35,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import exists, or_, select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from relay.core import audit
@@ -238,13 +238,6 @@ class ActionRunner:
             )
             if action_id is not None:
                 query = query.where(Action.id == action_id)
-            else:
-                # The live maintenance worker must never send practice requests.
-                # NOT EXISTS, not NOT IN: an action without a conversation must
-                # stay claimable (NULL NOT IN (...) is never true in SQL).
-                query = query.where(~exists().where(
-                    Conversation.id == Action.conversation_id, Conversation.channel == "demo"
-                ))
             action = session.scalars(query).first()
             if action is None:
                 return None

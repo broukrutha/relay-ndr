@@ -13,7 +13,7 @@ from relay.conversation import languages
 from relay.conversation.templates import render
 from relay.core.clock import IST, FrozenClock
 from relay.db.models import Action
-from tests.support.factories import say, seed_ndr, start
+from tests.support.factories import practice_chat, say, seed_ndr, start
 
 ADDRESS = "Flat 9, Lake Road, near Water tank, Hyderabad 500034"
 OPEN = {
@@ -63,17 +63,16 @@ def test_yes_to_which_day_never_books_the_earlier_proposal(client, fake, tenant_
 
 
 @pytest.mark.parametrize("language", languages.supported())
-def test_which_day_offers_exactly_the_two_days_it_names(settings, sf, language):
+def test_which_day_offers_exactly_the_two_days_it_names(settings, sf, language, fake, transport):
     now = datetime(2027, 1, 11, 0, 30, tzinfo=IST)
-    app = create_app(settings, session_factory=sf, clock=FrozenClock(now), public_demo=True)
-    client = TestClient(app, headers={"authorization": "Bearer demo_" + "c" * 32})
-    made = client.post("/api/preview/demo", json={"reason": "CUSTOMER_NOT_REACHABLE", "language": language}).json()
-    chat = "/api/preview/chat/" + made["conversation_id"]
+    clock = fake.clock = FrozenClock(now)
+    app = create_app(settings, session_factory=sf, clock=clock, public_demo=True, tms_transport=transport)
+    _, _, _, send = practice_chat(TestClient(app), "CUSTOMER_NOT_REACHABLE", language)
     word = {"en": "tomorrow", "hinglish": "kal", "hi": "कल", "ta": "நாளை"}.get(language)
     word = word or languages.pack(language).understand["tomorrow"][0]
-    asked = client.post(chat, json={"text": word}).json()
+    asked = send(word)
     expected = render("clarify_kal", asked["language"], now, today=now.date(), tomorrow=now.date().replace(day=12))
     assert asked["messages"][-1]["text"] == expected
     assert len(asked["choices"]) == 2
-    picked = client.post(chat, json={"text": asked["choices"][1]["text"]}).json()
+    picked = send(asked["choices"][1]["text"])
     assert len(picked["choices"]) == 3 and picked["language"] == asked["language"]

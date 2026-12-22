@@ -78,12 +78,18 @@ def view_of():
 
 
 def counts(session: Session, *where) -> dict[str, int]:
+    """How many cases each tab holds. `waiting`: those in "needs" that no operator has taken."""
     tab = view_of().label("tab")
+    untaken = func.count().filter(Conversation.human_takeover.is_(False))
     rows = session.execute(
-        select(tab, func.count()).select_from(Conversation).join(Ndr, Conversation.ndr_pk == Ndr.id).where(*where).group_by(tab)
+        select(tab, func.count(), untaken).select_from(Conversation).join(Ndr, Conversation.ndr_pk == Ndr.id).where(*where).group_by(tab)
     )
-    found = {name: n for name, n in rows}
-    return {"needs": 0, "active": 0, "done": 0, **found, "all": sum(found.values())}
+    found, waiting = {}, 0
+    for name, n, nobody_on_it in rows:
+        found[name] = n
+        if name == "needs":
+            waiting = nobody_on_it
+    return {"needs": 0, "active": 0, "done": 0, **found, "all": sum(found.values()), "waiting": waiting}
 
 
 # --- what is possible on one case ----------------------------------------------
@@ -257,7 +263,7 @@ def solve(
             payload={k: payload[k] for k in ("date", "slot") if k in payload},
             **engine._ctx(conv),
         )
-    return engine.runner.run_until_settled(action_id, engine.settings.eval_write_deadline_s)
+    return engine.runner.run_until_settled(action_id, engine.settings.chat_write_deadline_s)
 
 
 def recheck(engine: Engine, cid: str, *, agent: str) -> Action:
@@ -281,7 +287,7 @@ def recheck(engine: Engine, cid: str, *, agent: str) -> Action:
             session, engine.clock, kind="action.recheck", actor="agent", agent=agent, action_id=action.id, **engine._ctx(conv)
         )
         action_id = action.id
-    return engine.runner.run_until_settled(action_id, engine.settings.eval_write_deadline_s)
+    return engine.runner.run_until_settled(action_id, engine.settings.chat_write_deadline_s)
 
 
 def finish(engine: Engine, cid: str, *, agent: str, checked: bool = False) -> None:

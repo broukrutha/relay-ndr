@@ -132,6 +132,10 @@ def configure_logging(level: int = logging.INFO) -> None:
         if not any(isinstance(f, RedactingFilter) for f in handler.filters):
             handler.addFilter(RedactingFilter())
     root.setLevel(level)
+    # These print every request URL. For a push notification the URL is the
+    # private address of somebody's browser; for the TMS it holds the AWB.
+    for client in ("httpx", "httpcore"):
+        logging.getLogger(client).setLevel(logging.WARNING)
 
 
 def mask_awb(awb: str) -> str:

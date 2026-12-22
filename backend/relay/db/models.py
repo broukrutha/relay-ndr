@@ -7,6 +7,7 @@ Key invariants enforced by the database, not only by application code:
 - at most one live (not failed/cancelled) action per (NDR, kind)
 - every action has a unique, persistent idempotency key
 - one brand setting per (tenant, brand)
+- one notification per (subscription, message, kind)
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    func,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -51,6 +53,8 @@ class Tenant(Base):
     tms_key_enc: Mapped[str] = mapped_column(Text, nullable=False)
     key_expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # Set for a visitor's practice desk: a fingerprint of the browser that opened it.
+    practice_tag: Mapped[str | None] = mapped_column(String(64), unique=True)
 
 
 class Ndr(Base):
@@ -72,6 +76,7 @@ class Ndr(Base):
     attempted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     payment_mode: Mapped[str | None] = mapped_column(String(20))
     cod_amount: Mapped[float | None] = mapped_column()
+    item: Mapped[str | None] = mapped_column(String(160))
     preferred_language: Mapped[str | None] = mapped_column(String(20))
     contact_tag: Mapped[str | None] = mapped_column(String(64))
     pii_enc: Mapped[str | None] = mapped_column(Text)
@@ -122,6 +127,7 @@ class Message(Base):
             unique=True,
             postgresql_where=text("client_ref IS NOT NULL"),
         ),
+        Index("ix_messages_thread", "conversation_id", "id"),
     )
     action_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("actions.id"))
 
@@ -150,6 +156,7 @@ class Action(Base):
             postgresql_where=text("status IN ('pending','in_flight','uncertain','acknowledged','verified')"),
         ),
         Index("ix_actions_due", "status", "next_attempt_at"),
+        Index("ix_actions_conversation", "conversation_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -182,7 +189,11 @@ class Event(Base):
     """Append-only audit trail. Details never contain message text or PII."""
 
     __tablename__ = "events"
-    __table_args__ = (Index("ix_events_ndr_time", "ndr_pk", "id"),)
+    __table_args__ = (
+        Index("ix_events_ndr_time", "ndr_pk", "id"),
+        Index("ix_events_tenant", "tenant_id", "id"),
+        Index("ix_events_kind", "kind", "conversation_id", "created_at"),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), nullable=False)
@@ -242,3 +253,74 @@ class UsageRecord(Base):
     cost_inr: Mapped[float] = mapped_column(nullable=False, default=0)
     latency_ms: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class Presence(Base):
+    """Who has a chat open and how far they have read. Not an audit record."""
+
+    __tablename__ = "presence"
+    __table_args__ = (Index("ix_presence_changed", "changed_at"),)
+
+    conversation_id: Mapped[str] = mapped_column(ForeignKey("conversations.id"), primary_key=True)
+    customer_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    customer_typing_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    customer_seen: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0, server_default="0")
+    desk_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    desk_typing_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    desk_seen: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0, server_default="0")
+    # Database time of the last change another page should show at once.
+    changed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class Subscription(Base):
+    """A place someone asked to be notified: an email address or one browser.
+
+    scope: "chat:<conversation>" for a customer, "desk" for the operators,
+    "desk:<tenant>" for the operator of one practice desk."""
+
+    __tablename__ = "subscriptions"
+    __table_args__ = (UniqueConstraint("scope", "channel", "target_tag", name="uq_subscriptions_target"),)
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    scope: Mapped[str] = mapped_column(String(60), nullable=False)
+    channel: Mapped[str] = mapped_column(String(10), nullable=False)  # email | push
+    target_enc: Mapped[str] = mapped_column(Text, nullable=False)
+    target_tag: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(10), nullable=False)  # pending | active | stopped
+    code_tag: Mapped[str | None] = mapped_column(String(64))
+    code_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    code_tries: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class Notice(Base):
+    """Outbox row for one notification. Holds no text: it is read at send time."""
+
+    __tablename__ = "notices"
+    __table_args__ = (
+        Index(
+            "uq_notices_message",
+            "subscription_id",
+            "message_id",
+            "kind",
+            unique=True,
+            postgresql_where=text("message_id IS NOT NULL"),
+        ),
+        Index("ix_notices_due", "next_attempt_at", postgresql_where=text("status IN ('waiting','sending')")),
+        Index("ix_notices_subscription", "subscription_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    subscription_id: Mapped[str] = mapped_column(ForeignKey("subscriptions.id"), nullable=False)
+    conversation_id: Mapped[str | None] = mapped_column(ForeignKey("conversations.id"))
+    message_id: Mapped[int | None] = mapped_column(ForeignKey("messages.id"))
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)  # message | escalated | wrote | code | hello
+    status: Mapped[str] = mapped_column(String(10), nullable=False)  # waiting | sending | sent | seen | dropped | failed
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str | None] = mapped_column(String(80))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    settled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

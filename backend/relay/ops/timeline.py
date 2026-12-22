@@ -62,6 +62,8 @@ def conversation_summary(conv: Conversation, ndr: Ndr, actions: list[Action]) ->
             "attempt_no": ndr.attempt_no,
             "attempted_at": _ts(ndr.attempted_at),
             "payment_mode": ndr.payment_mode,
+            "cod_amount": ndr.cod_amount,
+            "item": ndr.item,
             "preferred_language": ndr.preferred_language,
         },
         "actions": [action_view(a) for a in actions],
@@ -79,7 +81,16 @@ def conversation_view(session: Session, conv: Conversation, clock: Clock, *, wit
     view = conversation_summary(conv, ndr, list(actions))
     view["desk"] = options(session, clock, conv, ndr, list(actions))
     view["messages"] = [
-        {"actor": m.actor, "channel": m.channel, "text": m.text, "template": m.template, "language": m.language, "at": _ts(m.created_at)}
+        {
+            "id": m.id,
+            "ref": m.client_ref if m.actor == "agent" else None,
+            "actor": m.actor,
+            "channel": m.channel,
+            "text": m.text,
+            "template": m.template,
+            "language": m.language,
+            "at": _ts(m.created_at),
+        }
         for m in messages
     ]
     if with_events:

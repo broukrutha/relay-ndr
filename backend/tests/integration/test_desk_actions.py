@@ -261,7 +261,7 @@ def test_the_queue_puts_people_first(client, fake, tenant_key, clock, desk):
     start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
     queue = desk.queue(view="needs")
     assert [c["conversation_id"] for c in queue["items"]] == [first, second]  # longest wait first
-    assert queue["counts"] == {"needs": 2, "active": 1, "done": 0, "all": 3}
+    assert queue["counts"] == {"needs": 2, "active": 1, "done": 0, "all": 3, "waiting": 2}
     assert len(desk.queue(view="active")["items"]) == 1
     assert len(desk.queue()["items"]) == 3
     for text in (awb[-5:], awb.lower(), "blue k"):

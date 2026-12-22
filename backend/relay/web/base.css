@@ -59,7 +59,8 @@ a {
 }
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -67,7 +68,7 @@ select {
   outline: 2px solid var(--carbon);
   outline-offset: 2px;
 }
-[lang="ur"] {
+[lang|="ur"] {
   line-height: 2.1;
 }
 .button {
@@ -139,7 +140,301 @@ select {
   background: var(--pink);
   color: var(--pink-ink);
 }
+.icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.button .icon {
+  width: 18px;
+  height: 18px;
+  margin-right: 6px;
+}
+/* A small action inside text. */
+.quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--carbon-deep);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.quiet .icon {
+  width: 17px;
+  height: 17px;
+}
+.quiet:hover {
+  text-decoration: underline;
+}
+/* For screen readers only. */
+.hide {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Messages, on both sides of the chat. */
+.day {
+  width: fit-content;
+  margin: 10px auto;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.line {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: 10px;
+}
+.line.follows {
+  margin-top: 3px;
+}
+.line.mine {
+  align-items: flex-end;
+}
+.bubble {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 12px;
+  max-width: min(84%, 460px);
+  padding: 7px 12px 6px;
+  border-radius: 4px 14px 14px 14px;
+  background: var(--paper);
+}
+.follows .bubble {
+  border-radius: 14px;
+}
+.bubble b {
+  flex: 1 0 100%;
+  color: var(--carbon-deep);
+  font-size: 14px;
+  font-weight: 600;
+}
+.bubble p {
+  flex: 1 1 auto;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.mine .bubble {
+  border-radius: 14px 4px 14px 14px;
+  background: var(--carbon);
+  color: #fff;
+}
+.mine.follows .bubble {
+  border-radius: 14px;
+}
+.meta {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-end;
+  gap: 3px;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.meta .icon {
+  width: 16px;
+  height: 16px;
+}
+.mine .meta {
+  color: #d5dcff;
+}
+.again {
+  margin-top: 3px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--pink-ink);
+  font-size: 14px;
+  cursor: pointer;
+}
+#typing {
+  display: flex;
+  gap: 5px;
+  width: fit-content;
+  margin-top: 10px;
+  padding: 13px 14px;
+  border-radius: 4px 14px 14px 14px;
+  background: var(--paper);
+}
+#typing i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-soft);
+  animation: breathe 1.2s infinite ease-in-out;
+}
+#typing i:nth-child(2) {
+  animation-delay: 0.16s;
+}
+#typing i:nth-child(3) {
+  animation-delay: 0.32s;
+}
+@keyframes breathe {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: none;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+dialog {
+  width: min(480px, 92vw);
+  max-height: 88vh;
+  max-height: 88dvh;
+  padding: 26px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 24px 64px rgb(20 22 29 / 0.28);
+}
+dialog::backdrop {
+  background: rgb(20 22 29 / 0.45);
+}
+dialog h2 {
+  margin-bottom: 4px;
+  font-size: 22px;
+}
+dialog p {
+  color: var(--ink-soft);
+}
+dialog small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+}
+dialog b {
+  font-weight: 600;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+#alerts > p {
+  margin-bottom: 8px;
+}
+.switch input {
+  appearance: none;
+  flex: none;
+  width: 46px;
+  height: 28px;
+  margin: 0;
+  border-radius: 14px;
+  background: #8b91a3;
+  cursor: pointer;
+}
+.switch input::before {
+  content: "";
+  display: block;
+  width: 22px;
+  height: 22px;
+  margin: 3px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.switch input:checked {
+  background: var(--carbon);
+}
+.switch input:checked::before {
+  transform: translateX(18px);
+}
+.switch input:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+#emailPart {
+  padding-top: 14px;
+}
+#emailPart form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+#emailPart input {
+  flex: 1 1 190px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 16px;
+}
+#emailPart .button {
+  min-height: 44px;
+}
+#emailNote {
+  margin-top: 8px;
+}
+.bad {
+  color: var(--pink-ink) !important;
+}
+#toast {
+  position: fixed;
+  z-index: 6;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: min(620px, 94vw);
+  padding: 10px 12px 10px 18px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  box-shadow: 0 12px 32px rgb(20 22 29 / 0.28);
+}
+#toast b {
+  font-weight: 600;
+}
+#toast .button {
+  background: none;
+  border-color: rgb(255 255 255 / 0.4);
+  color: #fff;
+}
 @media (prefers-reduced-motion: reduce) {
+  *,
+  ::before {
+    transition: none !important;
+    animation: none !important;
+  }
   html {
     scroll-behavior: auto;
   }

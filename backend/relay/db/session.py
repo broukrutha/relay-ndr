@@ -7,8 +7,11 @@ serverless deployments rely on.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 
 
 def make_session_factory(database_url: str, *, serverless: bool = False) -> sessionmaker:
@@ -21,3 +24,11 @@ def make_session_factory(database_url: str, *, serverless: bool = False) -> sess
         connect_args={"prepare_threshold": None, "connect_timeout": 15},
     )
     return sessionmaker(bind=engine, expire_on_commit=False)
+
+
+@contextmanager
+def snapshot(sf: sessionmaker) -> Iterator[Session]:
+    """A read of one instant: what several queries return belongs together."""
+    with sf() as session:
+        session.connection(execution_options={"isolation_level": "REPEATABLE READ"})
+        yield session

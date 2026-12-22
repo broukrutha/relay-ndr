@@ -1,4 +1,5 @@
-"""Background worker: advances due writes (retries, reconciliation, verification).
+"""Background worker: due writes (retries, reconciliation, verification),
+reminders and notifications.
 
 Run: python -m relay.worker
 Safe to run several copies: claims use row locks with SKIP LOCKED and leases.
@@ -41,6 +42,7 @@ def main() -> None:
         try:
             processed = engine.runner.run_due(limit=20)
             engine.followups()
+            processed += engine.alerts.deliver()
             if feed_key and time.monotonic() >= due:
                 due = time.monotonic() + 30
                 try:

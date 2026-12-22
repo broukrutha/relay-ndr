@@ -169,7 +169,7 @@ def test_returned_shipments_stay_in_the_rescue_denominator(client, fake, tenant_
         item = seed_ndr(fake, tenant_key)
         statuses[item["awb"]] = status
         cid, _ = start(client, tenant_key, item["awb"])
-        assert client.post(f"/api/ops/conversations/{cid}/refresh", headers=ops_headers).json() == {"status": status}
+        assert client.post(f"/api/ops/conversations/{cid}/refresh", headers=ops_headers).json()["status"] == status
     stats = client.get("/api/ops/metrics", headers=ops_headers).json()
     assert (stats["delivered"], stats["final_shipments"], stats["rescued_pct"]) == (1, 2, 50.0)
 

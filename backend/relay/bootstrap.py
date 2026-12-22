@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from http.cookiejar import CookieJar, DefaultCookiePolicy
+
 import httpx
 from sqlalchemy.orm import sessionmaker
 
@@ -29,12 +31,17 @@ def reserve(sf, clock, tenant_id, feed):
 def tms_factory(
     settings: Settings, vault: Vault, clock: Clock, transport: httpx.BaseTransport | None = None, *, sf
 ):
+    # One connection pool per process: a turn makes several TMS calls and only
+    # the first pays for the TLS handshake. It keeps no cookies, and each
+    # request carries its own tenant's key.
+    no_cookies = CookieJar(policy=DefaultCookiePolicy(allowed_domains=[]))
+    http = httpx.Client(timeout=settings.tms_timeout_s, transport=transport, cookies=no_cookies)
+
     def make(tenant: Tenant) -> TmsClient:
         return TmsClient(
-            settings.tms_base_url,
+            settings.practice_tms_url if tenant.practice_tag else settings.tms_base_url,
             tenant_api_key(vault, clock, tenant),
-            transport=transport,
-            timeout=settings.tms_timeout_s,
+            http=http,
             reserve=lambda feed: reserve(sf, clock, tenant.id, feed),
         )
 

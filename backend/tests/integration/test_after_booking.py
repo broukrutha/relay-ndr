@@ -1,0 +1,136 @@
+"""A booked delivery does not end the conversation: what customers write next."""
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from relay.conversation.intents import intent
+from relay.conversation.nlu import parse
+from relay.core.clock import ist_now
+from relay.db.models import Action, Conversation
+from relay.simulators.faketms.transport import Fault, FaultRule
+from tests.support.factories import say, seed_ndr, start
+
+YES = {"en": "yes", "hinglish": "haan", "hi": "हाँ", "ta": "ஆம்"}
+DAY = {"en": "tomorrow evening", "hinglish": "kal shaam ko", "hi": "कल शाम को", "ta": "நாளைக்கு சாயந்திரம்"}
+
+
+@pytest.fixture
+def booked(client, fake, tenant_key, sf):
+    """A chat whose delivery has just been booked; returns what follows."""
+
+    def begin(language="en"):
+        ndr = seed_ndr(fake, tenant_key, language=language)
+        cid, _ = start(client, tenant_key, ndr["awb"])
+        say(client, cid, DAY[language])
+        say(client, cid, YES[language])
+
+        def then(*texts):
+            for text in texts:
+                replies = say(client, cid, text)
+            assert len(fake.bookings(tenant_key, ndr["awb"])) == 1  # never a second one
+            with sf() as session:
+                conv = session.get(Conversation, cid)
+                writes = session.scalars(select(Action.kind).where(Action.conversation_id == cid)).all()
+                return conv.state, conv.escalation_reason, writes, replies[-1]
+
+        assert then("ok")[0] == "resolved"
+        return then
+
+    return begin
+
+
+@pytest.mark.parametrize(
+    ("language", "text"),
+    [
+        ("en", "Actually, can I talk to someone about this?"),
+        ("en", "I need help"),
+        ("en", "give me your number"),
+        ("hinglish", "mujhe madad chahiye"),
+        ("hinglish", "kisi se baat karni hai"),
+        ("hi", "मदद चाहिए"),
+        ("ta", "எனக்கு உதவி வேண்டும்"),
+    ],
+)
+def test_a_person_is_one_message_away(booked, language, text):
+    state, reason, writes, _ = booked(language)(text)
+    assert (state, reason, writes) == ("escalated", "requested_agent", ["reattempt"])
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "cancel it", "I don't want it any more", "change the address", "I want to pay online", "can I change the time?",
+        "make it Saturday morning", "wrong date", "no", "not tomorrow", "can you come at night instead?",
+    ],
+)
+def test_a_change_goes_to_the_team_and_books_nothing_again(booked, text):
+    state, reason, writes, said = booked()(text)
+    assert (state, reason, writes) == ("escalated", "change_after_booking", ["reattempt"])
+    assert "asked our delivery team" in said
+
+
+@pytest.mark.parametrize("text", ["thanks", "ok thank you so much", "great 👍", "yes tomorrow evening", "tomorrow evening is fine", "when will it come?"])
+def test_a_friendly_answer_needs_nobody(booked, text):
+    state, reason, writes, said = booked()(text)
+    assert (state, reason, writes) == ("resolved", None, ["reattempt"])
+    assert "booked for" in said
+
+
+def test_thanks_never_becomes_a_case(booked):
+    assert booked()("thanks", "thank you", "ok", "thanks 🙏")[0] == "resolved"
+
+
+def test_a_question_the_booking_does_not_answer_reaches_the_team(booked):
+    assert booked()("who will bring it?", "what is the name of the rider?")[:2] == ("escalated", "wrote_again")
+
+
+def test_a_refund_is_never_promised_after_a_booking(booked):
+    state, _, writes, said = booked()("I want a refund")
+    assert state == "resolved" and writes == ["reattempt"] and "can't offer refunds" in said
+
+
+def test_a_person_is_still_due_when_the_tms_confirms_later(make_app, settings, fake, transport, tenant_key, sf, clock, new_engine):
+    """The customer asks for a person while the booking is still unconfirmed."""
+    client = TestClient(make_app(settings, eval_write_deadline_s=0))
+    ndr = seed_ndr(fake, tenant_key)
+    cid, _ = start(client, tenant_key, ndr["awb"])
+    say(client, cid, "tomorrow evening")
+    transport.add(FaultRule("POST", "/reattempt", Fault.COMMIT_THEN_500))
+    say(client, cid, "yes")
+    transport.add(FaultRule("GET", ndr["awb"], Fault.ERROR_500_BEFORE, times=1_000))  # nor can it be looked up yet
+    assert "still confirming" in say(client, cid, "when is it?")[-1]
+    assert "passed this to our delivery team" in say(client, cid, "let me talk to someone")[-1]
+    transport.rules.clear()
+    worker = new_engine()
+    for _ in range(4):
+        clock.advance(seconds=30)
+        worker.runner.run_due()
+    with sf() as session:
+        conv = session.get(Conversation, cid)
+        assert (conv.state, conv.escalation_reason) == ("escalated", "requested_agent")
+        assert session.scalar(select(Action.status).where(Action.conversation_id == cid)) == "verified"
+    assert len(fake.bookings(tenant_key, ndr["awb"])) == 1
+
+
+HELP = {
+    "as": "মোক সহায় লাগে", "bn": "আমার সাহায্য দরকার", "gu": "મને મદદ જોઈએ છે", "kn": "ನನಗೆ ಸಹಾಯ ಬೇಕು", "ml": "എനിക്ക് സഹായം വേണം",
+    "mr": "मला मदत हवी आहे", "or": "ମୋତେ ସାହାଯ୍ୟ ଦରକାର", "pa": "ਮੈਨੂੰ ਮਦਦ ਚਾਹੀਦੀ ਹੈ", "te": "నాకు సహాయం కావాలి", "ur": "مجھے مدد چاہیے",
+}  # fmt: skip
+THANKS = {
+    "as": "ধন্যবাদ", "bn": "ধন্যবাদ", "gu": "આભાર", "kn": "ಧನ್ಯವಾದಗಳು", "ml": "നന്ദി", "mr": "धन्यवाद", "or": "ଧନ୍ୟବାଦ", "pa": "ਧੰਨਵਾਦ",
+    "te": "ధన్యవాదాలు", "ur": "شکریہ",
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("code", HELP)
+def test_help_and_thanks_in_every_language(clock, code):
+    now = ist_now(clock)
+    assert intent(parse(HELP[code], now, code)) == "handoff"
+    thanks = parse(THANKS[code], now, code)
+    assert intent(thanks) is None and thanks.message.has("thanks") and not thanks.no
+
+
+@pytest.mark.parametrize("text", ["thanks for your help", "I need help to change my address", "help me pay online", "yes please help"])
+def test_help_with_something_relay_can_do_is_not_handed_over(clock, text):
+    assert intent(parse(text, ist_now(clock), "en")) != "handoff"

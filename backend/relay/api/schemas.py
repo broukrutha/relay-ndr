@@ -19,10 +19,36 @@ class CustomerMessage(BaseModel):
     text: str = Field(max_length=4000)
 
 
-class ChatInput(CustomerMessage):
-    dictated: bool = False
+class ReplyInput(CustomerMessage):
     # Random per message, reused when the same message is sent again.
     ref: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{8,64}$")
+
+
+class ChatInput(ReplyInput):
+    dictated: bool = False
+
+
+class DeskReply(ReplyInput):
+    agent: str = Field(default="desk", max_length=80)
+
+
+class PresenceInput(BaseModel):
+    typing: bool = False
+    left: bool = False
+
+
+class PushInput(BaseModel):
+    endpoint: str = Field(max_length=1000, repr=False)
+    p256dh: str = Field(default="", max_length=120, repr=False)
+    auth: str = Field(default="", max_length=60, repr=False)
+
+
+class EmailInput(BaseModel):
+    address: str = Field(min_length=3, max_length=200, repr=False)
+
+
+class CodeInput(BaseModel):
+    code: str = Field(min_length=1, max_length=20, repr=False)
 
 
 class TakeoverRequest(BaseModel):

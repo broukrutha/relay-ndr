@@ -1,12 +1,13 @@
 """The product page, the desk and the customer chat, with their static files."""
 
 import json
+import re
 from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
 
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from relay.conversation import languages
@@ -48,26 +49,72 @@ def language_list() -> list[dict]:
     ]
 
 
-def page(name: str, **values: str) -> HTMLResponse:
+# Everything the pages use comes from this server: no other host can add a
+# script, take the data or show the pages in a frame.
+HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; "
+        "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    ),
+    "Permissions-Policy": "camera=(), geolocation=(), microphone=(self)",
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
+}
+
+
+def page(request: Request, name: str, **values: str) -> Response:
+    """A page holds no case data, so a CDN may keep it until the next release."""
+    etag = f'"{version()}-{values.get("practice", "")}"'
+    headers = {**HEADERS, "Cache-Control": "public, max-age=0, s-maxage=86400, must-revalidate", "ETag": etag}
+    if etag in request.headers.get("if-none-match", ""):
+        return Response(status_code=304, headers=headers)
     html = (WEB / name).read_text(encoding="utf-8")
+    for part in ("icons", "alerts"):
+        html = html.replace("{{" + part + "}}", (WEB / "parts" / f"{part}.html").read_text(encoding="utf-8"))
+    html = re.sub(r"\{\{i-([a-z]+)\}\}", r'<svg class="icon" aria-hidden="true"><use href="#i-\1"></use></svg>', html)
     data = json.dumps(language_list(), ensure_ascii=False).replace("<", "\\u003c")
     for key, value in {"version": version(), "languages": data, **values}.items():
         html = html.replace("{{" + key + "}}", value)
-    return HTMLResponse(html, headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
+    return HTMLResponse(html, headers=headers)
 
 
 @router.get("/")
-def home():
+def home(request: Request):
     samples = (WEB / "samples.json").read_text(encoding="utf-8").replace("<", "\\u003c")
-    return page("home.html", samples=samples)
+    return page(request, "home.html", samples=samples)
 
 
 @router.get("/desk")
 @router.get("/ops")
-@router.get("/chat")
 def desk(request: Request):
     """/desk is the open practice desk where one is offered, else the sign-in."""
-    practice = getattr(request.app.state, "public_demo", False) and (
-        request.url.path == "/desk" or request.url.query == "practice"
+    practice = request.app.state.public_demo and request.url.path == "/desk"
+    return page(
+        request,
+        "desk.html",
+        practice="true" if practice else "false",
+        alertsTitle="Desk alerts",
+        alertsText="Hear about a case the moment it needs a person, or when a customer answers your team.",
     )
-    return page("desk.html", practice="true" if practice else "false")
+
+
+@router.get("/chat")
+def chat(request: Request):
+    """The key is in the address after #, which browsers never send."""
+    return page(
+        request,
+        "chat.html",
+        alertsTitle="Get updates",
+        alertsText="We tell you when there is something new in this chat. Nothing else is ever sent.",
+    )
+
+
+@router.get("/sw.js")
+def notifications_worker() -> FileResponse:
+    """Shows notifications while the pages are closed. It has to live at the top."""
+    return FileResponse(WEB / "sw.js", media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+@router.get("/favicon.ico", include_in_schema=False)
+def favicon() -> FileResponse:
+    return FileResponse(WEB / "icon-192.png", headers={"Cache-Control": "public, max-age=86400"})

@@ -8,7 +8,7 @@ import threading
 import pytest
 from sqlalchemy import func, select
 
-from relay.api.routes.desk import chat_key
+from relay.core.capability import chat_key
 from relay.db.models import Action, Event, Message
 from tests.support.factories import seed_ndr, start
 
@@ -17,7 +17,7 @@ REF = "3f9c2a1b7d4e4f0a9b8c7d6e5f4a3b2c"
 
 def _open(client, engine, fake, tenant_key):
     cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key)["awb"])
-    headers = {"Authorization": "Bearer " + chat_key(engine, cid)}
+    headers = {"Authorization": "Bearer " + chat_key(engine.vault, cid)}
     return cid, lambda body: client.post("/api/chat/" + cid, headers=headers, json=body)
 
 
@@ -33,7 +33,7 @@ def test_a_resent_message_is_processed_once(client, engine, fake, tenant_key, sf
     first = send({"text": "tomorrow evening", "ref": REF})
     again = send({"text": "tomorrow evening", "ref": REF})
     assert first.status_code == again.status_code == 200
-    assert again.json()["messages"] == first.json()["messages"]
+    assert again.json()["chat"]["messages"] == first.json()["chat"]["messages"]
     assert _count(sf, cid, "customer") == 1
     with sf() as db:
         kinds = db.scalars(select(Event.kind).where(Event.conversation_id == cid)).all()
@@ -44,7 +44,7 @@ def test_resending_yes_after_a_lost_reply_books_once_and_shows_the_booking(clien
     cid, send = _open(client, engine, fake, tenant_key)
     send({"text": "tomorrow evening", "ref": "a" * 32})
     send({"text": "yes", "ref": "b" * 32})  # imagine this reply never reached the phone
-    shown = send({"text": "yes", "ref": "b" * 32}).json()["messages"]
+    shown = send({"text": "yes", "ref": "b" * 32}).json()["chat"]["messages"]
     assert len(fake.writes("/reattempt")) == 1
     assert sum(m["actor"] == "customer" and m["text"] == "yes" for m in shown) == 1
     assert shown[-1]["actor"] == "bot"  # the booking reply from the first delivery

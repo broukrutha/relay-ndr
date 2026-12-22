@@ -124,20 +124,23 @@ class TmsClient:
         base_url: str,
         api_key: str,
         *,
+        http: httpx.Client | None = None,
         transport: httpx.BaseTransport | None = None,
         timeout: float = 10.0,
         reserve=None,
     ):
+        """`http` is a client shared with other tenants: it stays open on close."""
         self.reserve = reserve
-        self._client = httpx.Client(
-            base_url=base_url.rstrip("/"),
-            headers={"Authorization": f"Bearer {api_key}", "Accept": "application/json"},
-            timeout=timeout,
-            transport=transport,
+        self._base = base_url.rstrip("/")
+        self._headers = {"Authorization": f"Bearer {api_key}", "Accept": "application/json"}
+        self._shared = http is not None
+        self._client = http or httpx.Client(
+            base_url=self._base, headers=self._headers, timeout=timeout, transport=transport
         )
 
     def close(self) -> None:
-        self._client.close()
+        if not self._shared:
+            self._client.close()
 
     def __enter__(self) -> TmsClient:
         return self
@@ -158,9 +161,9 @@ class TmsClient:
         if self.reserve:
             self.reserve(path=="/v1/ndr" and "page" in (params or {}))
         is_write = method != "GET"
-        headers = {"Idempotency-Key": idempotency_key} if idempotency_key else None
+        headers = {**self._headers, "Idempotency-Key": idempotency_key} if idempotency_key else self._headers
         try:
-            response = self._client.request(method, path, params=params, json=json, headers=headers)
+            response = self._client.request(method, self._base + path, params=params, json=json, headers=headers)
         except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout) as exc:
             raise TmsNotSent(f"{method}: not sent ({type(exc).__name__})") from None
         except httpx.TransportError as exc:
