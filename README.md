@@ -106,8 +106,11 @@ Open customer chat and choose **Listen** to hear the latest reply. Select Englis
 
 The browser provides recognition and playback. Device support varies and audio may be processed by the browser's speech service. Use fictional details only. Relay receives the submitted transcript. This feature does not place outbound phone calls.
 
-### Optional AI Calling Agent connector
+### Optional speech providers
 
-The feature branch connects private customer chat to [AI Calling Agent](https://github.com/broukrutha/Ai-Calling-Agent/pull/3). Configure a matching server-only `RELAY_VOICE_TOKEN` on both services and `SARVAM_API_KEY` on the calling agent. Enable `RELAY_CALLING_AGENT_ENABLED=true` on Relay after the provider is ready. Redeploy after setting variables.
+Relay reuses the speech stack of [AI Calling Agent](https://github.com/broukrutha/Ai-Calling-Agent) (Sarvam `saaras:v3` speech-to-text and `bulbul:v3` text-to-speech). Both providers are off by default and only serve private customer chats.
 
-In a private customer chat, select the spoken language and choose **Transcribe a voice note**. The customer explicitly submits a WebM recording up to 1 MB, then reviews the transcript before sending. The connector sends audio and language only. Public practice and evaluator conversations cannot use the paid route. STOP and human takeover disable it. No automatic calls are placed.
+- **Sarvam directly.** Set `RELAY_SARVAM_SPEECH=true` and a server-side `SARVAM_API_KEY`. Voice notes are transcribed with language auto-detection (WebM or Ogg). **Listen** plays the latest reply through Sarvam, read from the database rather than sent by the browser, so Hindi and Tamil play even where the browser has no voice for them. Each reply is synthesised once per process and replays come from a small cache.
+- **AI Calling Agent.** Set the same server-only `RELAY_VOICE_TOKEN` on both services, `SARVAM_API_KEY` on the calling agent and `RELAY_CALLING_AGENT_ENABLED=true` on Relay. `RELAY_CALLING_AGENT_URL` overrides the agent address and must use https. The agent accepts WebM in English, Hindi or Tamil, so automatic language uses the chat's language.
+
+In a private chat the customer presses **Record voice note** (up to 30 seconds, 1 MB) and reviews the transcript before pressing Send. Only audio, the reply text and a locale leave Relay; never the AWB, conversation id or phone number. A transcript only fills the draft, so speech cannot trigger a write by itself. Public practice and evaluator conversations cannot use the paid routes. STOP and human takeover disable recording. No automatic calls are placed.

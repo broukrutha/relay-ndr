@@ -4,6 +4,12 @@ Updated 22 December 2026. [Public practice desk](https://relay-ndr.vercel.app/) 
 
 ## Verification
 
+On this branch (on top of `45c40ae`), the backend suite ran locally against PostgreSQL 16: 489 tests collected, exit status 0 with one skip, and `ruff check` clean. New coverage:
+
+- `tests/test_calling_agent.py`: direct Sarvam transcription with language detection, refusal of empty transcripts and unsupported audio, provider outage, playback of the latest stored reply (cache, throttle, STOP), https-only agent URL. Sarvam is replaced by the offline fake here; **no live Sarvam call was made**.
+- `test_worker_claims_actions_without_a_conversation_but_never_practice_ones`: fails on the previous claim query (`NOT IN` hid actions with no conversation) and passes now.
+- A headless Chromium run of the customer chat with a fake microphone recorded a WebM note, received a transcript into the draft and played server audio, with no console errors. The speech provider in that run was a local stand-in, not Sarvam.
+
 On commit `286fa86`, 481 tests passed locally with one skip. The deployed health check reported PostgreSQL revision 0004, evaluator routes enabled, sandbox TMS and offline rules. A browser opened the public desk and its customer chat without credentials. A separate API check started a sandbox conversation, requested tomorrow evening and confirmed the slot. The shipment read-back returned `REATTEMPT_SCHEDULED`.
 
 See [the verification record](evidence.md) for earlier results and test coverage.
@@ -16,6 +22,7 @@ See [the verification record](evidence.md) for earlier results and test coverage
 | Docker image build | No Docker daemon in this environment | `docker compose build` on a machine with Docker |
 | Hindi and Tamil wording | No native-speaker review yet | Review `relay/conversation/templates.py` and `recovery.py` copy |
 | Live model (Sarvam) | No key used; default mode is offline rules | Set `MODEL_MODE=sarvam` and `SARVAM_API_KEY`, then re-run the replay |
+| Live Sarvam speech | Speech routes ran only against an offline fake | Set `RELAY_SARVAM_SPEECH=true` with a key, record a Hindi and a Tamil note in a private chat and press Listen |
 
 ## Decision: STOP acknowledgement
 

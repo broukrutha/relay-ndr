@@ -67,7 +67,7 @@ def require_chat(cid: str, authorization: str = Header(default=""), engine: Engi
 
 @router.get("/api/chat/{cid}", dependencies=[Depends(require_chat)])
 def read_chat(cid: str, engine: Engine = Depends(get_engine)):
-    from relay.api.routes.calling_agent import enabled
+    from relay.api.routes.calling_agent import enabled, sarvam_enabled
 
     with engine.sf() as db:
         conv = db.get(Conversation, cid)
@@ -77,7 +77,10 @@ def read_chat(cid: str, engine: Engine = Depends(get_engine)):
         return {
             "opted_out": conv.opted_out,
             "language": conv.language,
-            "calling_agent": enabled() and conv.channel == "chat" and not (conv.opted_out or conv.human_takeover),
+            "calling_agent": enabled(engine)
+            and conv.channel == "chat"
+            and not (conv.opted_out or conv.human_takeover),
+            "server_voice": sarvam_enabled(engine) and conv.channel == "chat" and not conv.opted_out,
             "reminded": bool(conv.reminder_count and not conv.last_customer_at),
             "human_takeover": conv.human_takeover,
             "messages": [{"actor": m.actor, "channel": m.channel, "text": m.text, "at": m.created_at} for m in messages],

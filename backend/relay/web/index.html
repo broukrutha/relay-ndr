@@ -480,12 +480,10 @@
                   <option value="ta-IN">தமிழ்</option>
                 </select>
               </div>
-              <details id="voiceNote" hidden>
-                <summary>Transcribe a voice note</summary>
-                <small>Send a short WebM recording to AI Calling Agent and Sarvam for transcription. Avoid personal details. Review the text before sending.</small>
-                <input aria-label="WebM voice note" type="file" id="voiceFile" accept="audio/webm">
-                <button type="button" id="transcribe">Transcribe recording</button>
-              </details>
+              <div id="voiceNote" class="row wrap" hidden style="margin:6px 0">
+                <button type="button" id="transcribe">Record voice note</button>
+                <small>Up to 30 seconds, sent for transcription only. Avoid personal details and review the text before sending.</small>
+              </div>
               <small id="audioStatus" role="status"></small>
               <small>Browser speech may use online services. Avoid personal details.</small>
             </div>
@@ -611,13 +609,13 @@
         }
         return res.json();
       }
-      let stopAudio = null, dictated = false;
+      let stopAudio = null, dictated = false, note = null;
       function renderThread(d) {
         current = d;
         if (customer && stopAudio) {
           $("speech").hidden = d.opted_out;
           $("voiceNote").hidden = !d.calling_agent;
-          if (!d.calling_agent) $("voiceFile").value = "";
+          if (!d.calling_agent) note?.stop();
           if (d.opted_out) stopAudio();
           $("reminderVoice").hidden = !d.reminded || d.human_takeover;
           if (!$("speechLang").dataset.selected) {
@@ -933,22 +931,39 @@
         }
       };
       $("transcribe").onclick = async () => {
-        const file = $("voiceFile").files[0];
         const notice = $("audioStatus");
         if (!customer || preview || !current?.calling_agent) return;
-        if (!file || file.size > 1000000 || file.type.split(";")[0] !== "audio/webm") {
-          notice.textContent = "Choose a WebM audio file under 1 MB.";
+        if (note) { note.stop(); return; }
+        if (typeof noteRecorderSupported !== "function" || !noteRecorderSupported()) {
+          notice.textContent = "Recording is not supported in this browser. Type instead.";
           return;
         }
         if ($("input").value.trim()) {
           notice.textContent = "Clear the current draft first.";
           return;
         }
+        stopAudio?.();
+        try {
+          note = await startNote(30000);
+        } catch {
+          notice.textContent = "Microphone unavailable. Type instead.";
+          return;
+        }
+        $("transcribe").textContent = "Stop and transcribe";
+        notice.textContent = "Recording…";
+        const blob = await note.done;
+        note = null;
+        $("transcribe").textContent = "Record voice note";
+        if (!blob || blob.size > 1000000) {
+          notice.textContent = blob ? "Recording too long. Keep it under 30 seconds." : "No audio captured.";
+          return;
+        }
         $("transcribe").disabled = true;
         notice.textContent = "Transcribing…";
         try {
-          const res = await fetch("/api/chat/" + encodeURIComponent(cid) + "/transcribe?language=" + encodeURIComponent($("speechLang").value), {
-            method: "POST", headers: {Authorization: "Bearer " + key, "Content-Type": "audio/webm"}, body: file
+          const lang = $("speechLang").dataset.selected ? $("speechLang").value : "auto";
+          const res = await fetch("/api/chat/" + encodeURIComponent(cid) + "/transcribe?language=" + encodeURIComponent(lang), {
+            method: "POST", headers: {Authorization: "Bearer " + key, "Content-Type": blob.type}, body: blob
           });
           if (!res.ok) throw Error();
           const data = await res.json();
@@ -963,7 +978,6 @@
           notice.textContent = "Transcription unavailable. Type your reply.";
         } finally {
           $("transcribe").disabled = false;
-          $("voiceFile").value = "";
         }
       };
       if (preview) {
@@ -984,6 +998,35 @@
             onTranscript: () => { dictated = true; },
             latest: () => current?.messages?.filter(m => m.actor !== "customer").at(-1)?.text,
           });
+          const browserPlay = $("playAudio").onclick, browserStop = stopAudio;
+          let player = null;
+          stopAudio = () => {
+            if (player) { player.pause(); player = null; $("playAudio").textContent = "Listen"; }
+            browserStop();
+          };
+          $("playAudio").onclick = async () => {
+            if (player) { player.pause(); player = null; $("playAudio").textContent = "Listen"; $("audioStatus").textContent = ""; return; }
+            if (!current?.server_voice) return browserPlay();
+            browserStop();
+            $("audioStatus").textContent = "Preparing audio…";
+            try {
+              const res = await fetch("/api/chat/" + encodeURIComponent(cid) + "/speak", {method: "POST", headers: {Authorization: "Bearer " + key}});
+              if (!res.ok) throw Error();
+              const url = URL.createObjectURL(await res.blob());
+              const audio = player = new Audio(url);
+              audio.onended = audio.onerror = () => {
+                URL.revokeObjectURL(url);
+                if (player === audio) { player = null; $("playAudio").textContent = "Listen"; $("audioStatus").textContent = ""; }
+              };
+              $("playAudio").textContent = "Stop audio";
+              $("audioStatus").textContent = "Playing latest reply…";
+              await audio.play();
+            } catch {
+              player = null;
+              $("audioStatus").textContent = "Server audio unavailable. Trying browser speech.";
+              browserPlay();
+            }
+          };
         }
         document.body.className = "customer";
         $("label").textContent = preview ? "Demo · Fictional details only" : "Customer chat";

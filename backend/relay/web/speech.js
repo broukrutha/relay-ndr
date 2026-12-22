@@ -68,3 +68,28 @@ function enableSpeech({mic, play, status, input, language, latest, onTranscript}
   window.addEventListener("pagehide", stop);
   return stop;
 }
+
+// Voice notes recorded in the browser (ported from the AI Calling Agent's
+// recorder): one short clip, stopped by the customer or after maxMs.
+const NOTE_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/ogg"];
+function noteRecorderSupported() {
+  return !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder &&
+    NOTE_TYPES.some(t => MediaRecorder.isTypeSupported(t)));
+}
+async function startNote(maxMs = 30000) {
+  const stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}});
+  const mimeType = NOTE_TYPES.find(t => MediaRecorder.isTypeSupported(t));
+  const recorder = new MediaRecorder(stream, {mimeType});
+  const chunks = [];
+  recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  const done = new Promise(resolve => {
+    recorder.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      const type = (recorder.mimeType || mimeType).split(";")[0];
+      resolve(chunks.length ? new Blob(chunks, {type}) : null);
+    };
+  });
+  const timer = setTimeout(() => recorder.state !== "inactive" && recorder.stop(), maxMs);
+  recorder.start();
+  return {done, stop: () => { clearTimeout(timer); if (recorder.state !== "inactive") recorder.stop(); }};
+}
