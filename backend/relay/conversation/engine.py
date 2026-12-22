@@ -18,7 +18,7 @@ from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
@@ -53,6 +53,22 @@ ACTIVE_STATES = ("opened", "collecting", "awaiting_confirmation")
 # Messages that name one exact change and ask for a yes. A yes to anything else
 # ("today or tomorrow?", "please don't share card numbers") agrees to nothing.
 YES_OR_NO = ("propose", "reconfirm", "reminder_proposal", "confirm_address", "confirm_prepaid", "confirm_rto")
+
+
+# Conversations about test shipments: the evaluator's and the practice desk's.
+TEST_CHANNELS = ("eval", "demo")
+
+
+def same_contact(ndr: Ndr, channel: str):
+    """SQL: the other conversations a customer's STOP covers.
+
+    In real outreach that is everyone behind the same phone number. The TMS
+    sandbox gives every test shipment one shared phone number, so between two
+    test conversations only the same shipment counts as the same customer."""
+    contact = and_(Ndr.tenant_id == ndr.tenant_id, Ndr.contact_tag == ndr.contact_tag)
+    if channel in TEST_CHANNELS:
+        contact = and_(contact, or_(Ndr.awb == ndr.awb, Conversation.channel.not_in(TEST_CHANNELS)))
+    return contact
 
 
 def last_said(session: Session, conversation_id: str) -> str | None:
@@ -168,11 +184,7 @@ class Engine:
             and session.scalar(
                 select(Conversation.id)
                 .join(Ndr, Conversation.ndr_pk == Ndr.id)
-                .where(
-                    Ndr.tenant_id == ndr.tenant_id,
-                    Ndr.contact_tag == ndr.contact_tag,
-                    Conversation.opted_out.is_(True),
-                )
+                .where(same_contact(ndr, channel), Conversation.opted_out.is_(True))
                 .limit(1)
             )
         )
@@ -923,11 +935,7 @@ class Engine:
             others = session.scalars(
                 select(Conversation)
                 .join(Ndr, Conversation.ndr_pk == Ndr.id)
-                .where(
-                    Ndr.tenant_id == ndr.tenant_id,
-                    Ndr.contact_tag == ndr.contact_tag,
-                    Conversation.id != conv.id,
-                )
+                .where(same_contact(ndr, conv.channel), Conversation.id != conv.id)
                 .with_for_update(of=Conversation)
             )
             for other in others:

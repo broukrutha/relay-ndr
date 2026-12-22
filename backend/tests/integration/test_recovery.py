@@ -61,16 +61,40 @@ def test_reminder_across_restart(client, fake, tenant_key, engine, clock, sf, ne
         assert len(db.scalars(select(Message)).all()) == 2
 
 
-def test_contact_stop_scoped_to_tenant(client, fake, tenant_key):
-    def open_one(key):
-        return start(client, key, seed_ndr(fake, key)["awb"])
+def test_stop_covers_the_whole_contact_in_real_outreach(engine, fake, tenant_key):
+    def open_one(key, channel="chat"):
+        return engine.start_conversation(key, seed_ndr(fake, key)["awb"], channel=channel)
 
     cid, _ = open_one(tenant_key)
     other, _ = open_one(tenant_key)
-    say(client, cid, "STOP")
-    assert say(client, other, "tomorrow morning") == []
+    engine.handle_customer_message(cid, "STOP")
+    assert engine.handle_customer_message(other, "tomorrow morning") == []
     assert not open_one(tenant_key)[1]
+    assert not open_one(tenant_key, "eval")[1]  # a real STOP also binds a test run
     assert open_one(fake.create_tenant("other"))[1]
+
+
+@pytest.mark.parametrize("channel", ["eval", "demo"])
+def test_stop_in_a_test_shipment_leaves_the_other_test_shipments_alone(engine, fake, tenant_key, channel):
+    """The sandbox gives every shipment made with POST /v1/sandbox/ndr the same
+    phone number: one tested STOP must not silence every later test."""
+    def open_one(channel):
+        awb = seed_ndr(fake, tenant_key, language="en")["awb"]
+        return awb, *engine.start_conversation(tenant_key, awb, channel=channel)
+
+    def write(cid, text):
+        return engine.handle_customer_message(cid, text, channel="demo" if channel == "demo" else None)
+
+    awb, stopped, _ = open_one(channel)
+    _, other, _ = open_one(channel)
+    write(stopped, "STOP")
+    assert write(stopped, "tomorrow morning") == []
+    assert engine.start_conversation(tenant_key, awb, channel=channel) == (stopped, [])
+    assert write(other, "tomorrow morning") and write(other, "yes")
+    assert len(fake.bookings(tenant_key)) == 1
+    _, later, opener = open_one(channel)
+    assert opener and write(later, "day after tomorrow evening")
+    assert not open_one("chat")[2]  # real outreach respects every STOP
 
 
 def test_shared_budget_reserves_six_for_active_traffic(client, fake, tenant_key, sf, clock):
