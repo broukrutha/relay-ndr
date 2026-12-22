@@ -105,3 +105,9 @@ Claude Code assisted with the conversation workflows, acceptance scenarios and s
 Open customer chat and choose **Listen** to hear the latest reply. Select English, Hindi/Hinglish or Tamil and press **Speak**. Review the transcript before sending. Voice replies appear on the desk and use the same confirmation, takeover and STOP handling as typed messages.
 
 The browser provides recognition and playback. Device support varies and audio may be processed by the browser's speech service. Use fictional details only. Relay receives the submitted transcript. This feature does not place outbound phone calls.
+
+### Optional AI Calling Agent connector
+
+The feature branch connects private customer chat to [AI Calling Agent](https://github.com/broukrutha/Ai-Calling-Agent/pull/3). Configure a matching server-only `RELAY_VOICE_TOKEN` on both services and `SARVAM_API_KEY` on the calling agent. Enable `RELAY_CALLING_AGENT_ENABLED=true` on Relay after the provider is ready. Redeploy after setting variables.
+
+In a private customer chat, select the spoken language and choose **Transcribe a voice note**. The customer explicitly submits a WebM recording up to 1 MB, then reviews the transcript before sending. The connector sends audio and language only. Public practice and evaluator conversations cannot use the paid route. STOP and human takeover disable it. No automatic calls are placed.

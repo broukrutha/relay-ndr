@@ -480,6 +480,12 @@
                   <option value="ta-IN">தமிழ்</option>
                 </select>
               </div>
+              <details id="voiceNote" hidden>
+                <summary>Transcribe a voice note</summary>
+                <small>Send a short WebM recording to AI Calling Agent and Sarvam for transcription. Avoid personal details. Review the text before sending.</small>
+                <input aria-label="WebM voice note" type="file" id="voiceFile" accept="audio/webm">
+                <button type="button" id="transcribe">Transcribe recording</button>
+              </details>
               <small id="audioStatus" role="status"></small>
               <small>Browser speech may use online services. Avoid personal details.</small>
             </div>
@@ -610,6 +616,8 @@
         current = d;
         if (customer && stopAudio) {
           $("speech").hidden = d.opted_out;
+          $("voiceNote").hidden = !d.calling_agent;
+          if (!d.calling_agent) $("voiceFile").value = "";
           if (d.opted_out) stopAudio();
           $("reminderVoice").hidden = !d.reminded || d.human_takeover;
           if (!$("speechLang").dataset.selected) {
@@ -922,6 +930,40 @@
         } finally {
           sending = false;
           $("send").disabled = false;
+        }
+      };
+      $("transcribe").onclick = async () => {
+        const file = $("voiceFile").files[0];
+        const notice = $("audioStatus");
+        if (!customer || preview || !current?.calling_agent) return;
+        if (!file || file.size > 1000000 || file.type.split(";")[0] !== "audio/webm") {
+          notice.textContent = "Choose a WebM audio file under 1 MB.";
+          return;
+        }
+        if ($("input").value.trim()) {
+          notice.textContent = "Clear the current draft first.";
+          return;
+        }
+        $("transcribe").disabled = true;
+        notice.textContent = "Transcribing…";
+        try {
+          const res = await fetch("/api/chat/" + encodeURIComponent(cid) + "/transcribe?language=" + encodeURIComponent($("speechLang").value), {
+            method: "POST", headers: {Authorization: "Bearer " + key, "Content-Type": "audio/webm"}, body: file
+          });
+          if (!res.ok) throw Error();
+          const data = await res.json();
+          if (!current?.calling_agent || $("input").value || sending) {
+            notice.textContent = "Draft or chat changed. Recording discarded.";
+            return;
+          }
+          $("input").value = data.text;
+          dictated = true;
+          notice.textContent = "Review the transcript and press Send.";
+        } catch {
+          notice.textContent = "Transcription unavailable. Type your reply.";
+        } finally {
+          $("transcribe").disabled = false;
+          $("voiceFile").value = "";
         }
       };
       if (preview) {
