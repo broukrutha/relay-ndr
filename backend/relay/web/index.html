@@ -310,6 +310,71 @@
       dialog::backdrop {
         background: #0a2d2860;
       }
+      #safety {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 18px;
+        margin: -8px 0 18px;
+        padding: 10px 16px;
+        font-size: 13px;
+        color: #41605a;
+      }
+      #safety b {
+        color: var(--ink);
+      }
+      #safety span {
+        white-space: nowrap;
+      }
+      #safety .warn b {
+        color: #9a4a0b;
+      }
+      #brands {
+        max-width: 520px;
+      }
+      #brandform {
+        display: block;
+      }
+      #brands label {
+        display: block;
+        font-weight: 600;
+        margin-top: 10px;
+      }
+      #brands fieldset {
+        border: 1px solid var(--line);
+        border-radius: 11px;
+        margin: 12px 0;
+        padding: 8px 12px 10px;
+      }
+      #brands legend {
+        font-weight: 600;
+        padding: 0 4px;
+      }
+      #brands .check {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin: 4px 14px 4px 0;
+        font-weight: 400;
+      }
+      #brands .check input {
+        width: 17px;
+        height: 17px;
+        flex: none;
+        margin: 0;
+        padding: 0;
+      }
+      #brands input[type="text"],
+      #brands input[type="number"] {
+        width: 100%;
+        margin: 6px 0 0;
+      }
+      #brands .hours select {
+        width: auto;
+        margin: 6px 6px 0 0;
+      }
+      #brandnote {
+        min-height: 1.5em;
+      }
       #error {
         background: #ffe9d8;
         color: #853609;
@@ -423,9 +488,13 @@
               Across all conversations · Times in IST
             </p>
           </div>
-          <button class="primary" id="demo" hidden>＋ New demo</button>
+          <div class="row wrap">
+            <button id="brandsbtn" hidden>Brand settings</button
+            ><button class="primary" id="demo" hidden>＋ New demo</button>
+          </div>
         </div>
         <section id="stats"></section>
+        <section id="safety" aria-label="Write-back and safety" hidden></section>
       </div>
       <div id="grid">
         <aside id="queue">
@@ -518,6 +587,62 @@
         ><button class="primary" id="create">Start conversation</button>
       </div>
     </dialog>
+    <dialog id="brands" aria-labelledby="brandstitle">
+      <h2 id="brandstitle">Brand settings</h2>
+      <p class="muted">
+        What Relay may do on its own for each brand. Anything switched off goes
+        to your team instead. STOP always works.
+      </p>
+      <p class="blank" id="brandsempty" hidden>
+        No brands yet. They appear here once shipments arrive.
+      </p>
+      <form id="brandform" hidden>
+        <label>Brand<select id="brandpick"></select></label>
+        <label
+          >Name shown to customers<input
+            type="text"
+            id="brandname"
+            maxlength="60"
+            autocomplete="off"
+        /></label>
+        <fieldset id="brandactions">
+          <legend>Actions Relay may take</legend>
+        </fieldset>
+        <fieldset id="brandlangs">
+          <legend>Languages for automatic actions</legend>
+        </fieldset>
+        <fieldset>
+          <legend>Reminders</legend>
+          <label
+            >One reminder after (minutes)<input
+              type="number"
+              id="brandreminder"
+              min="5"
+              max="1440"
+              required
+          /></label>
+          <label class="check" style="margin-top: 10px"
+            ><input type="checkbox" id="brandquiet" /> Hold reminders at
+            night (IST)</label
+          >
+          <div class="hours" id="brandhours">
+            From <select id="brandfrom" aria-label="Quiet hours start"></select>
+            until <select id="brandto" aria-label="Quiet hours end"></select>
+          </div>
+        </fieldset>
+        <small id="brandnote" class="muted" aria-live="polite"></small>
+        <div class="row spread">
+          <button type="button" id="brandreset">Reset to defaults</button>
+          <div class="row">
+            <button type="button" id="brandclose">Close</button
+            ><button class="primary" id="brandsave">Save</button>
+          </div>
+        </div>
+      </form>
+      <div class="row spread" id="brandsfoot" hidden>
+        <span></span><button type="button" id="brandsclose2">Close</button>
+      </div>
+    </dialog>
     <script src="/speech.js"></script>
     <script>
       const $ = (id) => document.getElementById(id),
@@ -586,7 +711,7 @@
         if (e) $("status").textContent = "Check connection";
       }
       const preview = false;
-      async function api(url, body) {
+      async function api(url, body, method) {
         if (preview) url = url.replace("/api/ops/", "/api/preview/").replace("/api/chat/", "/api/preview/chat/");
         const res = await fetch(url, {
           cache: "no-store",
@@ -594,7 +719,7 @@
             Authorization: "Bearer " + key,
             "Content-Type": "application/json",
           },
-          method: body ? "POST" : "GET",
+          method: method || (body ? "POST" : "GET"),
           body: body ? JSON.stringify(body) : undefined,
         });
         if (!res.ok) {
@@ -769,6 +894,8 @@
                   "</strong></div>",
               )
               .join("");
+            $("brandsbtn").hidden = preview;
+            renderSafety(stats);
             const rows = list.items.slice(0, limit);
             if (!rows.some((r) => r.conversation_id === cid) && !sending) {
               cid = rows[0]?.conversation_id || "";
@@ -848,6 +975,119 @@
         offset = 0;
         clearTimeout(timer);
         timer = setTimeout(refresh, 250);
+      };
+      function renderSafety(stats) {
+        const w = stats.writes, s = stats.safety;
+        $("safety").hidden = !w || !s;
+        if (!w || !s) return;
+        const item = (n, label, title, warn) =>
+          '<span title="' + esc(title) + '"' + (warn && n ? ' class="warn"' : "") +
+          "><b>" + n + "</b> " + esc(label) + "</span>";
+        $("safety").innerHTML = [
+          item(w.verified, "writes verified in the TMS", "Re-attempts, address, payment and return updates confirmed by the TMS"),
+          item(w.confirming, "being confirmed", "Sent or queued; Relay is still confirming the result"),
+          item(w.needs_person, "need a person", "Result unknown after retries, or the shipment changed: a person must check", true),
+          item(w.failed, "failed", "The TMS refused the change; the customer was told and the case went to the desk", true),
+          item(w.retries, "retries", "Extra send attempts with the same idempotency key"),
+          item(s.lost_responses_recovered, "lost responses recovered", "The TMS applied a write but the reply was lost; Relay found it in the timeline instead of sending it again"),
+          item(s.duplicates_blocked, "duplicates blocked", "Repeated confirmations or a change already in place: no second write"),
+          item(s.stale_writes_blocked, "stale writes stopped", "The shipment changed elsewhere (delivered, returned, opted out) before the write"),
+          item(s.messages_held, "messages held (STOP / takeover)", "Automated messages not sent because the customer opted out or a person took over"),
+          item(s.reminders_deferred, "reminders held for quiet hours", "Reminders moved out of the brand's night-time quiet hours"),
+          item(s.payment_data_masked, "payment details masked", "Card numbers, CVV, OTP or PINs typed by customers, removed before storage"),
+        ].join("");
+      }
+      let brandData = null;
+      const hours = Array.from({ length: 24 }, (_, h) => [h, String(h).padStart(2, "0") + ":00"]);
+      for (const id of ["brandfrom", "brandto"])
+        $(id).innerHTML = hours.map(([h, t]) => '<option value="' + h + '">' + t + "</option>").join("");
+      const actionNames = { reattempt: "Re-attempt delivery", address: "Correct the address", prepaid: "Switch to prepaid", rto: "Return to origin" };
+      function brandFill() {
+        const item = brandData.items.find((b) => b.brand === $("brandpick").value);
+        if (!item) return;
+        const st = item.settings;
+        $("brandname").value = st.display_name || "";
+        $("brandname").placeholder = item.brand;
+        $("brandactions").innerHTML = "<legend>Actions Relay may take</legend>" + brandData.actions
+          .map((a) => '<label class="check"><input type="checkbox" name="action" value="' + a + '"' + (st.actions_enabled.includes(a) ? " checked" : "") + "> " + esc(actionNames[a] || a) + "</label>")
+          .join("");
+        $("brandlangs").innerHTML = "<legend>Languages for automatic actions</legend>" + brandData.languages
+          .map((l) => '<label class="check"><input type="checkbox" name="lang" value="' + l + '"' + (st.languages.includes(l) ? " checked" : "") + "> " + esc(langs[l] || l) + "</label>")
+          .join("");
+        $("brandreminder").value = st.reminder_minutes;
+        const quiet = st.quiet_start_hour !== st.quiet_end_hour;
+        $("brandquiet").checked = quiet;
+        $("brandfrom").value = quiet ? st.quiet_start_hour : 21;
+        $("brandto").value = quiet ? st.quiet_end_hour : 9;
+        $("brandhours").hidden = !quiet;
+        $("brandreset").disabled = !item.custom;
+        $("brandnote").textContent = item.custom
+          ? "Custom settings · " + item.conversations + " conversation(s)"
+          : "Using defaults · " + item.conversations + " conversation(s)";
+      }
+      function brandShow(data, keep) {
+        brandData = data;
+        const any = data.items.length > 0;
+        $("brandsempty").hidden = $("brandsfoot").hidden = any;
+        $("brandform").hidden = !any;
+        if (!any) return;
+        const pick = keep && data.items.some((b) => b.brand === keep) ? keep : data.items[0].brand;
+        $("brandpick").innerHTML = data.items
+          .map((b) => '<option value="' + esc(b.brand) + '">' + esc(b.brand) + (b.custom ? " · custom" : "") + "</option>")
+          .join("");
+        $("brandpick").value = pick;
+        brandFill();
+      }
+      $("brandsbtn").onclick = async () => {
+        try {
+          brandShow(await api(ops + "brands"));
+          $("brands").showModal();
+        } catch (e) {
+          error(e);
+        }
+      };
+      $("brandpick").onchange = brandFill;
+      $("brandquiet").onchange = () => ($("brandhours").hidden = !$("brandquiet").checked);
+      $("brandclose").onclick = $("brandsclose2").onclick = () => $("brands").close();
+      $("brandform").onsubmit = async (ev) => {
+        ev.preventDefault();
+        const brand = $("brandpick").value;
+        const picked = (name) => [...$("brandform").querySelectorAll('input[name="' + name + '"]:checked')].map((x) => x.value);
+        const quiet = $("brandquiet").checked;
+        const body = {
+          display_name: $("brandname").value.trim() || null,
+          actions_enabled: picked("action"),
+          languages: picked("lang"),
+          reminder_minutes: Number($("brandreminder").value),
+          quiet_start_hour: quiet ? Number($("brandfrom").value) : 0,
+          quiet_end_hour: quiet ? Number($("brandto").value) : 0,
+        };
+        if (!body.languages.length) {
+          $("brandnote").textContent = "Pick at least one language. To send every case to your team, switch the actions off.";
+          return;
+        }
+        if (quiet && body.quiet_start_hour === body.quiet_end_hour) {
+          $("brandnote").textContent = "Quiet hours need different start and end times.";
+          return;
+        }
+        try {
+          $("brandsave").disabled = true;
+          brandShow(await api(ops + "brands/" + encodeURIComponent(brand), body, "PUT"), brand);
+          $("brandnote").textContent = "Saved. New messages and actions for " + brand + " follow these settings.";
+        } catch (e) {
+          $("brandnote").textContent = e.message;
+        } finally {
+          $("brandsave").disabled = false;
+        }
+      };
+      $("brandreset").onclick = async () => {
+        const brand = $("brandpick").value;
+        try {
+          brandShow(await api(ops + "brands/" + encodeURIComponent(brand), null, "DELETE"), brand);
+          $("brandnote").textContent = "Back to defaults for " + brand + ".";
+        } catch (e) {
+          $("brandnote").textContent = e.message;
+        }
       };
       $("demo").onclick = () => $("dialog").showModal();
       $("cancel").onclick = () => $("dialog").close();

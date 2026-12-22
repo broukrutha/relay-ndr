@@ -276,3 +276,18 @@ def test_thanks_in_another_language_after_booking_is_recorded_not_reopened(clien
     assert say(client, cid, "ధన్యవాదాలు") == []
     with sf() as db:
         assert db.get(Conversation, cid).state == "resolved"
+
+
+def test_chit_chat_during_address_collection_never_enters_the_address(client, fake, tenant_key):
+    """Found by the conversation fuzzer: payment and timing talk sent while
+    Relay asked for the address was echoed back as part of it."""
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, reason="ADDRESS_ISSUE", language="en")["awb"])
+    say(client, cid, "12 tareekh ko subah bhejna, ghar pe cash nahi, online pay kar dunga, link bhej do")
+    say(client, cid, "send me the OTP for the payment")
+    [confirm] = say(client, cid, "Flat 12B, Test Lane 4, near Green Park Metro, 560034")
+    assert "Flat 12B, Test Lane 4" in confirm
+    for junk in ("tareekh", "cash", "OTP", "link bhej"):
+        assert junk not in confirm
+    say(client, cid, "yes")
+    [write] = fake.writes("/address")
+    assert write.payload["line1"] == "Flat 12B, Test Lane 4"

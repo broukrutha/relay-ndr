@@ -94,3 +94,39 @@ def test_an_unknown_city_is_asked_for_on_its_own():
     assert missing == "city" and fields["line1"] == "Flat 9, Example Road"
     fields, missing = recovery.address_fields("Bengaluru", fields, None)
     assert missing is None and fields["city"] == "Bengaluru" and fields["pincode"] == "560001"
+
+
+# Found by the conversation fuzzer: while Relay was collecting an address,
+# timing and payment talk ("deliver on the 12th, no cash at home, send the
+# link") was kept as the street and echoed back in the confirmation.
+@pytest.mark.parametrize(
+    "text",
+    [
+        "kal subah",
+        "12 tareekh ko subah bhejna, ghar pe cash nahi, online pay kar dunga, link bhej do",
+        "send me the OTP for the payment",
+        "tomorrow evening please",
+        "why so late?",
+        "कल सुबह भेज दो",
+        "நாளை காலை அனுப்புங்க",
+    ],
+)
+def test_timing_and_payment_talk_is_not_read_as_an_address(text):
+    fields, _ = recovery.address_fields(text, {}, "Testpur")
+    assert set(fields) == {"city"}
+
+
+@pytest.mark.parametrize(
+    "text,line1",
+    [
+        ("Flat 3, deliver kal subah", "Flat 3"),
+        ("Flat 7, Link Road, Malad West", "Flat 7, Link Road, Malad West"),  # "link" inside a street name
+        ("Morning Star Apartments, 4th floor, 560034", "Morning Star Apartments, 4th floor"),
+        ("कलकत्ता रोड, मकान 5", "कलकत्ता रोड, मकान 5"),  # "कल" only as a whole word
+        ("deliver to Flat 12B, Test Lane 4, 560034", "Flat 12B, Test Lane 4"),
+        ("call me on +91 98123 45678, flat 3, rose apartments, 560034", "flat 3, rose apartments"),
+    ],
+)
+def test_address_clauses_survive_next_to_other_talk(text, line1):
+    fields, _ = recovery.address_fields(text, {}, "Testpur")
+    assert fields["line1"] == line1

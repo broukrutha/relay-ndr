@@ -198,6 +198,34 @@ _ADDRESS_SIGNAL = re.compile(
 )
 
 
+# Words that place a clause in an address. A bare number does not: "12 tareekh"
+# is a date. Roman "ghar" (home) is not either: "ghar pe cash nahi".
+_STRONG_ADDRESS = re.compile(
+    r"\b(?:flat|house|h\.?no|plot|door|block|blk|sector|sec|phase|floor|tower|wing|apartments?|apt|"
+    r"society|colony|nagar|layout|road|rd|street|st|lane|marg|chowk|cross|main|near|opposite|opp|behind|"
+    r"landmark|village|metro|park|market|temple|school|hospital|ke paas|ke pas|gali|mohalla|sadak)\b"
+    r"|मकान|फ्लैट|गली|रोड|मार्ग|नगर|कॉलोनी|सेक्टर|पास|सामने|मंजिल|ब्लॉक|लेन|मेट्रो|पार्क|मंदिर|मोहल्ला"
+    r"|வீடு|பிளாட்|தெரு|சாலை|நகர்|அருகில்|பக்கத்தில்|மாடி|லேன்|மெட்ரோ|பார்க்|கோவில்",
+    re.I,
+)
+_IN, _OUT = r"(?:^|(?<=[\s,.;:।!?]))", r"(?=$|[\s,.;:।!?])"  # Indic word edges
+# Payment, timing and courier talk: never part of an address.
+_NOT_ADDRESS = re.compile(
+    r"\b(?:cash|pay|paid|paying|payment|online|upi|link|otp|cvv|card|refund|cod|paisa|paise|rupees?|"
+    r"tareekh|tarikh|date|subah|shaam|sham|dopahar|morning|evening|afternoon|tonight|tomorrow|today|kal|aaj|"
+    r"parso|deliver|delivery|bhejna|bhejo|bhej|send|slot|baje|courier|call|phone|called|wait|late)\b"
+    rf"|{_IN}(?:कैश|नकद|पेमेंट|भुगतान|लिंक|ओटीपी|कल|आज|परसों|सुबह|शाम|दोपहर|डिलीवरी|भेजना|भेज|भेजो|कूरियर|फोन|फ़ोन){_OUT}"
+    rf"|{_IN}(?:நாளை|இன்று|காலை|மாலை|மதியம்|டெலிவரி|அனுப்ப|கூரியர்|போன்|பணம்|பேமெண்ட்|லிங்க்)",
+    re.I,
+)
+
+
+def _not_address(clause: str) -> bool:
+    return bool(
+        (_NOT_ADDRESS.search(clause) or clause.rstrip().endswith("?")) and not _STRONG_ADDRESS.search(clause)
+    )
+
+
 def _address_only(text: str, city: str | None) -> str:
     """Drop phone numbers and whole sentences that carry no address ("the
     courier never called me", "ask him to call first"). A message that is all
@@ -205,13 +233,17 @@ def _address_only(text: str, city: str | None) -> str:
     text = _LONG_DIGITS.sub(" ", _PHONE.sub(" ", text))
     text = re.sub(r"([.।!?])[\s,;]+", r"\1 ", text).strip(" ,;")  # "me. , I'm at" -> "me. I'm at"
     sentences = [part.strip(" ,;") for part in _SENTENCE.split(text) if part.strip(" ,;")]
-    if len(sentences) < 2:
-        return text
-    kept = [
-        part for part in sentences
-        if _ADDRESS_SIGNAL.search(part) or (city and city.casefold() in part.casefold())
-    ]
-    return ", ".join(kept) if kept and len(kept) < len(sentences) else text
+    if len(sentences) >= 2:
+        kept = [
+            part for part in sentences
+            if _ADDRESS_SIGNAL.search(part) or (city and city.casefold() in part.casefold())
+        ]
+        if kept and len(kept) < len(sentences):
+            text = ", ".join(kept)
+    # Then clause by clause: "Flat 3, deliver kal subah" keeps "Flat 3".
+    clauses = [c for c in re.split(r"[,;\n]", text) if c.strip(" .")]
+    kept = [c for c in clauses if not _not_address(c)]
+    return text if len(kept) == len(clauses) else ",".join(kept).strip(" ,")
 
 
 def address_fields(text, previous, city):

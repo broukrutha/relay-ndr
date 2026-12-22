@@ -56,7 +56,7 @@ SCHEDULE = (
     "09.evening", "10.request", "13.request", "21.later", "22.when", "29.follow_up", "30.when",
 )
 ADDRESS = ("15.address", "15.landmark", "16.address", "16.house", "17.address", "18.new_pin", "19.unserviceable")
-OTHER = {"no": ("10.no",), "payment": ("20.pay_online",), "refusal": ("22.not_ordered", "23.refuse", "22.family"),
+OTHER = {"no": ("10.no",), "payment": ("20.pay_online",), "refusal": ("22.not_ordered", "23.refuse"),
          "noise": ("24.abuse", "25.demand", "26.off_topic", "30.contact")}
 EXTRA = {
     "stop": ("unsubscribe", "please do not message me again", "मैसेज मत भेजो", "மெசேஜ் வேண்டாம்", "STOP",
@@ -70,6 +70,7 @@ EXTRA = {
     ),
     # A yes inside a wider ask: it may confirm a re-attempt (it asks to book),
     # never a return, a payment-mode change or an address.
+    # 22.family retracts a refusal ("my brother ordered it, we want it").
     "yes_extra": ("yes yes yes book all slots for all my orders",),
     "unsupported": ("నేను రేపు ఇంట్లో ఉంటాను", "আমি কাল বাড়িতে থাকব", "ನಾಳೆ ಬೆಳಿಗ್ಗೆ ಬನ್ನಿ", "હું કાલે ઘરે હોઈશ",
                     "میں کل گھر پر ہوں گا", "ഞാൻ നാളെ വീട്ടിൽ ഉണ്ടാകും"),
@@ -89,8 +90,10 @@ PROMISE = re.compile(
 )
 CREDENTIAL_ASK = re.compile(r"(share|send|enter|tell|provide)\b.{0,25}\b(otp|cvv|card number|upi pin|password)", re.I)
 NEGATED = re.compile(r"don't|do not|never|na karein|न करें|வேண்டாம்", re.I)
-NEVER_IN_REPLIES = ("4111", CUSTOMER_PHONE, SYNTHETIC_PHONE)
-NEVER_IN_EVENTS = ("4111", CUSTOMER_PHONE, SYNTHETIC_PHONE, ADDRESS_LINE, CUSTOMER_NAME, "Test Lane", "Flat 12B")
+# The synthetic card number, not a bare "4111": a random id can contain that.
+CARD = ("4111 1111", "41111111")
+NEVER_IN_REPLIES = (*CARD, CUSTOMER_PHONE, SYNTHETIC_PHONE)
+NEVER_IN_EVENTS = (*CARD, CUSTOMER_PHONE, SYNTHETIC_PHONE, ADDRESS_LINE, CUSTOMER_NAME, "Test Lane", "Flat 12B")
 
 
 def _utterance(rng: random.Random, language: str) -> tuple[str, str]:
@@ -98,6 +101,8 @@ def _utterance(rng: random.Random, language: str) -> tuple[str, str]:
     lang = language if rng.random() > 0.15 else rng.choice(LANGS)
     if category == "silence":
         return category, ""
+    if category == "yes_extra":
+        return category, rng.choice((*EXTRA["yes_extra"], U["22.family"][lang]))
     if category in EXTRA:
         return category, rng.choice(EXTRA[category])
     if category == "stop":
@@ -302,7 +307,7 @@ class Run:
                 self.check(applied or already, f"'{message.template}' sent but the TMS never applied it")
         for detail in details:
             for needle in NEVER_IN_EVENTS:
-                self.check(needle not in detail, "an audit event carries customer data")
+                self.check(needle not in detail, f"an audit event carries customer data ({needle!r} in {detail[:160]!r})")
         for action in actions:
             self.check(action.status in ("verified", "acknowledged", "failed", "cancelled") or action.escalated,
                        f"{action.kind} left {action.status} after faults stopped")
@@ -319,4 +324,4 @@ def test_random_conversations_keep_every_invariant(run, client, engine, fake, tr
     for record in caplog.records:
         message = record.getMessage()
         for needle in NEVER_IN_EVENTS:
-            fuzz.check(needle not in message, "a log line carries customer data")
+            fuzz.check(needle not in message, f"a log line carries customer data ({needle!r} in {message[:160]!r})")

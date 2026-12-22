@@ -1,7 +1,9 @@
 """Operator queue metrics, synthetic demos and per-conversation chat capabilities."""
 
 import hmac
+import logging
 import os
+import re
 from pathlib import Path
 from statistics import median
 from typing import Literal
@@ -9,21 +11,34 @@ from typing import Literal
 import httpx
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse
-from pydantic import BaseModel
-from sqlalchemy import func, select
+from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import delete, func, select, text
+from sqlalchemy.dialects.postgresql import insert
 
 from relay.api.deps import get_engine, require_ops
 from relay.api.schemas import ChatInput, CustomerMessage
 from relay.conversation.engine import Engine, NoOpenNdr
 from relay.core import audit
 from relay.core.tenants import TenantKeyExpired
-from relay.db.models import Conversation, Event, Message, Ndr, Tenant
+from relay.db.models import Action, BrandSetting, Conversation, Event, Message, Ndr, Tenant
 from relay.integrations.tms.client import TmsError
 from relay.integrations.tms.status import is_delivered, is_terminal, normalise
 
 router = APIRouter()
 desk = APIRouter(prefix="/api/ops", dependencies=[Depends(require_ops)])
 STATIC = Path(__file__).resolve().parents[2] / "web"
+log = logging.getLogger("relay.desk")
+
+# Safety events counted on the desk: each is recorded where the guard fires.
+SAFETY_EVENTS = {
+    "lost_responses_recovered": ("action.reconciled_found",),
+    "duplicates_blocked": ("action.duplicate_blocked", "action.already_applied"),
+    "stale_writes_blocked": ("action.blocked_stale_state",),
+    "messages_held": ("message.suppressed",),
+    "reminders_deferred": ("message.deferred",),
+    "payment_data_masked": ("privacy.payment_data_masked",),
+}
+OPEN_WRITES = ("pending", "in_flight", "uncertain", "acknowledged")
 
 
 @router.get("/speech.js")
@@ -183,7 +198,28 @@ def metrics(request: Request, engine: Engine = Depends(get_engine)):
 
 
 def scoped_metrics(engine, tenant_id=None):
+    scope = Conversation.tenant_id == tenant_id if tenant_id else Conversation.channel != "demo"
     with engine.sf() as db:
+        kinds = [k for group in SAFETY_EVENTS.values() for k in group]
+        events = dict(
+            db.execute(
+                select(Event.kind, func.count())
+                .join(Conversation, Event.conversation_id == Conversation.id)
+                .where(scope, Event.kind.in_(kinds))
+                .group_by(Event.kind)
+            ).all()
+        )
+        writes = db.execute(
+            select(
+                Action.status,
+                Action.escalated,
+                func.count(),
+                func.coalesce(func.sum(func.greatest(Action.attempt_count - 1, 0)), 0),
+            )
+            .join(Conversation, Action.conversation_id == Conversation.id)
+            .where(scope)
+            .group_by(Action.status, Action.escalated)
+        ).all()
         resolved = (
             select(Event.conversation_id, func.min(Event.created_at).label("resolved_at"))
             .where(Event.kind == "conversation.resolved")
@@ -205,7 +241,7 @@ def scoped_metrics(engine, tenant_id=None):
             )
             .join(Ndr, Conversation.ndr_pk == Ndr.id)
             .outerjoin(resolved, Conversation.id == resolved.c.conversation_id)
-            .where(Conversation.tenant_id == tenant_id if tenant_id else Conversation.channel != "demo")
+            .where(scope)
         ).all()
     done = [r for r in rows if r.resolved_at]
     times = [max(0, (r.resolved_at - (r.attempted_at or r.created_at)).total_seconds()) for r in done]
@@ -231,10 +267,132 @@ def scoped_metrics(engine, tenant_id=None):
         "rescued_pct": round(100 * len(rescued) / len(final), 1) if final else None,
         "final_shipments": len(final),
         "delivered": len(rescued),
+        "writes": {
+            "verified": sum(n for st, _, n, _ in writes if st == "verified"),
+            "confirming": sum(n for st, esc, n, _ in writes if st in OPEN_WRITES and not esc),
+            "needs_person": sum(n for st, esc, n, _ in writes if st in OPEN_WRITES and esc),
+            "failed": sum(n for st, _, n, _ in writes if st == "failed"),
+            "cancelled": sum(n for st, _, n, _ in writes if st == "cancelled"),
+            "retries": int(sum(r for *_, r in writes)),
+        },
+        "safety": {name: sum(events.get(k, 0) for k in group) for name, group in SAFETY_EVENTS.items()},
         "simulator": simulated(engine),
         "tms_mode": engine.settings.tms_mode,
         "demo": demo_enabled(engine),
     }
+
+
+# ----------------------------------------------------------------------
+# brand settings (platform-wide per brand; a tenant's own row still wins)
+# ----------------------------------------------------------------------
+LANGUAGES = ("en", "hinglish", "hi", "ta")
+KINDS = ("reattempt", "address", "prepaid", "rto")
+_DISPLAY_NAME = re.compile(r"[^\W_][\w&.,'’ -]{0,59}")
+
+
+class BrandUpdate(BaseModel):
+    display_name: str | None = Field(default=None, max_length=60)
+    # At least one: to send every case to the team, turn the actions off instead.
+    languages: list[Literal["en", "hinglish", "hi", "ta"]] = Field(min_length=1)
+    actions_enabled: list[Literal["reattempt", "address", "prepaid", "rto"]]
+    reminder_minutes: int = Field(ge=5, le=1440)
+    quiet_start_hour: int = Field(ge=0, le=23)
+    quiet_end_hour: int = Field(ge=0, le=23)
+
+    @field_validator("languages", "actions_enabled")
+    @classmethod
+    def unique(cls, value):
+        return list(dict.fromkeys(value))
+
+
+def plain_name(value: str | None) -> str | None:
+    """Shown to customers inside fixed templates: letters, digits and simple
+    punctuation only, so it can never carry a link or markup."""
+    value = " ".join((value or "").split())
+    if not value:
+        return None
+    if not _DISPLAY_NAME.fullmatch(value) or re.search(r"(?i)https?|www\.|\.(com|in|io|net|org)\b", value):
+        raise HTTPException(422, "Use letters, digits, spaces and & . , ' - only in the name (no links).")
+    return value
+
+
+def brand_view(row: BrandSetting | None, engine: Engine) -> dict:
+    if row is None:  # built-in behaviour
+        return {
+            "display_name": None,
+            "languages": list(LANGUAGES),
+            "actions_enabled": list(KINDS),
+            "reminder_minutes": engine.settings.reminder_after_minutes,
+            "quiet_start_hour": 0,
+            "quiet_end_hour": 0,
+        }
+    return {
+        "display_name": row.display_name or None,
+        "languages": [x for x in LANGUAGES if x in row.languages] if row.languages else list(LANGUAGES),
+        "actions_enabled": [x for x in KINDS if x in row.actions_enabled],
+        "reminder_minutes": row.reminder_minutes,
+        "quiet_start_hour": row.quiet_start_hour,
+        "quiet_end_hour": row.quiet_end_hour,
+    }
+
+
+@desk.get("/brands")
+def brands(engine: Engine = Depends(get_engine)):
+    with engine.sf() as db:
+        seen = dict(
+            db.execute(
+                select(Ndr.brand, func.count(Conversation.id))
+                .join(Conversation, Conversation.ndr_pk == Ndr.id)
+                .where(Conversation.channel != "demo", Ndr.brand.is_not(None))
+                .group_by(Ndr.brand)
+            ).all()
+        )
+        rows = {r.brand: r for r in db.scalars(select(BrandSetting).where(BrandSetting.tenant_id.is_(None)))}
+        items = [
+            {
+                "brand": brand,
+                "conversations": seen.get(brand, 0),
+                "custom": brand in rows,
+                "settings": brand_view(rows.get(brand), engine),
+            }
+            for brand in sorted(set(seen) | set(rows))
+        ]
+    return {"items": items, "languages": list(LANGUAGES), "actions": list(KINDS)}
+
+
+@desk.put("/brands/{brand}")
+def save_brand(brand: str, body: BrandUpdate, engine: Engine = Depends(get_engine)):
+    brand = brand.strip()
+    if not brand or len(brand) > 120:
+        raise HTTPException(422, "Unknown brand")
+    now = engine.clock.now()
+    values = {
+        "display_name": plain_name(body.display_name) or "",
+        "languages": body.languages,
+        "actions_enabled": body.actions_enabled,
+        "reminder_minutes": body.reminder_minutes,
+        "quiet_start_hour": body.quiet_start_hour,
+        "quiet_end_hour": body.quiet_end_hour,
+        "updated_at": now,
+    }
+    with engine.sf.begin() as db:
+        db.execute(
+            insert(BrandSetting)
+            .values(brand=brand, tenant_id=None, tone="friendly", voice_enabled=False, created_at=now, **values)
+            .on_conflict_do_update(
+                index_elements=["brand"], index_where=text("tenant_id IS NULL"), set_=values
+            )
+        )
+    log.info("brand settings saved for %s", brand)
+    return brands(engine)
+
+
+@desk.delete("/brands/{brand}")
+def reset_brand(brand: str, engine: Engine = Depends(get_engine)):
+    with engine.sf.begin() as db:
+        db.execute(delete(BrandSetting).where(BrandSetting.brand == brand.strip(), BrandSetting.tenant_id.is_(None)))
+    log.info("brand settings reset for %s", brand.strip())
+    return brands(engine)
 
 
 class Scenario(BaseModel):

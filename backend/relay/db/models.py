@@ -189,7 +189,15 @@ class BrandSetting(Base):
     platform default used when a brand has no row of its own."""
 
     __tablename__ = "brand_settings"
-    __table_args__ = (UniqueConstraint("tenant_id", "brand", name="uq_brand_settings_tenant_brand"),)
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "brand", name="uq_brand_settings_tenant_brand"),
+        Index(
+            "uq_brand_settings_default_brand",
+            "brand",
+            unique=True,
+            postgresql_where=text("tenant_id IS NULL"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     tenant_id: Mapped[str | None] = mapped_column(ForeignKey("tenants.id"))

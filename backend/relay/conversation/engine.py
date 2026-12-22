@@ -27,7 +27,7 @@ from relay.conversation import recovery, templates
 from relay.conversation.nlu import Parsed, parse
 from relay.conversation.policy import check_booking, open_slots
 from relay.core import audit
-from relay.core.clock import Clock, ist_now
+from relay.core.clock import IST, Clock, ist_now
 from relay.core.config import Settings
 from relay.core.crypto import Vault
 from relay.core.privacy import mask_payment_data
@@ -58,6 +58,22 @@ def opening_language(preferred: str | None) -> str:
     # 'hi' customers open in Roman Hinglish (most northern customers reply in it);
     # the engine switches to Devanagari as soon as the customer writes in it.
     return {"hinglish": "hinglish", "hi": "hinglish", "ta": "ta", "en": "en"}.get(preferred or "", "en")
+
+
+def outside_quiet_hours(at: datetime, policy: BrandSetting | None) -> datetime:
+    """Move a customer reminder out of the brand's quiet hours (IST) to the
+    hour they end. Equal start and end hours mean no quiet hours."""
+    if policy is None or policy.quiet_start_hour == policy.quiet_end_hour:
+        return at
+    local = at.astimezone(IST)
+    start, end = policy.quiet_start_hour, policy.quiet_end_hour
+    quiet = start <= local.hour < end if start < end else (local.hour >= start or local.hour < end)
+    if not quiet:
+        return at
+    resume = local.replace(hour=end, minute=0, second=0, microsecond=0)
+    if resume <= local:
+        resume += timedelta(days=1)
+    return resume.astimezone(at.tzinfo)
 
 
 class Engine:
@@ -140,6 +156,8 @@ class Engine:
         )
         workflow = recovery.OPENERS.get(ndr.reason_code)
         automated = workflow is not None or ndr.reason_code in REATTEMPT_REASONS
+        policy = self._brand_policy(session, ndr.tenant_id, ndr.brand)
+        brand_name = (policy.display_name if policy else None) or ndr.brand or "Dellivery"
         conv_id = "cnv_" + secrets.token_urlsafe(18)
         inserted = session.execute(
             insert(Conversation)
@@ -152,7 +170,7 @@ class Engine:
                 language=language,
                 draft={},
                 workflow=workflow or "reattempt",
-                followup_due_at=now + timedelta(minutes=self.settings.reminder_after_minutes) if automated else None,
+                followup_due_at=self._reminder_due(policy, now) if automated else None,
                 proposal_version=0,
                 channel=channel,
                 escalation_reason=None if automated else "reason_not_automated_yet",
@@ -189,13 +207,13 @@ class Engine:
                 session,
                 conv,
                 "opener_" + workflow,
-                brand=ndr.brand or "Dellivery",
+                brand=brand_name,
                 tail=ndr.awb[-4:],
                 reason=templates.remark_reason(ndr.reason_code, ndr.courier_remark, language),
             )
         else:
             key = OPENERS.get(ndr.reason_code, "opener_other")
-            self._say(session, conv, key, brand=ndr.brand or "Dellivery", tail=ndr.awb[-4:])
+            self._say(session, conv, key, brand=brand_name, tail=ndr.awb[-4:])
         if not automated:
             audit.record(
                 session,
@@ -298,7 +316,7 @@ class Engine:
                 return []
             elif payment_data:
                 reply = self._say(session, conv, "no_payment_details")
-                self._schedule_followup(conv, now)
+                self._schedule_followup(session, conv, ndr, now)
                 return [reply]
             elif parsed.unsupported:
                 return self._unsupported_language(session, conv, parsed.unsupported)
@@ -318,7 +336,7 @@ class Engine:
                 # confirmation may settle before this caller reads its response.
                 if key:
                     reply = self._say(session, conv, key, **kwargs)
-                    self._schedule_followup(conv, now)
+                    self._schedule_followup(session, conv, ndr, now)
                     return [reply]
 
         if action_id is None:
@@ -486,12 +504,25 @@ class Engine:
             summary=", ".join(fields[k] for k in ("line1", "landmark", "city", "pincode")),
         )
 
-    def _permitted(self, session, conv, ndr, kind):
-        policy = session.scalar(
+    def _brand_policy(self, session: Session, tenant_id: str, brand: str | None) -> BrandSetting | None:
+        """The brand's own row for this tenant, else its platform-wide row (set
+        from the desk), else None: built-in behaviour."""
+        if not brand:
+            return None
+        rows = session.scalars(
             select(BrandSetting).where(
-                BrandSetting.tenant_id == conv.tenant_id, BrandSetting.brand == ndr.brand
+                BrandSetting.brand == brand,
+                or_(BrandSetting.tenant_id == tenant_id, BrandSetting.tenant_id.is_(None)),
             )
-        )
+        ).all()
+        return next((r for r in rows if r.tenant_id == tenant_id), rows[0] if rows else None)
+
+    def _reminder_due(self, policy: BrandSetting | None, now: datetime) -> datetime:
+        minutes = policy.reminder_minutes if policy else self.settings.reminder_after_minutes
+        return outside_quiet_hours(now + timedelta(minutes=minutes), policy)
+
+    def _permitted(self, session, conv, ndr, kind):
+        policy = self._brand_policy(session, conv.tenant_id, ndr.brand)
         if policy is None:
             return True
         if kind not in policy.actions_enabled or (policy.languages and conv.language not in policy.languages):
@@ -951,7 +982,7 @@ class Engine:
             ).all()
             for conv in rows:
                 conv.followup_due_at = None
-                self._handle_silence(session, conv, now)
+                self._handle_silence(session, conv, now, timer=True)
             return len(rows)
 
     def silence(self, conversation_id: str) -> list[str]:
@@ -964,9 +995,14 @@ class Engine:
             text = self._handle_silence(session, conv, self.clock.now())
             return [text] if text else []
 
-    def _handle_silence(self, session: Session, conv: Conversation, now: datetime) -> str | None:
+    def _handle_silence(
+        self, session: Session, conv: Conversation, now: datetime, *, timer: bool = False
+    ) -> str | None:
         """One reminder per conversation, re-checking STOP and takeover first;
-        a second silence goes to the desk without another message."""
+        a second silence goes to the desk without another message.
+
+        A timer-driven reminder that falls in the brand's quiet hours waits
+        until they end (settings can change after it was scheduled)."""
         if not self._can_message(conv) or conv.state not in ACTIVE_STATES:
             conv.followup_due_at = None
             return None
@@ -975,6 +1011,13 @@ class Engine:
             conv.followup_due_at = None
             self._escalate(session, conv, "no_reply")
             return None
+        if timer:
+            ndr = session.get(Ndr, conv.ndr_pk)
+            resume = outside_quiet_hours(now, self._brand_policy(session, conv.tenant_id, ndr.brand if ndr else None))
+            if resume > now:
+                conv.followup_due_at = resume
+                audit.record(session, self.clock, kind="message.deferred", reason="quiet_hours", **self._ctx(conv))
+                return None
         if conv.state == "awaiting_confirmation" and conv.proposal_date and conv.proposal_slot:
             text = self._say(session, conv, "reminder_proposal", date=conv.proposal_date, slot=conv.proposal_slot)
         else:
@@ -983,13 +1026,15 @@ class Engine:
         conv.followup_due_at = now + timedelta(minutes=self.settings.escalate_after_minutes)
         return text
 
-    def _schedule_followup(self, conv: Conversation, now: datetime) -> None:
-        """After the bot asks something, arm the silence timer (one reminder, then desk)."""
+    def _schedule_followup(self, session: Session, conv: Conversation, ndr: Ndr, now: datetime) -> None:
+        """After the bot asks something, arm the silence timer (one reminder, then desk).
+        The reminder follows the brand's delay and quiet hours; the hand-off to
+        the desk is not a customer message and keeps the platform timer."""
         if conv.state in ACTIVE_STATES and self._can_message(conv):
-            minutes = (
-                self.settings.escalate_after_minutes if conv.reminder_count else self.settings.reminder_after_minutes
-            )
-            conv.followup_due_at = now + timedelta(minutes=minutes)
+            if conv.reminder_count:
+                conv.followup_due_at = now + timedelta(minutes=self.settings.escalate_after_minutes)
+            else:
+                conv.followup_due_at = self._reminder_due(self._brand_policy(session, conv.tenant_id, ndr.brand), now)
         else:
             conv.followup_due_at = None
 
