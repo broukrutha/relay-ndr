@@ -134,6 +134,22 @@ def test_final_status_must_come_from_tms(client, fake, tenant_key, ops_headers, 
     assert stats["rescued_pct"] == 100
 
 
+def test_returned_shipments_stay_in_the_rescue_denominator(client, fake, tenant_key, ops_headers, monkeypatch):
+    """Live returns read RTO_CONFIRMED. Dropping them from the checked cohort
+    would report 100% rescued when half the shipments went back."""
+    from relay.integrations.tms.client import TmsClient
+
+    statuses = {}
+    monkeypatch.setattr(TmsClient, "get_shipment", lambda self, awb: {"awb": awb, "status": statuses[awb]})
+    for status in ("DELIVERED", "RTO_CONFIRMED"):
+        item = seed_ndr(fake, tenant_key)
+        statuses[item["awb"]] = status
+        cid, _ = start(client, tenant_key, item["awb"])
+        assert client.post(f"/api/ops/conversations/{cid}/refresh", headers=ops_headers).json() == {"status": status}
+    stats = client.get("/api/ops/metrics", headers=ops_headers).json()
+    assert (stats["delivered"], stats["final_shipments"], stats["rescued_pct"]) == (1, 2, 50.0)
+
+
 def test_model_receives_only_allowed_terms(settings, monkeypatch):
     from dataclasses import replace
 

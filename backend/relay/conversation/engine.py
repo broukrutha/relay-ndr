@@ -34,7 +34,7 @@ from relay.core.tenants import TenantKeyExpired, get_or_create_tenant
 from relay.db.models import Action, BrandSetting, Conversation, Message, Ndr, Tenant
 from relay.ingestion.poller import upsert_ndr
 from relay.integrations.tms.client import TmsClient
-from relay.writeback.runner import SETTLED, ActionRunner
+from relay.writeback.runner import SETTLED, STALE_PREFIX, ActionRunner
 
 log = logging.getLogger("relay.engine")
 
@@ -845,8 +845,20 @@ class Engine:
                         date=date.fromisoformat(action.payload["date"]),
                         slot=action.payload["slot"],
                     )
+        elif action.status == "failed" and (action.last_error or "") == STALE_PREFIX + "opted_out":
+            # The TMS says the customer opted out (another channel): that is
+            # authoritative. Suppress everything; no failure notice is sent.
+            action.customer_notified = True
+            if not conv.opted_out:
+                conv.opted_out = True
+                conv.state = "opted_out"
+                conv.followup_due_at = None
+                audit.record(session, self.clock, kind="conversation.opted_out", source="tms", **ctx)
         elif action.status == "failed" or action.escalated:
-            reason = "write_failed" if action.status == "failed" else "write_unconfirmed"
+            if action.status == "failed" and (action.last_error or "").startswith(STALE_PREFIX):
+                reason = "shipment_state_changed"
+            else:
+                reason = "write_failed" if action.status == "failed" else "write_unconfirmed"
             if not conv.opted_out and conv.state != "escalated":
                 self._escalate(session, conv, reason)
             if not action.customer_notified:

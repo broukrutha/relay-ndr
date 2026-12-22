@@ -19,6 +19,7 @@ from relay.core import audit
 from relay.core.tenants import TenantKeyExpired
 from relay.db.models import Conversation, Event, Message, Ndr, Tenant
 from relay.integrations.tms.client import TmsError
+from relay.integrations.tms.status import is_delivered, is_terminal, normalise
 
 router = APIRouter()
 desk = APIRouter(prefix="/api/ops", dependencies=[Depends(require_ops)])
@@ -156,8 +157,8 @@ def refresh_status(cid: str, engine: Engine = Depends(get_engine)):
         raise HTTPException(503, detail="Shipment check unavailable") from None
     if record.get("awb") != awb:
         raise HTTPException(502, detail="Shipment mismatch")
-    status = str(record.get("status", "")).upper()
-    if status in ("DELIVERED", "RTO", "RETURNED", "RTO_DELIVERED"):
+    status = normalise(record.get("status"))
+    if is_terminal(status):
         with engine.sf.begin() as db:
             ndr = db.get(Ndr, conv.ndr_pk, with_for_update=True)
             if ndr.tms_status != status:
@@ -211,9 +212,9 @@ def scoped_metrics(engine, tenant_id=None):
     final = {
         (r.tenant_id, r.awb)
         for r in rows
-        if r.tms_status in ("DELIVERED", "RTO", "RETURNED", "RTO_DELIVERED")
+        if is_terminal(r.tms_status)  # live returns are RTO_CONFIRMED: every RTO stage counts
     }
-    rescued = {(r.tenant_id, r.awb) for r in rows if r.tms_status == "DELIVERED"}
+    rescued = {(r.tenant_id, r.awb) for r in rows if is_delivered(r.tms_status)}
     cost = os.getenv("RELAY_TOTAL_COST_INR", "")
     per_rescue = (
         round(float(cost) / len(rescued), 2) if rescued and cost.replace(".", "", 1).isdigit() else None

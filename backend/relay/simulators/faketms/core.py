@@ -12,6 +12,12 @@ owned sandbox tenants, no customer data):
 - timeline entries {at, event, detail}; a re-attempt's detail is
   "YYYY-MM-DD slot: note"
 - errors {"error": {"code", "message"}}; reattempt after opt-out -> 409
+- address: 422 BAD_PINCODE (not 6 digits) / NOT_SERVICEABLE; success echoes
+  the address into an ADDRESS_UPDATED timeline detail and the NDR stays open
+- payment-mode prepaid -> payment_mode PREPAID_PENDING, a payment link and a
+  PAYMENT_LINK_SENT event; any other mode -> 422 BAD_MODE
+- rto -> status RTO_CONFIRMED, NDR closed; a LATER re-attempt is still
+  accepted and flips the shipment back (live hazard observed 2026-12-22)
 - optional 30 requests/minute/key rate limit with Retry-After
 
 Not reproduced: the live service's random 5xx (use FaultyTransport) and any
@@ -154,7 +160,9 @@ class FakeTmsCore:
             if shipment is None:
                 return 404, {}, _err("NOT_FOUND", "shipment not found")
             view = json.loads(json.dumps(shipment))
-            if self.timeline_lag_reads > 0:
+            # Lag only hides a write that exists: reads made before any re-attempt
+            # (such as Relay's pre-write check) see nothing to hide.
+            if self.timeline_lag_reads > 0 and any(e.get("event") == "REATTEMPT_SCHEDULED" for e in view["timeline"]):
                 self.timeline_lag_reads -= 1
                 view["timeline"] = [e for e in view["timeline"] if e.get("event") != "REATTEMPT_SCHEDULED"]
             return 200, {}, view
@@ -237,28 +245,39 @@ class FakeTmsCore:
         if shipment.get("opted_out"):
             return 409, _err("OPTED_OUT", "customer opted out")
         if op in ("address", "payment-mode", "rto"):
+            detail = ""
             if op == "address":
-                if not all(body.get(k) for k in ("line1","landmark","city","pincode")) or body["pincode"] in self.unserviceable_pincodes:
-                    return 422, _err("BAD_ADDRESS","incomplete address")
-                shipment["address"] = dict(body)
+                pin = str(body.get("pincode") or "")
+                if not re.fullmatch(r"[1-9]\d{5}", pin):
+                    return 422, _err("BAD_PINCODE", "pincode must be 6 digits")
+                if pin in self.unserviceable_pincodes:
+                    return 422, _err("NOT_SERVICEABLE", "pincode not serviceable")
+                if not all(body.get(k) for k in ("line1", "landmark", "city")):
+                    return 422, _err("BAD_ADDRESS", "incomplete address")
+                shipment["address"] = {k: body[k] for k in ("line1", "landmark", "city", "pincode")}
                 event = "ADDRESS_UPDATED"
+                # Live echoes the new address into the timeline detail; the NDR stays open.
+                detail = f"{body['line1']}, {body['city']} {pin}"
             elif op == "payment-mode":
                 if body.get("mode") != "prepaid":
-                    return 422, _err("BAD_MODE","invalid mode")
-                shipment["payment_mode"] = "prepaid"
-                event = "PAYMENT_MODE_CHANGED"
+                    return 422, _err("BAD_MODE", "invalid mode")
+                shipment["payment_mode"] = "PREPAID_PENDING"
+                shipment["payment_link"] = "https://pay.example.invalid/" + secrets.token_hex(6)
+                event = "PAYMENT_LINK_SENT"
             else:
-                shipment["status"] = "RTO"
+                shipment["status"] = "RTO_CONFIRMED"
                 event = "RTO_CONFIRMED"
-            shipment["timeline"].append({"event":event,"at":self._now_iso(),"detail":""})
-            for ndr in tenant.ndrs.values():
-                if ndr["awb"] == awb:
-                    ndr["status"] = "actioned"
+                for ndr in tenant.ndrs.values():
+                    if ndr["awb"] == awb:
+                        ndr["status"] = "closed"
+            shipment["timeline"].append({"event": event, "at": self._now_iso(), "detail": detail})
             return 200, self._view(shipment)
         error = self._validate_reattempt(body)
         if error:
             return 422, _err("BAD_DATE" if error != "invalid_slot" else "BAD_SLOT", error)
-        if shipment["status"] not in ("NDR", "REATTEMPT_SCHEDULED"):
+        # Live accepted a re-attempt after RTO_CONFIRMED (observed 2026-12-22) and
+        # flipped the shipment back; only Relay's own pre-write check prevents it.
+        if shipment["status"] not in ("NDR", "REATTEMPT_SCHEDULED", "RTO_CONFIRMED"):
             return 409, _err("NOT_ELIGIBLE", "shipment not eligible")
         now = self._now_iso()
         tenant.bookings.append({"awb": awb, "date": body["date"], "slot": body["slot"], "created_at": now})
@@ -273,7 +292,7 @@ class FakeTmsCore:
         return 200, self._view(shipment)
 
     def _view(self, shipment: dict[str, Any]) -> dict[str, Any]:
-        keys = ("awb", "status", "next_attempt", "payment_mode", "opted_out")
+        keys = ("awb", "status", "next_attempt", "payment_mode", "payment_link", "address", "opted_out")
         return json.loads(json.dumps({k: shipment.get(k) for k in keys}))
 
     def _sandbox_ndr(self, tenant: _Tenant, body: dict[str, Any]):

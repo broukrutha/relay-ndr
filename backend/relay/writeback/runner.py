@@ -50,6 +50,7 @@ from relay.integrations.tms.client import (
     TmsRejected,
     shipment_timeline,
 )
+from relay.integrations.tms.status import write_blocker
 
 log = logging.getLogger("relay.writeback")
 
@@ -63,7 +64,12 @@ READ_BACKOFF_BASE_S = 5.0
 READ_BACKOFF_CAP_S = 600.0
 MAX_READ_CHECKS = 8
 RECONCILE_SKEW = timedelta(minutes=2)
-SAFE_RESPONSE_KEYS = ("status", "next_attempt", "opted_out", "reattempt_id")
+SAFE_RESPONSE_KEYS = ("status", "next_attempt", "payment_mode", "opted_out", "reattempt_id")
+# Consequential writes re-read the shipment before their first send: the live
+# TMS accepts a re-attempt even after RTO_CONFIRMED, so only this check stops a
+# late "yes" from undoing a return. Opt-out is never blocked.
+CHECKED_KINDS = ("reattempt", "address", "prepaid", "rto")
+STALE_PREFIX = "shipment changed: "
 
 
 @dataclass
@@ -314,10 +320,42 @@ class ActionRunner:
                 if match:
                     return Outcome("verified", evidence={"source": "timeline_reconcile", "entry": match},
                                    events=[("action.reconciled_found", {"entry": match})])
+                blocker = write_blocker(shipment)
+                if blocker:
+                    # Our write is not in the timeline and the shipment has since
+                    # ended (or opted out): resending would act on a closed case.
+                    return self._blocked(blocker, pre_events=[("action.reconciled_not_found", {})])
                 return self._send(snap, client, previously_uncertain=True,
                                   pre_events=[("action.reconciled_not_found", {})])
             return self._send(snap, client, previously_uncertain=True)
+        if snap["kind"] in CHECKED_KINDS:
+            deferred = self._precheck(snap, client)
+            if deferred is not None:
+                return deferred
         return self._send(snap, client, previously_uncertain=False)
+
+    def _precheck(self, snap: dict[str, Any], client: TmsClient) -> Outcome | None:
+        """Read the shipment before the first send. None means the write may go."""
+        try:
+            shipment = client.get_shipment(snap["awb"])
+        except TmsRateLimited as exc:
+            return Outcome("pending", next_in_s=exc.retry_after, error="pre-write check rate limited",
+                           http_status=429, events=[("action.precheck_deferred", {"reason": "rate_limited"})])
+        except TmsRejected as exc:
+            return self._blocked(f"unreadable_http_{exc.status_code}")
+        except TmsError as exc:
+            return Outcome("pending", next_in_s=self._backoff(snap["attempt_count"]),
+                           error=f"pre-write check failed: {exc}"[:200],
+                           events=[("action.precheck_deferred", {"reason": type(exc).__name__})])
+        if str(shipment.get("awb") or snap["awb"]) != snap["awb"]:
+            return self._blocked("awb_mismatch")
+        blocker = write_blocker(shipment)
+        return self._blocked(blocker) if blocker else None
+
+    @staticmethod
+    def _blocked(reason: str, pre_events: list | None = None) -> Outcome:
+        return Outcome("failed", error=STALE_PREFIX + reason,
+                       events=list(pre_events or []) + [("action.blocked_stale_state", {"reason": reason})])
 
     def _send(self, snap: dict[str, Any], client: TmsClient, *, previously_uncertain: bool,
               pre_events: list | None = None) -> Outcome:
