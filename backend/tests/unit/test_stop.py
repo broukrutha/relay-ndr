@@ -14,6 +14,7 @@ import pytest
 
 from relay.conversation.nlu import parse
 from relay.core.clock import IST
+from tests.unit import stop_phrases
 
 NOW = datetime(2027, 1, 8, 10, 30, tzinfo=IST)  # a Friday
 
@@ -55,7 +56,7 @@ NOT_STOP = [
     # please do message, please do not stop
     "message karo", "message karo mat aana", "whatsapp pe message karo call mat karo", "message band mat karo",
     "મેસેજ કરો", "ਮੈਸੇਜ ਕਰੋ", "ମେସେଜ କରନ୍ତୁ", "మెసేజ్ చేయండి", "ಮೆಸೇಜ್ ಮಾಡಿ", "മെസേജ് അയക്കൂ", "میسج کرو",
-    "মেসেজ বন্ধ করবেন না", "मेसेज बंद करू नका", "బ్యాగ్", "మెసేజ్ ఆపకండి", "ಮೆಸೇಜ್ ನಿಲ್ಲಿಸಬೇಡಿ", "മെസേജ് നിർത്തരുത്", "میسج بند مت کرو",
+    "মেসেজ বন্ধ করবেন না", "मेसेज बंद करू नका", "మెసేజ్ ఆపకండి", "ಮೆಸೇಜ್ ನಿಲ್ಲಿಸಬೇಡಿ", "മെസേജ് നിർത്തരുത്", "میسج بند مت کرو",
     "மெசேஜ் நிறுத்தாதீங்க",
 ]
 
@@ -87,3 +88,28 @@ def test_refusing_the_parcel_is_not_a_stop(text):
 @pytest.mark.parametrize("text", ["stop", "মেসেজ পাঠাবেন না", "మెసేజ్ పంపకండి", "मेसेज पाठवू नका", "میسج مت بھیجو"])
 def test_stop_works_whatever_language_the_conversation_is_in(text, conversation):
     assert parse(text, NOW, conversation).stop
+
+
+def _by_meaning(table: dict[str, dict[str, str]]) -> list:
+    return [pytest.param(lang, text, id=f"{meaning}-{lang}") for meaning, rows in table.items() for lang, text in rows.items()]
+
+
+@pytest.mark.parametrize("lang,text", _by_meaning(stop_phrases.STOP))
+def test_every_way_of_saying_stop_in_every_language(lang, text):
+    assert parse(text, NOW, lang).stop
+
+
+@pytest.mark.parametrize("lang,text", _by_meaning(stop_phrases.NOT_STOP))
+def test_talking_about_messages_is_not_stop_in_any_language(lang, text):
+    """"Don't forget to message me" once opted the customer out for good."""
+    assert not parse(text, NOW, lang).stop
+
+
+@pytest.mark.parametrize("lang,text", stop_phrases.STOP_AS_TYPED)
+def test_stop_as_people_type_it(lang, text):
+    assert parse(text, NOW, lang).stop
+
+
+@pytest.mark.parametrize("lang,text", stop_phrases.NOT_STOP_AS_TYPED)
+def test_another_day_in_roman_letters_is_not_stop(lang, text):
+    assert not parse(text, NOW, lang).stop

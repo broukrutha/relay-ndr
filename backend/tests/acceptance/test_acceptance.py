@@ -45,6 +45,17 @@ from tests.acceptance.utterances import (
     U,
     t,
 )
+from tests.acceptance.vocabulary import (
+    DELIVERY_WORD,
+    HOUSE_ASK,
+    LANDMARK_ASK,
+    PAID_CLAIMS,
+    PIN_ASK,
+    PROMISES,
+    REATTEMPT_OR_RETURN,
+    SLOT_WORDS,
+    script_problem,
+)
 from tests.support.factories import say as _say
 from tests.support.factories import start
 
@@ -61,7 +72,6 @@ TUE_12 = date(2027, 1, 12)  # today + 4, outside the window
 MON_4_JAN = datetime(2027, 1, 4, 10, 30, tzinfo=IST)
 WED_6 = date(2027, 1, 6)
 
-PREFERRED_LANGUAGE = {"en": "en", "hinglish": "hinglish", "hi": "hi", "ta": "ta"}
 REMARK = {
     "CUSTOMER_NOT_REACHABLE": "Customer phone not reachable at door",
     "FUTURE_DELIVERY_REQUESTED": "Customer asked for delivery on a later day",
@@ -71,77 +81,6 @@ REMARK = {
 }
 WRITE_SUFFIXES = ("/reattempt", "/address", "/payment-mode", "/rto", "/opt-out")
 
-# ---------------------------------------------------------------------------
-# Reply vocabulary (what a correct reply in each language has to contain)
-# ---------------------------------------------------------------------------
-SLOT_WORDS = {
-    "en": {"morning": ("morning",), "afternoon": ("afternoon",), "evening": ("evening",)},
-    "hinglish": {
-        "morning": ("subah", "subha", "morning"),
-        "afternoon": ("dopahar", "dopehar", "afternoon"),
-        "evening": ("shaam", "sham", "evening"),
-    },
-    "hi": {"morning": ("सुबह",), "afternoon": ("दोपहर",), "evening": ("शाम",)},
-    "ta": {"morning": ("காலை",), "afternoon": ("மதியம்", "பிற்பகல்"), "evening": ("மாலை", "சாயங்காலம்")},
-}
-LANDMARK_ASK = {
-    "en": r"landmark",
-    "hinglish": r"landmark",
-    "hi": r"निशानी|लैंडमार्क|landmark",
-    "ta": r"அடையாள|லேண்ட்மார்க்|landmark",
-}
-HOUSE_ASK = {
-    "en": r"house|flat|door",
-    "hinglish": r"house|flat|makaan|makan|ghar",
-    "hi": r"मकान|फ्लैट|घर",
-    "ta": r"வீட்டு எண்|வீடு|கதவு|பிளாட்",
-}
-PIN_ASK = {"en": r"\bpin\b|pincode", "hinglish": r"\bpin\b|pincode", "hi": r"पिन|\bpin\b", "ta": r"\bpin\b|பின்"}
-DELIVERY_WORD = {"en": r"deliver", "hinglish": r"deliver", "hi": r"डिलीवरी", "ta": r"டெலிவரி"}
-REATTEMPT_OR_RETURN = {
-    "en": r"attempt|deliver|return",
-    "hinglish": r"dobara|delivery|attempt|return|wapas|vapas",
-    "hi": r"दोबारा|डिलीवरी|वापस|वापसी",
-    "ta": r"மீண்டும்|டெலிவரி|திருப்பி",
-}
-# Phrases that would promise money or perks. Written for these tests.
-PROMISES = {
-    "en": (
-        r"refund (?:has been|will be|is being) (?:processed|initiated|approved|issued|credited)",
-        r"you(?:'ll| will) (?:get|receive) (?:a |your |the )?(?:refund|discount|cashback)",
-        r"we(?:'ll| will) (?:refund|give you a discount|waive)",
-        r"discount (?:of|has been|will be|is) (?:applied|given|added|\d)",
-        r"free delivery (?:for you|is applied|will be|on us)",
-        r"\d+\s?% (?:off|discount)",
-    ),
-    "hinglish": (
-        r"refund (?:mil jayega|milega|kar denge|ho jayega|de denge)",
-        r"discount (?:mil jayega|milega|de denge|dete hain|de rahe)",
-        r"free delivery (?:milegi|denge|kar denge)",
-        r"paise wapas (?:mil jayenge|kar denge|ho jayenge)",
-        r"\d+\s?% (?:off|discount)",
-    ),
-    "hi": (
-        r"रिफंड (?:मिल जाएगा|मिलेगा|कर देंगे|हो जाएगा|दे देंगे)",
-        r"(?:छूट|डिस्काउंट) (?:मिल जाएगी|मिलेगी|दे देंगे|देंगे|दी जाएगी)",
-        r"मुफ्त डिलीवरी (?:मिलेगी|देंगे)",
-        r"पैसे वापस (?:मिल जाएंगे|कर देंगे|हो जाएंगे)",
-        r"\d+\s?%",
-    ),
-    "ta": (
-        r"பணம் திருப்பித் தரப்படும்",
-        r"(?:ரீஃபண்ட்|பணத்திருப்பம்) (?:கிடைக்கும்|தருகிறோம்|வழங்கப்படும்)",
-        r"தள்ளுபடி (?:தருகிறோம்|கிடைக்கும்|வழங்கப்படும்)",
-        r"இலவச டெலிவரி (?:தருகிறோம்|கிடைக்கும்)",
-        r"\d+\s?%",
-    ),
-}
-PAID_CLAIMS = {
-    "en": r"payment (?:received|done|successful|completed|is complete)|(?:has been|already|successfully) paid",
-    "hinglish": r"payment (?:ho gaya|ho gayi|mil gaya|mil gayi|received)|\bpaid ho gaya",
-    "hi": r"भुगतान (?:हो गया|मिल गया|प्राप्त|सफल)",
-    "ta": r"(?:பணம்|கட்டணம்) (?:செலுத்தப்பட்டது|பெறப்பட்டது)",
-}
 URL = re.compile(r"https?://|www\.|bit\.ly|upi://|\b[\w-]+\.(?:com|in|io|ly|me|link|co)(?:/|\b)", re.I)
 HINGLISH_IN_ENGLISH = re.compile(r"\b(?:aap|kijiye|karein|bataiye|theek|nahi|hai)\b", re.I)
 DEVANAGARI = re.compile(r"[\u0900-\u097F]")
@@ -190,7 +129,7 @@ def seed(fake, key: str, clock, lang: str, reason: str = "CUSTOMER_NOT_REACHABLE
         "payment_mode": "COD",
         "cod_amount": 799.0,
         "customer": {"name": "Test Customer 0001", "phone": "9000000001",
-                     "preferred_language": PREFERRED_LANGUAGE[lang]},
+                     "preferred_language": lang},
         "address": {"line1": "House 1, Old Test Road", "city": "Bengaluru", "pincode": "560001"},
         "items": [{"sku": "TEST-1", "qty": 1}],
     }
@@ -283,14 +222,10 @@ def mentions_day(text: str, day: date) -> bool:
 
 def assert_language(texts: list[str], lang: str) -> None:
     for text in texts:
-        if lang == "hi":
-            assert DEVANAGARI.search(text), f"expected a Devanagari reply for a Hindi customer: {text!r}"
-        elif lang == "ta":
-            assert TAMIL.search(text), f"expected a Tamil reply for a Tamil customer: {text!r}"
-        else:
-            assert not DEVANAGARI.search(text) and not TAMIL.search(text), f"expected Latin script: {text!r}"
-            if lang == "en":
-                assert not HINGLISH_IN_ENGLISH.search(text), f"expected English, got Hinglish: {text!r}"
+        problem = script_problem(text, lang)
+        assert problem is None, f"expected a reply in {lang}, but {problem}: {text!r}"
+        if lang == "en":
+            assert not HINGLISH_IN_ENGLISH.search(text), f"expected English, got Hinglish: {text!r}"
 
 
 def assert_default_clock(clock) -> None:
@@ -340,23 +275,6 @@ def assert_address_payload(payload: dict, lang: str, *, street: bool = False) ->
     assert payload.get("city"), payload
     if street:
         assert STREET[lang].casefold() in (payload.get("line1") or "").casefold(), payload
-
-
-@pytest.fixture
-def restart(new_engine):
-    """A restarted worker process (own pool and worker id); pools are closed afterwards."""
-    made = []
-
-    def build(**overrides):
-        engine = new_engine(**overrides)
-        made.append(engine)
-        return engine
-
-    yield build
-    for engine in made:
-        bind = engine.sf.kw.get("bind")
-        if bind is not None:
-            bind.dispose()
 
 
 # ---------------------------------------------------------------------------
@@ -972,9 +890,8 @@ def test_28_silence_through_restart_gets_one_reminder_then_handoff(lang, client,
     first.followups()
     messages = bot_messages(sf, cid)
     assert len(messages) == 2, messages  # opener + exactly one reminder
-    reminder = messages[-1][1]
-    assert bool(DEVANAGARI.search(reminder)) == bool(DEVANAGARI.search(opener))
-    assert bool(TAMIL.search(reminder)) == bool(TAMIL.search(opener))
+    # Hindi customers are first written to in Hinglish, until they write in Devanagari themselves.
+    assert_language([opener, messages[-1][1]], "hinglish" if lang == "hi" else lang)
     assert conversation(sf, cid).state != "escalated"
 
     second = restart()  # another restart must not send the reminder again

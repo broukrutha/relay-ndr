@@ -22,7 +22,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from typing import Any
 
 from relay.conversation import languages, optout
@@ -33,7 +33,7 @@ from relay.conversation.vocabulary import Tokens, longest, matcher
 
 SLOTS = ("morning", "afternoon", "evening")
 _RELATIVE = {"today": 0, "now": 0, "tomorrow": 1, "day_after": 2, "next_week": 7}
-_NAMED = (*_RELATIVE, "yesterday", "weekend", *SLOTS, "night", "any_slot", "decoys")
+_PARTS = (*SLOTS, "night", "any_slot")
 _PRESENCE = ("not_after", "not_before", "no", "not_past")
 _DAY = re.compile(r"\d{1,2}")
 _NUMERIC_DATE = re.compile(r"(\d{1,2})([/.-])(\d{1,2})(?:\2(\d{4}|\d{2}))?")
@@ -60,11 +60,19 @@ class Parsed:
     slot_any: bool = False
     slot_unavailable: bool = False
     hour_ambiguous: bool = False
+    excludes: tuple[Any, ...] = ()  # days and slots that were ruled out
     message: Message | None = field(default=None, repr=False, compare=False)  # the tokens, for intents.py
 
     @property
     def has_fields(self) -> bool:
         return self.date is not None or self.slot is not None
+
+    @property
+    def other_time(self) -> bool:
+        """Says something about time that is no usable day or slot: "at night"."""
+        return bool(
+            self.date_ambiguous or self.past_day or self.slot_unavailable or self.hour_ambiguous or self.excludes
+        )
 
 
 @dataclass
@@ -78,7 +86,7 @@ class Mention:
     value: Any = None
     opposite: Any = None  # the slot meant when "after 5" is ruled out
     status: str = "live"  # live, negated or past
-    soft: bool = False  # ruled out together with its slot only
+    soft: bool = False  # not ruled out for good: "kal subah nahi", "kal shaadi hai"
 
 
 @dataclass
@@ -86,7 +94,7 @@ class Unit:
     """Neighbouring mentions that belong together: "kal shaam ko"."""
 
     mentions: list[Mention] = field(default_factory=list)
-    status: str | None = None
+    status: str | None = None  # negated, past, or busy: something else is on that day
     found: str | None = None  # where the "not" was: "after" or "before"
 
     @property
@@ -107,10 +115,10 @@ class Reader:
     def __init__(self, *sources: Mapping[str, Any]) -> None:
         self._sources = sources
         self._patterns: dict[str, re.Pattern[str]] = {}
-        self.mentions = {name: self.pattern(name) for name in _NAMED}
-        self.mentions |= self._numbered("weekdays", "weekday")
-        self.mentions |= self._numbered("months", "month")
-        self.numbers = {name: self._numbered(name, name) for name in ("numbers", "half_hours")}
+        self.days = {name: self.pattern(name) for name in (*_RELATIVE, "yesterday", "weekend", "decoys")}
+        self.days |= self._numbered("weekdays", "weekday") | self._numbered("months", "month")
+        self.parts = {name: self.pattern(name) for name in (*_PARTS, "decoys")}
+        self.numbers = {name: self._numbered(name, name) for name in ("numbers", "half_hours", "hour_numbers")}
 
     def words(self, name: str) -> list[str]:
         return [word for source in self._sources for word in source.get(name, ())]
@@ -139,6 +147,11 @@ def reader_for(code: str | None) -> Reader:
     return Reader(CORE, ROMAN, *STOP_WORDS.values(), *((pack.understand, pack.roman) if pack else ()))
 
 
+_DELIVERY_TALK = (
+    "deliver_verbs", "hour_words", "parcel", "calls", "booking", "prepaid", "no_online", "address", "home", "delivery_talk",
+)
+
+
 class Message:
     """One message being read: its tokens, and where each word list matches."""
 
@@ -151,6 +164,7 @@ class Message:
         self.used: set[int] = set()  # negators that belong to a day or slot
         self._cover: dict[str, set[int]] = {}
         self._spans: dict[str, list[tuple[int, int]]] = {}
+        self.hours: set[int] = set()  # number words that say "o'clock" themselves
         self.numbers = self._number_words()  # token index -> value
 
     def __len__(self) -> int:
@@ -200,6 +214,8 @@ class Message:
                 for start, end in self.tokens.spans(pattern):
                     if end == start + 1:
                         values.setdefault(start, int(name.partition(":")[2]) + (1.5 if kind == "half_hours" else 1))
+                        if kind == "hour_numbers":
+                            self.hours.add(start)  # পাঁচটায়, ఐదింటికి
         for name, extra in (("half_past", 0.5), ("quarter_past", 0.25), ("quarter_to", -0.25)):
             for _start, end in self.spans(name):
                 if end in values:
@@ -208,15 +224,18 @@ class Message:
 
     # ------------------------------------------------------------------ days
     def find_mentions(self, now: datetime) -> list[Mention]:
+        """Days and parts of a day are looked up apart, so one word can name
+        both: "this evening", రేప్పొద్దున్న (tomorrow morning)."""
         today = now.date()
-        named = {start: (end, name) for start, end, name in longest(self.tokens, self.reader.mentions)}
+        named = {start: (end, name) for start, end, name in longest(self.tokens, self.reader.days)}
+        parts = {start: (end, name) for start, end, name in longest(self.tokens, self.reader.parts)}
         found: list[Mention] = []
-        taken: set[int] = set()
+        taken: dict[str, set[int]] = {"date": set(), "slot": set()}
 
-        def add(start: int, end: int, kind: str, label: str, value: Any, opposite: Any = None) -> None:
-            if taken.isdisjoint(range(start, end)):
-                taken.update(range(start, end))
-                found.append(Mention(start, end, kind, label, value, opposite))
+        def add(start: int, end: int, kind: str, label: str, value: Any) -> None:
+            if taken[kind].isdisjoint(range(start, end)):
+                taken[kind].update(range(start, end))
+                found.append(Mention(start, end, kind, label, value))
 
         for start, end, days in self._days_later():
             add(start, end, "date", "relative", today + timedelta(days=days))
@@ -235,15 +254,28 @@ class Message:
                 if ahead == 0 and self.is_(start - 1, "next"):
                     ahead = 7
                 add(start, end, "date", "weekday", today + timedelta(days=ahead))
-            elif name in (*SLOTS, "night", "any_slot"):
+        for start, (end, name) in parts.items():
+            if name != "decoys" and not self._names_place(start, end):
                 add(start, end, "slot", name, name if name in SLOTS else None)
-            elif name == "decoys":
-                taken.update(range(start, end))
+        for start, end in self.spans("that_day"):  # "saturday I'm away, that day won't work"
+            earlier = [m for m in found if m.kind == "date" and m.end <= start and m.value]
+            if earlier:
+                add(start, end, "date", "that_day", max(earlier, key=lambda m: m.start).value)
         found.sort(key=lambda m: m.start)
-        for time in self._times(taken, found):
-            found.append(time)
-        found.sort(key=lambda m: m.start)
-        return found
+        decoys = {i for start, (end, name) in (*named.items(), *parts.items()) if name == "decoys" for i in range(start, end)}
+        found += self._times(taken["date"] | taken["slot"] | decoys, found)
+        return sorted(found, key=lambda m: m.start)
+
+    def _names_place(self, start: int, end: int) -> bool:
+        """"near evening market", "evening star hotel ke paas": a name, not a time."""
+        if self.is_(start - 1, "place_near") or (self.word(start - 1) == "the" and self.is_(start - 2, "place_near")):
+            return end < len(self) and self.word(end) != "," and not self.is_(end, "filler", "ask", "deliver_verbs")
+        clause = self.clause(start)
+        beside = [s for s, _ in self.spans("place_beside") if s in clause and s >= end]
+        if not beside or beside[0] - end > 3 or any(self.is_(i, "ask", "deliver_verbs") for i in clause):
+            return False
+        days = any(self.tokens.covered(p) & set(clause) for name, p in self.reader.days.items() if name != "decoys")
+        return not days and not self.is_(end, "filler", "hour_words", "place_beside")
 
     def _day_number(self, index: int) -> tuple[int, int, bool] | None:
         """(day, next token, has an ordinal) for "9", "9th", "9 of"."""
@@ -266,11 +298,12 @@ class Message:
         months = {start: (end, int(name.partition(":")[2]) + 1) for start, (end, name) in named.items()
                   if name.startswith("month:")}
         day_words = dict(self.spans("day_words"))
+        houses = self._house_numbers()
         for i, word in enumerate(self.words):
             if m := _ISO_DATE.fullmatch(word):
                 add(i, i + 1, _date(int(m[1]), int(m[2]), int(m[3])))
             elif m := _NUMERIC_DATE.fullmatch(word):
-                if m[2] == "." and not m[4]:
+                if (m[2] == "." and not m[4]) or i in houses:
                     continue  # 9.30 is a time
                 value = _coming(int(m[1]), int(m[3]), today, m[4])
                 if m[2] == "/" or m[4] or (value and 0 <= (value - today).days <= 45):
@@ -296,6 +329,19 @@ class Message:
                 elif self.word(i - 1) == "on" and (after >= len(self) or self.word(after) == ","):
                     add(i, after, _this_month(day, today))  # "come on 12"
         return out
+
+    def _house_numbers(self) -> set[int]:
+        """"house no 14/2, not 12/4": numbers like these are no dates."""
+        numbers = [
+            i for i, word in enumerate(self.words)
+            if _NUMERIC_DATE.fullmatch(word)
+            and self.word(i - 1) != "on" and not self.is_(i + 1, "day_marks", "day_words")
+        ]
+        housed = any(
+            self.is_(j, "place_house") or (self.is_(j, "place_number") and self.word(j) != "no")
+            for i in numbers for j in range(max(self.clause(i).start, i - 3), i)
+        )
+        return set(numbers) if housed else set()
 
     def _is_time(self, index: int, after: int) -> bool:
         return self.word(after) in ("am", "pm") or self._hour_unit(after) is not None or ":" in self.word(index)
@@ -327,13 +373,17 @@ class Message:
         if self.word(after) in ("am", "pm"):
             half, after = self.word(after), after + 1
         unit = self._hour_unit(after)
-        if not m and not (half or unit):
+        named = unit or index in self.hours
+        if not m and not (half or named):
             return None  # a number word is a time only with "baje" or "pm"
-        return hour, half, bool(half or unit or (m and m[2])), unit or after
+        if self.is_(unit or after, "parcel"):
+            return None  # "my 2 orders", "২টা পার্সেল"
+        return hour, half, bool(half or named or (m and m[2])), unit or after
 
     def _times(self, taken: set[int], days: list[Mention]) -> list[Mention]:
         """Clock times: "5 pm", "11 baje", "after 6", "between 2 and 4", "10-12"."""
         parts = [m for m in days if m.kind == "slot"]
+        starts = {m.start for m in days}
         out: list[Mention] = []
         i = 0
         while i < len(self):
@@ -366,15 +416,18 @@ class Message:
                 after, before = (True, before[1], before[2]), (False, end, start)
             end = max(end, after[1], before[1])
             part = self._part_next_to(start, end, parts)
+            relation = "after" if after[0] else "before" if before[0] else None
             if part is not None:
                 part.start, part.end = min(part.start, start), max(part.end, end)
+                if last is None and _in_the_evening(part.label, first[0], relation):
+                    part.label = part.value = "evening"
                 taken.update(range(start, end))
                 i = end
                 continue
             placed = after[0] or before[0] or self._before(start, "hour_at") or last is not None
-            if not (sure or (placed and self._closes(end))):
+            if not (sure or (placed and self._closes(end, starts))):
                 continue
-            slot, opposite, label = _slot_for(first, last, "after" if after[0] else "before" if before[0] else None)
+            slot, opposite, label = _slot_for(first, last, relation)
             begin = min(start, after[2], before[2])
             taken.update(range(begin, end))
             out.append(Mention(begin, end, "slot", label, slot, opposite))
@@ -420,9 +473,9 @@ class Message:
                 return part
         return None
 
-    def _closes(self, index: int) -> bool:
+    def _closes(self, index: int, starts: set[int]) -> bool:
         """A number that ends its phrase is a time ("after 5"); "after 5 calls" is not."""
-        return index >= len(self) or self.word(index) == "," or index in {m.start for m in self.mentions} or self.is_(
+        return index >= len(self) or self.word(index) == "," or index in starts or self.is_(
             index, "ask", "filler", "join", "but", "neutral", "not_before", "not_after", "yes", "no", "today", "tomorrow",
             "day_after", *SLOTS,
         )
@@ -433,7 +486,7 @@ class Message:
         self._owner = {i: unit for unit in units for i in range(unit.start, unit.end)}
         for unit in units:
             forward = self._forward(unit)
-            if forward in ("negated", "past"):
+            if forward in ("negated", "past", "busy"):
                 unit.status, unit.found = forward, "after"
                 continue
             backward = self._backward(unit, forward)
@@ -449,6 +502,11 @@ class Message:
                     second.status = first.status
         for unit in units:
             self._apply(unit)
+        for i, mention in enumerate(self.mentions):
+            if mention.label == "that_day" and mention.status != "live":
+                for earlier in self.mentions[:i]:  # "saturday I'm away, that day won't work"
+                    if earlier.value == mention.value and earlier.status == "live":
+                        earlier.status = mention.status
 
     def _units(self) -> list[Unit]:
         units: list[Unit] = []
@@ -479,8 +537,12 @@ class Message:
             word = self.words[i]
             if word == "," or i in self._owner:
                 return None
-            if self.is_(i, "but") and not (self.is_(i, "particles") and i == unit.end) and not self.is_(i, "neutral"):
-                return None
+            if self.is_(i, "but", "particles") and not self.is_(i, "neutral"):
+                if self.is_(i, "particles") and all(self.is_(j, "filler", "particles") for j in range(unit.end, i)):
+                    i += 1  # "kal to nahi", "کل کا دن تو نہیں"
+                    continue
+                if self.is_(i, "but"):
+                    return None
             if self.is_(i, "neutral"):
                 i += 1
                 continue
@@ -490,6 +552,8 @@ class Message:
                 return "past"  # "subah se wait kar raha hoon"
             if self.is_(i, "busy") and unit.day() is None:
                 return "negated"  # "evening I have class"
+            if self.is_(i, "events", "weather") and self._nothing_asked(i):
+                return "busy"  # "kal shaadi hai"
             if self.is_(i, "not_past"):
                 return "past"
             after, before = self.is_(i, "not_after"), self.is_(i, "not_before") or word == "no"
@@ -510,6 +574,17 @@ class Message:
                 return "past"
             i += 1
         return None
+
+    def _nothing_asked(self, index: int) -> bool:
+        """"kal shaadi hai" only tells us about the day; "kal shaadi ke baad aana" asks for it."""
+        i = self.end_of(index, "events", "weather") or index + 1
+        if self.is_(i, "hour_after_post", "hour_before_post"):
+            return False
+        while i < len(self) and self.words[i] != "," and i not in self._owner and not self.is_(i, "but"):
+            if self.is_(i, "deliver_verbs", "do_it"):
+                return False
+            i += 1
+        return True
 
     def _after_verb(self, index: int) -> str | None:
         """"kal aana" asks for the day, "kal aana mat" and "kal aana possible nahi" rule it out."""
@@ -549,6 +624,9 @@ class Message:
                 return None  # "not at home please come tomorrow"
             if i in self.used or self.is_(i, "neutral"):
                 continue
+            if self.is_(i, "events", "weather") and forward is None and not verbs and self._nothing_asked(i):
+                if unit.mentions[0].label != "hour":  # "office till 5" is after 5 already
+                    return "busy"  # "I have an exam tomorrow"
             if self.is_(i, "not_past"):
                 if not future:
                     return "past"
@@ -578,10 +656,69 @@ class Message:
                 past = True
         return None
 
+    # ------------------------------------------------------ "not" beside a verb
+    def negator(self, index: int, reach: int = 4) -> int | None:
+        """The "not" that belongs to the words just before `index`: "book mat karo",
+        "confirm na karen", "doosra din nahi chahiye"."""
+        for i in range(index, min(index + reach, len(self))):
+            if self.words[i] == "," or (self.is_(i, "but") and not self.is_(i, "particles", "neutral")):
+                return None
+            if any(m.start <= i < m.end for m in self.mentions):
+                return None  # the "not" after a day belongs to that day
+            if self._is_not(i):
+                return i
+            if self.is_(i, "do_it", "deliver_verbs"):  # "karo mat", but not "karo ghar pe koi nahi"
+                return i + 1 if self._is_not(i + 1) else None
+        return None
+
+    def _is_not(self, index: int) -> bool:
+        if not self.is_(index, "not_after") or self.is_(index, "neutral", "keep_order", "but"):
+            return False
+        return not self.is_(index, "softeners") or self.is_(index + 1, "ask", "do_it")
+
+    @cached_property
+    def undone(self) -> bool:
+        """Told not to book or confirm: "abhi book mat karo", "କନଫର୍ମ କରନ୍ତୁନି"."""
+        verbs = {end for name in ("booking", "do_it_objects", "do_it", "yes") for _, end in self.spans(name)}
+        return any(self.negator(end, reach=2) is not None for end in verbs)
+
+    @cached_property
+    def asks_aside(self) -> bool:
+        """They ask about something that is not this delivery: "yes, where can
+        I get good biryani?" """
+        if not self.at("questions") - self.at("neutral"):  # "why not, go ahead" asks nothing
+            return False
+        named = {i for m in self.mentions for i in range(m.start, m.end)}
+        return not any(i in named or self.is_(i, *_DELIVERY_TALK) for i in range(len(self.words)))
+
+    @cached_property
+    def unchanged(self) -> set[int]:
+        """The words of "no other day is needed", "don't change it": they
+        neither refuse anything nor ask for a change."""
+        out: set[int] = set()
+        for start, end in self.spans("change"):
+            first, last = start, self.negator(end)
+            if last is None:
+                last, first = end - 1, start - 1
+                while first >= 0 and self.is_(first, "link", "aux", "filler") and not self.is_(first, "no_need", "not_before"):
+                    first -= 1
+                needless = self.is_(first, "no_need") or (
+                    self.is_(first, "not_before") and not self.is_(first, "neutral")  # not "why don't you change it"
+                )
+                if first < 0 or not needless:
+                    continue
+            out.update(range(first, last + 1))
+        for name in ("no", "rto", "rto_weak", "no_need"):  # "nahi chahiye" as a whole
+            for start, end in self.spans(name):
+                if not out.isdisjoint(range(start, end)):
+                    out.update(range(start, end))
+        return out
+
     def wanted_now(self, mention: Mention) -> bool:
-        """"abhi bhej do" asks for today; "no cash right now", "abhi link bhejo" do not."""
+        """"abhi bhej do" asks for today; "no cash right now", "abhi link bhejo",
+        "abhi rehne do" do not."""
         clause = self.clause(mention.start)
-        if any(self.is_(i, "prepaid") for i in clause):
+        if any(self.is_(i, "prepaid", "leave_it", "rto", "rto_weak") for i in clause):
             return False
         return len(self) <= 3 or any(self.is_(i, "deliver_verbs") for i in clause)
 
@@ -602,12 +739,12 @@ class Message:
         for mention in unit.mentions:
             if mention.label == "yesterday" or unit.status == "past":
                 mention.status = "past"
-            elif unit.status == "negated":
+            elif unit.status:
                 if mention.kind == "slot" and mention.opposite:
                     mention.value, mention.label = mention.opposite, "hour"  # "not before 5" is after 5
                 else:
                     mention.status = "negated"
-                    mention.soft = mention.kind == "date" and len(unit.mentions) > 1
+                    mention.soft = mention.kind == "date" and (len(unit.mentions) > 1 or unit.status == "busy")
 
 
 def _date(year: int, month: int, day: int) -> date | None:
@@ -650,6 +787,13 @@ def _hour24(hour: float, half: str | None) -> float | None:
     if 1 <= hour < 8:
         return hour + 12  # nobody delivers at 5 am
     return None if 8 <= hour < 9 else hour  # 8 could be either
+
+
+def _in_the_evening(part: str, hour: float, relation: str | None) -> bool:
+    """"dopahar 5 baje" and "7 at night" fall in the evening slot."""
+    if part == "afternoon" and (4 < hour < 8 or (hour == 4 and relation == "after")):
+        return _slot_for((hour, "pm"), None, relation)[0] == "evening"
+    return part == "night" and 6 <= hour < 12 and _slot_for((hour, "pm"), None, relation)[0] == "evening"
 
 
 def _slot_for(first, last, relation) -> tuple[str | None, str | None, str]:
@@ -742,14 +886,18 @@ def _read_fields(message: Message, now: datetime, parsed: Parsed) -> None:
         parsed.slot_any = "any_slot" in labels
         parsed.slot_unavailable = bool(labels & {"night", "unavailable"})
         parsed.hour_ambiguous = "ambiguous" in labels
+    parsed.excludes = tuple(
+        m.value for m in message.mentions
+        if m.status == "negated" and m.label != "now" and m.value not in (None, parsed.date, parsed.slot)
+    )
 
 
 def _read_answer(message: Message, parsed: Parsed) -> None:
     spoken = [i for i, w in enumerate(message.words) if w != ","]
     alone = len(spoken) == 1
-    neutral = message.at("neutral") | message.at("keep_order")
+    neutral = message.at("neutral") | message.at("keep_order") | message.unchanged
     refusing = message.at("no_alone")  # "na" is a softener inside a sentence, a no by itself
-    parsed.no = bool(message.at("no") - neutral) or (
+    parsed.no = bool((message.at("no") | message.at("leave_it")) - neutral) or message.undone or (
         bool(refusing) and all(i in refusing or message.is_(i, "filler", "vocatives") for i in spoken)
     )
     agreed = message.at("yes") | (message.at("yes_alone") if alone or len(spoken) == 2 else set())
@@ -762,8 +910,8 @@ def _read_answer(message: Message, parsed: Parsed) -> None:
             agreed = agreed | {start}
     if agreed and ("?" in message.text or "؟" in message.text or message.has("questions")):
         agreed = agreed - message.at("weak_yes")  # "is it confirmed?" is not a yes
-    parsed.yes = bool(agreed) and not parsed.no
-    parsed.changes = message.has("change")
+    parsed.yes = bool(agreed) and not parsed.no and not message.asks_aside
+    parsed.changes = bool(message.at("change") - message.unchanged)
 
 
 def detect_language(text: str, hint: str | None = None) -> str | None:

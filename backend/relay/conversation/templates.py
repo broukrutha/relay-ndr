@@ -433,12 +433,16 @@ def _lang(language: str | None) -> str:
     return language if language in supported() else "en"
 
 
+def _comma(language: str | None) -> str:
+    return "، " if supported()[_lang(language)].rtl else ", "
+
+
 def format_date(value: date, language: str | None, today: date) -> str:
     lang, added = _lang(language), pack(language)
     days, months, relative = (
         (added.days, added.months, added.relative) if added else (_DAY[lang], _MONTH[lang], _RELATIVE[lang])
     )
-    text = f"{days[value.weekday()]}, {value.day} {months[value.month - 1]}"
+    text = f"{days[value.weekday()]}{_comma(language)}{value.day} {months[value.month - 1]}"
     delta = (value - today).days
     if delta in (0, 1):
         text += f" ({relative[delta]})"
@@ -451,7 +455,7 @@ def slot_label(slot: str, language: str | None) -> str:
 
 
 def options_text(today: date, language: str | None, now_ist: datetime | None = None) -> str:
-    return ", ".join(format_date(d, language, today) for d in eligible_dates(today, now_ist))
+    return _comma(language).join(format_date(d, language, today) for d in eligible_dates(today, now_ist))
 
 
 # Sent once when a customer writes in a language Relay does not converse in;
@@ -459,18 +463,8 @@ def options_text(today: date, language: str | None, now_ist: datetime | None = N
 # language). Languages without a text of their own get the English one.
 _UNSUPPORTED = {
     "en": "Sorry, we can't reply in your language automatically yet. A member of our team will contact you here soon.",
-    "mr": "माफ करा, आम्ही अजून तुमच्या भाषेत आपोआप उत्तर देऊ शकत नाही. आमच्या टीममधील कोणीतरी लवकरच येथे तुमच्याशी संपर्क साधेल.",
-    "as": "ক্ষমা কৰিব, আমি এতিয়াও আপোনাৰ ভাষাত নিজে নিজে উত্তৰ দিব নোৱাৰোঁ। আমাৰ দলৰ এজনে সোনকালে ইয়াত আপোনাৰ সৈতে যোগাযোগ কৰিব।",
     "ne": "माफ गर्नुहोस्, हामी अझै तपाईंको भाषामा आफैं जवाफ दिन सक्दैनौं। हाम्रो टोलीका एक जनाले चाँडै यहाँ तपाईंलाई सम्पर्क गर्नेछन्।",
     "sd": "معاف ڪجو، اسان اڃا توهان جي ٻوليءَ ۾ پاڻمرادو جواب نٿا ڏئي سگهون. اسان جي ٽيم جو ڪو رڪن جلد هتي توهان سان رابطو ڪندو.",
-    "bn": "দুঃখিত, আমরা এখনও আপনার ভাষায় স্বয়ংক্রিয়ভাবে উত্তর দিতে পারি না। আমাদের একজন সহকর্মী শীঘ্রই এখানে আপনার সাথে যোগাযোগ করবেন।",
-    "pa": "ਮਾਫ਼ ਕਰਨਾ, ਅਸੀਂ ਅਜੇ ਤੁਹਾਡੀ ਭਾਸ਼ਾ ਵਿੱਚ ਆਪਣੇ-ਆਪ ਜਵਾਬ ਨਹੀਂ ਦੇ ਸਕਦੇ। ਸਾਡੀ ਟੀਮ ਦਾ ਕੋਈ ਮੈਂਬਰ ਜਲਦੀ ਹੀ ਇੱਥੇ ਤੁਹਾਡੇ ਨਾਲ ਸੰਪਰਕ ਕਰੇਗਾ।",
-    "gu": "માફ કરશો, અમે હજી તમારી ભાષામાં આપમેળે જવાબ આપી શકતા નથી. અમારી ટીમમાંથી કોઈ ટૂંક સમયમાં અહીં તમારો સંપર્ક કરશે.",
-    "or": "କ୍ଷମା କରନ୍ତୁ, ଆମେ ଏବେ ଆପଣଙ୍କ ଭାଷାରେ ସ୍ୱୟଂଚାଳିତ ଉତ୍ତର ଦେଇପାରୁନାହୁଁ। ଆମ ଦଳର ଜଣେ ଶୀଘ୍ର ଏଠାରେ ଆପଣଙ୍କ ସହ ଯୋଗାଯୋଗ କରିବେ।",
-    "te": "క్షమించండి, మేము ఇంకా మీ భాషలో ఆటోమేటిక్‌గా సమాధానం ఇవ్వలేము. మా బృందంలోని ఒకరు త్వరలో ఇక్కడ మిమ్మల్ని సంప్రదిస్తారు.",
-    "kn": "ಕ್ಷಮಿಸಿ, ನಾವು ಇನ್ನೂ ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಉತ್ತರಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. ನಮ್ಮ ತಂಡದವರು ಶೀಘ್ರದಲ್ಲೇ ಇಲ್ಲಿ ನಿಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸುತ್ತಾರೆ.",
-    "ml": "ക്ഷമിക്കണം, ഞങ്ങൾക്ക് ഇപ്പോൾ നിങ്ങളുടെ ഭാഷയിൽ സ്വയമേവ മറുപടി നൽകാൻ കഴിയില്ല. ഞങ്ങളുടെ ടീമിലെ ഒരാൾ ഉടൻ ഇവിടെ നിങ്ങളെ ബന്ധപ്പെടും.",
-    "ur": "معذرت، ہم ابھی آپ کی زبان میں خودکار جواب نہیں دے سکتے۔ ہماری ٹیم کا کوئی رکن جلد ہی یہاں آپ سے رابطہ کرے گا۔",
 }
 
 
@@ -495,7 +489,7 @@ def render(key: str, language: str | None, as_of: date | datetime, **kwargs: obj
         if name == "slot" and isinstance(value, str):
             values[name] = slot_label(value, lang)
         elif name == "slots" and isinstance(value, list | tuple):
-            values[name] = ", ".join(slot_label(v, lang) for v in value)
+            values[name] = _comma(lang).join(slot_label(v, lang) for v in value)
         elif isinstance(value, date):
             values[name] = format_date(value, lang, today)
         else:
@@ -504,5 +498,13 @@ def render(key: str, language: str | None, as_of: date | datetime, **kwargs: obj
     return (added.templates[key] if added else _T[key][lang]).format(**values)
 
 
-def template_keys() -> list[str]:
-    return sorted(_T)
+def texts(language: str) -> dict[str, str]:
+    """Every reply in one language, by key, placeholders unfilled."""
+    added = pack(language)
+    return dict(added.templates) if added else {key: by_language[language] for key, by_language in _T.items()}
+
+
+def reasons(language: str) -> dict[str, str]:
+    """Every reason a first message can give, by key."""
+    added = pack(language)
+    return dict(added.reasons) if added else {key: by_language[language] for key, by_language in _REASONS.items()}

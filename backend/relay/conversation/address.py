@@ -25,16 +25,20 @@ _EDGE = r"-\s,.;:।!?()/"  # what may stand next to a word
 _IN, _OUT = rf"(?<![^{_EDGE}])", rf"(?![^{_EDGE}])"
 
 
-def _any(name: str) -> str:
-    """Regex for any word of one list, in every language."""
+def _any(name: str, *, endings: bool = False) -> str:
+    """Regex for any word of one list, in every language. `endings` picks the
+    entries that are glued to the word before them ("*जवळ": बेकरीजवळ)."""
     words = {
         canonical(word).lower()
         for source in (CORE, *(p.understand for p in packs().values()), *(p.roman for p in packs().values()))
         for word in source.get(name, ())
+        if word.startswith("*") == endings
     }
+    if endings:
+        words = {word[1:] for word in words}
     ordered = sorted(words, key=lambda w: (-len(w), w))
     ending = rf"[^{_EDGE}\d]*"  # "रोड*": any ending of the same word
-    return "|".join(re.escape(w).replace(r"\*", ending).replace(r"\ ", r"\s+") for w in ordered)
+    return "|".join(re.escape(w).replace(r"\*", ending).replace(r"\ ", r"\s+") for w in ordered) or "(?!)"
 
 
 class _Patterns:
@@ -48,8 +52,9 @@ class _Patterns:
         # dropped; a segment before a comma is part of the address and is kept.
         self.lead_in = compiled(rf"^[^,;\n]*?(?={_IN}(?:{house})\s*(?:(?:{number})\s*)?[A-Za-z-]*\d)")
         self.near = compiled(rf"{_IN}(?:{_any('place_near')})\s*[:=-]?\s+(.+)")
-        self.beside = compiled(rf"(.+?)\s*{_IN}(?:{_any('place_beside')}){_OUT}")
-        self.place = compiled(rf"{_IN}(?:{_any('place_words')}){_OUT}")
+        glued = _any("place_beside", endings=True)
+        self.beside = compiled(rf"(.+?)\s*(?:{_IN}(?:{_any('place_beside')})|(?:{glued})){_OUT}")
+        self.place = compiled(rf"(?:{_IN}(?:{_any('place_words')})|(?:{glued})){_OUT}")
         self.home = compiled(rf"{_IN}(?:{_any('place_home')}){_OUT}")
         # Payment, timing and courier talk: never part of an address.
         self.other_talk = compiled(rf"{_IN}(?:{_any('place_not')}){_OUT}")

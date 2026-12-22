@@ -3,7 +3,9 @@
 Entry syntax, in lexicon.py and in the language packs:
 
     word         that whole token
-    stem*        a token that starts with it: case endings (காலையில், రేపటికి)
+    stem*        a token that starts with it: case endings (காலையில், రేపటికి).
+                 A stem that ends in a bare consonant may end in a short vowel
+                 instead: నంబర్* finds నంబరు, വൈകിട്ട്* finds വൈകിട്ടാണ്
     *ending      a token that ends with it: verb negation (வராதீங்க, ಬರಬೇಡಿ)
     two words    consecutive tokens, each written as above
     one ~ two    with up to four other words between, in one clause
@@ -30,12 +32,27 @@ def entry(text: str) -> str:
 
 
 _GAP = r"\s+(?:(?!,)\S+\s+){0,4}"
+# The scripts that write a bare final consonant, with a mark or as a letter of
+# its own, and the vowels a speaker adds to it: -u, and -aa(n) or -ee for stress.
+# Any other vowel makes another word: Tamil கால் is a call, காலை is the morning.
+_VOWELLESS = "\u0bcd\u0c4d\u0ccd\u0d4d"
+_CHILLU = {"ൺ": "ണ", "ൻ": "ന", "ർ": "രറ", "ൽ": "ല", "ൾ": "ള"}
+_SPOKEN = r"(?:[\u0bc1\u0bbe\u0bc7\u0c41\u0c3e\u0c47\u0cc1\u0cbe\u0cc7\u0d41\u0d3e\u0d47]|\u0d3eണ്)"
+
+
+def _word(word: str) -> str:
+    source = re.escape(word).replace(r"\*", r"\S*")
+    stem, last = word[:-2], word[-2:-1]
+    if not stem or not word.endswith("*") or (last not in _VOWELLESS and last not in _CHILLU):
+        return source
+    spoken = f"[{_CHILLU[last]}]{_SPOKEN}" if last in _CHILLU else _SPOKEN
+    return rf"{_word(stem)}(?:{last}\S*|{spoken})"
 
 
 def fragment(text: str) -> str:
     """Regex source for one entry, without boundaries."""
     return _GAP.join(
-        r"\s+".join(re.escape(word).replace(r"\*", r"\S*") for word in part.split())
+        r"\s+".join(_word(word) for word in part.split())
         for part in entry(text).split(" ~ ")
     )
 

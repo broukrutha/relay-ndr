@@ -19,7 +19,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from relay.conversation.lexicon import DEVANAGARI_MARKERS, ROMAN_MARKERS
+from relay.conversation.lexicon import ASSAMESE_MARKERS, DEVANAGARI_MARKERS, ROMAN_MARKERS
 from relay.conversation.scripts import normalise, script_counts
 from relay.conversation.vocabulary import Tokens, matcher
 from relay.core.text import canonical
@@ -112,7 +112,7 @@ def _language_of(script: str, text: str, hint: str | None) -> str:
     if script == "deva":
         return _devanagari(text, hint)
     if script == "beng":
-        if _ASSAMESE.search(text):
+        if _ASSAMESE.search(text) or _assamese_words().search(normalise(text)):
             return "as"
         return "as" if hint == "as" and not _BENGALI.search(text) else "bn"
     if script == "arab":
@@ -133,6 +133,11 @@ def _devanagari(text: str, hint: str | None) -> str:
         return hint if hint in scores else "hi"
     leaders = [code for code, score in scores.items() if score == best]
     return hint if hint in leaders else leaders[0]
+
+
+@lru_cache(maxsize=1)
+def _assamese_words() -> re.Pattern[str]:
+    return matcher(ASSAMESE_MARKERS)
 
 
 @lru_cache(maxsize=1)

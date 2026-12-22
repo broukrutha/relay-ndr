@@ -20,6 +20,7 @@ _FOLD = {
     0x0901: "ं",  # हाँ / हां
     0x0A3C: None,  # Gurmukhi nukta: ਹਫ਼ਤੇ / ਹਫਤੇ
     0x0A71: None,  # Gurmukhi addak: ਕੱਲ / ਕਲ
+    0x09F0: "\u09b0",  # Assamese ৰ, often typed as Bengali র
     # Arabic-keyboard letters typed for Urdu ones, and optional vowel marks.
     0x0643: "\u06a9",
     0x064A: "\u06cc",

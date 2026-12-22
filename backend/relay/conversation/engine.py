@@ -460,7 +460,7 @@ class Engine:
                 # that repeats the same request ("Yes, I'm sure. Return it"). A yes
                 # buried in another ask ("yes book all slots") is asked again.
                 plain = len(text.split()) <= 4 or intent == kind
-                if parsed.yes and not parsed.no and not parsed.has_fields and plain:
+                if parsed.yes and not parsed.has_fields and not parsed.other_time and plain:
                     payload = (
                         {"mode": "prepaid"} if kind == "prepaid" else {"reason": "Customer confirmed refusal"}
                     )
@@ -502,6 +502,7 @@ class Engine:
             and len(text.split()) <= 4
             and not intents.intent(parsed)
             and not parsed.has_fields
+            and not parsed.other_time
         ):
             return self._enqueue(session, conv, ndr, "address", conv.draft)
         conv.state = "collecting"
@@ -617,6 +618,14 @@ class Engine:
             return None, {}, None
 
         draft = dict(conv.draft or {})
+        # A day or slot the customer rules out is dropped, also when it was their own.
+        ruled_out = [v.isoformat() if isinstance(v, date) else v for v in p.excludes]
+        for name in ("date", "slot"):
+            if draft.get(name) in ruled_out:
+                del draft[name]
+        without = sorted({*draft.pop("without", ()), *(s for s in ruled_out if s in SLOTS)} - {p.slot})
+        if without:
+            draft["without"] = without  # "any time except the morning"
         if p.date_ambiguous:
             # "kal" just after midnight: the coming day or the day after?
             readings = [d for d in (today, today + timedelta(days=1)) if check_booking(d, None, now) is None]
@@ -653,7 +662,8 @@ class Engine:
         if draft.get("any"):
             # "any time": offer the earliest slot still open; it needs a "yes" like any other
             day = date.fromisoformat(draft["date"]) if "date" in draft else None
-            draft["slot"] = open_slots(day, now)[0] if day else SLOTS[0]
+            free = open_slots(day, now) if day else SLOTS
+            draft["slot"] = next((s for s in free if s not in without), free[0])
         changed = (p.date is not None and issue is None) or p.slot is not None or any_slot
         conv.draft = draft
 
@@ -664,7 +674,7 @@ class Engine:
             return issue, {}, None
 
         if state == "awaiting_confirmation" and not changed:
-            if p.no or p.changes:
+            if p.no or p.changes or {conv.proposal_date, conv.proposal_slot} & set(p.excludes):
                 self._clear_proposal(session, conv, reason="customer_declined")
                 conv.draft = {}
                 conv.state = "collecting"
@@ -689,6 +699,8 @@ class Engine:
                     conv.state = "collecting"
                     return "slot_passed", {"slot": passed, "slots": list(open_slots(day, now))}, None
                 return self._propose(session, conv, day, draft["slot"])
+            if state == "awaiting_confirmation":  # "not saturday, but evening is fine"
+                self._clear_proposal(session, conv, reason="customer_declined")
             conv.state = "collecting"
             if "date" in draft:
                 if p.slot_unavailable:
@@ -715,12 +727,15 @@ class Engine:
     def _agrees(self, session: Session, conv: Conversation, p: Parsed) -> bool:
         """A plain yes to the open proposal. It may repeat the proposed day and
         slot ("yes, tomorrow morning"), but not name another time ("yes, at
-        night"), and the same message arriving twice is not an answer."""
+        night") or only rule one out ("any day except saturday is fine"), and
+        the same message arriving twice is not an answer."""
         if conv.state != "awaiting_confirmation" or not p.yes or p.changes:
             return False
         if p.date_ambiguous or p.past_day or p.slot_unavailable or p.hour_ambiguous:
             return False
         if p.date not in (None, conv.proposal_date) or p.slot not in (None, conv.proposal_slot):
+            return False
+        if p.excludes and not p.has_fields:
             return False
         if not p.has_fields:
             return True

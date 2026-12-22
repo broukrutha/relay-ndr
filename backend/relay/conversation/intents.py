@@ -26,8 +26,8 @@ def intent(parsed: Parsed) -> str | None:
         return "no_promise"
     about_address = m.has("address") and not m.has("address_same")
     if (
-        m.has("off_topic")
-        or (m.has("weather") and not m.has("ask_first"))
+        any(not _names_place(m, *span) for span in m.spans("off_topic"))
+        or (m.has("weather") and not dated and not m.at("deliver_verbs") - m.at("weather"))
         or (m.has("shopping") and not dated and not m.has("phone_number"))
         or (m.has("match") and not about_address)
     ):
@@ -36,11 +36,14 @@ def intent(parsed: Parsed) -> str | None:
         return "handoff"
     if m.has("keep_order"):
         return "recognised"  # "don't cancel": the parcel is wanted
-    if (m.has("recognised") or _ordered_by_family(m)) and not m.has("not_wanted"):
+    if (m.has("recognised") and not m.has("not_wanted")) or _ordered_by_family(m):
         return "recognised"
-    if m.has("rto") or parsed.refuses:
+    if m.at("rto") - m.unchanged or parsed.refuses:
         return "rto"
-    if m.at("rto_weak") - m.used and not dated and not m.has("come_back") and not m.has("booking"):
+    weak = m.at("rto_weak") - m.used - m.unchanged
+    if any(mention.label == "now" for mention in m.mentions):
+        weak = weak - m.at("leave_it")  # "leave it for now" is no return
+    if weak and not dated and not m.has("come_back") and not m.has("booking"):
         return "rto"
     if m.has("prepaid") and not m.has("other_links"):
         if m.has("no_online"):
@@ -50,10 +53,18 @@ def intent(parsed: Parsed) -> str | None:
 
 
 def _ordered_by_family(m: Message) -> bool:
-    """"My wife ordered it": the customer knows the order after all."""
+    """"I didn't, my wife ordered it": the customer knows the order after all."""
     return any(
-        any(start < s and all(m.words[i] != "," for i in range(end, s)) for s, _ in m.spans("ordered"))
+        any(start <= s and all(m.words[i] != "," for i in range(end, s)) for s, _ in m.spans("ordered"))
+        and not any(s >= start for s, _ in m.spans("not_wanted"))
         for start, end in m.spans("family")
+    )
+
+
+def _names_place(m: Message, start: int, end: int) -> bool:
+    """"near the cinema", "film city road": a landmark, not another topic."""
+    return any(m.is_(i, "place_near") for i in range(max(0, start - 2), start)) or any(
+        m.is_(i, "place_beside", "place_words") for i in range(end, end + 2)
     )
 
 

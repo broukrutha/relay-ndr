@@ -13,11 +13,21 @@ Languages:
   ta        Tamil script
 
 Keys are "<scenario>.<turn>". Scenario 28 (silence) has no customer turns.
+
+The other languages Relay speaks have the same turns in turns/<code>.json.
+Those were written from the meaning of each turn alone, by someone who had not
+seen Relay's word lists. No native speaker has reviewed them yet.
 """
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 LANGS: tuple[str, ...] = ("en", "hinglish", "hi", "ta")
+
+_TURNS = {path.stem: json.loads(path.read_text(encoding="utf-8")) for path in Path(__file__).with_name("turns").glob("*.json")}
+MORE_LANGS: tuple[str, ...] = tuple(sorted(_TURNS))
 
 # Fictitious contact details used by the address and privacy scenarios.
 GOOD_PIN = "560034"
@@ -29,6 +39,8 @@ SYNTHETIC_PHONE = "9812345678"
 # check what reached the TMS and what must never reach logs or audit events.
 STREET = {"en": "Test Lane", "hinglish": "Test Lane", "hi": "टेस्ट लेन", "ta": "டெஸ்ட் லேன்"}
 LANDMARK = {"en": "Green Park", "hinglish": "Green Park", "hi": "ग्रीन पार्क", "ta": "கிரீன் பார்க்"}
+STREET |= {lang: turns.pop("_street") for lang, turns in _TURNS.items()}
+LANDMARK |= {lang: turns.pop("_landmark") for lang, turns in _TURNS.items()}
 HOUSE = "12B"
 
 U: dict[str, dict[str, str]] = {
@@ -487,4 +499,4 @@ NO_CUSTOMER_TURNS = frozenset({28})
 
 def t(key: str, lang: str) -> str:
     """The customer turn `key` in `lang`."""
-    return U[key][lang]
+    return _TURNS[lang][key] if lang in _TURNS else U[key][lang]

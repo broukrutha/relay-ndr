@@ -398,6 +398,8 @@ def test_landmarks_and_past_tense_are_not_stop(text):
     "text,code",
     [
         ("నేను రేపు ఇంట్లో ఉంటాను", "te"),
+        ("মই কাইলৈ ঘৰত থাকিম", "as"),
+        ("मी उद्या घरी असेन", "mr"),
         ("আমি কাল বাড়িতে থাকব", "bn"),
         ("ನಾನು ನಾಳೆ ಮನೆಯಲ್ಲಿ ಇರುತ್ತೇನೆ", "kn"),
         ("ഞാൻ നാളെ വീട്ടിൽ ഉണ്ടാകും", "ml"),
@@ -405,11 +407,40 @@ def test_landmarks_and_past_tense_are_not_stop(text):
         ("ਮੈਂ ਕੱਲ੍ਹ ਘਰ ਹੋਵਾਂਗਾ", "pa"),
         ("ମୁଁ କାଲି ଘରେ ରହିବି", "or"),
         ("میں کل گھر پر ہوں گا", "ur"),
-        ("kal subah", None),
-        ("कल सुबह", None),
-        ("நாளை காலை", None),
-        ("tomorrow morning, ధన్యవాదాలు", None),  # mostly a supported language
+        ("मैं कल घर पर रहूँगा", "hi"),
+        ("நாளை வீட்டில் இருப்பேன்", "ta"),
     ],
 )
-def test_unsupported_scripts_are_recognised(text, code):
+def test_the_script_and_the_words_name_the_language(text, code):
+    parsed = parse(text, REF)
+    assert (parsed.language, parsed.unsupported, parsed.date) == (code, None, D(1))
+
+
+@pytest.mark.parametrize(
+    "text,code",
+    [
+        ("म भोलि घरमा हुन्छु", "ne"),
+        ("मान्छे घरमा छैनन्, भोलि आउनुहोस्", "ne"),
+        ("مان سڀاڻي گهر ۾ هوندس", "sd"),
+        ("ᱜᱟᱯᱟ ᱚᱲᱟᱜ ᱨᱮ ᱛᱟᱦᱮᱸᱱᱟ", "sat"),
+        ("ꯍꯌꯦꯡ ꯌꯨꯝꯗ ꯂꯩꯒꯅꯤ", "mni"),
+        ("kal subah", None),
+        ("कल सुबह", None),
+        ("tomorrow morning, धन्यवाद छ", None),  # mostly a supported language
+    ],
+)
+def test_languages_relay_cannot_answer_in_are_recognised(text, code):
     assert parse(text, REF).unsupported == code
+
+
+@pytest.mark.parametrize("hint", ["en", "hi", "mr"])
+def test_a_word_both_languages_use_stays_in_the_conversations_language(hint):
+    assert parse("ठीक", REF, hint).language == ("mr" if hint == "mr" else "hi")
+
+
+def test_assamese_is_told_from_bengali():
+    """One script: ৰ and ৱ, or words only Assamese has, make the difference."""
+    assert parse("কাইলৈ পুৱা আহিব", REF).language == "as"
+    assert parse("কাল সকালে আসবেন", REF).language == "bn"
+    # Bengali keyboards write র where Assamese has ৰ: still understood.
+    assert parse("সোমবারে আহিব", REF, "as").date == D(3)

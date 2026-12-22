@@ -46,7 +46,11 @@ def read(m: Message) -> str | None:
     if m.has("dont_send"):
         if m.has("parcel"):
             return REFUSAL
-        return STOP if _says_only(m, "dont_send") else None
+        if _says_only(m, "dont_send"):
+            return STOP
+        # "Why so many messages? Don't send any more": the clause is about them
+        about_messages = m.has("messages") and any(_clause_says_only(m, s, "dont_send") for s, _ in m.spans("dont_send"))
+        return STOP if about_messages else None
     if m.has("stop_if_alone") or m.has("dont_call"):
         return STOP if _says_only(m, "stop_if_alone", "dont_call") else None
     return None
@@ -54,11 +58,12 @@ def read(m: Message) -> str | None:
 
 def _no_messages(m: Message, decoys: set[int]) -> bool:
     """"messages" and "don't send / not wanted" together in one clause."""
+    kind = m.at("neutral") - m.at("no_need")  # "message karna mat bhoolna": don't forget to message
     for start, end in m.spans("messages"):
         if m.is_(end, "imperatives") and not m.is_(end, "prohibit") and not m.is_(end + 1, "prohibit"):
             continue  # "message karo": please do message; "message bhejo mat" is not that
         for s, e in m.spans("prohibit"):
-            if not decoys.isdisjoint(range(s, e)):
+            if not decoys.isdisjoint(range(s, e)) or not kind.isdisjoint(range(s, e)):
                 continue  # "my whatsapp was off"
             if m.is_(s - 1, "off") or (m.is_(s, "off") and m.is_(e, "prohibit", "not_after")):
                 continue  # "message band mat karo": do not stop
@@ -99,6 +104,10 @@ def _aim(m: Message, start: int, end: int) -> str | None:
                 break
             index, skipped = index + step, skipped + 1
     return STOP
+
+
+def _clause_says_only(m: Message, index: int, *names: str) -> bool:
+    return all(m.is_(i, *names, "again", "filler", "aux", "neutral") for i in m.clause(index))
 
 
 def _says_only(m: Message, *names: str) -> bool:
