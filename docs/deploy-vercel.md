@@ -19,7 +19,7 @@ On the first request the app reads its settings, applies database migrations und
 ## 1. Import the repository
 
 1. In the Vercel dashboard choose **Add New… → Project** and import `broukrutha/relay-ndr`.
-2. Keep the **root directory** as the repository root. Choose the **Other** framework preset and leave the build and output settings empty.
+2. Keep the **root directory** as the repository root and leave the build and output settings empty. `vercel.json` selects the **Other** framework preset (`"framework": null`). Vercel's FastAPI preset only looks for an app at the repository root or in `src/` or `app/`, so it would not find `api/index.py`.
 3. Don't deploy yet if Vercel offers to, or ignore the first deployment. It returns `503` until steps 2 and 3 are done.
 
 ## 2. Add a PostgreSQL database (Neon)
