@@ -192,3 +192,23 @@ def test_brand_policy_blocks_a_confirmed_return(client, fake, tenant_key, sf, cl
     assert not fake.writes("/rto")
     with sf() as db:
         assert db.get(Conversation, cid).escalation_reason == "brand_policy"
+
+
+def test_one_failed_pin_check_is_retried_while_the_customer_waits(client, fake, transport, tenant_key, sf):
+    """Seen live: the sandbox injects transient 500s on reads. One failed PIN
+    check must not cost the customer a turn."""
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, reason="ADDRESS_ISSUE", language="en")["awb"])
+    transport.add(FaultRule("GET", "/v1/pincodes/560034", Fault.ERROR_500_BEFORE, times=1))
+    [reply] = say(client, cid, "Flat 12B, Test Lane 4, near Green Park Metro, 560034")
+    assert "Flat 12B" in reply and transport.injected == [Fault.ERROR_500_BEFORE]
+
+
+def test_a_pin_check_that_keeps_failing_asks_again_and_writes_nothing(client, fake, transport, tenant_key, sf):
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, reason="ADDRESS_ISSUE", language="en")["awb"])
+    transport.add(FaultRule("GET", "/v1/pincodes/560034", Fault.ERROR_500_BEFORE, times=3))
+    say(client, cid, "Flat 12B, Test Lane 4, near Green Park Metro, 560034")
+    say(client, cid, "yes")
+    assert fake.writes("/address") == []
+    with sf() as db:
+        templates = db.scalars(select(Message.template).where(Message.conversation_id == cid, Message.actor == "bot")).all()
+    assert "pin_wait" in templates and "done_address" not in templates
