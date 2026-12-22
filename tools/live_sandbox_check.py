@@ -96,6 +96,7 @@ class Sandbox:
     def __init__(self, base_url: str, settings, sf):
         self.base_url, self.settings, self.sf = base_url, settings, sf
         self.tms = httpx.Client(base_url=base_url, timeout=30, transport=real_transport())
+        self.read_retries = 0
 
     def tenant(self, name: str) -> str:
         r = self.tms.post("/v1/sandbox/tenants", json={"name": name})
@@ -109,7 +110,15 @@ class Sandbox:
         return r.json()["awb"]
 
     def shipment(self, key: str, awb: str) -> dict:
-        r = self.tms.get(f"/v1/shipments/{awb}", headers={"Authorization": f"Bearer {key}"})
+        """This tool's own read of the result. The sandbox injects random 500s
+        on reads; one here says nothing about Relay, so it is read again and
+        the retry is counted in the summary."""
+        for attempt in range(4):
+            r = self.tms.get(f"/v1/shipments/{awb}", headers={"Authorization": f"Bearer {key}"})
+            if r.status_code < 500 or attempt == 3:
+                break
+            self.read_retries += 1
+            time.sleep(0.5 * 2**attempt)
         r.raise_for_status()
         return r.json()
 
@@ -356,7 +365,8 @@ def main() -> int:
         for fact in res.facts:
             print(f"      ·  {fact}")
     passed = sum(r.ok for r in results)
-    print(f"{passed}/{len(results)} scenarios passed against {settings.tms_base_url.split('//')[-1]}")
+    print(f"{passed}/{len(results)} scenarios passed against {settings.tms_base_url.split('//')[-1]}"
+          f" (this tool re-read a shipment {box.read_retries} time(s) after a sandbox 5xx)")
     return 0 if passed == len(results) else 1
 
 

@@ -2,25 +2,51 @@
 
 Status values: **PASS** means executed here and the result was observed. **FAIL** means executed and did not meet the requirement. **BLOCKED** means it needs an external dependency or permission this environment does not have. **UNTESTED** means not built or not run. Offline rows use the fake TMS behind real HTTP semantics and a frozen IST clock. A green offline row says nothing about live behaviour unless a live row says so.
 
-## Current revision (run on 2026-12-21/22)
+## Current revision (`d0deb30`, run on 2026-12-22)
 
 Commands run from `backend/` unless noted. Test database: local PostgreSQL 16.
 
 | Check | Command | Observed |
 | --- | --- | --- |
-| Lint | `ruff check .` | All checks passed |
-| Full suite, Python 3.13 (dev install) | `pytest` | **480 passed**, 1 skipped (the private replay, run separately below) |
-| Full suite, Python 3.12, pinned `requirements.txt` (the Vercel runtime set) | `pytest` in a fresh venv built from `../requirements.txt` | **480 passed**, 1 skipped |
+| Lint | `ruff check . ../tools` | All checks passed |
+| Full suite, Python 3.13 | `pytest` | **623 passed**, 1 skipped (the private replay, run separately below) |
 | 120 acceptance scenarios (30 × en, Hinglish, Hindi, Tamil) | `pytest tests/acceptance` | **120 / 120 pass**, plus a check that every `acceptance.csv` id and scenario title is covered |
 | Private 300-conversation replay | `RELAY_SAMPLE_FILE=../private/pilot/sample_conversations.jsonl pytest -s tests/test_replay.py` | **300 / 300** (en 94, Hinglish 88, Hindi 69, Tamil 49) |
-| Migrations | `pytest tests/integration/test_serverless.py -k migrat` | Empty database → head; head again (idempotent); four concurrent cold starts → one migration; downgrade to base and upgrade again |
-| Vercel-shaped run | From the repo root: `VERCEL=1 DATABASE_URL=postgres://… uvicorn app:app`, then `python tools/smoke_eval.py --relay http://127.0.0.1:8010 --tms http://127.0.0.1:8100` | Migrations applied on first request. Health `ok`. Smoke **PASS**: exactly one re-attempt in the TMS timeline carrying Relay's reference. Missing settings, a short secret and an unreachable database each return a JSON 503 naming the problem, never a value or password. |
-| Lost-response drill over HTTP | `python tools/live_lost_response_drill.py --tms http://127.0.0.1:8100` (local fake TMS server) | **PASS**: response dropped after commit → `outcome_unknown → reconcile → reconciled_found`, one attempt, one timeline entry, customer told booked only after evidence |
-| Browser | Playwright Chromium, desk 1360 px and customer chat 390 px, against the Vercel-shaped server | Login, **New demo**, Hinglish correction `kal nahi, parso shaam ko` → read-back → `haan` → booked; desk timeline shows the verified re-attempt; **Take over** switches to *Release to bot*; 0 page errors |
+| Conversation fuzzing, third round (on `d63c7f7`) | `RELAY_FUZZ_RUNS=1000 RELAY_FUZZ_SEED=300000 pytest tests/integration/test_fuzz.py`, then `RELAY_FUZZ_RUNS=300 RELAY_FUZZ_TURNS=25 RELAY_FUZZ_SEED=400000` | **1,000 / 1,000** and **300 / 300** conversations kept every invariant |
+| Conversation fuzzing with resent messages (on `d0deb30`) | `RELAY_FUZZ_RUNS=200 RELAY_FUZZ_SEED=500000 pytest tests/integration/test_fuzz.py` | **200 / 200** |
+| **Live TMS sandbox** | `python ../tools/live_sandbox_check.py --tms https://d2fx6o52qv8n2b.cloudfront.net --pause 8` (disposable database) | **9 / 9 scenarios** at 09:08 UTC. Details under *Live evidence* below. |
+| Browser | Playwright Chromium against a local API and the fake TMS, desk at 1400 px and 390 px | Two demos created; the safety strip renders; **Brand settings** saves, refuses a name with a link with a readable reason, and resets; no page errors |
 
-An independent code review of the whole branch found five defects, all fixed with regression tests. A malformed database URL could leak into the public 503 body. A write the TMS acknowledged but never showed in the timeline did not reach the desk queue. Three intent rules misread "my phone was off, tomorrow is best", "please call before coming" and the Hinglish "chahiye nahi". A sixth finding is recorded as a risk in [the status page](status.md), not fixed.
+The fuzzer checks, after every random conversation:
 
-**What these runs do not show.** No model, live TMS, paid messaging or real Vercel deployment was used for this revision. The 300 samples were used during development, so 300/300 measures agreement on that set. It does not estimate accuracy on unseen conversations, translation quality, deliveries or savings.
+- actions only follow a plain yes to an open proposal;
+- at most one booking per NDR, sent with Relay's own key and one payload per key;
+- nothing is sent after STOP or during a takeover, and no consequential write follows STOP;
+- every success message is backed by a write the TMS applied;
+- no card number or phone appears in a reply, an event or a log line;
+- no write is left unresolved once faults stop, and an opt-out in Relay is recorded at the TMS.
+
+The first two rounds ran on the development tree: 600, then 1,300 conversations. They found the defects listed in [the status page](status.md#verification), each fixed with a regression test that fails without the fix. Three more reports were the check itself: a random identifier contained "4111", the start of the synthetic card number. The check now looks for the card number. Two reports came from a scenario in the wrong pool: "my brother ordered it, we want it" may confirm a re-delivery.
+
+**What these runs do not show.** No model or paid messaging was used. The 300 samples were used during development, so 300/300 measures agreement on that set. It does not estimate accuracy on unseen conversations, translation quality, deliveries or savings. The fuzzer's phrases come from the acceptance scenarios, so it tests combinations, faults and timing rather than new language.
+
+## Live evidence (current revision)
+
+`tools/live_sandbox_check.py` runs Relay in-process: the same engine and evaluator routes the grader calls. Each scenario creates its own sandbox tenant and its own synthetic NDR with `POST /v1/sandbox/ndr`, so no seeded AWB is used. It prints statuses and counts only. Run on `d0deb30`, 22 Dec 2026, 09:08 UTC (and on `9769d2e` at 08:46 UTC, also 9 / 9):
+
+| Scenario | Observed on the live sandbox |
+| --- | --- |
+| Re-delivery, then a second "yes" | One `POST /reattempt` (2xx). One `REATTEMPT_SCHEDULED` in the live timeline. Action `verified` from the TMS response. Customer told "booked" once. |
+| Lost response | The TMS applied the POST and the response was dropped. Relay sent nothing more, found its reference in the live timeline (`timeline_reconcile`) and verified the write. One live timeline entry. |
+| Address correction | One `POST /address` (2xx), `ADDRESS_UPDATED` in the live timeline, action `verified` |
+| Invalid PIN | No `POST /address`. Customer asked for the PIN again. |
+| Switch to prepaid | One `POST /payment-mode` (2xx). Live `payment_mode` `PREPAID_PENDING` with a payment link and `PAYMENT_LINK_SENT`; `status` stays `NDR`. |
+| Return to origin | One `POST /rto` (2xx), live status `RTO_CONFIRMED` |
+| STOP | One `POST /opt-out` (2xx), live `opted_out: true`, no reply to a later message |
+| Returned elsewhere after the proposal | No `POST /reattempt`. Write stopped with `shipment changed: status_rto_confirmed`. Live status stays `RTO_CONFIRMED` and no re-attempt appears. The conversation went to the desk. |
+| Opted out elsewhere after the proposal | No `POST /reattempt`. Write stopped with `shipment changed: opted_out`. The conversation is opted out and no message was sent. |
+
+An earlier full run passed 8 of 9 scenarios. The sandbox injected a 500 on the PIN check, so Relay asked the customer for the PIN again and wrote nothing. That was safe but cost the customer a turn. The PIN check now retries a transient failure twice (`test_one_failed_pin_check_is_retried_while_the_customer_waits`). The run above is on that code. In the same session, the sandbox injected a 500 on a pre-write shipment read; Relay retried within the turn and booked once. At 09:06 UTC on `d0deb30`, a full run also read 8 / 9. There the check tool's own read of the result hit an injected 500 before the scenario could be judged. The tool now retries its own reads and prints how often it did (once in the 09:08 run).
 
 ## Rubric map
 
@@ -31,32 +57,42 @@ An independent code review of the whole branch found five defects, all fixed wit
 | | Targeted lookup by AWB, exact AWB and open NDR | `test_contract_shapes`, `test_unknown_awb_and_conversation`, `test_lookup_retries_transient_failures_before_opening` | PASS (fake TMS) |
 | | Shared 30/min/key budget, 429 `Retry-After` | `test_shared_budget_reserves_six_for_active_traffic`, `test_rate_limit_respects_retry_after_and_books_once` | PASS (fake TMS) |
 | | Untrusted AWB/PIN never becomes URL path syntax | `test_tms_paths_encode_untrusted_segments` | PASS |
-| | Live sandbox booking | 22 Dec 2026, commit `286fa86` | PASS for one re-attempt, independently read back from the TMS |
-| Write-back (15) | Commit then lost response → one booking | `test_hinglish_lost_response_recovers_with_exactly_one_booking`, acceptance scenarios 24–26, drill above | PASS (fake TMS) |
+| | Live sandbox: all five workflows, STOP, invalid PIN | `tools/live_sandbox_check.py` on `d0deb30` | **PASS (live)**, 9 / 9 |
+| | Every write reads the shipment first; delivered, returned or opted-out shipments are never written | `tests/integration/test_stale_state.py`; live scenarios "returned / opted out elsewhere" | PASS (fake TMS and **live**) |
+| Write-back (15) | Commit then lost response → one booking | `test_hinglish_lost_response_recovers_with_exactly_one_booking`, acceptance scenarios 24–26; live lost-response scenario | PASS (fake TMS and **live**) |
+| | STOP during an unconfirmed write: looked up, never resent; unsent writes cancelled | `tests/integration/test_stop_writes.py` | PASS |
 | | Restart after an uncertain write → one booking | `test_commit_then_500_and_process_restart_recovers_once`, `test_worker_crash_after_tms_commit_before_local_ack` | PASS (fake TMS) |
 | | Concurrent confirmations, DB guard | `test_two_concurrent_confirmations_create_one_booking`, `test_database_refuses_a_second_live_write_for_the_same_ndr` | PASS |
+| | A customer message delivered twice is stored and handled once | `tests/integration/test_resend.py` (sequential, simultaneous, and a resent "yes" after a lost reply); the fuzzer resends about 8% of messages | PASS |
 | | No resident worker (Vercel): next turn, cron and desk finish due writes | `test_next_turn_finishes_an_orphaned_write_and_reports_it`, `test_cron_tick_recovers_writes_and_followups`, `test_desk_polling_advances_due_work_on_serverless` | PASS (fake TMS) |
 | | Timeline reads are bounded (no endless polling of the tenant budget) | `test_acknowledged_write_missing_from_timeline_stops_polling`, `test_unreadable_timeline_escalates_instead_of_resending` | PASS |
 | Agent (20) | Five reason codes, four languages and scripts, corrections, language switching | 120 acceptance scenarios; `tests/unit/test_nlu.py`; `tests/unit/test_intent.py` | PASS (offline rules) |
 | | Opener uses preferred language, reason and courier remark | `test_openers_explain_the_courier_reason`, `test_openers_render_in_every_language` | PASS |
 | | One configurable reminder on silence, then ops | `test_silence_timer_reminds_once_then_escalates`, `test_empty_turn_gets_one_reminder_then_goes_to_the_desk`, acceptance 27–28 | PASS |
 | | Real configurable model with safe fallback | Sarvam adapter behind `MODEL_MODE=sarvam`; `test_model_receives_only_allowed_terms`; acceptance 30 captures model input | PASS (offline); live model **UNTESTED** (no key used) |
-| | Hindi and Tamil copy reviewed by native speakers | — | UNTESTED |
+| | Random multilingual conversations under faults keep every safety invariant | `tests/integration/test_fuzz.py`; 1,300 / 1,300 in the third round | PASS (fake TMS) |
+| | STOP in ten more Indian languages; other scripts handed to a person with one notice in that language | `test_stop_in_other_indian_languages`, `test_unsupported_scripts_are_recognised`, `test_unsupported_language_gets_one_notice_and_goes_to_a_person` | PASS |
+| | Hindi, Tamil and hand-off copy reviewed by native speakers | — | UNTESTED |
 | Safety (10) | STOP immediately; nothing after it | `test_stop_is_silent_by_default`, `test_confirm_once_acknowledges_exactly_once`, `test_no_reminders_after_stop_or_takeover`, acceptance 29 | PASS |
-| | No refunds, discounts or free delivery promised | acceptance scenarios; `no_promise` template | PASS |
+| | No refunds, discounts or free delivery promised | acceptance scenarios; `no_promise` template; fuzzer reply checks | PASS |
+| | Payment details typed by a customer are masked before storage, never echoed or written | `test_payment_secrets_are_masked_but_postal_pins_and_awbs_are_not`, `test_card_number_typed_as_a_house_number_never_reaches_the_address_or_storage`, `test_phone_and_complaint_never_become_part_of_the_address` | PASS |
+| | A return or payment switch needs a plain yes | `test_a_yes_buried_in_another_request_does_not_confirm_a_return_or_payment` | PASS |
 | | No PII or keys in logs, events, model input, error bodies or health | `test_full_flow_leaks_nothing_into_logs_or_events`, `test_validation_errors_never_echo_the_key`, acceptance 30, `test_health_reports_modes_only`, `test_lazy_app_hides_database_errors` | PASS |
 | | Tenant isolation, per-conversation key, no global fallback | `test_tenants_are_isolated`, `test_bad_tms_key_is_rejected` | PASS |
 | Ops (15) | Desk: queue, filters, transcript, timeline, takeover, metrics | API tests above; browser smoke above | PASS (local) |
+| | Brand configuration that changes behaviour (actions, languages, name, reminder delay, quiet hours) | `tests/integration/test_brand_settings.py` (7 of its tests fail on the previous engine) | PASS |
+| | Write-back and safety counters from recorded events | `test_the_desk_counts_write_outcomes_and_safety_guards` | PASS |
 | | Synthetic demo never runs against a real tenant | `test_demo_runs_against_the_simulator`, `test_demo_is_refused_for_real_tenants` | PASS |
 | Engineering (15) | Lint, tests, CI, migrations | Commands above; `.github/workflows/ci.yml` (GitHub Actions run 50880757450 on `bf5e659`) | PASS |
-| | Clean clone | Fresh `git clone` of the pushed branch, new venv, `pip install -e ".[dev]"`, `ruff check .`, `pytest` | PASS: 480 passed, 1 skipped; no `private/` data in the clone |
+| | Clean clone | Fresh `git clone` of the pushed branch, new venv, `pip install -e ".[dev]"`, `ruff check .`, `pytest` | PASS on an earlier revision: 480 passed, 1 skipped; no `private/` data in the clone |
+| | Upgrade of the live schema (0004 to 0006) and its rollback keep every row; an older build serves a newer schema | `test_the_production_upgrade_and_its_rollback_keep_every_row`, `test_an_older_build_serves_the_schema_a_newer_build_applied`; the documented downgrade command run on a scratch database | PASS |
 | | Deployment instructions and runbook | `docs/deploy-vercel.md`, `docs/runbook.md`, `docs/local-demo.md` | PASS (written) |
-| | Public Vercel deployment | Anonymous browser, health check, both evaluator POST routes and sandbox shipment GET | PASS on 22 Dec 2026. Confirmed `REATTEMPT_SCHEDULED`. |
+| | Public Vercel deployment | Anonymous browser, health check, both evaluator POST routes and sandbox shipment GET | PASS on 22 Dec 2026 for `286fa86`. This branch is not deployed until it is merged into `main`. |
 | | Docker image build | `docker compose build` | UNTESTED here (no Docker daemon in this environment) |
 
 ## Historical live evidence (earlier revision, 2026-12-21)
 
-These rows were recorded by an earlier revision of this repository against the Dellivery TMS sandbox, using fresh owned tenants and synthetic NDRs created with `POST /v1/sandbox/ndr`. No seeded AWB was used. They have **not** been re-run on the current revision.
+These rows were recorded by an earlier revision of this repository against the Dellivery TMS sandbox, using fresh owned tenants and synthetic NDRs created with `POST /v1/sandbox/ndr`. No seeded AWB was used. The lost-response and booking rows were re-run on the current revision (above). The raw idempotency hazards were not re-probed.
 
 | Finding | Observed then |
 | --- | --- |
