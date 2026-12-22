@@ -32,11 +32,14 @@ flowchart LR
 | Replies | `relay/conversation/templates.py` | Every customer-facing sentence, in 14 languages |
 | Write-back | `relay/writeback/runner.py` | Outbox execution, leases, retries, reconciliation, escalation |
 | Operator actions | `relay/ops/resolve.py` | Lets an operator book, correct, switch to prepaid, return or close a case through the same outbox |
+| Live updates | `relay/live/pulse.py`, `updates.py`, `presence.py`, `caretaker.py` | One database reader per process wakes the open pages; read marks and typing; due work on serverless |
+| Notifications | `relay/notifications/alerts.py`, `webpush.py`, `mailer.py` | Who asked for what, one stored notice per message, phone push and email, limits and opt-out |
 | TMS | `relay/integrations/tms/client.py` | HTTP client; errors say what is safe to assume |
 | Ingestion | `relay/ingestion/poller.py` | Poll feed to `next_page: null`, dedupe by tenant + NDR id |
 | Secrets | `relay/core/crypto.py`, `relay/core/tenants.py` | Tenant keys and customer PII encrypted at rest; tenant id = HMAC of key |
 | Privacy | `relay/core/privacy.py` | Log redaction filter (defence in depth; we never log text or bodies) |
 | Audit | `relay/core/audit.py`, `relay/ops/timeline.py` | Append-only events without PII; desk read model |
+| Practice desk | `relay/api/routes/preview.py`, `relay/integrations/tms/sandbox.py`, `relay/ops/practice.py` | A visitor's own test shipments in the TMS sandbox, through the same routes as the company desk |
 | Test doubles | `relay/simulators/faketms/` | Fake TMS with idempotency semantics, fault-injecting transport, standalone server |
 
 ## Key decisions (and why, in plain words)
@@ -48,6 +51,8 @@ flowchart LR
 5. **Optional model routing.** The default is local rules. In Sarvam mode only allowlisted vocabulary can reach the model. Its output can suggest a question or human handoff. Confirmation, policy and writes stay local.
 6. **Synchronous evaluator path.** The evaluator expects replies to reflect the write-back, so the request runs the action itself (bounded deadline, virtual time in tests). The worker uses the same runner, so there is one code path for retries.
 7. **Tenants by key.** The evaluator passes a TMS key per conversation. Its HMAC is the tenant id, the key is stored encrypted with an expiry, and every TMS call for that conversation uses that key; there is no global fallback.
+8. **Live without sockets.** Each open page holds one request (`/updates`, up to 25 seconds) that answers as soon as something it shows has changed, with only the changed parts. It works on Vercel, behind any proxy and after a dropped connection. One reader per process looks for changes, so eighty open chats still use one database connection. A hidden or idle page asks every 10 to 20 seconds instead.
+9. **A notice is a row before it is sent.** It is written with the message it announces, then checked again at the last moment: already read, switched off, STOP or already handled means it is not sent. Senders claim it with a lease, so a crash repeats at most one notice and never loses one. Addresses and push endpoints are encrypted at rest, and an email address gets notices only after its owner has entered the code sent to it.
 
 ## Write lifecycle
 
@@ -77,14 +82,14 @@ An escalated case ends in one of three ways: the operator makes the change (`boo
 | Entry | `uvicorn relay.api.app:create_app --factory` | `app.py` → `relay.api.serverless:app` (lazy start, JSON 503 on bad config) |
 | Migrations | `alembic upgrade head` as a release step | Applied on cold start under `pg_advisory_xact_lock`, using `DATABASE_URL_UNPOOLED` |
 | Database pool | 10 + 10 connections | 3 + 7, recycled every 5 minutes, no server-side prepared statements (works through PgBouncer/Neon pooling) |
-| Due writes and reminders | `python -m relay.worker` loop | Start of each customer turn (that conversation's unconfirmed writes), desk polling (at most every 20 s per instance), `/api/cron/tick` (Vercel Cron daily, or any pinger with `OPS_TOKEN`) |
+| Due writes and reminders | `python -m relay.worker` loop | Start of each customer turn (that conversation's unconfirmed writes), while any chat or desk is open (every two seconds per instance), `/api/cron/tick` (Vercel Cron daily, or any pinger with `OPS_TOKEN`) |
 | TMS default | Local fake TMS | Challenge sandbox |
 
-Every path claims work through the same leased `SELECT … FOR UPDATE SKIP LOCKED` query, so a cron tick, a desk poll and a customer turn running at once still send each write once. Timeline reads for verification and reconciliation back off on their own counter. After eight reads (about 5 to 10 minutes of growing backoff) the action goes to the desk with its evidence instead of polling the tenant's 30-requests-per-minute budget forever.
+Every path claims work through the same leased `SELECT … FOR UPDATE SKIP LOCKED` query, so a cron tick, an open page and a customer turn running at once still send each write once. Timeline reads for verification and reconciliation back off on their own counter. After eight reads (about 5 to 10 minutes of growing backoff) the action goes to the desk with its evidence instead of polling the tenant's 30-requests-per-minute budget forever.
 
 ## Not built
 
-Webhook intake (`ndr.created`), outbound WhatsApp or voice, scoped operator identities and expiring customer links, and a React build of the desk (the desk is a single dependency-free HTML page). See `docs/status.md`.
+Webhook intake (`ndr.created`), outbound WhatsApp or voice, scoped operator identities and expiring customer links, and a React build of the desk (the pages are plain HTML, CSS and JavaScript without a build step). See `docs/status.md`.
 
 ## Live TMS findings that shaped the design (sandbox, 2026-12-21)
 

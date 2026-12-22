@@ -9,7 +9,7 @@ Commands run from `backend/` unless noted. Test database: local PostgreSQL 16.
 | Check | Command | Observed |
 | --- | --- | --- |
 | Lint | `ruff check . ../tools` | All checks passed |
-| Full suite, Python 3.13 | `pytest` | **2,035 passed**, 1 skipped (the private replay, run separately below) |
+| Full suite, Python 3.13 | `pytest` | **2,200 passed**, 1 skipped (the private replay, run separately below) |
 | 120 acceptance scenarios (30 × en, Hinglish, Hindi, Tamil) | `pytest tests/acceptance` | **120 / 120 pass**, plus a check that every `acceptance.csv` id and scenario title is covered |
 | The same 30 scenarios in ten more languages | `pytest tests/acceptance/test_more_languages.py` | **300 / 300** |
 | Messages written separately, scored once before tuning | Local scorer | Ten newer languages **418 / 470** (89%), STOP missed 5 of 50, no yes read by mistake. English 86, Hinglish 86, Hindi 78, Tamil 81 of 100. The gaps found were then fixed, so later scores on the same messages say nothing new |
@@ -19,10 +19,17 @@ Commands run from `backend/` unless noted. Test database: local PostgreSQL 16.
 | Private 300-conversation replay | `RELAY_SAMPLE_FILE=../private/pilot/sample_conversations.jsonl pytest -s tests/test_replay.py` | **300 / 300** (en 94, Hinglish 88, Hindi 69, Tamil 49) |
 | Conversation fuzzing, third round (on `d63c7f7`) | `RELAY_FUZZ_RUNS=1000 RELAY_FUZZ_SEED=300000 pytest tests/integration/test_fuzz.py`, then `RELAY_FUZZ_RUNS=300 RELAY_FUZZ_TURNS=25 RELAY_FUZZ_SEED=400000` | **1,000 / 1,000** and **300 / 300** conversations kept every invariant |
 | Conversation fuzzing with resent messages (on `d0deb30`) | `RELAY_FUZZ_RUNS=200 RELAY_FUZZ_SEED=500000 pytest tests/integration/test_fuzz.py` | **200 / 200** |
-| **Live TMS sandbox** | `python ../tools/live_sandbox_check.py --tms https://d2fx6o52qv8n2b.cloudfront.net` (disposable database; run in four parts with `--only`) | **13 / 13 scenarios**, 19:36 to 19:38 UTC on 22 Dec 2026. Details under *Live evidence* below. |
-| Browser, desk and customer chat | Playwright Chromium against a local API and the fake TMS, at 1440 px and 390 px | **53 / 53** checks, no page errors. They press every button on the practice desk, the signed-in desk, brand settings and the customer chat, and check the result each time |
-| Browser, voice buttons | The same, with a stand-in for the speech service | **8 / 8**: listen, record, review before sending, and the message shown when the service is down |
+| **Live TMS sandbox** | `python ../tools/live_sandbox_check.py --tms https://d2fx6o52qv8n2b.cloudfront.net` (disposable database; run in four parts with `--only`) | **13 / 13 scenarios**, 21:12 UTC on 22 Dec 2026. Details under *Live evidence* below. |
+| Browser, every button | Playwright Chromium against a local API and the fake TMS | Practice desk **37 / 37** at 1440 px and **40 / 40** on a phone; signed-in desk and brand settings **29 / 29** |
+| Browser, two windows live | The same, desk and customer side by side | **19 / 19**. Customer to desk 0.30 s, desk to customer 0.17 s, a booking on the phone 0.28 s after the button |
+| Browser, bad connections | Offline, lost answers, 503, 429, reload, wrong links | **21 / 21**: every message stored once and in order |
+| Browser, notifications | Push delivered through Chromium's own service worker; email read from a stand-in mail server | **15 / 15**: code, wrong code, notice after the chat is closed, none for what was read, link, stop link |
+| Browser, voice | The same, with a stand-in for the speech service | **15 / 15**: listen, record, cancel, other language, nothing heard, service down, microphone refused |
+| Browser, page widths | 320 px to 1920 px, chat and desk | **16 / 16**, no sideways scrolling |
+| The same pages on the **live TMS sandbox** | Two windows, then every phone button, 22 Dec 2026, about 20:45 UTC | **19 / 19** and **40 / 40**. A booking reached the phone 1.4 s after the button |
+| Load | 5,000 cases, 40,000 messages, 50,000 events; four fuzzers running beside it | Medians: queue 43 to 69 ms, totals 47 ms, case 9 ms, chat 22 ms, everything at once 68 ms |
 | Browser, product page | Playwright Chromium, at 1440 px and 390 px | Product page in 14 languages with no page errors or sideways scrolling |
+| Conversation fuzzing, long conversations | `RELAY_FUZZ_TURNS=40`: 60 runs on each of four seeds, then 15 runs on each of four new seeds after the last change | **300 / 300** |
 | Conversation fuzzing with operator actions | `RELAY_FUZZ_RUNS=90 RELAY_FUZZ_TURNS=12`, four seeds from 1260000 | **360 / 360** |
 
 The fuzzer checks, after every random conversation:
@@ -42,7 +49,7 @@ The first two rounds ran on the development tree: 600, then 1,300 conversations.
 
 **Production deployment.** `tools/smoke_eval.py --relay https://relay-ndr.vercel.app` passed on 22 Dec 2026, about 18:50 UTC, against `332c9e9`: one synthetic booking through the public evaluator routes, one re-attempt on the live sandbox timeline.
 
-`tools/live_sandbox_check.py` runs Relay in-process: the same engine and evaluator routes the grader calls. Each scenario creates its own sandbox tenant and its own synthetic NDR with `POST /v1/sandbox/ndr`, so no seeded AWB is used. It prints statuses and counts only. Run on 22 Dec 2026, 19:36 to 19:38 UTC: 13 / 13, in four parts. On the previous revision, without the four operator scenarios, it passed 9 / 9 at 18:37 UTC. The run at 18:35 UTC passed 8 / 9: a sandbox 5xx delayed Relay's follow-up read, so one correct booking was still `acknowledged` rather than `verified` when the tool looked. Earlier runs on `d0deb30` and `9769d2e` also passed 9 / 9.
+`tools/live_sandbox_check.py` runs Relay in-process: the same engine and evaluator routes the grader calls. Each scenario creates its own sandbox tenant and its own synthetic NDR with `POST /v1/sandbox/ndr`, so no seeded AWB is used. It prints statuses and counts only. Run on 22 Dec 2026, 21:12 UTC: 13 / 13, in four parts. On the previous revision, without the four operator scenarios, it passed 9 / 9 at 18:37 UTC. The run at 18:35 UTC passed 8 / 9: a sandbox 5xx delayed Relay's follow-up read, so one correct booking was still `acknowledged` rather than `verified` when the tool looked. Earlier runs on `d0deb30` and `9769d2e` also passed 9 / 9.
 
 | Scenario | Observed on the live sandbox |
 | --- | --- |
@@ -75,7 +82,7 @@ An earlier full run passed 8 of 9 scenarios. The sandbox injected a 500 on the P
 | | Restart after an uncertain write → one booking | `test_commit_then_500_and_process_restart_recovers_once`, `test_worker_crash_after_tms_commit_before_local_ack` | PASS (fake TMS) |
 | | Concurrent confirmations, DB guard | `test_two_concurrent_confirmations_create_one_booking`, `test_database_refuses_a_second_live_write_for_the_same_ndr` | PASS |
 | | A customer message delivered twice is stored and handled once | `tests/integration/test_resend.py` (sequential, simultaneous, and a resent "yes" after a lost reply); the fuzzer resends about 8% of messages | PASS |
-| | No resident worker (Vercel): next turn, cron and desk finish due writes | `test_next_turn_finishes_an_orphaned_write_and_reports_it`, `test_cron_tick_recovers_writes_and_followups`, `test_desk_polling_advances_due_work_on_serverless` | PASS (fake TMS) |
+| | No resident worker (Vercel): next turn, cron and desk finish due writes | `test_next_turn_finishes_an_orphaned_write_and_reports_it`, `test_cron_tick_recovers_writes_and_followups`, `test_an_open_desk_advances_due_work_on_serverless`, `test_closing_the_last_page_sends_what_is_due_first` | PASS (fake TMS) |
 | | Timeline reads are bounded (no endless polling of the tenant budget) | `test_acknowledged_write_missing_from_timeline_stops_polling`, `test_unreadable_timeline_escalates_instead_of_resending` | PASS |
 | Agent (20) | Five reason codes, 14 languages, corrections, language switching | 120 acceptance scenarios; `tests/acceptance/test_more_languages.py`; `tests/unit/test_nlu.py`; `tests/unit/test_intent.py` | PASS (offline rules) |
 | | Opener uses preferred language, reason and courier remark | `test_openers_explain_the_courier_reason`, `test_openers_render_in_every_language` | PASS |
@@ -97,6 +104,11 @@ An earlier full run passed 8 of 9 scenarios. The sandbox injected a 500 on the P
 | | An operator can finish a case: book, correct the address, switch to prepaid, return, ask the TMS again, mark done | `tests/integration/test_desk_actions.py`; live scenarios "operator on the desk" | PASS (fake TMS and **live**) |
 | | Two operators, or an operator and the customer, never make two bookings | `test_desk_actions.py`; the fuzzer presses operator buttons at random | PASS |
 | | Relay answers again after hand back | `test_desk_actions.py` | PASS |
+| | Pages update live; typing, read marks, who is there; one database reader for eighty open chats | `tests/integration/test_live.py`; browser runs above | PASS |
+| | Phone, browser and email notifications: only to who asked, only what is unread, never after STOP | `tests/integration/test_alerts.py` decrypts each push as a browser would and reads mail over a TLS connection | PASS (stand-in services); real devices and Gmail UNTESTED here |
+| | Practice desk on the real sandbox, each visitor separate, inside the request limit | `tests/integration/test_practice.py`; live browser runs above | PASS (fake TMS and **live**) |
+| | Follow-ups after a finished case reach a person | `tests/integration/test_after_booking.py`, 14 languages | PASS |
+| | Desk sign-in: a session scripts cannot read, 12 hours, tampering and other sites refused | `tests/integration/test_desk_session.py` | PASS |
 | | Every event, reason and status has words on the desk | `test_the_desk_has_words_for_everything_it_can_show` | PASS |
 | | Write-back and safety counters from recorded events | `test_the_desk_counts_write_outcomes_and_safety_guards` | PASS |
 | | Synthetic demo never runs against a real tenant | `test_demo_runs_against_the_simulator`, `test_demo_is_refused_for_real_tenants` | PASS |
