@@ -62,6 +62,6 @@ Compare against the ₹10 threshold only for a mature cohort, where every shipme
 
 ## Three largest remaining risks
 
-1. **Live behaviour of this revision is unverified.** The live sandbox and a real Vercel deployment have not been exercised from this revision. Run the smoke test and the lost-response drill against the deployment before relying on it.
+1. **Lost responses.** The public deployment completed a sandbox booking. Repeat the controlled lost-response drill before expanding the pilot.
 2. **Unseen phrasings.** The 300 samples were used during development. Agreement on them says little about new phrasings, especially Tamil and Hindi copy, which no native speaker has reviewed.
 3. **Operational access.** One shared desk token spans all tenants, and customer chat links do not expire. Both are fine for a supervised pilot and not for production.

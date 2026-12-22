@@ -1,19 +1,18 @@
 # Relay status
 
-Updated 2026-12-22. Work branch: `claude/admiring-bohr-prdas6`, open as PR 6 into `main` (PR 5 is merged).
+Updated 22 December 2026. [Public practice desk](https://relay-ndr.vercel.app/) · [Health](https://relay-ndr.vercel.app/healthz)
 
-## Where it stands
+## Verification
 
-Relay runs the same conversation engine behind the customer chat, the operations desk and the two evaluator endpoints. Everything below the "Verified" line was executed on this revision; everything below "Not verified" was not.
+On commit `286fa86`, 481 tests passed locally with one skip. The deployed health check reported PostgreSQL revision 0004, evaluator routes enabled, sandbox TMS and offline rules. A browser opened the public desk and its customer chat without credentials. A separate API check started a sandbox conversation, requested tomorrow evening and confirmed the slot. The shipment read-back returned `REATTEMPT_SCHEDULED`.
 
-**Verified here (offline):** lint; 480 tests on Python 3.13 and on Python 3.12 with the pinned Vercel requirements; all 120 acceptance scenarios; 300/300 on the private sample replay; migrations up, down and under four concurrent cold starts; a Vercel-shaped run (`VERCEL=1`, auto-migration, lazy start) passing the black-box smoke and the lost-response drill against the local fake TMS; a browser pass over the desk and customer chat; GitHub Actions green on the pushed branch; a clean clone that installs and passes. Details and commands are in [the verification record](evidence.md).
+See [the verification record](evidence.md) for earlier results and test coverage.
 
-**Not verified:**
+## Remaining checks
 
 | Item | Why | What closes it |
 | --- | --- | --- |
-| Live Dellivery sandbox on this revision | The sandbox host is not on this environment's network allowlist | Allow the host, then run `tools/smoke_eval.py` and `tools/live_lost_response_drill.py` against it |
-| Public Vercel deployment | The first production deployment (2026-12-22, commit `bd18cb4`) failed with `git_info_fail`: the Vercel account has no GitHub connection, so Vercel cannot read the repository. `OPS_TOKEN` and `CRON_SECRET` are not set yet. | Connect the repository under **Settings → Git**, add the two secrets, deploy again, then run the smoke against the public URL |
+| Lost response on the live sandbox | The successful booking did not force a network failure | Run the controlled lost-response drill with an isolated test database |
 | Docker image build | No Docker daemon in this environment | `docker compose build` on a machine with Docker |
 | Hindi and Tamil wording | No native-speaker review yet | Review `relay/conversation/templates.py` and `recovery.py` copy |
 | Live model (Sarvam) | No key used; default mode is offline rules | Set `MODEL_MODE=sarvam` and `SARVAM_API_KEY`, then re-run the replay |
@@ -41,10 +40,9 @@ Either way Relay stops messaging at once, cancels unsent writes and waits for th
 
 ## Next actions
 
-1. Owner: in the Vercel project `relay-ndr`, connect the GitHub repository (**Settings → Git**) and add `OPS_TOKEN` and `CRON_SECRET` for Production. The evaluator endpoints start without them; the desk needs `OPS_TOKEN` and the daily cron needs either one. The Neon database (Singapore), `RELAY_STOP_ACK` and the other variables already exist.
-2. Deploy: merge PR 6 so `main` deploys to production, or deploy the PR branch to production directly.
-3. Run `tools/smoke_eval.py --relay <public URL> --tms https://d2fx6o52qv8n2b.cloudfront.net` from outside and record the result in [the verification record](evidence.md).
-4. Native-speaker review of Hindi and Tamil copy.
+1. Configure a private `OPS_TOKEN` if operators need the cross-tenant desk. The public demo needs no login. Production already has a separate cron secret.
+2. Review Hindi and Tamil wording with native speakers.
+3. Verify the production health check after each deployment.
 
 ## Resume work
 
@@ -56,7 +54,7 @@ ruff check .
 pytest
 ```
 
-To rehearse the Vercel runtime locally, start the fake TMS (`python -m relay.simulators.faketms.server --port 8100`) and, from the repository root, run `uvicorn api.index:app --port 8010` with `VERCEL=1`, `DATABASE_URL`, `RELAY_SECRET_KEY`, `OPS_TOKEN`, `ENABLE_EVAL_ENDPOINTS=true` and `TMS_BASE_URL=http://127.0.0.1:8100`. Then run `python tools/smoke_eval.py --relay http://127.0.0.1:8010 --tms http://127.0.0.1:8100`.
+To rehearse the Vercel runtime locally, start the fake TMS (`python -m relay.simulators.faketms.server --port 8100`) and, from the repository root, run `uvicorn app:app --port 8010` with `VERCEL=1`, `DATABASE_URL`, `RELAY_SECRET_KEY`, `OPS_TOKEN`, `ENABLE_EVAL_ENDPOINTS=true` and `TMS_BASE_URL=http://127.0.0.1:8100`. Then run `python tools/smoke_eval.py --relay http://127.0.0.1:8010 --tms http://127.0.0.1:8100`.
 
 ## Operational settings
 

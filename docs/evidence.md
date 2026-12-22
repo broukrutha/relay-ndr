@@ -14,7 +14,7 @@ Commands run from `backend/` unless noted. Test database: local PostgreSQL 16.
 | 120 acceptance scenarios (30 × en, Hinglish, Hindi, Tamil) | `pytest tests/acceptance` | **120 / 120 pass**, plus a check that every `acceptance.csv` id and scenario title is covered |
 | Private 300-conversation replay | `RELAY_SAMPLE_FILE=../private/pilot/sample_conversations.jsonl pytest -s tests/test_replay.py` | **300 / 300** (en 94, Hinglish 88, Hindi 69, Tamil 49) |
 | Migrations | `pytest tests/integration/test_serverless.py -k migrat` | Empty database → head; head again (idempotent); four concurrent cold starts → one migration; downgrade to base and upgrade again |
-| Vercel-shaped run | From the repo root: `VERCEL=1 DATABASE_URL=postgres://… uvicorn api.index:app`, then `python tools/smoke_eval.py --relay http://127.0.0.1:8010 --tms http://127.0.0.1:8100` | Migrations applied on first request. Health `ok`. Smoke **PASS**: exactly one re-attempt in the TMS timeline carrying Relay's reference. Missing settings, a short secret and an unreachable database each return a JSON 503 naming the problem, never a value or password. |
+| Vercel-shaped run | From the repo root: `VERCEL=1 DATABASE_URL=postgres://… uvicorn app:app`, then `python tools/smoke_eval.py --relay http://127.0.0.1:8010 --tms http://127.0.0.1:8100` | Migrations applied on first request. Health `ok`. Smoke **PASS**: exactly one re-attempt in the TMS timeline carrying Relay's reference. Missing settings, a short secret and an unreachable database each return a JSON 503 naming the problem, never a value or password. |
 | Lost-response drill over HTTP | `python tools/live_lost_response_drill.py --tms http://127.0.0.1:8100` (local fake TMS server) | **PASS**: response dropped after commit → `outcome_unknown → reconcile → reconciled_found`, one attempt, one timeline entry, customer told booked only after evidence |
 | Browser | Playwright Chromium, desk 1360 px and customer chat 390 px, against the Vercel-shaped server | Login, **New demo**, Hinglish correction `kal nahi, parso shaam ko` → read-back → `haan` → booked; desk timeline shows the verified re-attempt; **Take over** switches to *Release to bot*; 0 page errors |
 
@@ -31,7 +31,7 @@ An independent code review of the whole branch found five defects, all fixed wit
 | | Targeted lookup by AWB, exact AWB and open NDR | `test_contract_shapes`, `test_unknown_awb_and_conversation`, `test_lookup_retries_transient_failures_before_opening` | PASS (fake TMS) |
 | | Shared 30/min/key budget, 429 `Retry-After` | `test_shared_budget_reserves_six_for_active_traffic`, `test_rate_limit_respects_retry_after_and_books_once` | PASS (fake TMS) |
 | | Untrusted AWB/PIN never becomes URL path syntax | `test_tms_paths_encode_untrusted_segments` | PASS |
-| | Live sandbox shapes | Historical live rows below | PASS on an earlier revision; **BLOCKED** for this revision (sandbox host not reachable from this environment) |
+| | Live sandbox booking | 22 Dec 2026, commit `286fa86` | PASS for one re-attempt, independently read back from the TMS |
 | Write-back (15) | Commit then lost response → one booking | `test_hinglish_lost_response_recovers_with_exactly_one_booking`, acceptance scenarios 24–26, drill above | PASS (fake TMS) |
 | | Restart after an uncertain write → one booking | `test_commit_then_500_and_process_restart_recovers_once`, `test_worker_crash_after_tms_commit_before_local_ack` | PASS (fake TMS) |
 | | Concurrent confirmations, DB guard | `test_two_concurrent_confirmations_create_one_booking`, `test_database_refuses_a_second_live_write_for_the_same_ndr` | PASS |
@@ -51,7 +51,7 @@ An independent code review of the whole branch found five defects, all fixed wit
 | Engineering (15) | Lint, tests, CI, migrations | Commands above; `.github/workflows/ci.yml` (GitHub Actions run 50880757450 on `bf5e659`) | PASS |
 | | Clean clone | Fresh `git clone` of the pushed branch, new venv, `pip install -e ".[dev]"`, `ruff check .`, `pytest` | PASS: 480 passed, 1 skipped; no `private/` data in the clone |
 | | Deployment instructions and runbook | `docs/deploy-vercel.md`, `docs/runbook.md`, `docs/local-demo.md` | PASS (written) |
-| | Real public deployment tested from outside | `tools/smoke_eval.py` against the deployed URL | **BLOCKED**: needs the owner's Vercel and Neon accounts and permission to deploy |
+| | Public Vercel deployment | Anonymous browser, health check, both evaluator POST routes and sandbox shipment GET | PASS on 22 Dec 2026. Confirmed `REATTEMPT_SCHEDULED`. |
 | | Docker image build | `docker compose build` | UNTESTED here (no Docker daemon in this environment) |
 
 ## Historical live evidence (earlier revision, 2026-12-21)

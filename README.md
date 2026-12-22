@@ -10,7 +10,7 @@ A courier calls on Monday while the customer is at work. The customer still want
 
 In three short messages, “the day after tomorrow” becomes a confirmed request for Wednesday evening. The courier needs to see that request **exactly once**, even if the booking system loses its reply.
 
-[Run the local demo](docs/local-demo.md) · [Deploy on Vercel](docs/deploy-vercel.md) · [Read the discovery note](docs/discovery.md) · [Explore the architecture](docs/architecture.md) · [Check the evidence](docs/evidence.md) · [Review the tests](backend/tests)
+[Open the interactive demo](https://relay-ndr.vercel.app/) · [Run the local demo](docs/local-demo.md) · [Deploy on Vercel](docs/deploy-vercel.md) · [Read the discovery note](docs/discovery.md) · [Explore the architecture](docs/architecture.md) · [Check the evidence](docs/evidence.md) · [Review the tests](backend/tests)
 
 ## Why timing matters
 
