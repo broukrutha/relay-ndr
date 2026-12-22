@@ -38,6 +38,8 @@ def conversation_summary(conv: Conversation, ndr: Ndr, actions: list[Action]) ->
     return {
         "conversation_id": conv.id,
         "tenant_id": conv.tenant_id,
+        "workflow": conv.workflow,
+        "reminders": conv.reminder_count,
         "state": conv.state,
         "language": conv.language,
         "human_takeover": conv.human_takeover,

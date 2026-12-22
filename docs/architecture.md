@@ -6,7 +6,7 @@ RELAY is a modular monolith: one FastAPI service, one background worker and one 
 
 ```mermaid
 flowchart LR
-  C[Customer chat / evaluator] -->|/api/eval| API[FastAPI]
+  C[Customer chat and evaluation] -->|chat or eval| API[FastAPI]
   D[Desk console] -->|/api/ops + token| API
   API --> E[Engine: parse -> state machine -> policy -> templates]
   E -->|one transaction| DB[(PostgreSQL: ndrs, conversations, messages, actions outbox, events)]
@@ -24,17 +24,17 @@ flowchart LR
 | Layer | Code | Responsibility |
 |---|---|---|
 | API | `relay/api/app.py` | Evaluator contract, desk endpoints, no request-body echo on errors |
-| Engine | `relay/dialogue/engine.py` | Conversation state machine, confirmation, STOP, takeover, outcome messages |
-| Language | `relay/dialogue/nlu.py`, `lexicon.py` | Deterministic extraction for en, Hinglish, Hindi and Tamil script |
-| Policy | `relay/dialogue/policy.py` | Re-attempt window: today to +3 days IST, no Sundays, three slots |
-| Replies | `relay/dialogue/templates.py` | Every customer-facing sentence, in four languages |
-| Write-back | `relay/actions/runner.py` | Outbox execution, leases, retries, reconciliation, escalation |
-| TMS | `relay/tms/client.py` | HTTP client; errors say what is safe to assume |
-| Ingestion | `relay/ingest.py` | Poll feed to `next_page: null`, dedupe by tenant + NDR id |
-| Secrets | `relay/crypto.py`, `relay/tenants.py` | Tenant keys and customer PII encrypted at rest; tenant id = HMAC of key |
-| Privacy | `relay/privacy.py` | Log redaction filter (defence in depth; we never log text or bodies) |
-| Audit | `relay/audit.py`, `relay/timeline.py` | Append-only events without PII; desk read model |
-| Test doubles | `relay/faketms/` | Fake TMS with idempotency semantics, fault-injecting transport, standalone server |
+| Engine | `relay/conversation/engine.py` | Conversation state machine, confirmation, STOP, takeover, outcome messages |
+| Language | `relay/conversation/nlu.py`, `lexicon.py` | Deterministic extraction for en, Hinglish, Hindi and Tamil script |
+| Policy | `relay/conversation/policy.py` | Re-attempt window: today to +3 days IST, no Sundays, three slots |
+| Replies | `relay/conversation/templates.py` | Every customer-facing sentence, in four languages |
+| Write-back | `relay/writeback/runner.py` | Outbox execution, leases, retries, reconciliation, escalation |
+| TMS | `relay/integrations/tms/client.py` | HTTP client; errors say what is safe to assume |
+| Ingestion | `relay/ingestion/poller.py` | Poll feed to `next_page: null`, dedupe by tenant + NDR id |
+| Secrets | `relay/core/crypto.py`, `relay/core/tenants.py` | Tenant keys and customer PII encrypted at rest; tenant id = HMAC of key |
+| Privacy | `relay/core/privacy.py` | Log redaction filter (defence in depth; we never log text or bodies) |
+| Audit | `relay/core/audit.py`, `relay/ops/timeline.py` | Append-only events without PII; desk read model |
+| Test doubles | `relay/simulators/faketms/` | Fake TMS with idempotency semantics, fault-injecting transport, standalone server |
 
 ## Key decisions (and why, in plain words)
 
@@ -42,7 +42,7 @@ flowchart LR
 2. **One key per confirmed proposal, forever.** The idempotency key is created once, stored with the exact payload, and reused on every retry. A new key exists only when the customer confirms a *different* proposal (new row). The database enforces one action per (tenant, NDR, proposal version, kind) and at most one live re-attempt per NDR.
 3. **Unknown is a real state.** Timeouts, dropped connections and 5xx on writes make an action `uncertain`. A worker that dies mid-send leaves `in_flight` with an expiring lease, which also becomes `uncertain`. Before resending we read the shipment timeline. Each write's note carries a per-action reference (`Ref RL-<12 hex>`), and the live TMS echoes the note into the timeline (`detail: "2026-12-22 evening: … Ref RL-…"`), so the entry that proves *our* write is unambiguous. A same-slot entry with someone else's note never counts. Only if a TMS drops notes do we fall back to a same date and slot recorded after our first send; an older identical slot never counts.
 4. **Success needs evidence.** The customer is told "booked" only after a 2xx from the TMS (`acknowledged`) or a matching timeline entry (`verified`). Otherwise they get an honest "we're confirming" message, and the desk sees the case.
-5. **Language understanding is separate from decisions.** The current adapter is deterministic (labelled `offline-rules`). A model-backed adapter will plug in behind the same `Parsed` contract, receive placeholder-masked text, and still cannot trigger a write: only an explicit "yes" to the current proposal version does, and the date is re-validated at that moment.
+5. **Optional model routing.** The default is local rules. In Sarvam mode only allowlisted vocabulary can reach the model. Its output can suggest a question or human handoff. Confirmation, policy and writes stay local.
 6. **Synchronous evaluator path.** The evaluator expects replies to reflect the write-back, so the request runs the action itself (bounded deadline, virtual time in tests). The worker uses the same runner, so there is one code path for retries.
 7. **Tenants by key.** The evaluator passes a TMS key per conversation. Its HMAC is the tenant id, the key is stored encrypted with an expiry, and every TMS call for that conversation uses that key; there is no global fallback.
 

@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import date, datetime
 
 from relay.conversation.policy import eligible_dates, last_allowed
+from relay.conversation.recovery import COPY
 
 LANGUAGES = ("en", "hinglish", "hi", "ta")
 
@@ -231,6 +232,9 @@ def render(key: str, language: str | None, as_of: date | datetime, **kwargs: obj
         else:
             values[name] = value
     return _T[key][lang].format(**values)
+
+
+_T.update({key: dict(zip(LANGUAGES, value.split("|"), strict=True)) for key, value in COPY.items()})
 
 
 def template_keys() -> list[str]:

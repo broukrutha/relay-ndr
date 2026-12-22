@@ -7,6 +7,7 @@ Safe to run several copies: claims use row locks with SKIP LOCKED and leases.
 from __future__ import annotations
 
 import logging
+import os
 import signal
 import time
 
@@ -15,6 +16,7 @@ from relay.core.clock import SystemClock
 from relay.core.config import load_settings
 from relay.core.privacy import configure_logging
 from relay.db.session import make_session_factory
+from relay.integrations.tms.client import TmsRateLimited
 
 log = logging.getLogger("relay.worker")
 
@@ -33,9 +35,20 @@ def main() -> None:
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
     log.info("worker %s started", engine.runner.worker_id)
+    feed_key = os.getenv("RELAY_POLL_KEY")
+    page, due = 1, 0.0
     while not stopping:
         try:
             processed = engine.runner.run_due(limit=20)
+            engine.followups()
+            if feed_key and time.monotonic() >= due:
+                due = time.monotonic() + 30
+                try:
+                    following = engine.poll_page(feed_key, page)
+                    page = following or 1
+                    due = time.monotonic() + (2.6 if following else 120)
+                except TmsRateLimited as exc:
+                    due = time.monotonic() + max(exc.retry_after, 1)
         except Exception:  # keep the loop alive; the failed claim is retried after its lease
             log.exception("worker iteration failed")
             processed = 0

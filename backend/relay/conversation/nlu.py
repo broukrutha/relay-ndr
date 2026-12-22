@@ -116,6 +116,9 @@ def _detect_stop(norm: str) -> bool:
     for match in re.finditer(r"\bstop\b", norm):
         before = norm[: match.start()].split()
         after = norm[match.end():].split()
+        # An idiom expressing frustration is not an instruction to unsubscribe.
+        if after[:3] == ["wasting","my","time"]:
+            continue
         if before and before[-1] in L.STOP_NOT_PRECEDED_BY:
             continue
         if after and after[0] in {"ke", "ki", "ka", "near", "se", "par", "pe"}:

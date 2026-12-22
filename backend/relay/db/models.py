@@ -46,6 +46,7 @@ class Tenant(Base):
     __tablename__ = "tenants"
 
     id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    request_times: Mapped[list[float]] = mapped_column(JsonType,nullable=False,server_default="[]")
     key_fingerprint: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     tms_key_enc: Mapped[str] = mapped_column(Text, nullable=False)
     key_expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
@@ -55,6 +56,7 @@ class Tenant(Base):
 class Ndr(Base):
     __tablename__ = "ndrs"
     __table_args__ = (
+        Index("ix_contact", "tenant_id", "contact_tag"),
         UniqueConstraint("tenant_id", "ndr_id", name="uq_ndrs_tenant_ndr"),
         Index("ix_ndrs_tenant_awb", "tenant_id", "awb"),
     )
@@ -71,6 +73,7 @@ class Ndr(Base):
     payment_mode: Mapped[str | None] = mapped_column(String(20))
     cod_amount: Mapped[float | None] = mapped_column()
     preferred_language: Mapped[str | None] = mapped_column(String(20))
+    contact_tag: Mapped[str | None] = mapped_column(String(64))
     pii_enc: Mapped[str | None] = mapped_column(Text)
     tms_status: Mapped[str | None] = mapped_column(String(40))
     source: Mapped[str] = mapped_column(String(20), nullable=False, default="poll")

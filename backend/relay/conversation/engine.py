@@ -23,15 +23,15 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from relay.conversation import templates
+from relay.conversation import recovery, templates
 from relay.conversation.nlu import Parsed, parse
 from relay.conversation.policy import check_booking, open_slots
 from relay.core import audit
 from relay.core.clock import Clock, ist_now
 from relay.core.config import Settings
 from relay.core.crypto import Vault
-from relay.core.tenants import get_or_create_tenant
-from relay.db.models import Action, Conversation, Message, Ndr, Tenant
+from relay.core.tenants import TenantKeyExpired, get_or_create_tenant
+from relay.db.models import Action, BrandSetting, Conversation, Message, Ndr, Tenant
 from relay.ingestion.poller import upsert_ndr
 from relay.integrations.tms.client import TmsClient
 from relay.writeback.runner import SETTLED, ActionRunner
@@ -54,7 +54,7 @@ class NoOpenNdr(Exception):
 def opening_language(preferred: str | None) -> str:
     # 'hi' customers open in Roman Hinglish (most northern customers reply in it);
     # the engine switches to Devanagari as soon as the customer writes in it.
-    return {"hi": "hinglish", "ta": "ta", "en": "en"}.get(preferred or "", "en")
+    return {"hinglish": "hinglish", "hi": "hinglish", "ta": "ta", "en": "en"}.get(preferred or "", "en")
 
 
 class Engine:
@@ -81,16 +81,21 @@ class Engine:
             max_attempts=settings.action_max_attempts,
             worker_id=worker_id,
             on_settled=self.on_action_settled,
+            decrypt_payload=self.vault.decrypt_json,
         )
 
     # ------------------------------------------------------------------
     # conversation start
     # ------------------------------------------------------------------
-    def start_conversation(self, tms_api_key: str, awb: str, *, channel: str = "eval") -> tuple[str, list[str]]:
+    def start_conversation(
+        self, tms_api_key: str, awb: str, *, channel: str = "eval"
+    ) -> tuple[str, list[str]]:
         """Open (or return) the conversation for the current open NDR of `awb`.
         `channel` (eval | chat | voice) is recorded; behaviour is identical."""
         with self.sf.begin() as session:
-            tenant = get_or_create_tenant(session, self.vault, self.clock, tms_api_key, self.settings.tenant_key_ttl_hours)
+            tenant = get_or_create_tenant(
+                session, self.vault, self.clock, tms_api_key, self.settings.tenant_key_ttl_hours
+            )
             session.expunge(tenant)
         with self.tms_for_tenant(tenant) as client:
             items = client.find_ndrs_by_awb(awb)
@@ -108,14 +113,30 @@ class Engine:
             if not self._can_message(conv):
                 return conv_id, []
             first = session.scalars(
-                select(Message).where(Message.conversation_id == conv_id, Message.actor == "bot").order_by(Message.id)
+                select(Message)
+                .where(Message.conversation_id == conv_id, Message.actor == "bot")
+                .order_by(Message.id)
             ).first()
             return conv_id, [first.text] if first else []
 
     def _create_conversation(self, session: Session, ndr: Ndr, *, channel: str = "chat") -> str:
         now = self.clock.now()
         language = opening_language(ndr.preferred_language)
-        automated = ndr.reason_code in REATTEMPT_REASONS
+        suppressed = bool(
+            ndr.contact_tag
+            and session.scalar(
+                select(Conversation.id)
+                .join(Ndr, Conversation.ndr_pk == Ndr.id)
+                .where(
+                    Ndr.tenant_id == ndr.tenant_id,
+                    Ndr.contact_tag == ndr.contact_tag,
+                    Conversation.opted_out.is_(True),
+                )
+                .limit(1)
+            )
+        )
+        workflow = recovery.OPENERS.get(ndr.reason_code)
+        automated = workflow is not None or ndr.reason_code in REATTEMPT_REASONS
         conv_id = "cnv_" + secrets.token_urlsafe(18)
         inserted = session.execute(
             insert(Conversation)
@@ -123,9 +144,12 @@ class Engine:
                 id=conv_id,
                 tenant_id=ndr.tenant_id,
                 ndr_pk=ndr.id,
-                state="opened" if automated else "escalated",
+                opted_out=suppressed,
+                state="opted_out" if suppressed else ("opened" if automated else "escalated"),
                 language=language,
                 draft={},
+                workflow=workflow or "reattempt",
+                followup_due_at=now + timedelta(minutes=30) if automated else None,
                 proposal_version=0,
                 channel=channel,
                 escalation_reason=None if automated else "reason_not_automated_yet",
@@ -139,19 +163,42 @@ class Engine:
             return session.scalars(select(Conversation.id).where(Conversation.ndr_pk == ndr.id)).one()
         conv = session.get(Conversation, conv_id)
         assert conv is not None
-        audit.record(session, self.clock, tenant_id=ndr.tenant_id, ndr_pk=ndr.id, conversation_id=conv_id,
-                     kind="conversation.started", language=language, reason_code=ndr.reason_code)
-        key = OPENERS.get(ndr.reason_code, "opener_other")
+        audit.record(
+            session,
+            self.clock,
+            tenant_id=ndr.tenant_id,
+            ndr_pk=ndr.id,
+            conversation_id=conv_id,
+            kind="conversation.started",
+            language=language,
+            reason_code=ndr.reason_code,
+        )
+        if suppressed:
+            conv.followup_due_at = None
+            audit.record(
+                session, self.clock, kind="message.suppressed", reason="contact_opt_out", **self._ctx(conv)
+            )
+            return conv_id
+        key = workflow or OPENERS.get(ndr.reason_code, "opener_other")
         self._say(session, conv, key, brand=ndr.brand or "Dellivery", tail=ndr.awb[-4:])
         if not automated:
-            audit.record(session, self.clock, tenant_id=ndr.tenant_id, ndr_pk=ndr.id, conversation_id=conv_id,
-                         kind="conversation.escalated", reason="reason_not_automated_yet")
+            audit.record(
+                session,
+                self.clock,
+                tenant_id=ndr.tenant_id,
+                ndr_pk=ndr.id,
+                conversation_id=conv_id,
+                kind="conversation.escalated",
+                reason="reason_not_automated_yet",
+            )
         return conv_id
 
     # ------------------------------------------------------------------
     # customer messages
     # ------------------------------------------------------------------
-    def handle_customer_message(self, conversation_id: str, text: str, *, channel: str | None = None) -> list[str]:
+    def handle_customer_message(
+        self, conversation_id: str, text: str, *, channel: str | None = None
+    ) -> list[str]:
         """Process one customer turn from any channel; returns the bot replies.
         `channel` labels the stored message (defaults to the conversation's)."""
         action_id: uuid.UUID | None = None
@@ -163,15 +210,29 @@ class Engine:
             assert ndr is not None
             now = self.clock.now()
             parsed = parse(text, ist_now(self.clock))
-            message = Message(conversation_id=conv.id, actor="customer", text=text,
-                              language=parsed.language, channel=channel or conv.channel, created_at=now)
+            message = Message(
+                conversation_id=conv.id,
+                actor="customer",
+                text=text,
+                language=parsed.language,
+                channel=channel or conv.channel,
+                created_at=now,
+            )
             session.add(message)
             session.flush()
+            conv.followup_due_at = None
             conv.last_customer_at = now
             conv.updated_at = now
             ctx = self._ctx(conv)
-            audit.record(session, self.clock, kind="message.received", actor="customer", chars=len(text),
-                         language=parsed.language, **ctx)
+            audit.record(
+                session,
+                self.clock,
+                kind="message.received",
+                actor="customer",
+                chars=len(text),
+                language=parsed.language,
+                **ctx,
+            )
 
             if conv.opted_out:
                 audit.record(session, self.clock, kind="message.suppressed", reason="opted_out", **ctx)
@@ -183,10 +244,16 @@ class Engine:
                 return []
             else:
                 if parsed.language and parsed.language != conv.language:
-                    audit.record(session, self.clock, kind="language.switched", previous=conv.language,
-                                 current=parsed.language, **ctx)
+                    audit.record(
+                        session,
+                        self.clock,
+                        kind="language.switched",
+                        previous=conv.language,
+                        current=parsed.language,
+                        **ctx,
+                    )
                     conv.language = parsed.language
-                key, kwargs, action_id = self._decide(session, conv, ndr, parsed)
+                key, kwargs, action_id = self._route(session, conv, ndr, parsed, text.strip())
                 # Synchronous replies belong only to this turn. Another
                 # confirmation may settle before this caller reads its response.
                 if key:
@@ -195,7 +262,7 @@ class Engine:
         if action_id is None:
             return []
         action = self.runner.run_until_settled(action_id, self.settings.eval_write_deadline_s)
-        if action.kind == "reattempt" and action.status not in SETTLED and not action.escalated:
+        if action.kind != "opt_out" and action.status not in SETTLED and not action.escalated:
             self._pending_notice(conversation_id, action_id)
 
         with self.sf() as session:
@@ -203,15 +270,195 @@ class Engine:
             if conv is None or not self._can_message(conv):
                 return []
             rows = session.scalars(
-                select(Message.text).where(
+                select(Message.text)
+                .where(
                     Message.conversation_id == conversation_id,
                     Message.action_id == action_id,
                     Message.actor == "bot",
-                ).order_by(Message.id)
+                )
+                .order_by(Message.id)
             ).all()
             return list(rows)
 
-    def _decide(self, session: Session, conv: Conversation, ndr: Ndr, p: Parsed) -> tuple[str | None, dict[str, Any], uuid.UUID | None]:
+    def _route(self, session, conv, ndr, parsed, text):
+        if conv.state in ("closed", "escalated"):
+            return None, {}, None
+        if conv.workflow != "reattempt" and conv.state in ("resolved", "booking"):
+            return ("processing" if conv.state == "booking" else None), {}, None
+        if conv.state in ("resolved", "booking"):
+            return self._decide(session, conv, ndr, parsed)
+        intent = recovery.intent(text)
+        if (
+            not intent
+            and conv.workflow != "address"
+            and conv.state != "awaiting_confirmation"
+            and not (parsed.has_fields or parsed.yes or parsed.no)
+        ):
+            intent = recovery.suggest(self.settings, text)
+        if (
+            conv.state == "awaiting_confirmation"
+            and parsed.yes
+            and not parsed.has_fields
+            and recovery.conditional(text)
+        ):
+            return "redirect", {}, None
+        if intent in ("close_politely", "no_promise", "redirect", "handoff"):
+            if conv.state == "awaiting_confirmation":
+                self._clear_proposal(session, conv, reason="topic_changed")
+                conv.state = "collecting"
+                conv.draft = {}
+            if intent == "close_politely":
+                conv.state = "closed"
+            if intent == "handoff":
+                self._escalate(session, conv, "requested_agent")
+            return intent, {}, None
+        flow = conv.workflow or "reattempt"
+        if (
+            flow == "address"
+            and not parsed.yes
+            and not any(x.isdigit() for x in text)
+            and not intent
+            and parsed.has_fields
+        ):
+            return "address", {}, None
+        if flow == "address" and intent != "rto":
+            return self._address(session, conv, ndr, parsed, text)
+        if intent == "address" and flow != "address":
+            conv.workflow, conv.state, conv.draft = "address", "collecting", {}
+            self._clear_proposal(session, conv, reason="address_change")
+            return self._address(session, conv, ndr, parsed, text)
+        if parsed.has_fields and intent != "rto":
+            if flow != "reattempt":
+                conv.workflow, conv.state, conv.draft = "reattempt", "collecting", {}
+            return self._decide(session, conv, ndr, parsed)
+        if intent == "prepaid" and flow != "prepaid":
+            # A new payment request always needs its own explicit confirmation.
+            flow, conv.state = "prepaid", "collecting"
+        if intent == "rto" or flow in ("prepaid", "refusal", "rto"):
+            kind = "rto" if intent == "rto" or flow in ("refusal", "rto") else "prepaid"
+            if conv.state == "awaiting_confirmation" and conv.workflow == kind:
+                if parsed.yes and not parsed.no:
+                    payload = (
+                        {"mode": "prepaid"} if kind == "prepaid" else {"reason": "Customer confirmed refusal"}
+                    )
+                    return self._enqueue(session, conv, ndr, kind, payload)
+                if parsed.no and not intent:
+                    conv.state, conv.workflow = "collecting", "reattempt"
+                    return "unsent", {}, None
+                return "confirm_" + kind, {}, None
+            if not intent and not (kind == "prepaid" and parsed.yes and not parsed.no):
+                return ("refusal" if kind == "rto" else "prepaid"), {}, None
+            self._clear_proposal(session, conv, reason="new_resolution")
+            conv.workflow, conv.draft = kind, {}
+            return self._offer(session, conv, kind)
+        return self._decide(session, conv, ndr, parsed)
+
+    def _offer(self, session, conv, kind, **kwargs):
+        conv.state = "awaiting_confirmation"
+        conv.proposal_version += 1
+        audit.record(
+            session,
+            self.clock,
+            kind="proposal.created",
+            action=kind,
+            version=conv.proposal_version,
+            **self._ctx(conv),
+        )
+        return "confirm_" + kind, kwargs, None
+
+    def _address(self, session, conv, ndr, parsed, text):
+        from relay.integrations.tms.client import TmsError
+
+        fields = self.vault.decrypt_json(conv.draft["sealed"]) if "sealed" in conv.draft else {}
+        confirming = conv.state == "awaiting_confirmation"
+        if (
+            confirming
+            and parsed.yes
+            and not parsed.no
+            and not any(c.isdigit() for c in text)
+            and len(text.split()) <= 4
+            and not recovery.intent(text)
+            and not parsed.has_fields
+        ):
+            return self._enqueue(session, conv, ndr, "address", conv.draft)
+        conv.state = "collecting"
+        if confirming and parsed.no and len(text.split()) == 1:
+            conv.draft = {}
+            return "address", {}, None
+        original = self.vault.decrypt_json(ndr.pii_enc) if ndr.pii_enc else {}
+        city = (original.get("address") or {}).get("city")
+        fields, missing = recovery.address_fields(text, fields, city)
+        conv.draft = {"sealed": self.vault.encrypt_json(fields)}
+        if missing:
+            return missing, {}, None
+        try:
+            with self.tms_for_tenant(session.get(Tenant, conv.tenant_id)) as client:
+                result = client.check_pincode(fields["pincode"])
+            if not isinstance(result, dict) or "serviceable" not in result:
+                return "pin_wait", {}, None
+            if result.get("valid", True) is not True or result["serviceable"] is not True:
+                fields.pop("pincode")
+                conv.draft = {"sealed": self.vault.encrypt_json(fields)}
+                return "pin", {}, None
+        except (TmsError, TenantKeyExpired, ValueError):
+            return "pin_wait", {}, None
+        return self._offer(
+            session,
+            conv,
+            "address",
+            summary=", ".join(fields[k] for k in ("line1", "landmark", "city", "pincode")),
+        )
+
+    def _permitted(self, session, conv, ndr, kind):
+        policy = session.scalar(
+            select(BrandSetting).where(
+                BrandSetting.tenant_id == conv.tenant_id, BrandSetting.brand == ndr.brand
+            )
+        )
+        if policy is None:
+            return True
+        if kind not in policy.actions_enabled or (policy.languages and conv.language not in policy.languages):
+            self._escalate(session, conv, "brand_policy")
+            return False
+        return True
+
+    def _enqueue(self, session, conv, ndr, kind, payload):
+        if not self._permitted(session, conv, ndr, kind):
+            return "handoff", {}, None
+        now = self.clock.now()
+        action = Action(
+            id=uuid.uuid4(),
+            tenant_id=conv.tenant_id,
+            conversation_id=conv.id,
+            ndr_pk=ndr.id,
+            awb=ndr.awb,
+            kind=kind,
+            proposal_version=conv.proposal_version,
+            idempotency_key=uuid.uuid4(),
+            payload=payload,
+            status="pending",
+            attempt_count=0,
+            next_attempt_at=now,
+            created_at=now,
+            updated_at=now,
+        )
+        session.add(action)
+        conv.state = "booking"
+        for event in ("proposal.confirmed", "action.requested"):
+            audit.record(
+                session,
+                self.clock,
+                kind=event,
+                action_id=action.id,
+                action=kind,
+                version=conv.proposal_version,
+                **self._ctx(conv),
+            )
+        return None, {}, action.id
+
+    def _decide(
+        self, session: Session, conv: Conversation, ndr: Ndr, p: Parsed
+    ) -> tuple[str | None, dict[str, Any], uuid.UUID | None]:
         now = ist_now(self.clock)
         today = now.date()
         state = conv.state
@@ -270,7 +517,9 @@ class Engine:
                 return "declined", {}, None
             if p.slot_unavailable:
                 return "slot_unavailable", {}, None
-            return self._unclear(session, conv, "reconfirm", {"date": conv.proposal_date, "slot": conv.proposal_slot})
+            return self._unclear(
+                session, conv, "reconfirm", {"date": conv.proposal_date, "slot": conv.proposal_slot}
+            )
 
         if changed:
             if "date" in draft and "slot" in draft:
@@ -293,8 +542,11 @@ class Engine:
 
         if p.slot_unavailable or p.hour_ambiguous:
             if "date" in draft:
-                return ("slot_unavailable" if p.slot_unavailable else "ask_slot"), (
-                    {} if p.slot_unavailable else {"date": date.fromisoformat(draft["date"])}), None
+                return (
+                    ("slot_unavailable" if p.slot_unavailable else "ask_slot"),
+                    ({} if p.slot_unavailable else {"date": date.fromisoformat(draft["date"])}),
+                    None,
+                )
             return "slot_unavailable", {}, None
         if p.date_negated or p.no:
             conv.state = "collecting"
@@ -307,8 +559,15 @@ class Engine:
         conv.proposal_slot = slot
         conv.state = "awaiting_confirmation"
         conv.unclear_count = 0
-        audit.record(session, self.clock, kind="proposal.created", version=conv.proposal_version,
-                     date=day.isoformat(), slot=slot, **self._ctx(conv))
+        audit.record(
+            session,
+            self.clock,
+            kind="proposal.created",
+            version=conv.proposal_version,
+            date=day.isoformat(),
+            slot=slot,
+            **self._ctx(conv),
+        )
         return "propose", {"date": day, "slot": slot}, None
 
     def _confirm(self, session: Session, conv: Conversation, ndr: Ndr, now: datetime):
@@ -319,8 +578,14 @@ class Engine:
         if issue:
             # e.g. confirmed after IST midnight, or after today's slot started:
             # the proposal is no longer allowed and is never sent
-            audit.record(session, self.clock, kind="proposal.invalidated", version=conv.proposal_version,
-                         reason=issue, **ctx)
+            audit.record(
+                session,
+                self.clock,
+                kind="proposal.invalidated",
+                version=conv.proposal_version,
+                reason=issue,
+                **ctx,
+            )
             self._clear_proposal(session, conv, reason=f"revalidation_{issue}")
             conv.state = "collecting"
             if issue == "slot_passed":
@@ -330,16 +595,32 @@ class Engine:
             return issue, {}, None
 
         now = self.clock.now()
+        if not self._permitted(session, conv, ndr, "reattempt"):
+            return "handoff", {}, None
         action_id = uuid.uuid4()
         # The TMS echoes the note into the shipment timeline; the reference lets
         # reconciliation recognise this exact write after a lost response.
         reference = f"RL-{action_id.hex[:12]}"
-        payload = {"date": day.isoformat(), "slot": slot,
-                   "note": f"Customer confirmed by chat. Ref {reference}"}
+        payload = {
+            "date": day.isoformat(),
+            "slot": slot,
+            "note": f"Customer confirmed by chat. Ref {reference}",
+        }
         action = Action(
-            id=action_id, tenant_id=conv.tenant_id, conversation_id=conv.id, ndr_pk=ndr.id, awb=ndr.awb, kind="reattempt",
-            proposal_version=conv.proposal_version, idempotency_key=uuid.uuid4(), payload=payload,
-            status="pending", attempt_count=0, next_attempt_at=now, created_at=now, updated_at=now,
+            id=action_id,
+            tenant_id=conv.tenant_id,
+            conversation_id=conv.id,
+            ndr_pk=ndr.id,
+            awb=ndr.awb,
+            kind="reattempt",
+            proposal_version=conv.proposal_version,
+            idempotency_key=uuid.uuid4(),
+            payload=payload,
+            status="pending",
+            attempt_count=0,
+            next_attempt_at=now,
+            created_at=now,
+            updated_at=now,
         )
         try:
             with session.begin_nested():
@@ -347,20 +628,35 @@ class Engine:
                 session.flush()
         except IntegrityError:
             # A live write already exists for this NDR: never create a second one.
-            audit.record(session, self.clock, kind="action.duplicate_blocked", version=conv.proposal_version, **ctx)
+            audit.record(
+                session, self.clock, kind="action.duplicate_blocked", version=conv.proposal_version, **ctx
+            )
             self._escalate(session, conv, "duplicate_write_blocked")
             return "handoff", {}, None
         audit.record(session, self.clock, kind="proposal.confirmed", version=conv.proposal_version, **ctx)
-        audit.record(session, self.clock, kind="action.requested", action_id=action.id, action="reattempt",
-                     idempotency_key=str(action.idempotency_key), payload={"date": payload["date"], "slot": slot},
-                     **ctx)
+        audit.record(
+            session,
+            self.clock,
+            kind="action.requested",
+            action_id=action.id,
+            action="reattempt",
+            idempotency_key=str(action.idempotency_key),
+            payload={"date": payload["date"], "slot": slot},
+            **ctx,
+        )
         conv.state = "booking"
         return None, {}, action.id
 
     def _clear_proposal(self, session: Session, conv: Conversation, reason: str) -> None:
         if conv.proposal_date is not None:
-            audit.record(session, self.clock, kind="proposal.withdrawn", version=conv.proposal_version,
-                         reason=reason, **self._ctx(conv))
+            audit.record(
+                session,
+                self.clock,
+                kind="proposal.withdrawn",
+                version=conv.proposal_version,
+                reason=reason,
+                **self._ctx(conv),
+            )
         conv.proposal_date = None
         conv.proposal_slot = None
 
@@ -380,25 +676,70 @@ class Engine:
         """STOP: suppress first, then cancel unsent writes, then record the opt-out in the TMS."""
         ctx = self._ctx(conv)
         now = self.clock.now()
+        if ndr.contact_tag:
+            others = session.scalars(
+                select(Conversation)
+                .join(Ndr, Conversation.ndr_pk == Ndr.id)
+                .where(
+                    Ndr.tenant_id == ndr.tenant_id,
+                    Ndr.contact_tag == ndr.contact_tag,
+                    Conversation.id != conv.id,
+                )
+                .with_for_update(of=Conversation)
+            )
+            for other in others:
+                other.opted_out = True
+                other.followup_due_at = None
+                if other.state != "resolved":
+                    other.state = "opted_out"
+                audit.record(
+                    session,
+                    self.clock,
+                    kind="message.suppressed",
+                    reason="contact_opt_out",
+                    **self._ctx(other),
+                )
         conv.opted_out = True
         conv.state = "opted_out"
         audit.record(session, self.clock, kind="conversation.opted_out", **ctx)
         for action in session.scalars(
-            select(Action).where(Action.ndr_pk == ndr.id, Action.kind == "reattempt").with_for_update()
+            select(Action).where(Action.ndr_pk == ndr.id, Action.kind != "opt_out").with_for_update()
         ):
             if action.status == "pending":
                 action.status = "cancelled"
                 action.settled_at = now
                 action.next_attempt_at = None
-                audit.record(session, self.clock, kind="action.cancelled", reason="customer_stop",
-                             action_id=action.id, **ctx)
+                audit.record(
+                    session,
+                    self.clock,
+                    kind="action.cancelled",
+                    reason="customer_stop",
+                    action_id=action.id,
+                    **ctx,
+                )
             elif action.status in ("in_flight", "uncertain", "acknowledged"):
-                audit.record(session, self.clock, kind="stop.write_already_sent", status=action.status,
-                             action_id=action.id, **ctx)
+                audit.record(
+                    session,
+                    self.clock,
+                    kind="stop.write_already_sent",
+                    status=action.status,
+                    action_id=action.id,
+                    **ctx,
+                )
         opt = Action(
-            tenant_id=conv.tenant_id, conversation_id=conv.id, ndr_pk=ndr.id, awb=ndr.awb, kind="opt_out",
-            proposal_version=0, idempotency_key=uuid.uuid4(), payload={}, status="pending",
-            attempt_count=0, next_attempt_at=now, created_at=now, updated_at=now,
+            tenant_id=conv.tenant_id,
+            conversation_id=conv.id,
+            ndr_pk=ndr.id,
+            awb=ndr.awb,
+            kind="opt_out",
+            proposal_version=0,
+            idempotency_key=uuid.uuid4(),
+            payload={},
+            status="pending",
+            attempt_count=0,
+            next_attempt_at=now,
+            created_at=now,
+            updated_at=now,
         )
         try:
             with session.begin_nested():
@@ -406,15 +747,22 @@ class Engine:
                 session.flush()
         except IntegrityError:
             return None
-        audit.record(session, self.clock, kind="action.requested", action_id=opt.id, action="opt_out",
-                     idempotency_key=str(opt.idempotency_key), **ctx)
+        audit.record(
+            session,
+            self.clock,
+            kind="action.requested",
+            action_id=opt.id,
+            action="opt_out",
+            idempotency_key=str(opt.idempotency_key),
+            **ctx,
+        )
         return opt.id
 
     # ------------------------------------------------------------------
     # write outcomes (called by the runner inside its transaction)
     # ------------------------------------------------------------------
     def on_action_settled(self, session: Session, action: Action) -> None:
-        if action.kind != "reattempt" or action.conversation_id is None:
+        if action.kind == "opt_out" or action.conversation_id is None:
             return
         conv = session.get(Conversation, action.conversation_id, with_for_update=True)
         if conv is None:
@@ -426,9 +774,17 @@ class Engine:
                 audit.record(session, self.clock, kind="conversation.resolved", action_id=action.id, **ctx)
             if not action.customer_notified:
                 action.customer_notified = True
-                if self._can_message(conv):
-                    self._say(session, conv, "booked", action_id=action.id, date=date.fromisoformat(action.payload["date"]),
-                              slot=action.payload["slot"])
+                if self._can_message(conv) and action.kind != "reattempt":
+                    self._say(session, conv, "done_" + action.kind, action_id=action.id)
+                elif self._can_message(conv):
+                    self._say(
+                        session,
+                        conv,
+                        "booked",
+                        action_id=action.id,
+                        date=date.fromisoformat(action.payload["date"]),
+                        slot=action.payload["slot"],
+                    )
         elif action.status == "failed" or action.escalated:
             reason = "write_failed" if action.status == "failed" else "write_unconfirmed"
             if not conv.opted_out and conv.state != "escalated":
@@ -436,7 +792,12 @@ class Engine:
             if not action.customer_notified:
                 action.customer_notified = True
                 if self._can_message(conv):
-                    self._say(session, conv, "failed" if action.status == "failed" else "handoff", action_id=action.id)
+                    self._say(
+                        session,
+                        conv,
+                        "failed" if action.status == "failed" else "handoff",
+                        action_id=action.id,
+                    )
 
     def _pending_notice(self, conversation_id: str, action_id: uuid.UUID) -> None:
         with self.sf.begin() as session:
@@ -445,31 +806,106 @@ class Engine:
             if conv is None or action is None or action.status in SETTLED or action.customer_notified:
                 return
             if conv.state == "booking" and self._can_message(conv):
-                self._say(session, conv, "pending", action_id=action_id)
+                self._say(
+                    session,
+                    conv,
+                    "pending" if action.kind == "reattempt" else "processing",
+                    action_id=action_id,
+                )
 
     # ------------------------------------------------------------------
     # desk actions
     # ------------------------------------------------------------------
+    def poll_page(self, key: str, page: int):
+        with self.sf.begin() as session:
+            tenant = get_or_create_tenant(
+                session, self.vault, self.clock, key, self.settings.tenant_key_ttl_hours
+            )
+            session.expunge(tenant)
+        with self.tms_for_tenant(tenant) as client:
+            result = client.list_ndrs(page=page)
+        for item in result.items:
+            if item.get("status", "open") != "open":
+                continue
+            with self.sf.begin() as session:
+                ndr, _ = upsert_ndr(session, self.vault, self.clock, tenant.id, item, source="poll")
+                self._create_conversation(session, ndr)
+        return result.next_page
+
+    def followups(self):
+        now = self.clock.now()
+        with self.sf.begin() as session:
+            rows = session.scalars(
+                select(Conversation)
+                .where(Conversation.followup_due_at <= now)
+                .order_by(Conversation.followup_due_at)
+                .limit(100)
+                .with_for_update(skip_locked=True)
+            ).all()
+            for conv in rows:
+                conv.followup_due_at = None
+                if not self._can_message(conv) or conv.last_customer_at or conv.state != "opened":
+                    continue
+                if conv.reminder_count:
+                    self._escalate(session, conv, "no_reply")
+                else:
+                    self._say(session, conv, "reminder")
+                    conv.reminder_count = 1
+                    conv.followup_due_at = now + timedelta(minutes=60)
+                conv.updated_at = now
+            return len(rows)
+
     def set_takeover(self, conversation_id: str, agent: str, active: bool) -> None:
         with self.sf.begin() as session:
             conv = session.get(Conversation, conversation_id, with_for_update=True)
             if conv is None:
                 raise ConversationNotFound(conversation_id)
             conv.human_takeover = active
+            conv.followup_due_at = None
             conv.updated_at = self.clock.now()
-            audit.record(session, self.clock, kind="conversation.takeover" if active else "conversation.released",
-                         actor="agent", agent=agent, **self._ctx(conv))
+            audit.record(
+                session,
+                self.clock,
+                kind="conversation.takeover" if active else "conversation.released",
+                actor="agent",
+                agent=agent,
+                **self._ctx(conv),
+            )
 
     # ------------------------------------------------------------------
-    def _say(self, session: Session, conv: Conversation, key: str, *,
-             action_id: uuid.UUID | None = None, **kwargs: Any) -> str:
+    def _say(
+        self,
+        session: Session,
+        conv: Conversation,
+        key: str,
+        *,
+        action_id: uuid.UUID | None = None,
+        **kwargs: Any,
+    ) -> str:
         now = self.clock.now()
         text = templates.render(key, conv.language, ist_now(self.clock), **kwargs)
-        session.add(Message(conversation_id=conv.id, actor="bot", text=text, language=conv.language,
-                            template=key, action_id=action_id, channel=conv.channel, created_at=now))
+        session.add(
+            Message(
+                conversation_id=conv.id,
+                actor="bot",
+                text=text,
+                language=conv.language,
+                template=key,
+                action_id=action_id,
+                channel=conv.channel,
+                created_at=now,
+            )
+        )
         conv.last_bot_at = now
-        audit.record(session, self.clock, kind="message.sent", actor="bot", template=key,
-                     language=conv.language, **self._ctx(conv))
+        audit.record(
+            session,
+            self.clock,
+            kind="message.sent",
+            actor="bot",
+            template=key,
+            language=conv.language,
+            **self._ctx(conv),
+        )
 
         return text
 

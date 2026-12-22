@@ -1,4 +1,40 @@
-# Evidence by rubric
+# Verification record
+
+## Current implementation
+
+| Check | Observed result |
+| --- | --- |
+| Backend tests with PostgreSQL 16 | 261 passed. One optional private replay skipped in this command and run separately. |
+| Static checks | Ruff passed |
+| Private conversation replay | 300 of 300 matched the measured outcomes in offline mode |
+| Simulator write failures | Lost responses tested on rescheduling, address correction, prepaid and return |
+| Browser | Chromium with a desktop desk and 390px customer view. Created four cases, took over, replied as an operator and verified STOP blocked further replies. |
+| Migrations | Clean upgrade through 0004, downgrade to 0003 and upgrade again |
+
+### Reproduce the replay
+
+After setting up a disposable test database as in [local demo](local-demo.md), run from the repository root in PowerShell.
+
+```powershell
+$env:RELAY_SAMPLE_FILE = (Resolve-Path private/pilot/sample_conversations.jsonl).Path
+Set-Location backend
+python -m pytest -s --tb=short tests/test_replay.py
+```
+
+The harness uses a fixed Monday morning in IST, synthetic shipments, the supplied customer turns and the same engine as the app. It removes gold data before replay, advances the clock for silence, then compares observed TMS operations and message templates with expected outcomes. The default CI threshold for this optional run is 90%. Inspect the printed counts for the exact result.
+
+| Language | Matched / supplied |
+| --- | ---: |
+| English | 94 / 94 |
+| Hinglish | 88 / 88 |
+| Hindi | 69 / 69 |
+| Tamil | 49 / 49 |
+
+Matched actions include 97 re-attempts, 55 address changes, 31 prepaid switches, 26 returns, 21 silent cases, 20 polite closures, 18 redirects, 17 requests for prohibited promises and 15 opt-outs. The checks include date and slot, address line, landmark, PIN and one-reminder escalation. Invalid five-digit PINs are rejected locally. Unserviceable six-digit PINs have a separate synthetic test.
+
+These samples were used during development. The result measures agreement on that set and does not estimate unseen accuracy, translation quality, actual deliveries or cost savings. The current run used no external model, live TMS or paid messaging. The earlier records below describe an older implementation.
+
+## Historical first-slice evidence
 
 Status values: PASS (executed and observed), FAIL, BLOCKED (external dependency), UNTESTED (not built or not run). Commands run from `backend/` with the local test database. Last full run: `.venv/bin/pytest` → **222 passed** (2026-12-21). "Live" rows were run against the Dellivery TMS sandbox with fresh owned tenants and synthetic NDRs created through `POST /v1/sandbox/ndr`; no seeded AWB was used and only statuses and counts were printed. Green offline rows say nothing about live behaviour unless a live row says so.
 

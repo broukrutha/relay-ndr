@@ -51,7 +51,10 @@ def upsert_ndr(session: Session, vault: Vault, clock: Clock, tenant_id: str, ite
         "phone": customer.get("phone"),
         "address": item.get("address"),
     }
+    digits = "".join(c for c in str(pii["phone"] or "") if c.isdigit())
+    identity = "phone:"+digits[-10:] if len(digits)>=10 else "awb:"+str(item["awb"])
     values = dict(
+        contact_tag=vault.fingerprint(tenant_id+":"+identity),
         tenant_id=tenant_id,
         ndr_id=str(item["ndr_id"]),
         awb=str(item["awb"]),
@@ -74,6 +77,8 @@ def upsert_ndr(session: Session, vault: Vault, clock: Clock, tenant_id: str, ite
     ).scalar_one_or_none()
     ndr = session.scalars(select(Ndr).where(Ndr.tenant_id == tenant_id, Ndr.ndr_id == values["ndr_id"])).one()
     if inserted is None:
+        if not ndr.contact_tag:
+            ndr.contact_tag = values["contact_tag"]
         if item.get("status") and ndr.tms_status != item.get("status"):
             ndr.tms_status = item.get("status")
             ndr.updated_at = now
