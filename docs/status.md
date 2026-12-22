@@ -20,6 +20,9 @@ On the current branch, against PostgreSQL 16:
   - a shipment returned, or opted out, elsewhere between the proposal and the "yes": no write sent.
 - **Conversation fuzzing:** `tests/integration/test_fuzz.py` drives random multilingual customers through the shared engine against the fake TMS with injected faults, crashes, takeovers, clock jumps and shipments changed elsewhere, and checks safety invariants after every run. The first four rounds ran 3,400 conversations. The first two rounds found defects 2 to 6 below, all fixed with regression tests. The third round, on `d63c7f7`, was clean: 1,000 conversations of 12 turns and 300 of 25 turns. The fourth, on `d0deb30`, added resent messages and was clean: 200 conversations. The latest, with all 14 languages, was clean: 300 conversations of 14 turns.
 
+- **Production:** <https://relay-ndr.vercel.app> runs `332c9e9` with schema revision 0006. On 22 Dec 2026, about 18:50 UTC, `tools/smoke_eval.py` booked one synthetic shipment through the public evaluator routes. The live TMS sandbox timeline showed exactly one re-attempt with Relay's reference. A Bengali practice delivery was also booked in Chromium with no page errors.
+- **Voice on production:** with Sarvam switched on, the owner tried **Listen** and **Record voice note** in a private chat and reported that both work. The tests use an offline fake, and no accuracy was measured.
+
 Defects found and fixed on this branch, each with a test that fails without the fix:
 
 1. Writes were sent without reading the shipment first. The live sandbox accepts a re-attempt after `RTO_CONFIRMED` and reopens the shipment. Every write now reads the shipment and stops if it has been delivered, returned or opted out (`test_stale_state.py`).
@@ -45,11 +48,9 @@ See [the verification record](evidence.md) for commands, the rubric map and earl
 
 | Item | Why | What closes it |
 | --- | --- | --- |
-| Public deployment of this branch | Vercel builds production from `main`. These commits reach it only after merge. The deployed app was last verified on `286fa86`. | Merge, then run `tools/smoke_eval.py` against the production URL and check `/healthz` reports revision 0006 |
 | Docker image build | No Docker daemon in this environment | `docker compose build` on a machine with Docker |
 | Native-language wording | No native-speaker review in any language except English | Review `relay/conversation/templates.py`, `lexicon.py`, `stop_words.py` and `packs/*.json` |
 | Live model (Sarvam) | No key used; default mode is offline rules | Set `MODEL_MODE=sarvam` and `SARVAM_API_KEY`, then re-run the replay |
-| Live Sarvam speech | Speech routes ran only against an offline fake. The model names (`saaras:v4`, `bulbul:v3`) come from Sarvam's published SDK | Set `RELAY_SARVAM_SPEECH=true` with a key, record a Hindi and a Tamil note in a private chat and press Listen |
 
 ## Decision: STOP acknowledgement
 
@@ -76,8 +77,8 @@ Either way Relay stops messaging at once, cancels unsent writes and waits for th
 
 ## Next actions
 
-1. Open the pull request from `broukrutha/calling-agent-speech`, review and merge. After the production deploy, check `/healthz` and run `tools/smoke_eval.py` against the production URL.
-2. Configure a private `OPS_TOKEN` if operators need the cross-tenant desk and brand settings. The public demo needs no login. Production already has a separate cron secret.
+1. After the evaluation, set `ENABLE_EVAL_ENDPOINTS=false` and redeploy.
+2. Try voice notes in more languages and record which ones Sarvam transcribes well.
 3. Have native speakers review the wording, starting with the languages your customers use most.
 
 ## Resume work

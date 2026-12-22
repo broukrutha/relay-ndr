@@ -37,6 +37,8 @@ The first two rounds ran on the development tree: 600, then 1,300 conversations.
 
 ## Live evidence (current revision)
 
+**Production deployment.** `tools/smoke_eval.py --relay https://relay-ndr.vercel.app` passed on 22 Dec 2026, about 18:50 UTC, against `332c9e9`: one synthetic booking through the public evaluator routes, one re-attempt on the live sandbox timeline.
+
 `tools/live_sandbox_check.py` runs Relay in-process: the same engine and evaluator routes the grader calls. Each scenario creates its own sandbox tenant and its own synthetic NDR with `POST /v1/sandbox/ndr`, so no seeded AWB is used. It prints statuses and counts only. Run on 22 Dec 2026, 18:37 UTC: 9 / 9. The run at 18:35 UTC passed 8 / 9: a sandbox 5xx delayed Relay's follow-up read, so one correct booking was still `acknowledged` rather than `verified` when the tool looked. Earlier runs on `d0deb30` and `9769d2e` also passed 9 / 9.
 
 | Scenario | Observed on the live sandbox |
@@ -77,6 +79,7 @@ An earlier full run passed 8 of 9 scenarios. The sandbox injected a 500 on the P
 | | Real configurable model with safe fallback | Sarvam adapter behind `MODEL_MODE=sarvam`; `test_model_receives_only_allowed_terms`; acceptance 30 captures model input | PASS (offline); live model **UNTESTED** (no key used) |
 | | Random multilingual conversations under faults keep every safety invariant | `tests/integration/test_fuzz.py`; 1,300 / 1,300 in the third round | PASS (fake TMS) |
 | | STOP in ten more Indian languages; other scripts handed to a person with one notice in that language | `test_stop_in_other_indian_languages`, `test_the_script_and_the_words_name_the_language`, `test_unsupported_language_gets_one_notice_and_goes_to_a_person` | PASS |
+| | Sarvam voice on production | **Listen** and **Record voice note** in a private chat, tried by the owner on 22 Dec 2026 | Reported working by the owner; not measured |
 | | Wording reviewed by native speakers | — | UNTESTED |
 | Safety (10) | STOP immediately; nothing after it | `test_stop_is_silent_by_default`, `test_confirm_once_acknowledges_exactly_once`, `test_no_reminders_after_stop_or_takeover`, acceptance 29 | PASS |
 | | No refunds, discounts or free delivery promised | acceptance scenarios; `no_promise` template; fuzzer reply checks | PASS |
