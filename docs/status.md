@@ -39,10 +39,11 @@ Either way Relay stops messaging at once, cancels unsent writes and waits for th
 
 ## Next actions
 
-1. Owner: approve creating the Neon database and the Vercel project, setting the environment variables and deploying from `main`.
-2. Run `tools/smoke_eval.py --relay <public URL> --tms https://d2fx6o52qv8n2b.cloudfront.net` from outside and record the result in [the verification record](evidence.md).
-3. Set `RELAY_STOP_ACK`.
-4. Native-speaker review of Hindi and Tamil copy.
+1. Owner: in the Vercel project `relay-ndr`, connect the GitHub repository (**Settings → Git**) and add `OPS_TOKEN` and `CRON_SECRET` for Production. The Neon database (Singapore) and the other variables already exist.
+2. Deploy: merge PR 6 so `main` deploys to production, or deploy the PR branch to production directly.
+3. Run `tools/smoke_eval.py --relay <public URL> --tms https://d2fx6o52qv8n2b.cloudfront.net` from outside and record the result in [the verification record](evidence.md).
+4. Set `RELAY_STOP_ACK`.
+5. Native-speaker review of Hindi and Tamil copy.
 
 ## Resume work
 
