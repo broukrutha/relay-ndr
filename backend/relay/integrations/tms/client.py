@@ -11,7 +11,7 @@ Error classes say what the caller may safely assume:
 
 Exception messages never include request bodies, keys or customer data.
 
-Response shapes follow the contract in MASTER_PROMPT.md. They are tolerant
+Response shapes follow the sandbox's published API. They are tolerant
 of envelope differences until verified against the live sandbox docs.
 """
 
@@ -223,7 +223,16 @@ class TmsClient:
         return self._object(f"/v1/shipments/{_seg(awb)}")
 
     def check_pincode(self, pincode: str) -> dict[str, Any]:
-        return self._object(f"/v1/pincodes/{_seg(pincode)}")
+        # A customer is waiting on this read, and the live sandbox injects
+        # transient 500s: retry twice, briefly, before asking them again.
+        for attempt in range(3):
+            try:
+                return self._object(f"/v1/pincodes/{_seg(pincode)}")
+            except (TmsUnavailable, TmsNotSent):
+                if attempt == 2:
+                    raise
+                time.sleep(0.2 * 2**attempt)
+        raise AssertionError("unreachable")
 
     def _object(self,path: str) -> dict[str,Any]:
         try:

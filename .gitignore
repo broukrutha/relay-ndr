@@ -15,5 +15,4 @@ node_modules/
 dist/
 playwright-report/
 test-results/
-.claude/settings.local.json
 *.egg-info/

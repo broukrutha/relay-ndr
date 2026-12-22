@@ -1,0 +1,478 @@
+body {
+  background: var(--bench);
+  font-size: 15px;
+}
+small,
+#subtitle,
+#label,
+#status {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+small {
+  display: block;
+}
+.button {
+  min-height: 34px;
+  padding: 0 12px;
+}
+input:not([type="checkbox"]),
+select {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+input::placeholder {
+  color: #666c7e;
+}
+h2 {
+  font-size: 17px;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 20px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+#status {
+  margin-left: auto;
+}
+#error {
+  padding: 9px 20px;
+  background: var(--pink);
+  color: var(--pink-ink);
+}
+#login {
+  width: min(360px, 90vw);
+  margin: 16vh auto;
+}
+#login h1 {
+  margin-bottom: 20px;
+  font-size: 32px;
+  font-stretch: 90%;
+}
+#auth {
+  display: grid;
+  gap: 8px;
+}
+#auth input,
+#auth .button {
+  min-height: 44px;
+}
+
+/* The desk fills the window; each column scrolls by itself. */
+main {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 56px);
+  height: calc(100dvh - 56px);
+}
+#desk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 28px;
+  padding: 10px 20px;
+}
+#stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+}
+#stats div {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: baseline;
+  gap: 7px;
+}
+#stats dt {
+  color: var(--ink-soft);
+}
+#stats dd {
+  font-size: 21px;
+  font-weight: 600;
+}
+#subtitle {
+  margin-left: auto;
+}
+#safety {
+  position: relative;
+}
+#safety summary {
+  cursor: pointer;
+  color: var(--carbon-deep);
+}
+#safetyList {
+  position: absolute;
+  z-index: 4;
+  top: 30px;
+  right: 0;
+  width: min(430px, 90vw);
+  padding: 8px 18px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgb(20 22 29 / 0.14);
+}
+#safetyList div {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 6px 0;
+}
+#safetyList div + div {
+  border-top: 1px solid var(--line);
+}
+#safetyList dd {
+  font-weight: 600;
+}
+#safetyList .warn dd {
+  padding: 0 7px;
+  background: var(--yellow);
+  color: var(--yellow-ink);
+}
+#grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr) minmax(250px, 320px);
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+}
+#queue,
+#thread,
+#activity {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  contain: layout paint;
+}
+#thread {
+  border-inline: 1px solid var(--line);
+}
+#filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+}
+#reason {
+  grid-column: 1 / -1;
+}
+#items {
+  flex: 1;
+  overflow-y: auto;
+}
+.ticket {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1px 10px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.ticket:hover {
+  background: #f6f7f9;
+}
+.ticket[aria-current="true"] {
+  background: var(--carbon-wash);
+}
+.ticket[aria-current="true"] .label.done {
+  background: var(--paper);
+}
+.ticket:focus-visible {
+  outline-offset: -2px;
+}
+.ticket b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ticket small,
+.ticket span:not(.label) {
+  grid-column: 1 / -1;
+}
+.ticket small {
+  font-family: "Relay Names", "Relay", system-ui, sans-serif;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
+}
+.thread-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 58px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--line);
+}
+#title {
+  overflow-wrap: anywhere;
+}
+#controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+#stream {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px;
+  overscroll-behavior: contain;
+}
+.bubble {
+  width: fit-content;
+  max-width: min(560px, 84%);
+  margin-bottom: 12px;
+  padding: 8px 13px;
+  border-radius: 12px 12px 12px 3px;
+  background: var(--bench);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.bubble.mine {
+  margin-left: auto;
+  border-radius: 12px 12px 3px 12px;
+  background: var(--carbon-wash);
+}
+.bubble small {
+  margin-top: 2px;
+}
+.thread-foot {
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+}
+#speech {
+  margin-bottom: 10px;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.tools select {
+  width: auto;
+  min-height: 34px;
+  font-family: "Relay Names", "Relay", system-ui, sans-serif;
+}
+#composer {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+#composer > * {
+  min-height: 44px;
+}
+#activity {
+  overflow-y: auto;
+  padding: 16px 18px;
+}
+#events .facts {
+  margin-top: 8px;
+  padding-bottom: 12px;
+  color: var(--ink-soft);
+}
+#events .write {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+#events .write b {
+  font-weight: 600;
+}
+#events ol {
+  margin-top: 6px;
+  border-top: 1px solid var(--ink);
+}
+#events li {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+#events time {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink-soft);
+}
+.empty {
+  padding: 28px 18px;
+  color: var(--ink-soft);
+}
+
+dialog {
+  width: min(480px, 92vw);
+  max-height: 88vh;
+  padding: 26px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 24px 64px rgb(20 22 29 / 0.28);
+}
+dialog::backdrop {
+  background: rgb(20 22 29 / 0.45);
+}
+dialog h2 {
+  margin-bottom: 4px;
+  font-size: 22px;
+}
+dialog p {
+  color: var(--ink-soft);
+}
+dialog label {
+  display: block;
+  margin: 14px 0 5px;
+  font-weight: 500;
+}
+#brands fieldset {
+  margin: 18px 0 0;
+  padding: 12px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+#brands legend {
+  padding: 0;
+  float: left;
+  width: 100%;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+#brands legend + * {
+  clear: both;
+}
+#brands .check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 45%;
+  margin: 3px 0;
+  font-family: "Relay Names", "Relay", system-ui, sans-serif;
+  font-weight: 400;
+}
+#brands .check input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--carbon);
+}
+.hours select {
+  width: auto;
+}
+#brandnote {
+  min-height: 1.5em;
+  margin-top: 10px;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+#brandreset {
+  margin-right: auto;
+}
+
+/* The customer's own view: one column, sized like a messaging app. */
+body.customer main {
+  max-width: 640px;
+  margin: 0 auto;
+}
+body.customer #grid {
+  display: flex;
+  border: 0;
+}
+body.customer #thread {
+  flex: 1;
+}
+body.customer .bubble {
+  font-size: 16px;
+}
+body.customer .bubble.mine {
+  background: var(--carbon);
+  color: #fff;
+}
+body.customer .bubble.mine small {
+  color: #d5dcff;
+}
+body.customer input,
+body.customer select {
+  font-size: 16px;
+}
+
+@media (max-width: 1080px) {
+  main {
+    height: auto;
+  }
+  #grid {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+  #queue,
+  #thread {
+    height: 78vh;
+  }
+  #activity {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--line);
+  }
+  body.customer main {
+    height: calc(100dvh - 56px);
+  }
+  body.customer #thread {
+    height: auto;
+  }
+}
+@media (max-width: 720px) {
+  header {
+    padding: 0 14px;
+    gap: 8px;
+  }
+  #label {
+    display: none;
+  }
+  #desk {
+    padding-inline: 14px;
+  }
+  #subtitle {
+    margin-left: 0;
+  }
+  #safetyList {
+    left: 0;
+    right: auto;
+  }
+  #grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #queue {
+    height: 46vh;
+  }
+  #thread {
+    border-inline: 0;
+    border-top: 1px solid var(--line);
+  }
+  #controls {
+    margin-left: 0;
+  }
+  body.customer #label {
+    display: inline;
+  }
+}

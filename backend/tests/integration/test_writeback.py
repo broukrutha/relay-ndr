@@ -187,3 +187,31 @@ def test_interleaved_confirmation_does_not_leak_another_turns_reply(client, engi
     assert "book ho gayi" in replies[0]
     assert replies != other_replies
     assert len(fake.bookings(tenant_key)) == 1
+
+
+def test_worker_claims_actions_without_a_conversation_but_never_practice_ones(engine, fake, tenant_key, sf, clock):
+    """The practice-desk exclusion must not hide actions whose conversation_id
+    is NULL (a NOT IN filter would): they stay claimable by the worker."""
+    ndr = seed_ndr(fake, tenant_key)
+    conv_id, _ = engine.start_conversation(tenant_key, ndr["awb"], channel="chat")
+    with sf.begin() as session:
+        conv = session.get(Conversation, conv_id)
+        orphan = Action(
+            tenant_id=conv.tenant_id, conversation_id=None, ndr_pk=conv.ndr_pk, awb=ndr["awb"], kind="opt_out",
+            proposal_version=0, idempotency_key=uuid.uuid4(), payload={}, status="pending", attempt_count=0,
+            next_attempt_at=clock.now(), created_at=clock.now(), updated_at=clock.now(),
+        )
+        session.add(orphan)
+        session.flush()
+        orphan_id = orphan.id
+        conv.channel = "demo"  # a practice conversation's own writes stay with the practice engine
+        practice = Action(
+            tenant_id=conv.tenant_id, conversation_id=conv_id, ndr_pk=conv.ndr_pk, awb=ndr["awb"], kind="reattempt",
+            proposal_version=1, idempotency_key=uuid.uuid4(), payload={"date": "2027-01-09", "slot": "morning"},
+            status="pending", attempt_count=0, next_attempt_at=clock.now(), created_at=clock.now(),
+            updated_at=clock.now(),
+        )
+        session.add(practice)
+    assert engine.runner.run_once() == orphan_id
+    assert engine.runner.run_once() is None
+    assert fake.bookings(tenant_key) == []

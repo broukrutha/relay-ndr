@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Relay desk</title>
+    <link rel="stylesheet" href="/assets/fonts.css?v={{version}}" />
+    <link rel="stylesheet" href="/assets/base.css?v={{version}}" />
+    <link rel="stylesheet" href="/assets/desk.css?v={{version}}" />
+  </head>
+  <body data-practice="{{practice}}">
+    <header>
+      <a class="brand" href="/">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 6h11a6 6 0 0 1 0 12H5m4-4-4 4 4 4" fill="none" stroke="#1f36c7" stroke-width="2.6" />
+        </svg>
+        Relay
+      </a>
+      <span id="label">Desk</span>
+      <span id="status" aria-live="polite"></span>
+      <button class="button" id="brandsbtn" hidden>Brand settings</button>
+      <button class="button primary" id="demo" hidden>New practice delivery</button>
+      <button class="button" id="exit" hidden>Sign out</button>
+    </header>
+    <div id="error" role="alert" hidden></div>
+
+    <section id="login" hidden>
+      <h1>Sign in to the desk</h1>
+      <form id="auth">
+        <label for="token">Operations token</label>
+        <input type="password" id="token" autocomplete="current-password" required />
+        <button class="button primary">Sign in</button>
+      </form>
+    </section>
+
+    <main id="main" hidden>
+      <div id="desk">
+        <dl id="stats"></dl>
+        <details id="safety" hidden>
+          <summary id="safetySummary"></summary>
+          <dl id="safetyList"></dl>
+        </details>
+        <p id="subtitle"></p>
+      </div>
+      <div id="grid">
+        <aside id="queue">
+          <div id="filters">
+            <input id="awb" type="search" placeholder="Full AWB number" aria-label="AWB number" />
+            <input id="brand" type="search" placeholder="Brand name" aria-label="Brand" />
+            <select id="state" aria-label="Status">
+              <option value="">Any status</option>
+            </select>
+            <select id="language" aria-label="Language">
+              <option value="">Any language</option>
+            </select>
+            <select id="reason" aria-label="Delivery issue">
+              <option value="">Any delivery issue</option>
+            </select>
+          </div>
+          <div id="items"></div>
+          <div class="pager">
+            <button class="button" id="prev">Previous</button>
+            <span id="page"></span>
+            <button class="button" id="next">Next</button>
+          </div>
+        </aside>
+        <section id="thread">
+          <div class="thread-head">
+            <h2 id="title">Select a shipment</h2>
+            <span id="badge"></span>
+            <div id="controls" hidden>
+              <button class="button" id="take">Take over</button>
+              <button class="button" id="check">Check delivery</button>
+              <button class="button" id="view">Open customer chat</button>
+            </div>
+          </div>
+          <div id="stream" role="log"></div>
+          <div class="thread-foot">
+            <div id="speech" hidden>
+              <strong id="reminderVoice" hidden>Prefer to speak? Try a voice reply.</strong>
+              <div class="tools">
+                <button class="button" type="button" id="playAudio">Listen</button>
+                <button class="button" type="button" id="record">Speak</button>
+                <select id="speechLang" aria-label="Spoken language"></select>
+              </div>
+              <div id="voiceNote" class="tools" hidden>
+                <button class="button" type="button" id="transcribe">Record voice note</button>
+                <small>Up to 30 seconds, used for transcription only. Read the text before you send it.</small>
+              </div>
+              <small id="audioStatus" role="status"></small>
+              <small>Speech may be handled by an online service. Leave out personal details.</small>
+            </div>
+            <form id="composer" hidden>
+              <input
+                id="input"
+                placeholder="Write a message"
+                aria-label="Message"
+                dir="auto"
+                required
+                maxlength="4000"
+                autocomplete="off"
+              />
+              <button class="button primary" id="send">Send</button>
+            </form>
+            <small id="hint"></small>
+          </div>
+        </section>
+        <aside id="activity">
+          <h2>Shipment record</h2>
+          <div id="events"></div>
+        </aside>
+      </div>
+    </main>
+
+    <dialog id="dialog" aria-labelledby="dialogTitle">
+      <h2 id="dialogTitle">New practice delivery</h2>
+      <p>Creates one made-up shipment that failed at the door and starts the chat.</p>
+      <label for="issue">Delivery issue</label>
+      <select id="issue"></select>
+      <label for="lang">Customer's language</label>
+      <select id="lang"></select>
+      <div class="actions">
+        <button class="button" id="cancel">Cancel</button>
+        <button class="button primary" id="create">Start chat</button>
+      </div>
+    </dialog>
+
+    <dialog id="brands" aria-labelledby="brandstitle">
+      <h2 id="brandstitle">Brand settings</h2>
+      <p>
+        What Relay may do on its own for each brand. Anything switched off goes
+        to your team instead. STOP always works.
+      </p>
+      <p id="brandsempty" hidden>No brands yet. They appear here once shipments arrive.</p>
+      <form id="brandform" hidden>
+        <label for="brandpick">Brand</label>
+        <select id="brandpick"></select>
+        <label for="brandname">Name shown to customers</label>
+        <input type="text" id="brandname" maxlength="60" autocomplete="off" />
+        <fieldset id="brandactions"></fieldset>
+        <fieldset id="brandlangs"></fieldset>
+        <fieldset>
+          <legend>Reminders</legend>
+          <label for="brandreminder">Send one reminder after (minutes)</label>
+          <input type="number" id="brandreminder" min="5" max="1440" required />
+          <label class="check"><input type="checkbox" id="brandquiet" /> Hold reminders at night (IST)</label>
+          <div class="hours" id="brandhours">
+            From <select id="brandfrom" aria-label="Quiet hours start"></select> until
+            <select id="brandto" aria-label="Quiet hours end"></select>
+          </div>
+        </fieldset>
+        <small id="brandnote" aria-live="polite"></small>
+        <div class="actions">
+          <button class="button" type="button" id="brandreset">Reset to defaults</button>
+          <button class="button" type="button" id="brandclose">Close</button>
+          <button class="button primary" id="brandsave">Save</button>
+        </div>
+      </form>
+      <div class="actions" id="brandsfoot" hidden>
+        <button class="button" type="button" id="brandsclose2">Close</button>
+      </div>
+    </dialog>
+
+    <script type="application/json" id="languageList">{{languages}}</script>
+    <script src="/assets/vendor/gsap.min.js?v={{version}}"></script>
+    <script src="/assets/speech.js?v={{version}}"></script>
+    <script src="/assets/desk.js?v={{version}}"></script>
+  </body>
+</html>

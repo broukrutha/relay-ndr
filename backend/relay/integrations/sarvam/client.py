@@ -36,7 +36,7 @@ import httpx
 DEFAULT_BASE_URL = "https://api.sarvam.ai"
 CHAT_MODEL = "sarvam-105b"
 TRANSLATE_MODEL = "sarvam-translate:v1"
-STT_MODEL = "saaras:v3"
+STT_MODEL = "saaras:v4"
 TTS_MODEL = "bulbul:v3"
 TTS_SPEAKER = "shubh"
 

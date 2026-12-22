@@ -8,12 +8,12 @@ Run it on the local stack ([local demo](local-demo.md)) or on the deployment ([d
 
 | Time | Show | Say |
 | --- | --- | --- |
-| 0:00 | Desk → **New demo** → *Customer unreachable*, *Hinglish* → **Open customer chat** | "A courier missed the customer. Relay opens in the customer's language with the courier's reason and the dates we can actually offer." |
+| 0:00 | Desk → **New practice delivery** → *Customer unreachable*, *Hinglish* → **Open customer chat** | "A courier missed the customer. Relay opens in the customer's language with the courier's reason and the dates we can actually offer." |
 | 0:25 | Customer: `kal nahi, parso shaam ko` | "A correction: not tomorrow, the day after, evening. Relay reads it back as an absolute date and asks for a yes. Nothing has been written yet." |
 | 0:45 | Customer: `haan` → desk timeline | "One confirmed proposal, one stored idempotency key, one TMS write. The timeline shows the TMS entry carrying our `RL-…` reference." |
-| 1:10 | New demo → *Address issue*, *Hindi*. Customer: `फ्लैट 9, टेस्ट रोड, पिन 11004` | "A five-digit PIN is refused locally in Hindi, and nothing goes to the courier. A six-digit PIN is checked against the TMS pincode service before we propose the address." |
+| 1:10 | New practice delivery → *Address issue*, *Hindi*. Customer: `फ्लैट 9, टेस्ट रोड, पिन 11004` | "A five-digit PIN is refused locally in Hindi, and nothing goes to the courier. A six-digit PIN is checked against the TMS pincode service before we propose the address." |
 | 1:40 | Terminal: `pytest tests/integration/test_writeback.py -k commit_then_500 -v` | "The TMS applied the booking and the reply was lost. Relay marks it uncertain, checks the timeline for its own reference after a restart and finds the booking. It never sends a second one." |
-| 2:10 | Desk → **Take over** → type a reply → **Release** | "An operator can step in at any point. The assistant stays silent until control is handed back." |
+| 2:10 | Desk → **Take over** → type a reply → **Hand back to Relay** | "An operator can step in at any point. The assistant stays silent until control is handed back." |
 | 2:35 | Customer: `STOP` | "STOP is immediate. Unsent writes are cancelled, the opt-out is recorded in the TMS and nothing more is sent, including reminders." |
 
 ## Incident: a wrong booking
@@ -48,7 +48,7 @@ Compare against the ₹10 threshold only for a mature cohort, where every shipme
 
 ## Day-one tradeoffs
 
-- **Deterministic understanding first.** Rules are predictable and auditable in four languages, but they miss phrasings nobody wrote down. Unknown turns get a clarifying question, never a guess, and the desk sees everything.
+- **Deterministic understanding first.** Rules are predictable and auditable in 14 languages, but they miss phrasings nobody wrote down. Unknown turns get a clarifying question, never a guess, and the desk sees everything.
 - **Customer told on acknowledgement.** A 2xx from the TMS is enough to say "booked". Verification against the timeline continues in the background. An acknowledged write that never appears goes to the desk after eight checks.
 - **Serverless hosting.** No worker to operate, but reminders depend on traffic or a pinger calling `/api/cron/tick`. The evaluator path never depends on them.
 - **Shared desk token.** Simple for a pilot. Production needs named operator identities and expiring customer links.
@@ -63,5 +63,5 @@ Compare against the ₹10 threshold only for a mature cohort, where every shipme
 ## Three largest remaining risks
 
 1. **Lost responses.** The public deployment completed a sandbox booking. Repeat the controlled lost-response drill before expanding the pilot.
-2. **Unseen phrasings.** The 300 samples were used during development. Agreement on them says little about new phrasings, especially Tamil and Hindi copy, which no native speaker has reviewed.
+2. **Unseen phrasings.** The 300 samples were used during development. Agreement on them says little about new phrasings, especially outside English. No native speaker has reviewed the wording.
 3. **Operational access.** One shared desk token spans all tenants, and customer chat links do not expire. Both are fine for a supervised pilot and not for production.

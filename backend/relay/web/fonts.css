@@ -1,0 +1,173 @@
+/* Anek is one type family drawn for every script Relay writes in, so a chat in
+   Odia and the desk around it look like one product. A browser downloads a
+   script only when it is on the page. The faces declare the same ranges, even
+   where a file has fewer, or browsers would treat them as separate fonts. */
+@font-face {
+  font-family: "Relay";
+  src: url("fonts/anek-latin.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+200E-206F, U+20B9, U+2190-2193, U+2212;
+}
+@font-face {
+  font-family: "Relay";
+  src: url("fonts/anek-devanagari.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+1CD0-1CF9, U+A830-A839, U+A8E0-A8FF;
+}
+@font-face {
+  font-family: "Relay";
+  src: url("fonts/anek-bangla.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE;
+}
+@font-face {
+  font-family: "Relay";
+  src: url("fonts/anek-tamil.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0B82-0BFA;
+}
+@font-face {
+  font-family: "Relay";
+  src: url("fonts/anek-telugu.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0C00-0C7F;
+}
+@font-face {
+  font-family: "Relay";
+  src: url("fonts/anek-kannada.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0C80-0CF3;
+}
+@font-face {
+  font-family: "Relay";
+  src: url("fonts/anek-gujarati.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0A80-0AFF;
+}
+@font-face {
+  font-family: "Relay";
+  src: url("fonts/anek-malayalam.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0D00-0D7F;
+}
+@font-face {
+  font-family: "Relay";
+  src: url("fonts/anek-gurmukhi.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0A01-0A76;
+}
+@font-face {
+  font-family: "Relay";
+  src: url("fonts/anek-odia.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0B01-0B77;
+}
+@font-face {
+  font-family: "Relay";
+  src: url("fonts/noto-nastaliq-urdu.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+/* Only the letters of the language names, for the language picker. */
+@font-face {
+  font-family: "Relay Names";
+  src: url("fonts/names-devanagari.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+1CD0-1CF9, U+A830-A839, U+A8E0-A8FF;
+}
+@font-face {
+  font-family: "Relay Names";
+  src: url("fonts/names-bangla.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE;
+}
+@font-face {
+  font-family: "Relay Names";
+  src: url("fonts/names-tamil.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0B82-0BFA;
+}
+@font-face {
+  font-family: "Relay Names";
+  src: url("fonts/names-telugu.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0C00-0C7F;
+}
+@font-face {
+  font-family: "Relay Names";
+  src: url("fonts/names-kannada.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0C80-0CF3;
+}
+@font-face {
+  font-family: "Relay Names";
+  src: url("fonts/names-gujarati.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0A80-0AFF;
+}
+@font-face {
+  font-family: "Relay Names";
+  src: url("fonts/names-malayalam.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0D00-0D7F;
+}
+@font-face {
+  font-family: "Relay Names";
+  src: url("fonts/names-gurmukhi.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0A01-0A76;
+}
+@font-face {
+  font-family: "Relay Names";
+  src: url("fonts/names-odia.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0B01-0B77;
+}
+@font-face {
+  font-family: "Relay Names";
+  src: url("fonts/names-urdu.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}

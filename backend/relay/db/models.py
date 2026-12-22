@@ -113,6 +113,16 @@ class Conversation(Base):
 
 class Message(Base):
     __tablename__ = "messages"
+    __table_args__ = (
+        # A customer message resent after a lost reply carries the same ref.
+        Index(
+            "uq_messages_client_ref",
+            "conversation_id",
+            "client_ref",
+            unique=True,
+            postgresql_where=text("client_ref IS NOT NULL"),
+        ),
+    )
     action_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("actions.id"))
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
@@ -123,6 +133,7 @@ class Message(Base):
     template: Mapped[str | None] = mapped_column(String(60))  # policy template used for bot messages
     channel: Mapped[str] = mapped_column(String(20), nullable=False, default="chat", server_default="chat")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    client_ref: Mapped[str | None] = mapped_column(String(64))
 
 
 class Action(Base):
@@ -189,7 +200,15 @@ class BrandSetting(Base):
     platform default used when a brand has no row of its own."""
 
     __tablename__ = "brand_settings"
-    __table_args__ = (UniqueConstraint("tenant_id", "brand", name="uq_brand_settings_tenant_brand"),)
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "brand", name="uq_brand_settings_tenant_brand"),
+        Index(
+            "uq_brand_settings_default_brand",
+            "brand",
+            unique=True,
+            postgresql_where=text("tenant_id IS NULL"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     tenant_id: Mapped[str | None] = mapped_column(ForeignKey("tenants.id"))

@@ -129,5 +129,7 @@ def read(cid: str, v: Visitor = Depends(owned)):
 def send(cid: str, body: ChatInput, v: Visitor = Depends(owned)):
     if not body.text.strip():
         raise HTTPException(422)
-    v.engine.handle_customer_message(cid, body.text, channel="demo_voice" if body.dictated else "demo")
+    v.engine.handle_customer_message(
+        cid, body.text, channel="demo_voice" if body.dictated else "demo", ref=body.ref
+    )
     return read(cid, v)

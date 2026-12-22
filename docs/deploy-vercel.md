@@ -2,7 +2,7 @@
 
 Relay runs on Vercel as a single Python function backed by a Neon PostgreSQL database. The same function serves the evaluator API, the customer chat and the operations desk, and it uses the same conversation engine as local runs and tests.
 
-Use the public home page for practice. Use `/ops` for authenticated access to sandbox conversations.
+`/` is the product page. `/desk` is the public practice desk with made-up shipments. `/ops` is the authenticated desk for sandbox conversations.
 
 ## What gets deployed
 
@@ -49,7 +49,11 @@ Never put these values in the repository, the browser or a chat. The tenant TMS 
 
 ## 4. Deploy to production
 
-Vercel builds production from the repository's default branch, `main`. Merge the deployment branch into `main` through a pull request, or promote a deployment in the dashboard.
+Vercel builds production from the repository's default branch, `main`. Merge the deployment branch into `main` through a pull request.
+
+Check the pull request's base branch before merging. A pull request merged into any other branch does not reach production: the preview deployments show the new version while the production domain keeps the old one.
+
+Prefer merging over promoting a branch deployment. A newer build moves the database schema forward, and a later rebuild of an older `main` (for example **Redeploy** after changing a variable) would then start against a schema it does not know.
 
 Preview deployments are protected by Vercel Authentication by default, so an external evaluator cannot call them. Submit the production domain, `https://<your-project>.vercel.app`. Under **Settings → Deployment Protection**, check that protection covers previews only, or the evaluator will get Vercel's login page instead of JSON.
 
@@ -61,7 +65,7 @@ Replace the placeholder with your production domain.
 curl -s https://<your-project>.vercel.app/healthz
 ```
 
-Expect `"status":"ok"`, `"database":"ok"`, `"schema_revision":"0004"`, `"tms_mode":"sandbox"`, `"serverless":true`, and `"eval_endpoints":true` while evaluation is enabled. The health check reports modes only, never keys or URLs.
+Expect `"status":"ok"`, `"database":"ok"`, `"schema_revision":"0006"`, `"tms_mode":"sandbox"`, `"serverless":true`, and `"eval_endpoints":true` while evaluation is enabled. The health check reports modes only, never keys or URLs.
 
 Then run the black-box smoke test from your own machine. It creates a fresh sandbox tenant and its own synthetic shipment, holds a short Hinglish conversation through the public evaluator routes, and reads the TMS timeline directly to confirm exactly one re-attempt carrying Relay's reference.
 
@@ -69,7 +73,7 @@ Then run the black-box smoke test from your own machine. It creates a fresh sand
 python tools/smoke_eval.py --relay https://<your-project>.vercel.app --tms https://d2fx6o52qv8n2b.cloudfront.net
 ```
 
-Finally, open `https://<your-project>.vercel.app/`, enter `OPS_TOKEN`, and choose **New demo**. Against the sandbox this creates a synthetic shipment through `POST /v1/sandbox/ndr`. It is refused for any other TMS URL.
+Finally, open `https://<your-project>.vercel.app/ops`, enter `OPS_TOKEN`, and choose **New practice delivery**. Against the sandbox this creates a synthetic shipment through `POST /v1/sandbox/ndr`. It is refused for any other TMS URL.
 
 ## How background work runs without a worker
 
@@ -93,6 +97,19 @@ The evaluator path does not depend on any of these. Each evaluator request waits
 | Evaluator receives an HTML login page | Deployment Protection covers the domain being called. Use the production domain or relax protection for production. |
 | `401` or `503` from `/api/cron/tick` | Send `Authorization: Bearer <CRON_SECRET or OPS_TOKEN>`. `503` means neither is configured. |
 | Slow first request | Cold start plus Neon waking from auto-suspend, usually a few seconds. Later requests are fast. |
+
+## Rolling back
+
+Vercel's **Instant Rollback** switches production to an earlier build at once, but the database keeps the schema the newer build applied. Relay's migrations only add (new tables, nullable columns, indexes), so an older build can run on a newer schema:
+
+- **To any build from revision 0006 onwards:** use Instant Rollback. The older build sees a schema newer than itself, leaves it alone and serves.
+- **To a build before revision 0006** (such as `ebb6b2e`): that build stops with a `503` on a schema it does not know. First run the downgrade from a checkout of the newer version, then roll back. It drops the two added indexes and the message `client_ref` column. No conversation, booking or audit row changes.
+
+```bash
+cd backend && DATABASE_URL='<the Neon direct URL>' alembic downgrade 0004
+```
+
+`test_the_production_upgrade_and_its_rollback_keep_every_row` runs this upgrade and downgrade on a database with real conversations. `test_an_older_build_serves_the_schema_a_newer_build_applied` covers the first case.
 
 ## Turning evaluation off
 

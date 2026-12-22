@@ -8,7 +8,7 @@ from datetime import datetime
 
 import pytest
 
-from relay.conversation import recovery
+from relay.conversation.intents import intent
 from relay.conversation.nlu import parse
 from relay.core.clock import IST
 
@@ -17,8 +17,10 @@ NOW = datetime(2027, 1, 8, 10, 30, tzinfo=IST)  # Friday
 
 def classify(text: str) -> str | None:
     """What the engine sees: the guard, or a booking when only fields are given."""
-    fields = parse(text, NOW).has_fields
-    return recovery.intent(text, has_fields=fields) or ("reattempt" if fields else None)
+    parsed = parse(text, NOW)
+    found = intent(parsed)
+    # The customer wants the parcel: with a day it is simply a new attempt.
+    return "reattempt" if parsed.has_fields and found in (None, "recognised") else found
 
 
 @pytest.mark.parametrize(
@@ -84,13 +86,15 @@ def test_abuse_closes_even_with_a_date():
     assert classify("you idiots, come tomorrow morning") == "close_politely"
 
 
-def test_keep_order_without_a_date_is_a_redirect():
-    assert classify("don't cancel my order") == "redirect"
+@pytest.mark.parametrize(
+    "text",
+    ["don't cancel my order", "please don't return it", "order cancel mat karo", "मैंने मना नहीं किया", "ஆர்டர் கேன்சல் பண்ணாதீங்க",
+     "my wife ordered it", "mere bhai ne order kiya tha"],
+)
+def test_wanting_the_parcel_is_never_read_as_a_return(text):
+    assert classify(text) == "recognised"
 
 
-def test_an_unknown_city_is_asked_for_on_its_own():
-    """No city on the NDR: ask only for the city, then take the short answer."""
-    fields, missing = recovery.address_fields("Flat 9, Example Road, near Central Park, 560001", {}, None)
-    assert missing == "city" and fields["line1"] == "Flat 9, Example Road"
-    fields, missing = recovery.address_fields("Bengaluru", fields, None)
-    assert missing is None and fields["city"] == "Bengaluru" and fields["pincode"] == "560001"
+@pytest.mark.parametrize("text", ["weather kaisa hai", "वैसे आज मौसम कैसा रहेगा?", "இன்னைக்கு மழை வருமா?"])
+def test_weather_talk_is_off_topic(text):
+    assert classify(text) == "redirect"

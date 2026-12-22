@@ -19,6 +19,8 @@ class CustomerMessage(BaseModel):
 
 class ChatInput(CustomerMessage):
     dictated: bool = False
+    # Random per message, reused when the same message is sent again.
+    ref: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{8,64}$")
 
 
 class TakeoverRequest(BaseModel):

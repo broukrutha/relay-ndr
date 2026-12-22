@@ -11,7 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import sessionmaker
 
-from relay.api.routes import desk, health, maintenance, ops
+from relay.api.routes import desk, health, maintenance, ops, pages
 from relay.api.routes import eval as eval_routes
 from relay.bootstrap import build_engine
 from relay.core.clock import Clock, SystemClock
@@ -52,6 +52,11 @@ def create_app(
 
         app.include_router(router)
     app.include_router(health.router)
+    from relay.api.routes import calling_agent
+
+    app.include_router(calling_agent.router)
+    app.include_router(pages.router)
+    app.mount("/assets", pages.Assets(directory=pages.WEB), name="assets")
     app.include_router(desk.router)
     app.include_router(eval_routes.router)
     app.include_router(ops.router)

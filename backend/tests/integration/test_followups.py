@@ -3,6 +3,7 @@ resident worker. Synthetic data, fake TMS, frozen IST clock."""
 
 from __future__ import annotations
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -225,7 +226,17 @@ def test_unreadable_timeline_escalates_instead_of_resending(engine, client, fake
     conv_id, _ = start(client, tenant_key, ndr["awb"])
     say(client, conv_id, "tomorrow afternoon")
     transport.add(FaultRule("POST", "/reattempt", Fault.COMMIT_THEN_500))
-    transport.add(FaultRule("GET", f"/shipments/{ndr['awb']}", Fault.ERROR_500_BEFORE, times=1_000))
+    # Reads work for the pre-write check, then fail from the moment the write lands.
+    original, written = transport.handle_request, []
+
+    def reads_fail_after_write(request):
+        if request.method == "POST" and request.url.path.endswith("/reattempt"):
+            written.append(True)
+        elif request.method == "GET" and request.url.path.endswith(f"/shipments/{ndr['awb']}") and written:
+            return httpx.Response(500, json={"error": {"code": "INTERNAL"}}, request=request)
+        return original(request)
+
+    transport.handle_request = reads_fail_after_write
     say(client, conv_id, "yes")
     for _ in range(40):
         clock.advance(minutes=15)
@@ -237,3 +248,20 @@ def test_unreadable_timeline_escalates_instead_of_resending(engine, client, fake
     assert len(fake.bookings(tenant_key, ndr["awb"])) == 1
     conv = _conv(sf, conv_id)
     assert (conv.state, conv.escalation_reason) == ("escalated", "write_unconfirmed")
+
+
+def test_write_is_never_sent_blind_when_the_shipment_cannot_be_read(engine, client, fake, transport, tenant_key, sf, clock):
+    """No pre-write read, no write: after the bounded attempts it goes to the desk unsent."""
+    ndr = seed_ndr(fake, tenant_key, language="en")
+    conv_id, _ = start(client, tenant_key, ndr["awb"])
+    say(client, conv_id, "tomorrow afternoon")
+    transport.add(FaultRule("GET", f"/shipments/{ndr['awb']}", Fault.ERROR_500_BEFORE, times=1_000))
+    say(client, conv_id, "yes")
+    for _ in range(40):
+        clock.advance(minutes=15)
+        engine.runner.run_due()
+    action = _action(sf)
+    assert action.escalated and action.status == "pending"
+    assert (action.last_error or "").startswith("pre-write check failed")
+    assert fake.writes("/reattempt") == [] and fake.bookings(tenant_key) == []
+    assert _conv(sf, conv_id).state == "escalated"
