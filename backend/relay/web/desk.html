@@ -44,17 +44,19 @@
       </div>
       <div id="grid">
         <aside id="queue">
+          <div id="views" role="group" aria-label="Cases to show">
+            <button type="button" data-view="needs">Needs action <b></b></button>
+            <button type="button" data-view="active">With Relay <b></b></button>
+            <button type="button" data-view="done">Done <b></b></button>
+            <button type="button" data-view="all">All <b></b></button>
+          </div>
           <div id="filters">
-            <input id="awb" type="search" placeholder="Full AWB number" aria-label="AWB number" />
-            <input id="brand" type="search" placeholder="Brand name" aria-label="Brand" />
-            <select id="state" aria-label="Status">
-              <option value="">Any status</option>
-            </select>
+            <input id="q" type="search" placeholder="Search AWB or brand" aria-label="Search AWB or brand" />
             <select id="language" aria-label="Language">
               <option value="">Any language</option>
             </select>
             <select id="reason" aria-label="Delivery issue">
-              <option value="">Any delivery issue</option>
+              <option value="">Any issue</option>
             </select>
           </div>
           <div id="items"></div>
@@ -66,13 +68,28 @@
         </aside>
         <section id="thread">
           <div class="thread-head">
+            <button class="button" id="back" type="button">Back to cases</button>
             <h2 id="title">Select a shipment</h2>
             <span id="badge"></span>
             <div id="controls" hidden>
-              <button class="button" id="take">Take over</button>
-              <button class="button" id="check">Check delivery</button>
-              <button class="button" id="view">Open customer chat</button>
+              <button class="button" type="button" id="take">Take over</button>
+              <button class="button" type="button" id="check">Check in TMS</button>
+              <button class="button" type="button" id="view">Open customer chat</button>
             </div>
+          </div>
+          <div id="case" hidden>
+            <div id="why"></div>
+            <div id="solve" role="group" aria-label="Solve this case"></div>
+            <form id="change" hidden>
+              <div id="changeFields"></div>
+              <label class="check"><input type="checkbox" id="agreed" /> <span id="agreedText">The customer agreed to this</span></label>
+              <div class="tools">
+                <button class="button primary" id="apply"></button>
+                <button class="button" type="button" id="cancelChange">Cancel</button>
+                <small id="changeNote"></small>
+              </div>
+            </form>
+            <p id="caseError" role="alert" hidden></p>
           </div>
           <div id="stream" role="log"></div>
           <div class="thread-foot">
@@ -81,15 +98,14 @@
               <div class="tools">
                 <button class="button" type="button" id="playAudio">Listen</button>
                 <button class="button" type="button" id="record">Speak</button>
+                <button class="button" type="button" id="transcribe" hidden>Record voice note</button>
                 <select id="speechLang" aria-label="Spoken language"></select>
-              </div>
-              <div id="voiceNote" class="tools" hidden>
-                <button class="button" type="button" id="transcribe">Record voice note</button>
-                <small>Up to 30 seconds, used for transcription only. Read the text before you send it.</small>
               </div>
               <small id="audioStatus" role="status"></small>
               <small>Speech may be handled by an online service. Leave out personal details.</small>
             </div>
+            <div id="replies" class="tools" role="group" aria-label="Ready replies" hidden></div>
+            <div id="choices" class="tools" role="group" aria-label="Quick answers" hidden></div>
             <form id="composer" hidden>
               <input
                 id="input"
@@ -111,6 +127,8 @@
         </aside>
       </div>
     </main>
+
+    <div id="toast" role="status" hidden></div>
 
     <dialog id="dialog" aria-labelledby="dialogTitle">
       <h2 id="dialogTitle">New practice delivery</h2>

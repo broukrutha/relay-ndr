@@ -156,14 +156,45 @@ main {
 #thread {
   border-inline: 1px solid var(--line);
 }
+#views {
+  display: flex;
+  padding: 0 6px;
+  border-bottom: 1px solid var(--line);
+}
+#views button {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#views button b {
+  font-weight: 600;
+}
+#views button:hover {
+  color: var(--ink);
+}
+#views button[aria-pressed="true"] {
+  border-bottom-color: var(--carbon);
+  color: var(--ink);
+  font-weight: 600;
+}
+#views button:focus-visible {
+  outline-offset: -3px;
+}
 #filters {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
-  padding: 12px;
+  padding: 10px 12px;
   border-bottom: 1px solid var(--line);
 }
-#reason {
+#q {
   grid-column: 1 / -1;
 }
 #items {
@@ -231,6 +262,150 @@ main {
   gap: 6px;
   margin-left: auto;
 }
+#back {
+  display: none;
+}
+/* Where the case stands, and every way to finish it. */
+#case {
+  padding: 12px 18px 14px;
+  border-bottom: 1px solid var(--line);
+  background: #f6f7f9;
+}
+#case[data-view="needs"] {
+  background: #fff6d6;
+}
+#why strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+#why .wait {
+  margin-left: 8px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+#why p {
+  color: var(--ink-soft);
+}
+#solve {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+#solve [data-do="done"] {
+  margin-left: auto;
+}
+#change {
+  margin-top: 12px;
+}
+#change fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+}
+#change legend {
+  float: left;
+  width: 44px;
+  padding: 0;
+  font-weight: 500;
+}
+.pick input {
+  position: absolute;
+  opacity: 0;
+}
+.pick span,
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  cursor: pointer;
+}
+.pick span:hover,
+.chip:hover {
+  border-color: var(--ink-soft);
+}
+.pick input:checked + span {
+  border-color: var(--carbon);
+  background: var(--carbon);
+  color: #fff;
+}
+.pick input:focus-visible + span {
+  outline: 2px solid var(--carbon);
+  outline-offset: 2px;
+}
+.pick input:disabled + span {
+  opacity: 0.45;
+  cursor: default;
+  border-color: var(--line);
+}
+#change .address {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  max-width: 560px;
+}
+#change .check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+}
+#change .check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--carbon);
+}
+#change .tools {
+  margin: 0;
+}
+#caseError {
+  margin-top: 10px;
+  padding: 7px 11px;
+  border-radius: var(--radius);
+  background: var(--pink);
+  color: var(--pink-ink);
+}
+.chip {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 13.5px;
+}
+#replies small {
+  font-family: "Relay Names", "Relay", system-ui, sans-serif;
+}
+#toast {
+  position: fixed;
+  z-index: 6;
+  bottom: 22px;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: min(620px, 94vw);
+  padding: 10px 12px 10px 18px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  box-shadow: 0 12px 32px rgb(20 22 29 / 0.28);
+}
+#toast b {
+  font-weight: 600;
+}
+#toast .button {
+  background: none;
+  border-color: rgb(255 255 255 / 0.4);
+  color: #fff;
+}
 #stream {
   flex: 1;
   overflow-y: auto;
@@ -287,9 +462,17 @@ main {
   padding: 16px 18px;
 }
 #events .facts {
-  margin-top: 8px;
-  padding-bottom: 12px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 14px;
+  margin: 10px 0 14px;
+  overflow-wrap: anywhere;
+}
+#events .facts dt {
   color: var(--ink-soft);
+}
+#events .facts dd {
+  font-family: "Relay Names", "Relay", system-ui, sans-serif;
 }
 #events .write {
   padding: 10px 0;
@@ -397,6 +580,17 @@ body.customer main {
   max-width: 640px;
   margin: 0 auto;
 }
+body.customer #back,
+body.customer #case {
+  display: none;
+}
+body.customer #choices .button {
+  min-height: 42px;
+  border-color: var(--carbon);
+  color: var(--carbon-deep);
+  font-family: "Relay Names", "Relay", system-ui, sans-serif;
+  font-size: 16px;
+}
 body.customer #grid {
   display: flex;
   border: 0;
@@ -462,15 +656,72 @@ body.customer select {
   #grid {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* The people waiting come before the totals. */
+  #main {
+    display: flex;
+    flex-direction: column;
+  }
+  #desk {
+    order: 1;
+    border-top: 1px solid var(--line);
+  }
+  #replies {
+    flex-wrap: nowrap;
+    margin-inline: -14px;
+    padding-inline: 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  #replies > * {
+    flex: none;
+  }
+  /* One thing at a time: the list, or the open case. */
   #queue {
-    height: 46vh;
+    height: auto;
+  }
+  #items {
+    overflow: visible;
   }
   #thread {
+    height: auto;
     border-inline: 0;
-    border-top: 1px solid var(--line);
+  }
+  #stream {
+    overflow: visible;
+  }
+  #main:not(.reading) :is(#thread, #activity),
+  #main.reading :is(#desk, #queue) {
+    display: none;
+  }
+  body.customer #main #thread {
+    display: flex;
+  }
+  body.customer #stream {
+    overflow-y: auto;
+  }
+  #back {
+    display: inline-flex;
+  }
+  .thread-head {
+    padding-inline: 14px;
+  }
+  #case,
+  .thread-foot {
+    padding-inline: 14px;
+  }
+  .thread-foot {
+    position: sticky;
+    bottom: 0;
+    background: var(--paper);
   }
   #controls {
     margin-left: 0;
+  }
+  #solve [data-do="done"] {
+    margin-left: 0;
+  }
+  #change .address {
+    grid-template-columns: 1fr;
   }
   body.customer #label {
     display: inline;

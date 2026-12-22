@@ -25,12 +25,13 @@ def seed_ndr(
     ndr_id: str | None = None,
     attempt_no: int = 1,
     remark: str = "Phone not reachable at door",
+    brand: str = "Acme Test",
 ) -> dict[str, Any]:
     n = next(_counter)
     ndr = {
         "ndr_id": ndr_id or f"NDR-T{n:06d}",
         "awb": awb or f"AWBT{n:09d}",
-        "brand": "Acme Test",
+        "brand": brand,
         "reason_code": reason,
         "courier_remark": remark,
         "attempt_no": attempt_no,

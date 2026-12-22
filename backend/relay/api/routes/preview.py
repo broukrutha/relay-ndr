@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 
 from relay.api.deps import get_engine
 from relay.api.routes import desk, ops
-from relay.api.schemas import ChatInput, CustomerMessage, TakeoverRequest
+from relay.api.schemas import ChatInput, CustomerMessage, DoneRequest, SolveRequest, TakeoverRequest
 from relay.bootstrap import build_engine
 from relay.conversation.engine import Engine
 from relay.db.models import Conversation, Ndr
@@ -77,22 +77,13 @@ def metrics(v: Visitor = Depends(visitor)):
 
 
 @router.get("/conversations")
-def queue(
-    state: str | None = None,
-    awb: str | None = None,
-    limit: int = 100,
-    offset: int = 0,
-    brand: str | None = None,
-    language: str | None = None,
-    reason: str | None = None,
-    v: Visitor = Depends(visitor),
-):
-    return ops.queue(v.engine.sf, state, awb, limit, offset, brand, language, reason, tenant_id=v.tenant)
+def queue(wanted: ops.QueueFilter = Depends(), v: Visitor = Depends(visitor)):
+    return ops.queue(v.engine.sf, wanted, tenant_id=v.tenant)
 
 
 @router.get("/conversations/{cid}")
 def detail(cid: str, v: Visitor = Depends(owned)):
-    return ops.ops_detail(cid, v.engine.sf)
+    return ops.ops_detail(cid, v.engine)
 
 
 @router.get("/conversations/{cid}/link")
@@ -110,6 +101,21 @@ def release(cid: str, body: TakeoverRequest, v: Visitor = Depends(owned)):
     return ops.ops_release(cid, body, v.engine)
 
 
+@router.post("/conversations/{cid}/resolve")
+def solve(cid: str, body: SolveRequest, v: Visitor = Depends(owned)):
+    return ops.ops_resolve(cid, body, v.engine)
+
+
+@router.post("/conversations/{cid}/recheck")
+def recheck(cid: str, body: TakeoverRequest, v: Visitor = Depends(owned)):
+    return ops.ops_recheck(cid, body, v.engine)
+
+
+@router.post("/conversations/{cid}/done")
+def done(cid: str, body: DoneRequest, v: Visitor = Depends(owned)):
+    return ops.ops_done(cid, body, v.engine)
+
+
 @router.post("/conversations/{cid}/reply")
 def reply(cid: str, body: CustomerMessage, v: Visitor = Depends(owned)):
     return desk.reply(cid, body, v.engine)
@@ -117,7 +123,7 @@ def reply(cid: str, body: CustomerMessage, v: Visitor = Depends(owned)):
 
 @router.post("/conversations/{cid}/refresh")
 def refresh(cid: str, v: Visitor = Depends(owned)):
-    return {"status": "Simulation · no final delivery scan"}
+    return {"status": None, "note": "Practice shipment: no courier has it, so there is no scan to read."}
 
 
 @router.get("/chat/{cid}")

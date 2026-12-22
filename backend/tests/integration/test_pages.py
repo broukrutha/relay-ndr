@@ -59,3 +59,16 @@ def test_the_open_desk_is_only_offered_where_it_is_switched_on(settings, sf, clo
 def test_pages_list_every_language(client):
     for language in languages.supported().values():
         assert language.native_name in client.get("/").text
+
+
+def test_the_desk_has_words_for_everything_it_can_show():
+    """An operator never sees an internal code: every event, reason and status has a sentence."""
+    script = (pages.WEB / "desk.js").read_text(encoding="utf-8")
+    source = "\n".join(path.read_text(encoding="utf-8") for path in pages.WEB.parent.rglob("*.py"))
+    events = set(re.findall(r'kind="([a-z_]+\.[a-z_]+)"|\("([a-z]+\.[a-z_]+)", \{', source))
+    events |= {("conversation.takeover", ""), ("conversation.released", "")}
+    missing = [name for pair in events for name in pair if name and f'"{name}":' not in script]
+    reasons = set(re.findall(r'_escalate\([^)]*"([a-z_]+)"\)|reason = "([a-z_]+)"|"(write_[a-z]+)"', source))
+    missing += [name for group in reasons for name in group if name and f"  {name}: [" not in script]
+    assert len(events) > 30 and len(reasons) > 7
+    assert not missing

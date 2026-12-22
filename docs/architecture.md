@@ -31,6 +31,7 @@ flowchart LR
 | Policy | `relay/conversation/policy.py` | Re-attempt window: today to +3 days IST, no Sundays, three slots |
 | Replies | `relay/conversation/templates.py` | Every customer-facing sentence, in 14 languages |
 | Write-back | `relay/writeback/runner.py` | Outbox execution, leases, retries, reconciliation, escalation |
+| Operator actions | `relay/ops/resolve.py` | Lets an operator book, correct, switch to prepaid, return or close a case through the same outbox |
 | TMS | `relay/integrations/tms/client.py` | HTTP client; errors say what is safe to assume |
 | Ingestion | `relay/ingestion/poller.py` | Poll feed to `next_page: null`, dedupe by tenant + NDR id |
 | Secrets | `relay/core/crypto.py`, `relay/core/tenants.py` | Tenant keys and customer PII encrypted at rest; tenant id = HMAC of key |
@@ -65,7 +66,9 @@ pending + STOP --> cancelled
 
 ## Conversation lifecycle
 
-`opened → collecting → awaiting_confirmation → booking → resolved`, plus `escalated` (desk owns it) and `opted_out` (STOP: suppress, cancel unsent writes, record the opt-out in the TMS, never message again). Any change of date or slot creates proposal version n+1 and needs a fresh "yes". Changes after a booking go to the desk, not to a second automatic write.
+`opened → collecting → awaiting_confirmation → booking → resolved`, plus `escalated` (desk owns it) and `opted_out` (STOP: suppress, cancel unsent writes, record the opt-out in the TMS, never message again). Any change of date or slot creates proposal version n+1 and needs a fresh "yes". A yes counts only when Relay's last message named that exact change. Changes after a booking go to the desk, not to a second automatic write.
+
+An escalated case ends in one of three ways: the operator makes the change (`booking → resolved`), marks it done, or hands it back (`collecting`, with the old proposal withdrawn). A finished case comes back to the desk if the customer asks for something new.
 
 ## Two ways to run the same code
 

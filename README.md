@@ -13,6 +13,7 @@ Relay is Dellivery's chat for failed deliveries. It messages the customer in the
 - **Settles cash and refusals.** It offers a switch to prepaid, or a return when the customer no longer wants the order.
 - **Writes once.** Every change carries a stored reference. If a reply from the TMS is lost, Relay looks for that reference on the shipment timeline before it sends anything again.
 - **Knows when to stop.** STOP ends messages in every supported language. An operator can take over any chat, and Relay stays quiet until they hand it back.
+- **Shows operators what needs them.** Cases that need a person come first, each with its reason. An operator can book, correct, switch to prepaid or return without leaving the case.
 
 Relay chats in 14 languages: English, Hinglish, Hindi, Tamil, Assamese, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Telugu and Urdu. Native speakers have not yet reviewed the wording.
 
@@ -55,7 +56,7 @@ flowchart TD
 
 **When the connection drops**, the TMS may already have accepted the booking. Relay checks the shipment timeline for its reference before retrying with the same key. This protects the courier from receiving a duplicate assignment.
 
-**When someone needs help**, an operator can read the conversation, take over, reply and return control to the assistant. STOP suppresses further messages and requests a TMS opt-out.
+**When someone needs help**, the case goes to the top of the desk with its reason. An operator can reply, make the change with the customer's agreement, or return control to the assistant. STOP suppresses further messages and requests a TMS opt-out.
 
 ## Targets
 
@@ -92,7 +93,7 @@ Every TMS call for a conversation uses the key supplied with it. The key is stor
 
 ## Try a shipment
 
-The [practice desk](https://relay-ndr.vercel.app/desk) needs no login. Choose **New practice delivery**, pick a reason and a language, then **Open customer chat**. In an English chat, type **tomorrow evening**, then confirm the proposed slot. Return to the desk to inspect the timeline. Use fictional details only. The public desk simulates courier responses. The evaluator API uses the supplied sandbox key.
+The [practice desk](https://relay-ndr.vercel.app/desk) needs no login. Choose **New practice delivery**, pick a reason and a language, then **Open customer chat**. In an English chat, tap a day and a time, or type **tomorrow evening**, then confirm the proposed slot. Return to the desk to inspect the timeline. Use fictional details only. The public desk simulates courier responses. The evaluator API uses the supplied sandbox key.
 
 For local development, copy [.env.example](.env.example) to `.env`, set distinct random values for `RELAY_SECRET_KEY` and `OPS_TOKEN` and run `docker compose up --build`. Open http://localhost:8000/ops and enter your own operations token. The desk is at `/ops` on Vercel too, and it needs a configured token.
 

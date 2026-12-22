@@ -10,14 +10,16 @@ from typing import Annotated, Literal
 import httpx
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import AfterValidator, BaseModel, Field, field_validator
-from sqlalchemy import delete, func, select, text
+from sqlalchemy import and_, delete, func, select, text
 from sqlalchemy.dialects.postgresql import insert
 
 from relay.api.deps import get_engine, require_ops
 from relay.api.schemas import ChatInput, CustomerMessage
 from relay.conversation import languages
-from relay.conversation.engine import Engine, NoOpenNdr
+from relay.conversation.choices import choices
+from relay.conversation.engine import Engine, NoOpenNdr, last_said
 from relay.core import audit
+from relay.core.clock import ist_now
 from relay.core.tenants import TenantKeyExpired
 from relay.db.models import Action, BrandSetting, Conversation, Event, Message, Ndr, Tenant
 from relay.integrations.sarvam.languages import speaks
@@ -77,6 +79,7 @@ def read_chat(cid: str, engine: Engine = Depends(get_engine)):
             "server_voice": sarvam_enabled(engine) and speaks(conv.language) and conv.channel == "chat" and not conv.opted_out,
             "reminded": bool(conv.reminder_count and not conv.last_customer_at),
             "human_takeover": conv.human_takeover,
+            "choices": choices(conv, last_said(db, cid), ist_now(engine.clock)),
             "messages": [{"actor": m.actor, "channel": m.channel, "text": m.text, "at": m.created_at} for m in messages],
         }
 
@@ -190,13 +193,13 @@ def scoped_metrics(engine, tenant_id=None):
         writes = db.execute(
             select(
                 Action.status,
-                Action.escalated,
+                and_(Action.escalated, Action.settled_at.is_(None)).label("unknown"),
                 func.count(),
                 func.coalesce(func.sum(func.greatest(Action.attempt_count - 1, 0)), 0),
             )
             .join(Conversation, Action.conversation_id == Conversation.id)
             .where(scope)
-            .group_by(Action.status, Action.escalated)
+            .group_by(Action.status, "unknown")
         ).all()
         resolved = (
             select(Event.conversation_id, func.min(Event.created_at).label("resolved_at"))

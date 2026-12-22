@@ -34,7 +34,7 @@ from relay.core.config import Settings
 from relay.core.crypto import Vault
 from relay.core.privacy import mask_payment_data
 from relay.core.tenants import TenantKeyExpired, get_or_create_tenant
-from relay.db.models import Action, BrandSetting, Conversation, Message, Ndr, Tenant
+from relay.db.models import Action, BrandSetting, Conversation, Event, Message, Ndr, Tenant
 from relay.ingestion.poller import upsert_ndr
 from relay.integrations.tms.client import TmsClient
 from relay.writeback.runner import SETTLED, STALE_PREFIX, ActionRunner
@@ -46,8 +46,23 @@ OPENERS = {"CUSTOMER_NOT_REACHABLE": "opener_not_reachable", "FUTURE_DELIVERY_RE
 # reasons that start with something other than a new day and slot
 WORKFLOWS = {"ADDRESS_ISSUE": "address", "COD_NOT_READY": "prepaid", "CUSTOMER_REFUSED": "refusal"}
 MAX_UNCLEAR = 3
+# escalation_reason of a case an operator marked done: a new request reopens it.
+CLOSED_BY_DESK = "closed_by_desk"
 # States in which the bot is waiting for the customer (silence timer applies).
 ACTIVE_STATES = ("opened", "collecting", "awaiting_confirmation")
+# Messages that name one exact change and ask for a yes. A yes to anything else
+# ("today or tomorrow?", "please don't share card numbers") agrees to nothing.
+YES_OR_NO = ("propose", "reconfirm", "reminder_proposal", "confirm_address", "confirm_prepaid", "confirm_rto")
+
+
+def last_said(session: Session, conversation_id: str) -> str | None:
+    """The template of the last message the customer was sent (None for an operator's)."""
+    return session.scalars(
+        select(Message.template)
+        .where(Message.conversation_id == conversation_id, Message.actor != "customer")
+        .order_by(Message.id.desc())
+        .limit(1)
+    ).first()
 
 
 class ConversationNotFound(Exception):
@@ -384,10 +399,16 @@ class Engine:
             return list(rows)
 
     def _route(self, session, conv, ndr, parsed, text):
+        done_by_desk = conv.state == "closed" and conv.escalation_reason == CLOSED_BY_DESK
+        if done_by_desk or (conv.state == "resolved" and conv.workflow != "reattempt"):
+            if not self._new_request(parsed, text):
+                return None, {}, None
+            self._escalate(session, conv, "wrote_again")
+            return "handoff", {}, None
         if conv.state in ("closed", "escalated"):
             return None, {}, None
-        if conv.workflow != "reattempt" and conv.state in ("resolved", "booking"):
-            return ("processing" if conv.state == "booking" else None), {}, None
+        if conv.workflow != "reattempt" and conv.state == "booking":
+            return "processing", {}, None
         if conv.state in ("resolved", "booking"):
             return self._decide(session, conv, ndr, parsed)
         intent = intents.intent(parsed)
@@ -460,7 +481,8 @@ class Engine:
                 # that repeats the same request ("Yes, I'm sure. Return it"). A yes
                 # buried in another ask ("yes book all slots") is asked again.
                 plain = len(text.split()) <= 4 or intent == kind
-                if parsed.yes and not parsed.has_fields and not parsed.other_time and plain:
+                asked = last_said(session, conv.id) in YES_OR_NO
+                if parsed.yes and asked and not parsed.has_fields and not parsed.other_time and plain:
                     payload = (
                         {"mode": "prepaid"} if kind == "prepaid" else {"reason": "Customer confirmed refusal"}
                     )
@@ -475,6 +497,12 @@ class Engine:
             conv.workflow, conv.draft = kind, {}
             return self._offer(session, conv, kind)
         return self._decide(session, conv, ndr, parsed)
+
+    @staticmethod
+    def _new_request(parsed: Parsed, text: str) -> bool:
+        """After a case is finished: "thanks" needs nobody, a request does."""
+        asks = intents.intent(parsed) in ("handoff", "address", "prepaid", "rto")
+        return asks or parsed.has_fields or text.rstrip().endswith(("?", "؟"))
 
     def _offer(self, session, conv, kind, **kwargs):
         conv.state = "awaiting_confirmation"
@@ -504,7 +532,9 @@ class Engine:
             and not parsed.has_fields
             and not parsed.other_time
         ):
-            return self._enqueue(session, conv, ndr, "address", conv.draft)
+            if last_said(session, conv.id) in YES_OR_NO:
+                return self._enqueue(session, conv, ndr, "address", conv.draft)
+            return self._offer_address(session, conv, fields)
         conv.state = "collecting"
         if confirming and parsed.no and len(text.split()) == 1:
             conv.draft = {}
@@ -526,12 +556,11 @@ class Engine:
                 return "pin", {}, None
         except (TmsError, TenantKeyExpired, ValueError):
             return "pin_wait", {}, None
-        return self._offer(
-            session,
-            conv,
-            "address",
-            summary=", ".join(fields[k] for k in ("line1", "landmark", "city", "pincode")),
-        )
+        return self._offer_address(session, conv, fields)
+
+    def _offer_address(self, session, conv, fields):
+        summary = ", ".join(fields[k] for k in ("line1", "landmark", "city", "pincode"))
+        return self._offer(session, conv, "address", summary=summary)
 
     def _brand_policy(self, session: Session, tenant_id: str, brand: str | None) -> BrandSetting | None:
         """The brand's own row for this tenant, else its platform-wide row (set
@@ -631,6 +660,11 @@ class Engine:
             readings = [d for d in (today, today + timedelta(days=1)) if check_booking(d, None, now) is None]
             if p.slot:
                 draft["slot"] = p.slot
+            if len(readings) != 1:  # another day is wanted, so the open proposal is off
+                draft.pop("date", None)
+                if state == "awaiting_confirmation":
+                    self._clear_proposal(session, conv, reason="customer_requested_other_day")
+                conv.state = "collecting"
             conv.draft = draft
             if len(readings) == 2:
                 return "clarify_kal", {"today": readings[0], "tomorrow": readings[1]}, None
@@ -730,6 +764,8 @@ class Engine:
         night") or only rule one out ("any day except saturday is fine"), and
         the same message arriving twice is not an answer."""
         if conv.state != "awaiting_confirmation" or not p.yes or p.changes:
+            return False
+        if last_said(session, conv.id) not in YES_OR_NO:
             return False
         if p.date_ambiguous or p.past_day or p.slot_unavailable or p.hour_ambiguous:
             return False
@@ -1015,7 +1051,11 @@ class Engine:
                 self._escalate(session, conv, reason)
             if not action.customer_notified:
                 action.customer_notified = True
-                if self._can_message(conv):
+                # An operator who sent this sees the refusal and decides what to say.
+                by_desk = session.scalar(
+                    select(Event.id).where(Event.action_id == action.id, Event.actor == "agent").limit(1)
+                )
+                if self._can_message(conv) and not by_desk:
                     self._say(
                         session,
                         conv,
@@ -1191,6 +1231,8 @@ class Engine:
             conv.human_takeover = active
             conv.followup_due_at = None
             conv.updated_at = self.clock.now()
+            if not active and not conv.opted_out:
+                self._resume(session, conv)
             audit.record(
                 session,
                 self.clock,
@@ -1199,6 +1241,31 @@ class Engine:
                 agent=agent,
                 **self._ctx(conv),
             )
+
+    def _resume(self, session: Session, conv: Conversation) -> None:
+        """The desk hands a case back: Relay answers the next message again.
+        Nothing is sent now, and an old proposal cannot be confirmed by a later
+        "yes". If the customer stays silent the usual timer brings it back."""
+        if conv.state == "escalated":
+            last = session.scalars(
+                select(Action)
+                .where(Action.ndr_pk == conv.ndr_pk, Action.kind != "opt_out", Action.status.not_in(("failed", "cancelled")))
+                .order_by(Action.created_at.desc())
+                .limit(1)
+            ).first()
+            if last is not None and last.escalated and last.settled_at is None:
+                return  # the TMS result is unknown: a person has to settle it first
+            conv.escalation_reason = None
+            conv.unclear_count = 0
+            if last is None:
+                self._clear_proposal(session, conv, reason="handed_back")
+                conv.draft = {}
+                conv.state = "collecting"
+            else:
+                conv.state = "resolved" if last.status in ("acknowledged", "verified") else "booking"
+        ndr = session.get(Ndr, conv.ndr_pk)
+        assert ndr is not None
+        self._schedule_followup(session, conv, ndr, self.clock.now())
 
     # ------------------------------------------------------------------
     def _say(

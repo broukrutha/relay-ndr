@@ -3,6 +3,8 @@ additional fields; secrets are excluded from repr so they never reach logs."""
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -26,3 +28,26 @@ class ChatInput(CustomerMessage):
 class TakeoverRequest(BaseModel):
     model_config = ConfigDict(extra="ignore")
     agent: str = Field(default="desk", max_length=80)
+
+
+class DoneRequest(TakeoverRequest):
+    # The operator looked up a change the TMS never confirmed.
+    checked: bool = False
+
+
+class DeskAddress(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    line1: str = Field(default="", max_length=200, repr=False)
+    landmark: str = Field(default="", max_length=120, repr=False)
+    city: str = Field(default="", max_length=80, repr=False)
+    pincode: str = Field(default="", max_length=12, repr=False)
+
+
+class SolveRequest(TakeoverRequest):
+    """A change the operator makes for the customer, who has agreed to it."""
+
+    action: Literal["reattempt", "address", "prepaid", "rto"]
+    customer_agreed: Literal[True]
+    date: str | None = Field(default=None, max_length=10)
+    slot: str | None = Field(default=None, max_length=10)
+    address: DeskAddress | None = None

@@ -696,9 +696,17 @@ CORE |= {
         "பேச வேண்டும்*", "பேச வேணும்*", "பேச விரும்பு*", "பேச முடியுமா", "கால் பண்ணுங்க*", "கால் பண்ண சொல்லுங்க*", "போன் பண்ணுங்க*",
         "ஃபோன் பண்ணுங்க*", "அழைக்கவும்", "அழையுங்கள்", "கூப்பிடுங்க*", "pesanum",
         "call me", "ring me", "मुझे फोन", "எனக்கு கால்*", "எனக்கு போன்*", "எனக்கு ஃபோன்*",
+        # "can a person help me?", "I want a person"
+        "can a person ~ help", "can a real person ~ help", "can someone ~ help", "can somebody ~ help", "can anyone ~ help",
+        "can anybody ~ help", "could someone ~ help", "someone help me", "somebody help me", "someone to help me", "who can help",
+        "who can help me", "want a person", "need a person", "want an agent", "need an agent", "need someone to call",
+        "talk to ~ team", "speak to ~ team", "talk with ~ team", "speak with ~ team", "talk to me", "speak to me",
+        "agent chahiye", "insaan chahiye", "koi madad kar*", "koi help kar*", "koi aadmi ~ baat", "koi insaan ~ baat",
+        "एजेंट चाहिए", "कोई ~ मदद कर*", "कोई व्यक्ति ~ बात*", "நபர் ~ உதவ*", "யாராவது ~ உதவ*", "நபரிடம்*", "ஏஜென்ட் வேண்டும்*",
     ],
-    # "call before coming" is an instruction for the rider
+    # "call before coming" is an instruction for the rider, "he did not call me" a complaint about one
     "call_ahead": [
+        "didn't call me", "did not call me", "not called me", "never call* me",
         "call ~ before", "call ~ first", "call ~ ahead", "call ~ on arrival", "call ~ once you", "call ~ once he", "call ~ when",
         "call ~ after reaching", "before ~ call", "first call", "aane se pehle", "aate waqt", "aate time", "pahunch* ~ call",
         "pahuch* ~ call", "call karke", "call kar ke", "phone karke", "phone kar ke", "pehle call", "pehle phone",

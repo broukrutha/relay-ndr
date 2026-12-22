@@ -6,21 +6,23 @@ Updated 23 December 2026. [Product page](https://relay-ndr.vercel.app/) · [Heal
 
 On the current branch, against PostgreSQL 16:
 
-- **Suite:** 1,901 passed, 1 skipped (the private replay, run separately). `ruff check .` clean.
+- **Suite:** 2,035 passed, 1 skipped (the private replay, run separately). `ruff check .` clean.
 - **Acceptance:** 120 / 120 scenarios (30 each in English, Hinglish, Hindi and Tamil), and the same 30 in each of the ten newer languages, 300 / 300.
 - **Private replay:** 300 / 300 (en 94, Hinglish 88, Hindi 69, Tamil 49). Aggregate counts only.
 - **Order independence:** 100 full runs in random order on `d63c7f7`, each 601 passed and 1 skipped.
-- **Pages:** checked in Chromium at 1440 px and 390 px with no page errors. Animations use only transform and opacity. The page's own work took about 0.5 ms per frame with no layout, against a budget of 8.3 ms at 120 Hz. This was measured in a container, not on a 120 Hz screen.
-- **Live TMS sandbox:** 9 / 9 scenarios on 22 Dec 2026, 18:37 UTC, with `tools/live_sandbox_check.py`. The run before it, at 18:35 UTC, passed 8 / 9: a sandbox 5xx delayed Relay's follow-up read, so one correct booking was still `acknowledged` rather than `verified` when the tool looked. Every scenario used a fresh sandbox tenant and its own synthetic NDR:
+- **Desk and customer chat:** 53 checks in Chromium at 1440 px and 390 px press every button and confirm what it did, with no page errors. Text contrast and page width were also checked at 820 px and 1024 px. The voice buttons were pressed with a stand-in for the speech service (8 checks).
+- **Product page:** checked in Chromium at 1440 px and 390 px with no page errors. Animations use only transform and opacity. The page's own work took about 0.5 ms per frame with no layout, against a budget of 8.3 ms at 120 Hz. This was measured in a container, not on a 120 Hz screen.
+- **Live TMS sandbox:** 13 / 13 scenarios on 22 Dec 2026, 19:36 to 19:38 UTC, with `tools/live_sandbox_check.py`. Every scenario used a fresh sandbox tenant and its own synthetic NDR:
   - one booking, with no second send on a repeated "yes";
   - a lost response found in the live timeline and not resent;
   - address correction, and an invalid PIN refused before any write;
   - switch to prepaid and return to origin;
   - STOP recorded at the TMS, then silence;
-  - a shipment returned, or opted out, elsewhere between the proposal and the "yes": no write sent.
-- **Conversation fuzzing:** `tests/integration/test_fuzz.py` drives random multilingual customers through the shared engine against the fake TMS with injected faults, crashes, takeovers, clock jumps and shipments changed elsewhere, and checks safety invariants after every run. The first four rounds ran 3,400 conversations. The first two rounds found defects 2 to 6 below, all fixed with regression tests. The third round, on `d63c7f7`, was clean: 1,000 conversations of 12 turns and 300 of 25 turns. The fourth, on `d0deb30`, added resent messages and was clean: 200 conversations. The latest, with all 14 languages, was clean: 300 conversations of 14 turns.
+  - a shipment returned, or opted out, elsewhere between the proposal and the "yes": no write sent;
+  - an operator booking a delivery, correcting an address, switching to prepaid and returning a parcel from the desk: one write each, and a second press refused.
+- **Conversation fuzzing:** `tests/integration/test_fuzz.py` drives random multilingual customers through the shared engine against the fake TMS with injected faults, crashes, takeovers, clock jumps and shipments changed elsewhere, and checks safety invariants after every run. The first four rounds ran 3,400 conversations. The first two rounds found defects 2 to 6 below, all fixed with regression tests. The third round, on `d63c7f7`, was clean: 1,000 conversations of 12 turns and 300 of 25 turns. The fourth, on `d0deb30`, added resent messages and was clean: 200 conversations. The fifth, with all 14 languages, was clean: 300 conversations of 14 turns. The latest also presses the operator's buttons at random and checks that each write follows a yes to a message naming that change. It was clean: 360 conversations of 12 turns.
 
-- **Production:** <https://relay-ndr.vercel.app> runs `332c9e9` with schema revision 0006. On 22 Dec 2026, about 18:50 UTC, `tools/smoke_eval.py` booked one synthetic shipment through the public evaluator routes. The live TMS sandbox timeline showed exactly one re-attempt with Relay's reference. A Bengali practice delivery was also booked in Chromium with no page errors.
+- **Production:** <https://relay-ndr.vercel.app> ran `332c9e9` with schema revision 0006. On 22 Dec 2026, about 18:50 UTC, `tools/smoke_eval.py` booked one synthetic shipment through the public evaluator routes. The live TMS sandbox timeline showed exactly one re-attempt with Relay's reference. A Bengali practice delivery was also booked in Chromium with no page errors. The desk changes on this branch reach production when it is merged.
 - **Voice on production:** with Sarvam switched on, the owner tried **Listen** and **Record voice note** in a private chat and reported that both work. The tests use an offline fake, and no accuracy was measured.
 
 Defects found and fixed on this branch, each with a test that fails without the fix:
@@ -33,6 +35,9 @@ Defects found and fixed on this branch, each with a test that fails without the 
 6. A returned shipment dropped out of the rescue denominator (1 delivered of 2 read as 100%).
 7. A customer message sent again after its reply was lost was processed twice. The private chat now sends a ref with each message and reuses it for a resend, so the server stores and handles it once (`test_resend.py`). The evaluator routes are unchanged.
 8. After a rollback, an older build met a schema revision it did not know and answered every request with a 503. It now leaves a newer schema alone and serves. [Rolling back](deploy-vercel.md#rolling-back) covers builds from before this change.
+9. A yes could agree to an older proposal. With a Friday booking waiting for a yes just after midnight, "tomorrow" made Relay ask "today or tomorrow?", and "yes" then booked Friday. A yes after the warning about card numbers did the same, also for a return or a payment switch. A yes now counts only when Relay's last message named that exact change (`test_yes_means_this.py`).
+10. After **Hand back to Relay** the case stayed with the team, and the customer's next message got no answer. Handing back now restarts the conversation (`test_desk_actions.py`).
+11. "Can a person help me?", "mujhe agent chahiye" and similar requests got a clarifying question instead of a person (`test_asking_for_a_person_is_heard`).
 
 Also on this branch:
 
@@ -40,6 +45,9 @@ Also on this branch:
 - New product page (`/`), practice desk (`/desk`), private desk (`/ops`) and customer chat, all with native fonts for every language.
 - Brand settings on the desk change behaviour: actions, languages, the name customers see, the reminder delay and night-time quiet hours.
 - The desk shows write-back and safety counters from recorded events.
+- **Operators can finish a case on the desk.** They can book a delivery, correct the address, switch to prepaid, return the parcel, ask the TMS again or mark the case done. Each change uses the same outbox, shipment check and idempotency key as a customer's yes, and needs the operator to state that the customer agreed.
+- The queue opens on the cases that need a person, longest wait first, and says why each one is there. Search accepts any part of an AWB or a brand name. Ready replies come in the customer's language.
+- Customers can tap the open days, the open time slots, and yes or no. A tap sends ordinary text through the same rules as typing.
 - One transient TMS error on the PIN check no longer costs the customer a turn.
 
 See [the verification record](evidence.md) for commands, the rubric map and earlier results.
@@ -67,13 +75,15 @@ Either way Relay stops messaging at once, cancels unsent writes and waits for th
 
 1. **No resident worker on Vercel.** Due writes finish on the next customer turn, on desk polling (throttled to every 20 seconds) and on the cron. The Hobby plan allows one cron run a day. A reminder that falls due while nobody uses the system waits for the next request. A paid plan or an external scheduler calling `/api/cron/tick` with `CRON_SECRET` gives minute-level follow-ups.
 2. **Rules tuned on the samples.** 300/300 is agreement on the development set. On messages written separately and scored once before any tuning, the parser read 418 of 470 correctly in the ten newer languages (89%), and between 78 and 86 of 100 in English, Hinglish, Hindi and Tamil. Unseen phrasing usually ends in a clarifying question or a hand-off to the desk.
-3. **Shared operator token.** The desk spans all tenants with one bearer token, and that token also changes brand settings. Changes are logged by brand, not by person. Production needs named operator identities and expiring customer links.
+3. **Shared operator token.** The desk spans all tenants with one bearer token. That token also books, returns and changes brand settings, and the record says "operator", not which one. Production needs named operator identities and expiring customer links.
 4. **Evaluator endpoints are public while enabled.** Each conversation uses its own TMS key and a bad key is refused, but conversations accumulate in the database. Disable `ENABLE_EVAL_ENDPOINTS` after the evaluation and apply a retention policy.
 5. **City on a moved address.** A corrected address keeps the NDR's original city in the `city` field. A typed city stays inside the first address line, and the read-back shows both. Asking for the city whenever the PIN changes district broke 47 of 55 address replays, so it was not shipped. The courier routes by PIN, but the stored city can be wrong.
 6. **Languages typed in Latin letters.** The newer packs cover common romanised words only. Rarer spellings usually end in a clarifying question.
 7. **Contact-level STOP.** STOP cancels Relay's unsent writes in every conversation of the same contact, but records the TMS opt-out only on the current AWB.
 8. **Quiet hours cover timer reminders only.** The evaluator's empty message (silence) still gets its reminder at once, so the evaluator contract does not change.
 9. **Serverless cold starts.** The first request after an idle period connects to Neon and checks the migration head. It can take a few seconds. Migrations run once under an advisory lock.
+10. **A booked delivery cannot be moved from Relay.** The TMS has no way to cancel or change a re-attempt, and a second one sends the courier twice. When a customer asks for another time after booking, the case goes to the desk and the operator changes it in the TMS.
+11. **Operators read the customer's own language.** Ready replies cover common questions, but customer messages are not translated on the desk.
 
 ## Next actions
 
@@ -104,5 +114,5 @@ To rehearse the Vercel runtime locally, start the fake TMS (`python -m relay.sim
   - the reminder delay;
   - quiet hours in IST. Reminders due inside them wait until they end. Equal start and end hours turn them off.
 - Raw chat text is retained in PostgreSQL. Address drafts and address write payloads are encrypted, as are tenant TMS keys.
-- **Check delivery** reads the TMS. The verified percentage uses unique delivered shipments divided by unique shipments with a checked terminal status. A booking alone stays pending. Set `RELAY_TOTAL_COST_INR` only if the cost matches the checked cohort. The desk divides it by confirmed deliveries after NDR. This is an observed cost per delivery, not an estimate of incremental savings.
+- **Check in TMS** reads the shipment. The verified percentage uses unique delivered shipments divided by unique shipments with a checked terminal status. A booking alone stays pending. Set `RELAY_TOTAL_COST_INR` only if the cost matches the checked cohort. The desk divides it by confirmed deliveries after NDR. This is an observed cost per delivery, not an estimate of incremental savings.
 - Apply `alembic upgrade head` before starting the API and worker with Docker. On Vercel the function migrates itself on cold start. Revision 0004 adds the request window and the customer matching tag. Revision 0005 allows one platform-wide settings row per brand. Revision 0006 lets a resent customer message be recognised. Keep `RELAY_SECRET_KEY` stable: changing it makes stored keys and addresses unreadable.
