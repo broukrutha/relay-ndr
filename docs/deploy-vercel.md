@@ -45,7 +45,7 @@ Open **Settings → Environment Variables**, add the following for Production (a
 
 Never put these values in the repository, the browser or a chat. The tenant TMS key always arrives per conversation in the evaluator request, so Relay needs no global TMS key.
 
-**STOP wording.** The written brief and the dialogue skill ask for silence after STOP. The labelled samples expect "confirm opt-out once, send nothing more". Both modes record the opt-out in the TMS and suppress everything afterwards. Choose `confirm_once` only if you accept the sample behaviour over the brief.
+**STOP wording.** The written brief and the dialogue skill ask for silence after STOP. The labelled samples expect "confirm opt-out once, send nothing more". Both modes record the opt-out in the TMS and suppress everything afterwards. Choose `confirm_once` only if you accept the sample behaviour over the brief. The challenge deployment uses `confirm_once` (the owner's decision, recorded in [the status page](status.md)).
 
 ## 4. Deploy to production
 

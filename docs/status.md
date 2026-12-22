@@ -18,14 +18,16 @@ Relay runs the same conversation engine behind the customer chat, the operations
 | Hindi and Tamil wording | No native-speaker review yet | Review `relay/conversation/templates.py` and `recovery.py` copy |
 | Live model (Sarvam) | No key used; default mode is offline rules | Set `MODEL_MODE=sarvam` and `SARVAM_API_KEY`, then re-run the replay |
 
-## Decision needed: STOP acknowledgement
+## Decision: STOP acknowledgement
 
 The brief says to go silent after STOP. The sample conversations expect one short confirmation. `RELAY_STOP_ACK` controls this:
 
 - `silent` (default) sends nothing after STOP.
 - `confirm_once` sends exactly one confirmation in the customer's language, and never during a human takeover.
 
-Either way Relay stops messaging at once, cancels unsent writes and waits for the TMS opt-out write (up to `EVAL_WRITE_DEADLINE_S`) before it answers. Nothing is sent after that. Pick one before the evaluation run and set it in the deployment.
+Either way Relay stops messaging at once, cancels unsent writes and waits for the TMS opt-out write (up to `EVAL_WRITE_DEADLINE_S`) before it answers. Nothing is sent after that.
+
+**Decided 2026-12-22:** the owner chose `confirm_once`. It is set as `RELAY_STOP_ACK` for Vercel Production, so the evaluator receives one confirmation after STOP and empty `messages` arrays after that. Local runs keep `silent` as the default. `test_confirm_once_acknowledges_exactly_once` (English and Hindi) and the acceptance suite cover `confirm_once`; `test_stop_is_silent_by_default` covers `silent`.
 
 ## Remaining risks
 
@@ -39,11 +41,10 @@ Either way Relay stops messaging at once, cancels unsent writes and waits for th
 
 ## Next actions
 
-1. Owner: in the Vercel project `relay-ndr`, connect the GitHub repository (**Settings → Git**) and add `OPS_TOKEN` and `CRON_SECRET` for Production. The Neon database (Singapore) and the other variables already exist.
+1. Owner: in the Vercel project `relay-ndr`, connect the GitHub repository (**Settings → Git**) and add `OPS_TOKEN` and `CRON_SECRET` for Production. The evaluator endpoints start without them; the desk needs `OPS_TOKEN` and the daily cron needs either one. The Neon database (Singapore), `RELAY_STOP_ACK` and the other variables already exist.
 2. Deploy: merge PR 6 so `main` deploys to production, or deploy the PR branch to production directly.
 3. Run `tools/smoke_eval.py --relay <public URL> --tms https://d2fx6o52qv8n2b.cloudfront.net` from outside and record the result in [the verification record](evidence.md).
-4. Set `RELAY_STOP_ACK`.
-5. Native-speaker review of Hindi and Tamil copy.
+4. Native-speaker review of Hindi and Tamil copy.
 
 ## Resume work
 
