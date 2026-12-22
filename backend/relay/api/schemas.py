@@ -17,6 +17,10 @@ class CustomerMessage(BaseModel):
     text: str = Field(max_length=4000)
 
 
+class ChatInput(CustomerMessage):
+    dictated: bool = False
+
+
 class TakeoverRequest(BaseModel):
     model_config = ConfigDict(extra="ignore")
     agent: str = Field(default="desk", max_length=80)

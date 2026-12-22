@@ -1,4 +1,9 @@
-"""Database engine and session factory."""
+"""Database engine and session factory.
+
+Server-side prepared statements are disabled so the same code works through
+transaction-mode connection poolers (Neon's pooled endpoint, PgBouncer), which
+serverless deployments rely on.
+"""
 
 from __future__ import annotations
 
@@ -6,6 +11,13 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 
-def make_session_factory(database_url: str) -> sessionmaker:
-    engine = create_engine(database_url, pool_pre_ping=True, pool_size=10, max_overflow=10)
+def make_session_factory(database_url: str, *, serverless: bool = False) -> sessionmaker:
+    engine = create_engine(
+        database_url,
+        pool_pre_ping=True,
+        pool_size=3 if serverless else 10,
+        max_overflow=7 if serverless else 10,
+        pool_recycle=300 if serverless else -1,
+        connect_args={"prepare_threshold": None, "connect_timeout": 15},
+    )
     return sessionmaker(bind=engine, expire_on_commit=False)

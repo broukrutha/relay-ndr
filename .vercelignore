@@ -1,0 +1,11 @@
+# Never upload private data, local environments or test material to Vercel.
+private/
+.env
+.env.*
+*.jsonl
+*.zip
+backend/.venv/
+backend/tests/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/

@@ -74,7 +74,7 @@ def conversation_view(session: Session, conv: Conversation, *, with_events: bool
     actions = session.scalars(select(Action).where(Action.ndr_pk == ndr.id).order_by(Action.created_at)).all()
     view = conversation_summary(conv, ndr, list(actions))
     view["messages"] = [
-        {"actor": m.actor, "text": m.text, "template": m.template, "language": m.language, "at": _ts(m.created_at)}
+        {"actor": m.actor, "channel": m.channel, "text": m.text, "template": m.template, "language": m.language, "at": _ts(m.created_at)}
         for m in messages
     ]
     if with_events:

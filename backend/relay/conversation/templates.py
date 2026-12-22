@@ -185,7 +185,115 @@ _T: dict[str, dict[str, str]] = {
         "hi": "आपकी {date}, {slot} वाली बुकिंग की पुष्टि अभी कूरियर सिस्टम से हो रही है। पुष्टि होते ही यहीं बताएँगे।",
         "ta": "உங்கள் {date}, {slot} முன்பதிவு இன்னும் கூரியர் அமைப்புடன் உறுதி செய்யப்படுகிறது. உறுதியானதும் இங்கே தெரிவிப்போம்.",
     },
+    "opener_address": {
+        "en": "Hello from {brand} delivery support. Your order (AWB ending {tail}) could not be delivered because {reason}. Please share your house number, street, a nearby landmark and the six-digit PIN code, and we'll update the address.",
+        "hinglish": "Namaste! {brand} delivery support se message hai. Aapka order (AWB ending {tail}) deliver nahi ho paaya kyunki {reason}. Please house number, gali, paas ka landmark aur 6-digit PIN code bhejiye, hum address update kar denge.",
+        "hi": "नमस्ते! {brand} डिलीवरी सहायता की ओर से संदेश। आपका ऑर्डर (AWB के आख़िरी अंक {tail}) डिलीवर नहीं हो सका क्योंकि {reason}। कृपया मकान नंबर, गली, पास की कोई निशानी और 6 अंकों का पिन कोड भेजें, हम पता अपडेट कर देंगे।",
+        "ta": "வணக்கம்! {brand} டெலிவரி உதவி மையத்திலிருந்து. {reason}, உங்கள் ஆர்டர் (AWB கடைசி இலக்கங்கள் {tail}) டெலிவரி செய்யப்படவில்லை. வீட்டு எண், தெரு, அருகிலுள்ள அடையாளம் மற்றும் 6 இலக்க PIN குறியீட்டை அனுப்புங்கள்; முகவரியைப் புதுப்பிக்கிறோம்.",
+    },
+    "opener_prepaid": {
+        "en": "Hello from {brand} delivery support. Your cash-on-delivery order (AWB ending {tail}) could not be handed over because {reason}. Would you like to pay online instead (the delivery service will send an official payment link), or choose another delivery time?",
+        "hinglish": "Namaste! {brand} delivery support se message hai. Aapka cash-on-delivery order (AWB ending {tail}) deliver nahi ho paaya kyunki {reason}. Kya aap online pay karna chahenge (delivery service official payment link bhejegi), ya delivery ka koi aur time chunenge?",
+        "hi": "नमस्ते! {brand} डिलीवरी सहायता की ओर से संदेश। आपका कैश-ऑन-डिलीवरी ऑर्डर (AWB के आख़िरी अंक {tail}) डिलीवर नहीं हो सका क्योंकि {reason}। क्या आप ऑनलाइन भुगतान करना चाहेंगे (डिलीवरी सेवा आधिकारिक भुगतान लिंक भेजेगी), या डिलीवरी का कोई और समय चुनेंगे?",
+        "ta": "வணக்கம்! {brand} டெலிவரி உதவி மையத்திலிருந்து. {reason}, உங்கள் கேஷ்-ஆன்-டெலிவரி ஆர்டர் (AWB கடைசி இலக்கங்கள் {tail}) டெலிவரி செய்யப்படவில்லை. ஆன்லைனில் பணம் செலுத்த விரும்புகிறீர்களா (டெலிவரி சேவை அதிகாரப்பூர்வ கட்டண இணைப்பை அனுப்பும்), அல்லது வேறு டெலிவரி நேரம் வேண்டுமா?",
+    },
+    "opener_refusal": {
+        "en": "Hello from {brand} delivery support. Our courier noted that your order (AWB ending {tail}) {reason}. Do you recognise this order? Would you like another delivery attempt, or should we return it to the sender?",
+        "hinglish": "Namaste! {brand} delivery support se message hai. Courier ke hisaab se aapka order (AWB ending {tail}) {reason}. Kya ye order aapka hai? Dobara delivery chahiye ya ise sender ko return kar dein?",
+        "hi": "नमस्ते! {brand} डिलीवरी सहायता की ओर से संदेश। कूरियर के अनुसार आपका ऑर्डर (AWB के आख़िरी अंक {tail}) {reason}। क्या यह आपका ऑर्डर है? दोबारा डिलीवरी चाहिए या इसे भेजने वाले को लौटा दें?",
+        "ta": "வணக்கம்! {brand} டெலிவரி உதவி மையத்திலிருந்து. கூரியர் குறிப்பின்படி உங்கள் ஆர்டர் (AWB கடைசி இலக்கங்கள் {tail}) {reason}. இந்த ஆர்டரை அறிவீர்களா? மீண்டும் டெலிவரி வேண்டுமா அல்லது அனுப்பியவருக்குத் திருப்பி அனுப்பவா?",
+    },
+    "reminder_proposal": {
+        "en": "Just checking: should we re-deliver on {date}, {slot}? Reply YES to confirm, or tell me another day or slot.",
+        "hinglish": "Bas confirm karna tha: kya {date}, {slot} ko dobara delivery kar dein? Theek hai to HAAN likhiye, ya koi aur din ya slot bataiye.",
+        "hi": "बस पुष्टि करनी थी: क्या {date}, {slot} को दोबारा डिलीवरी कर दें? ठीक है तो 'हाँ' लिखें, या कोई और दिन या समय बताएँ।",
+        "ta": "ஒரு நினைவூட்டல்: {date}, {slot} நேரத்தில் மீண்டும் டெலிவரி செய்யலாமா? சரி என்றால் 'ஆம்' என்று பதில் அனுப்புங்கள், அல்லது வேறு நாள் அல்லது நேரம் சொல்லுங்கள்.",
+    },
+    "opt_out_ack": {
+        "en": "Okay, you won't receive any more messages from us about this delivery.",
+        "hinglish": "Theek hai, is delivery ke baare mein aapko ab koi message nahi bheja jayega.",
+        "hi": "ठीक है, इस डिलीवरी के बारे में अब आपको कोई संदेश नहीं भेजा जाएगा।",
+        "ta": "சரி, இந்த டெலிவரி குறித்து இனி உங்களுக்கு எந்தச் செய்தியும் அனுப்பப்படாது.",
+    },
 }
+
+# Courier remarks are free text from the TMS. They are mapped to fixed,
+# translated wording by keyword and are never echoed to customers verbatim.
+_REASON_RULES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
+    ("ADDRESS_ISSUE", "address_house", ("house number", "house no", "flat number", "incomplete")),
+    ("ADDRESS_ISSUE", "address_landmark", ("landmark", "locate", "could not find", "not found")),
+    ("ADDRESS_ISSUE", "address_pin", ("pincode", "pin code", "pin mismatch")),
+    ("COD_NOT_READY", "cod_cash", ("cash", "money", "amount")),
+    ("CUSTOMER_REFUSED", "refused_not_ordered", ("not ordered", "never ordered", "did not order", "didn't order")),
+    ("CUSTOMER_REFUSED", "refused_door", ("door", "refused", "rejected")),
+)
+_REASON_DEFAULT = {"ADDRESS_ISSUE": "address_other", "COD_NOT_READY": "cod_other", "CUSTOMER_REFUSED": "refused_other"}
+_REASONS: dict[str, dict[str, str]] = {
+    "address_house": {
+        "en": "the house number was missing from the address",
+        "hinglish": "address mein house number nahi tha",
+        "hi": "पते में मकान नंबर नहीं था",
+        "ta": "முகவரியில் வீட்டு எண் இல்லாததால்",
+    },
+    "address_landmark": {
+        "en": "our courier could not locate the address",
+        "hinglish": "courier address dhoondh nahi paaye",
+        "hi": "कूरियर पता नहीं ढूँढ पाए",
+        "ta": "கூரியரால் முகவரியைக் கண்டுபிடிக்க முடியாததால்",
+    },
+    "address_pin": {
+        "en": "the PIN code did not match the address",
+        "hinglish": "PIN code address se match nahi hua",
+        "hi": "पिन कोड पते से मेल नहीं खाया",
+        "ta": "PIN குறியீடு முகவரியுடன் பொருந்தாததால்",
+    },
+    "address_other": {
+        "en": "there was a problem with the address",
+        "hinglish": "address mein kuch dikkat thi",
+        "hi": "पते में कुछ समस्या थी",
+        "ta": "முகவரியில் சிக்கல் இருந்ததால்",
+    },
+    "cod_cash": {
+        "en": "the cash payment could not be collected",
+        "hinglish": "cash payment nahi ho paaya",
+        "hi": "नकद भुगतान नहीं हो सका",
+        "ta": "பணம் வசூலிக்க முடியாததால்",
+    },
+    "cod_other": {
+        "en": "the payment could not be completed",
+        "hinglish": "payment complete nahi ho paaya",
+        "hi": "भुगतान पूरा नहीं हो सका",
+        "ta": "கட்டணம் செலுத்த முடியாததால்",
+    },
+    "refused_not_ordered": {
+        "en": "was not recognised at delivery",
+        "hinglish": "delivery ke waqt pehchana nahi gaya",
+        "hi": "डिलीवरी के समय पहचाना नहीं गया",
+        "ta": "டெலிவரியின்போது அடையாளம் காணப்படவில்லை",
+    },
+    "refused_door": {
+        "en": "was declined at the door",
+        "hinglish": "door par lene se mana kar diya gaya",
+        "hi": "दरवाज़े पर लेने से मना कर दिया गया",
+        "ta": "வாசலில் மறுக்கப்பட்டது",
+    },
+    "refused_other": {
+        "en": "was declined at delivery",
+        "hinglish": "delivery ke waqt lene se mana kar diya gaya",
+        "hi": "डिलीवरी के समय लेने से मना कर दिया गया",
+        "ta": "டெலிவரியின்போது மறுக்கப்பட்டது",
+    },
+}
+
+
+def remark_reason(reason_code: str | None, courier_remark: str | None, language: str | None) -> str:
+    """Translated reason for an opener, chosen from the courier remark by keyword."""
+    remark = (courier_remark or "").casefold()
+    key = next(
+        (k for code, k, words in _REASON_RULES if code == reason_code and any(w in remark for w in words)),
+        _REASON_DEFAULT.get(reason_code or "", "address_other"),
+    )
+    return _REASONS[key][_lang(language)]
 
 
 def _lang(language: str | None) -> str:

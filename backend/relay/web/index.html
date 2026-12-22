@@ -324,7 +324,7 @@
         min-height: calc(100dvh - 105px);
       }
       body.customer .stream {
-        max-height: calc(100dvh - 260px);
+        max-height: max(155px, calc(100dvh - 388px));
       }
       @media (max-width: 1040px) {
         #grid {
@@ -469,6 +469,20 @@
           </div>
           <div id="stream" class="stream" role="log"></div>
           <div class="pad">
+            <div id="speech" hidden style="margin-bottom:12px">
+              <strong id="reminderVoice" hidden>Prefer to speak? Try a voice reply.</strong>
+              <div class="row wrap" style="margin:6px 0">
+                <button type="button" id="playAudio">Listen</button>
+                <button type="button" id="record">Speak</button>
+                <select id="speechLang" aria-label="Spoken language" style="width:auto">
+                  <option value="en-IN">English</option>
+                  <option value="hi-IN">हिन्दी / Hinglish</option>
+                  <option value="ta-IN">தமிழ்</option>
+                </select>
+              </div>
+              <small id="audioStatus" role="status"></small>
+              <small>Browser speech may use online services. Avoid personal details.</small>
+            </div>
             <form id="composer" hidden>
               <input
                 id="input"
@@ -491,7 +505,7 @@
     <dialog id="dialog">
       <h2>Simulate a failed delivery</h2>
       <p class="muted">
-        Creates one synthetic shipment in your local simulator.
+        Creates one simulated shipment. Use fictional details only.
       </p>
       <label>Delivery issue<select id="issue"></select></label
       ><label>Language<select id="lang"></select></label>
@@ -500,6 +514,7 @@
         ><button class="primary" id="create">Start conversation</button>
       </div>
     </dialog>
+    <script src="/speech.js"></script>
     <script>
       const $ = (id) => document.getElementById(id),
         customer = location.pathname === "/chat",
@@ -566,7 +581,9 @@
         $("error").textContent = e?.message || "";
         if (e) $("status").textContent = "Check connection";
       }
+      const preview = false;
       async function api(url, body) {
+        if (preview) url = url.replace("/api/ops/", "/api/preview/").replace("/api/chat/", "/api/preview/chat/");
         const res = await fetch(url, {
           cache: "no-store",
           headers: {
@@ -588,8 +605,17 @@
         }
         return res.json();
       }
+      let stopAudio = null, dictated = false;
       function renderThread(d) {
         current = d;
+        if (customer && stopAudio) {
+          $("speech").hidden = d.opted_out;
+          if (d.opted_out) stopAudio();
+          $("reminderVoice").hidden = !d.reminded || d.human_takeover;
+          if (!$("speechLang").dataset.selected) {
+            $("speechLang").value = ({ta:"ta-IN",hi:"hi-IN",hinglish:"hi-IN"})[d.language] || "en-IN";
+          }
+        }
         $("title").textContent = customer ? "Delivery support" : d.shipment.awb;
         $("badge").innerHTML = tag(
           d.opted_out
@@ -622,7 +648,7 @@
               { agent: "Operations", bot: "Relay", customer: "Customer" }[
                 m.actor
               ] +
-              "</b>" +
+              (m.channel === "voice" ? " · Voice" : "") + "</b>" +
               esc(m.text) +
               "<small>" +
               time(m.at) +
@@ -704,10 +730,10 @@
             ]);
             if (n !== seq) return;
             $("login").hidden = true;
-            $("exit").hidden = false;
-            $("demo").hidden = !stats.simulator;
+            $("exit").hidden = preview;
+            $("demo").hidden = !(stats.demo ?? stats.simulator);
             $("subtitle").textContent =
-              (stats.simulator ? "Local simulator" : "Connected TMS") +
+              (preview ? "Practice desk · Use fictional details only" : ({simulator:"Local simulator",sandbox:"TMS sandbox"}[stats.tms_mode] || "Connected TMS")) +
               " · IST · Verified rescue uses " +
               stats.final_shipments +
               " confirmed final shipment outcomes" +
@@ -876,6 +902,7 @@
         e.preventDefault();
         const text = $("input").value.trim();
         if (!text || sending) return;
+        stopAudio?.();
         sending = true;
         $("send").disabled = true;
         $("status").textContent = "Sending…";
@@ -884,9 +911,11 @@
             customer
               ? "/api/chat/" + cid
               : ops + "conversations/" + cid + "/reply",
-            { text },
+            customer ? {text, dictated} : {text},
           );
           $("input").value = "";
+          dictated = false;
+          $("audioStatus").textContent = "";
           await refresh();
         } catch (err) {
           error(err);
@@ -895,13 +924,47 @@
           $("send").disabled = false;
         }
       };
+      if (preview) {
+        key = localStorage.getItem("relay.practice");
+        if (!key) {
+          key = "demo_" + crypto.randomUUID().replaceAll("-", "");
+          localStorage.setItem("relay.practice", key);
+        }
+      }
       if (customer) {
-        [cid, key] = location.hash.slice(1).split(".");
+        if (preview) cid = location.hash.slice(1).split(".")[0];
+        else [cid, key] = location.hash.slice(1).split(".");
+        if (typeof enableSpeech === "function") {
+          $("speechLang").onchange = () => { $("speechLang").dataset.selected = "yes"; };
+          stopAudio = enableSpeech({
+            mic: $("record"), play: $("playAudio"), status: $("audioStatus"),
+            input: $("input"), language: () => $("speechLang").value,
+            onTranscript: () => { dictated = true; },
+            latest: () => current?.messages?.filter(m => m.actor !== "customer").at(-1)?.text,
+          });
+        }
         document.body.className = "customer";
-        $("label").textContent = "Customer chat";
+        $("label").textContent = preview ? "Demo · Fictional details only" : "Customer chat";
         $("grid").style.display = "block";
         for (let k of ["desk", "queue", "activity"]) $(k).hidden = true;
         refresh();
+      } else if (preview) {
+        $("label").textContent = "Interactive demo";
+        (async () => {
+          try {
+            const list = await api(ops + "conversations?limit=1");
+            if (!list.items.length) {
+              const first = await api(ops + "demo", {
+                reason: "CUSTOMER_NOT_REACHABLE",
+                language: "en",
+              });
+              cid = first.conversation_id;
+            }
+            await refresh();
+          } catch (e) {
+            error(e);
+          }
+        })();
       } else $("login").hidden = false;
       setInterval(() => {
         if (active && !sending && !document.hidden) refresh();

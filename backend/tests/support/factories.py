@@ -24,6 +24,7 @@ def seed_ndr(
     awb: str | None = None,
     ndr_id: str | None = None,
     attempt_no: int = 1,
+    remark: str = "Phone not reachable at door",
 ) -> dict[str, Any]:
     n = next(_counter)
     ndr = {
@@ -31,7 +32,7 @@ def seed_ndr(
         "awb": awb or f"AWBT{n:09d}",
         "brand": "Acme Test",
         "reason_code": reason,
-        "courier_remark": "Phone not reachable at door",
+        "courier_remark": remark,
         "attempt_no": attempt_no,
         "attempted_at": "2027-01-08T09:10:00+05:30",
         "payment_mode": "COD",

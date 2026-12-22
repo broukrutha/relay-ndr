@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "fastapi",
+  "regions": [
+    "sin1"
+  ],
+  "functions": {
+    "app.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{private/**,docs/**,tools/**,backend/tests/**,backend/.venv/**,**/__pycache__/**,**/*.jsonl,**/*.zip,**/*.csv}"
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/tick",
+      "schedule": "17 3 * * *"
+    }
+  ]
+}

@@ -19,6 +19,8 @@ The rules, in plain words:
 5. Success is claimed only on a 2xx from the TMS (`acknowledged`) or a
    matching timeline entry (`verified`).
 6. After max attempts the action is escalated to the desk with its evidence.
+   The same happens when the timeline cannot be read, or never shows an
+   acknowledged write, after MAX_READ_CHECKS reads with growing backoff.
 """
 
 from __future__ import annotations
@@ -38,7 +40,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from relay.core import audit
 from relay.core.clock import Clock
-from relay.db.models import Action, Tenant
+from relay.db.models import Action, Conversation, Tenant
 from relay.integrations.tms.client import (
     TmsAmbiguous,
     TmsClient,
@@ -55,6 +57,11 @@ CLAIMABLE = ("pending", "in_flight", "uncertain", "acknowledged")
 SETTLED = ("acknowledged", "verified", "failed", "cancelled")
 BACKOFF_BASE_S = 1.0
 BACKOFF_CAP_S = 60.0
+# Timeline reads (verification and reconciliation) back off on their own count
+# so a write that never shows up cannot poll the tenant's rate budget forever.
+READ_BACKOFF_BASE_S = 5.0
+READ_BACKOFF_CAP_S = 600.0
+MAX_READ_CHECKS = 8
 RECONCILE_SKEW = timedelta(minutes=2)
 SAFE_RESPONSE_KEYS = ("status", "next_attempt", "opted_out", "reattempt_id")
 
@@ -67,6 +74,13 @@ class Outcome:
     http_status: int | None = None
     evidence: dict[str, Any] | None = None
     events: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+
+
+def _checks(action: Action, name: str) -> int:
+    try:
+        return int((action.evidence or {}).get(name, 0))
+    except (TypeError, ValueError):
+        return 0
 
 
 def _iso(value: datetime | None) -> str | None:
@@ -217,6 +231,11 @@ class ActionRunner:
             )
             if action_id is not None:
                 query = query.where(Action.id == action_id)
+            else:
+                # The live maintenance worker must never send practice requests.
+                query = query.where(Action.conversation_id.not_in(
+                    select(Conversation.id).where(Conversation.channel == "demo")
+                ))
             action = session.scalars(query).first()
             if action is None:
                 return None
@@ -278,12 +297,17 @@ class ActionRunner:
             return self._verify(snap, client)
         if mode == "reconcile":
             if snap["kind"] == "reattempt":
+                evidence = dict(snap.get("evidence") or {})
+                checks = int(evidence.get("reconcile_checks", 0)) + 1
+                evidence["reconcile_checks"] = checks
                 try:
                     shipment = client.get_shipment(snap["awb"])
                 except TmsRateLimited as exc:
-                    return Outcome("uncertain", next_in_s=exc.retry_after, error="reconcile rate limited", http_status=429)
+                    return Outcome("uncertain", next_in_s=max(exc.retry_after, self._read_backoff(checks)),
+                                   error="reconcile rate limited", http_status=429, evidence=evidence)
                 except TmsError as exc:
-                    return Outcome("uncertain", next_in_s=self._backoff(snap["attempt_count"]), error=f"reconcile failed: {exc}"[:200])
+                    return Outcome("uncertain", next_in_s=self._read_backoff(checks),
+                                   error=f"reconcile failed: {exc}"[:200], evidence=evidence)
                 match = find_timeline_match(shipment, snap["payload"], snap["first_sent_at"])
                 if match:
                     return Outcome("verified", evidence={"source": "timeline_reconcile", "entry": match},
@@ -341,18 +365,20 @@ class ActionRunner:
 
     def _verify(self, snap: dict[str, Any], client: TmsClient) -> Outcome:
         evidence = dict(snap.get("evidence") or {})
+        checks = int(evidence.get("verify_checks", 0)) + 1
+        evidence["verify_checks"] = checks
         try:
             shipment = client.get_shipment(snap["awb"])
         except TmsRateLimited as exc:
-            return Outcome("acknowledged", next_in_s=exc.retry_after, evidence=evidence)
+            return Outcome("acknowledged", next_in_s=max(exc.retry_after, self._read_backoff(checks)), evidence=evidence)
         except TmsError:
-            return Outcome("acknowledged", next_in_s=self._backoff(snap["attempt_count"]), evidence=evidence)
+            return Outcome("acknowledged", next_in_s=self._read_backoff(checks), evidence=evidence)
         match = find_timeline_match(shipment, snap["payload"], snap["first_sent_at"])
         if match:
             evidence["timeline"] = match
             return Outcome("verified", evidence=evidence, events=[("action.verified", {"entry": match})])
-        return Outcome("acknowledged", next_in_s=self._backoff(snap["attempt_count"]), evidence=evidence,
-                       events=[("action.verify_pending", {})])
+        return Outcome("acknowledged", next_in_s=self._read_backoff(checks), evidence=evidence,
+                       events=[("action.verify_pending", {"checks": checks})])
 
     def _record_resend(self, snap: dict[str, Any]) -> None:
         now = self.clock.now()
@@ -370,6 +396,10 @@ class ActionRunner:
 
     def _backoff(self, attempt: int) -> float:
         base = min(BACKOFF_CAP_S, BACKOFF_BASE_S * (2 ** max(0, attempt - 1)))
+        return base * self.rng.uniform(0.5, 1.0)
+
+    def _read_backoff(self, checks: int) -> float:
+        base = min(READ_BACKOFF_CAP_S, READ_BACKOFF_BASE_S * (2 ** max(0, checks - 1)))
         return base * self.rng.uniform(0.5, 1.0)
 
     # -- persist outcome ---------------------------------------------------
@@ -407,6 +437,19 @@ class ActionRunner:
                 action.next_attempt_at = None
                 audit.record(session, self.clock, kind="action.escalated", reason="max_attempts",
                              attempts=action.attempt_count, last_error=action.last_error, **ctx)
+            elif outcome.status == "uncertain" and _checks(action, "reconcile_checks") >= MAX_READ_CHECKS:
+                # The timeline stayed unreadable: a person decides, nothing is resent blind.
+                action.escalated = True
+                action.next_attempt_at = None
+                audit.record(session, self.clock, kind="action.escalated", reason="reconcile_unavailable",
+                             checks=_checks(action, "reconcile_checks"), last_error=action.last_error, **ctx)
+            elif outcome.status == "acknowledged" and _checks(action, "verify_checks") >= MAX_READ_CHECKS:
+                # The TMS said 2xx but the write never appeared in the timeline.
+                # The customer was told on the acknowledgement; the desk checks it.
+                action.escalated = True
+                action.next_attempt_at = None
+                audit.record(session, self.clock, kind="action.escalated", reason="not_in_timeline",
+                             checks=_checks(action, "verify_checks"), **ctx)
             if outcome.status == "verified" and previous != "verified":
                 audit.record(session, self.clock, kind="action.settled", status="verified", **ctx)
             elif outcome.status == "failed":

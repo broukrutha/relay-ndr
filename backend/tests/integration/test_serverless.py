@@ -1,0 +1,200 @@
+"""Serverless (Vercel) behaviour: lazy start with safe 503s, migrations under
+an advisory lock, health without secrets, piggyback maintenance and the
+synthetic demo's guard rails."""
+
+from __future__ import annotations
+
+import threading
+from dataclasses import replace
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, inspect, make_url, text
+
+from relay.api.routes.maintenance import Piggyback
+from relay.api.serverless import LazyApp
+from relay.core.config import SANDBOX_TMS_URL
+from relay.db.migrate import alembic_config, head_revision, upgrade_to_head
+from relay.simulators.faketms.transport import Fault, FaultRule
+from tests.support.factories import say, seed_ndr, start
+
+SECRET = "synthetic-secret-for-serverless-tests-0001"
+
+
+@pytest.fixture
+def scratch_db(database_url):
+    """A throwaway database (name ends in _test) for migration checks."""
+    base = make_url(database_url)
+    name = "relay_migrate_test"
+    admin = create_engine(base, isolation_level="AUTOCOMMIT")
+    try:
+        with admin.connect() as conn:
+            conn.execute(text(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)"))
+            conn.execute(text(f"CREATE DATABASE {name}"))
+    except Exception as exc:  # pragma: no cover - depends on database privileges
+        pytest.skip(f"cannot create a scratch database: {type(exc).__name__}")
+    url = base.set(database=name).render_as_string(hide_password=False)
+    yield url
+    with admin.connect() as conn:
+        conn.execute(text(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)"))
+    admin.dispose()
+
+
+def _tables(url):
+    engine = create_engine(url)
+    try:
+        return set(inspect(engine).get_table_names())
+    finally:
+        engine.dispose()
+
+
+def test_upgrade_to_head_on_an_empty_database_and_again(scratch_db):
+    assert upgrade_to_head(scratch_db) == head_revision()
+    assert {"tenants", "ndrs", "conversations", "messages", "actions", "events"} <= _tables(scratch_db)
+    assert upgrade_to_head(scratch_db) == head_revision()  # idempotent
+
+
+def test_concurrent_cold_starts_migrate_once(scratch_db):
+    results, errors = [], []
+
+    def cold_start():
+        try:
+            results.append(upgrade_to_head(scratch_db))
+        except Exception as exc:  # pragma: no cover - the assertion reports it
+            errors.append(type(exc).__name__)
+
+    threads = [threading.Thread(target=cold_start) for _ in range(4)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(60)
+    assert errors == [] and results == [head_revision()] * 4
+
+
+def test_migrations_downgrade_and_upgrade_cleanly(scratch_db):
+    from alembic import command
+
+    cfg = alembic_config()
+    cfg.attributes["database_url"] = scratch_db
+    command.upgrade(cfg, "head")
+    command.downgrade(cfg, "base")
+    assert _tables(scratch_db) <= {"alembic_version"}
+    command.upgrade(cfg, "head")
+    assert "actions" in _tables(scratch_db)
+
+
+@pytest.fixture
+def vercel_env(monkeypatch, database_url):
+    for name in ("DATABASE_URL", "POSTGRES_URL", "DATABASE_URL_UNPOOLED", "POSTGRES_URL_NON_POOLING",
+                 "RELAY_SECRET_KEY", "TMS_BASE_URL", "OPS_TOKEN", "CRON_SECRET", "RELAY_STOP_ACK"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("VERCEL", "1")
+    return monkeypatch
+
+
+def test_lazy_app_reports_missing_settings_by_name(vercel_env):
+    with TestClient(LazyApp()) as c:
+        response = c.get("/healthz")
+    assert response.status_code == 503 and response.headers["retry-after"] == "5"
+    body = response.json()
+    assert body["error"] == "configuration incomplete"
+    assert any("DATABASE_URL" in p for p in body["problems"])
+    assert any("RELAY_SECRET_KEY" in p for p in body["problems"])
+
+
+def test_lazy_app_rejects_a_short_secret_without_echoing_it(vercel_env, database_url):
+    vercel_env.setenv("DATABASE_URL", database_url)
+    vercel_env.setenv("RELAY_SECRET_KEY", "too-short-secret")
+    with TestClient(LazyApp()) as c:
+        response = c.get("/api/eval/conversations")
+    assert response.status_code == 503 and response.json()["error"] == "configuration invalid"
+    assert "too-short-secret" not in response.text
+
+
+def test_lazy_app_never_echoes_a_malformed_database_url(vercel_env):
+    # SQLAlchemy's ValueError quotes what it read as the port: here, the password.
+    vercel_env.setenv("DATABASE_URL", "postgres://relay:hunter2synthetic/nowhere_test")
+    vercel_env.setenv("RELAY_SECRET_KEY", SECRET)
+    with TestClient(LazyApp()) as c:
+        response = c.get("/healthz")
+    assert response.status_code == 503 and response.json()["error"] == "configuration invalid"
+    assert "hunter2" not in response.text and "nowhere_test" not in response.text
+
+
+def test_lazy_app_hides_database_errors(vercel_env):
+    vercel_env.setenv("DATABASE_URL", "postgres://relay:hunter2-synthetic@127.0.0.1:1/nowhere_test")
+    vercel_env.setenv("RELAY_SECRET_KEY", SECRET)
+    with TestClient(LazyApp()) as c:
+        response = c.get("/healthz")
+    assert response.status_code == 503 and response.json()["error"] == "database unavailable"
+    assert "hunter2" not in response.text and "nowhere_test" not in response.text
+
+
+def test_lazy_app_serves_health_when_configured(vercel_env, database_url):
+    vercel_env.setenv("DATABASE_URL", database_url)
+    vercel_env.setenv("RELAY_SECRET_KEY", SECRET)
+    vercel_env.setenv("OPS_TOKEN", "synthetic-ops-token")
+    with TestClient(LazyApp()) as c:
+        response = c.get("/healthz")
+        assert response.status_code == 200
+        body = response.json()
+        assert body["database"] == "ok" and body["schema_revision"] == head_revision()
+        assert body["serverless"] is True and body["tms_mode"] == "sandbox"
+        assert body["eval_endpoints"] is False  # evaluator routes stay off unless enabled
+        assert c.post("/api/eval/conversations", json={"awb": "A", "tms_api_key": "k"}).status_code == 404
+    for secret in (SECRET, "synthetic-ops-token", make_url(database_url).database):
+        assert secret not in response.text
+
+
+def test_health_reports_modes_only(client, settings):
+    body = client.get("/healthz").json()
+    assert body["status"] == "ok" and body["tms_mode"] == "simulator" and body["eval_endpoints"] is True
+    assert settings.secret_key not in str(body) and settings.ops_token not in str(body)
+
+
+def test_desk_polling_advances_due_work_on_serverless(make_app, settings, fake, transport, tenant_key, sf, clock,
+                                                       ops_headers):
+    c = TestClient(make_app(settings, eval_write_deadline_s=0, serverless=True))
+    ndr = seed_ndr(fake, tenant_key, language="en")
+    conv_id, _ = start(c, tenant_key, ndr["awb"])
+    say(c, conv_id, "tomorrow afternoon")
+    transport.add(FaultRule("POST", "/reattempt", Fault.COMMIT_THEN_TIMEOUT))
+    say(c, conv_id, "yes")
+    clock.advance(seconds=5)
+    assert c.get("/api/ops/metrics", headers=ops_headers).status_code == 200
+    detail = c.get(f"/api/ops/conversations/{conv_id}", headers=ops_headers).json()
+    assert detail["state"] == "resolved"
+    assert len(fake.bookings(tenant_key, ndr["awb"])) == 1
+
+
+def test_piggyback_runs_at_most_once_per_interval():
+    calls = []
+
+    class Stub:
+        def maintain(self, **kwargs):
+            calls.append(kwargs)
+            raise RuntimeError("tms down")  # a failure never breaks the desk poll
+
+    piggyback = Piggyback(interval_s=60)
+    assert piggyback.maybe_run(Stub()) is True
+    assert piggyback.maybe_run(Stub()) is False
+    assert len(calls) == 1 and calls[0]["max_actions"] == 5
+
+
+def test_no_piggyback_when_a_worker_exists(app):
+    assert app.state.piggyback is None
+
+
+def test_demo_runs_against_the_simulator(client, ops_headers, sf):
+    response = client.post("/api/ops/demo", headers=ops_headers, json={"reason": "ADDRESS_ISSUE", "language": "ta"})
+    assert response.status_code == 200 and response.json()["conversation_id"].startswith("cnv_")
+
+
+@pytest.mark.parametrize(
+    ("url", "sandbox_demo"),
+    [(SANDBOX_TMS_URL, False), ("https://tms.example.com", True)],
+)
+def test_demo_is_refused_for_real_tenants(make_app, settings, ops_headers, url, sandbox_demo):
+    c = TestClient(make_app(replace(settings, tms_base_url=url, sandbox_demo=sandbox_demo)))
+    assert c.post("/api/ops/demo", headers=ops_headers, json={"reason": "COD_NOT_READY", "language": "en"}).status_code == 404
+    assert c.get("/api/ops/metrics", headers=ops_headers).json()["demo"] is False

@@ -18,7 +18,7 @@ from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
@@ -41,6 +41,8 @@ log = logging.getLogger("relay.engine")
 REATTEMPT_REASONS = {"CUSTOMER_NOT_REACHABLE", "FUTURE_DELIVERY_REQUESTED"}
 OPENERS = {"CUSTOMER_NOT_REACHABLE": "opener_not_reachable", "FUTURE_DELIVERY_REQUESTED": "opener_future"}
 MAX_UNCLEAR = 3
+# States in which the bot is waiting for the customer (silence timer applies).
+ACTIVE_STATES = ("opened", "collecting", "awaiting_confirmation")
 
 
 class ConversationNotFound(Exception):
@@ -149,7 +151,7 @@ class Engine:
                 language=language,
                 draft={},
                 workflow=workflow or "reattempt",
-                followup_due_at=now + timedelta(minutes=30) if automated else None,
+                followup_due_at=now + timedelta(minutes=self.settings.reminder_after_minutes) if automated else None,
                 proposal_version=0,
                 channel=channel,
                 escalation_reason=None if automated else "reason_not_automated_yet",
@@ -179,8 +181,20 @@ class Engine:
                 session, self.clock, kind="message.suppressed", reason="contact_opt_out", **self._ctx(conv)
             )
             return conv_id
-        key = workflow or OPENERS.get(ndr.reason_code, "opener_other")
-        self._say(session, conv, key, brand=ndr.brand or "Dellivery", tail=ndr.awb[-4:])
+        if workflow:
+            # Address, payment and refusal cases open with the brand, the AWB tail
+            # and the courier's reason (mapped to fixed wording, never echoed raw).
+            self._say(
+                session,
+                conv,
+                "opener_" + workflow,
+                brand=ndr.brand or "Dellivery",
+                tail=ndr.awb[-4:],
+                reason=templates.remark_reason(ndr.reason_code, ndr.courier_remark, language),
+            )
+        else:
+            key = OPENERS.get(ndr.reason_code, "opener_other")
+            self._say(session, conv, key, brand=ndr.brand or "Dellivery", tail=ndr.awb[-4:])
         if not automated:
             audit.record(
                 session,
@@ -200,8 +214,26 @@ class Engine:
         self, conversation_id: str, text: str, *, channel: str | None = None
     ) -> list[str]:
         """Process one customer turn from any channel; returns the bot replies.
-        `channel` labels the stored message (defaults to the conversation's)."""
+        `channel` labels the stored message (defaults to the conversation's).
+
+        An empty turn means the customer stayed silent (evaluators replay
+        silence this way): it is handled like the silence timer, never parsed.
+
+        An earlier write left unconfirmed (a serverless instance stopped
+        mid-turn) is finished first, and what that settlement told the
+        customer leads this turn's reply, so no confirmation is lost."""
+        if channel not in ("demo", "demo_voice"):
+            with self.sf() as db:
+                if db.scalar(select(Conversation.channel).where(Conversation.id == conversation_id)) == "demo":
+                    raise ConversationNotFound(conversation_id)
+        recovered = self._finish_open_writes(conversation_id)
+        if not text.strip():
+            return recovered + self.silence(conversation_id)
+        return recovered + self._customer_turn(conversation_id, text, channel=channel)
+
+    def _customer_turn(self, conversation_id: str, text: str, *, channel: str | None) -> list[str]:
         action_id: uuid.UUID | None = None
+        stop_reply: list[str] = []
         with self.sf.begin() as session:
             conv = session.get(Conversation, conversation_id, with_for_update=True)
             if conv is None:
@@ -215,7 +247,7 @@ class Engine:
                 actor="customer",
                 text=text,
                 language=parsed.language,
-                channel=channel or conv.channel,
+                channel="voice" if channel == "demo_voice" else channel or conv.channel,
                 created_at=now,
             )
             session.add(message)
@@ -228,6 +260,7 @@ class Engine:
                 session,
                 self.clock,
                 kind="message.received",
+                channel=message.channel,
                 actor="customer",
                 chars=len(text),
                 language=parsed.language,
@@ -238,7 +271,16 @@ class Engine:
                 audit.record(session, self.clock, kind="message.suppressed", reason="opted_out", **ctx)
                 return []
             if parsed.stop:
+                if parsed.language and parsed.language != conv.language:
+                    conv.language = parsed.language
                 action_id = self._opt_out(session, conv, ndr)
+                if (
+                    action_id is not None
+                    and self.settings.stop_acknowledgement == "confirm_once"
+                    and not conv.human_takeover
+                ):
+                    # One acknowledgement, tied to the opt-out write; nothing after it.
+                    stop_reply = [self._say(session, conv, "opt_out_ack", action_id=action_id)]
             elif conv.human_takeover:
                 audit.record(session, self.clock, kind="message.suppressed", reason="human_takeover", **ctx)
                 return []
@@ -257,12 +299,16 @@ class Engine:
                 # Synchronous replies belong only to this turn. Another
                 # confirmation may settle before this caller reads its response.
                 if key:
-                    return [self._say(session, conv, key, **kwargs)]
+                    reply = self._say(session, conv, key, **kwargs)
+                    self._schedule_followup(conv, now)
+                    return [reply]
 
         if action_id is None:
             return []
         action = self.runner.run_until_settled(action_id, self.settings.eval_write_deadline_s)
-        if action.kind != "opt_out" and action.status not in SETTLED and not action.escalated:
+        if action.kind == "opt_out":
+            return stop_reply
+        if action.status not in SETTLED and not action.escalated:
             self._pending_notice(conversation_id, action_id)
 
         with self.sf() as session:
@@ -287,7 +333,7 @@ class Engine:
             return ("processing" if conv.state == "booking" else None), {}, None
         if conv.state in ("resolved", "booking"):
             return self._decide(session, conv, ndr, parsed)
-        intent = recovery.intent(text)
+        intent = recovery.intent(text, has_fields=parsed.has_fields)
         if (
             not intent
             and conv.workflow != "address"
@@ -302,6 +348,15 @@ class Engine:
             and recovery.conditional(text)
         ):
             return "redirect", {}, None
+        if intent == "recognised":
+            if (conv.workflow or "reattempt") in ("refusal", "rto"):
+                # The order is wanted after all: drop any pending return, offer delivery.
+                if conv.state == "awaiting_confirmation":
+                    self._clear_proposal(session, conv, reason="order_recognised")
+                conv.workflow, conv.state, conv.draft = "reattempt", "collecting", {}
+                if not parsed.has_fields:
+                    return "ask_both", {}, None
+            intent = None
         if intent in ("close_politely", "no_promise", "redirect", "handoff"):
             if conv.state == "awaiting_confirmation":
                 self._clear_proposal(session, conv, reason="topic_changed")
@@ -769,7 +824,12 @@ class Engine:
             return
         ctx = self._ctx(conv)
         if action.status in ("acknowledged", "verified"):
-            if conv.state in ("booking", "escalated") and not conv.opted_out:
+            if action.status == "acknowledged" and action.escalated:
+                # The TMS returned 2xx but the write never appeared in the
+                # timeline: an operator must check it, so the case goes to the desk.
+                if not conv.opted_out and conv.state != "escalated":
+                    self._escalate(session, conv, "write_not_in_timeline")
+            elif conv.state in ("booking", "escalated") and not conv.opted_out:
                 conv.state = "resolved"
                 audit.record(session, self.clock, kind="conversation.resolved", action_id=action.id, **ctx)
             if not action.customer_notified:
@@ -832,28 +892,118 @@ class Engine:
                 self._create_conversation(session, ndr)
         return result.next_page
 
-    def followups(self):
+    def followups(self, limit: int = 100) -> int:
+        """Silence timer: one reminder, then hand the case to the desk."""
         now = self.clock.now()
         with self.sf.begin() as session:
             rows = session.scalars(
                 select(Conversation)
                 .where(Conversation.followup_due_at <= now)
                 .order_by(Conversation.followup_due_at)
-                .limit(100)
+                .limit(limit)
                 .with_for_update(skip_locked=True)
             ).all()
             for conv in rows:
                 conv.followup_due_at = None
-                if not self._can_message(conv) or conv.last_customer_at or conv.state != "opened":
-                    continue
-                if conv.reminder_count:
-                    self._escalate(session, conv, "no_reply")
-                else:
-                    self._say(session, conv, "reminder")
-                    conv.reminder_count = 1
-                    conv.followup_due_at = now + timedelta(minutes=60)
-                conv.updated_at = now
+                self._handle_silence(session, conv, now)
             return len(rows)
+
+    def silence(self, conversation_id: str) -> list[str]:
+        """The customer let a turn pass without replying (empty message)."""
+        with self.sf.begin() as session:
+            conv = session.get(Conversation, conversation_id, with_for_update=True)
+            if conv is None:
+                raise ConversationNotFound(conversation_id)
+            audit.record(session, self.clock, kind="customer.silent", actor="customer", **self._ctx(conv))
+            text = self._handle_silence(session, conv, self.clock.now())
+            return [text] if text else []
+
+    def _handle_silence(self, session: Session, conv: Conversation, now: datetime) -> str | None:
+        """One reminder per conversation, re-checking STOP and takeover first;
+        a second silence goes to the desk without another message."""
+        if not self._can_message(conv) or conv.state not in ACTIVE_STATES:
+            conv.followup_due_at = None
+            return None
+        conv.updated_at = now
+        if conv.reminder_count:
+            conv.followup_due_at = None
+            self._escalate(session, conv, "no_reply")
+            return None
+        if conv.state == "awaiting_confirmation" and conv.proposal_date and conv.proposal_slot:
+            text = self._say(session, conv, "reminder_proposal", date=conv.proposal_date, slot=conv.proposal_slot)
+        else:
+            text = self._say(session, conv, "reminder")
+        conv.reminder_count = 1
+        conv.followup_due_at = now + timedelta(minutes=self.settings.escalate_after_minutes)
+        return text
+
+    def _schedule_followup(self, conv: Conversation, now: datetime) -> None:
+        """After the bot asks something, arm the silence timer (one reminder, then desk)."""
+        if conv.state in ACTIVE_STATES and self._can_message(conv):
+            minutes = (
+                self.settings.escalate_after_minutes if conv.reminder_count else self.settings.reminder_after_minutes
+            )
+            conv.followup_due_at = now + timedelta(minutes=minutes)
+        else:
+            conv.followup_due_at = None
+
+    def _finish_open_writes(self, conversation_id: str) -> list[str]:
+        """Serverless hosts have no resident worker: before a new turn, push any
+        earlier unconfirmed write of this conversation forward (same key, same
+        payload, reconciliation first). Bounded by recovery_deadline_s.
+
+        A write younger than the synchronous deadline, or one under a live
+        lease, still belongs to the turn that is running it and is left alone."""
+        now = self.clock.now()
+        cutoff = now - timedelta(seconds=self.settings.eval_write_deadline_s)
+        with self.sf() as session:
+            pending = session.scalars(
+                select(Action.id)
+                .where(
+                    Action.conversation_id == conversation_id,
+                    Action.status.in_(("pending", "in_flight", "uncertain")),
+                    Action.escalated.is_(False),
+                    Action.created_at <= cutoff,
+                    or_(Action.lease_expires_at.is_(None), Action.lease_expires_at <= now),
+                )
+                .order_by(Action.created_at)
+            ).all()
+            if not pending:
+                return []
+            last_id = session.scalar(
+                select(func.max(Message.id)).where(Message.conversation_id == conversation_id)
+            ) or 0
+        for action_id in pending:
+            self.runner.run_until_settled(action_id, self.settings.recovery_deadline_s)
+        with self.sf() as session:
+            conv = session.get(Conversation, conversation_id)
+            if conv is None or not self._can_message(conv):
+                return []
+            return list(
+                session.scalars(
+                    select(Message.text)
+                    .where(
+                        Message.conversation_id == conversation_id,
+                        Message.id > last_id,
+                        Message.action_id.in_(pending),
+                        Message.actor == "bot",
+                    )
+                    .order_by(Message.id)
+                )
+            )
+
+    def maintain(self, *, max_actions: int = 20, budget_s: float | None = None) -> dict[str, int]:
+        """One maintenance pass: silence follow-ups (database only), then due
+        writes (retries, reconciliation, verification) until `max_actions` or
+        the time budget runs out. Safe to run concurrently: claims use leases."""
+        followups = self.followups()
+        end = self.clock.now() + timedelta(seconds=budget_s) if budget_s is not None else None
+        actions = 0
+        while actions < max_actions and (end is None or self.clock.now() < end):
+            if self.runner.run_once() is None:
+                break
+            actions += 1
+        return {"actions": actions, "followups": followups}
 
     def set_takeover(self, conversation_id: str, agent: str, active: bool) -> None:
         with self.sf.begin() as session:

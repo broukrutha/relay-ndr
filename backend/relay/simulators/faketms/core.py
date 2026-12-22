@@ -70,8 +70,8 @@ class FakeTmsCore:
         self.timeline_lag_reads = 0
 
     # -- test/demo helpers -------------------------------------------------
-    def create_tenant(self, name: str) -> str:
-        key = "tk_test_" + secrets.token_hex(16)
+    def create_tenant(self, name: str, *, api_key: str | None = None) -> str:
+        key = api_key or "tk_test_" + secrets.token_hex(16)
         with self._lock:
             self._tenants[key] = _Tenant(name=name)
         return key
