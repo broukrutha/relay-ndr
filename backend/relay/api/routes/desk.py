@@ -4,29 +4,28 @@ import hmac
 import logging
 import os
 import re
-from pathlib import Path
 from statistics import median
-from typing import Literal
+from typing import Annotated, Literal
 
 import httpx
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse
-from pydantic import BaseModel, Field, field_validator
+from pydantic import AfterValidator, BaseModel, Field, field_validator
 from sqlalchemy import delete, func, select, text
 from sqlalchemy.dialects.postgresql import insert
 
 from relay.api.deps import get_engine, require_ops
 from relay.api.schemas import ChatInput, CustomerMessage
+from relay.conversation import languages
 from relay.conversation.engine import Engine, NoOpenNdr
 from relay.core import audit
 from relay.core.tenants import TenantKeyExpired
 from relay.db.models import Action, BrandSetting, Conversation, Event, Message, Ndr, Tenant
+from relay.integrations.sarvam.languages import speaks
 from relay.integrations.tms.client import TmsError
 from relay.integrations.tms.status import is_delivered, is_terminal, normalise
 
 router = APIRouter()
 desk = APIRouter(prefix="/api/ops", dependencies=[Depends(require_ops)])
-STATIC = Path(__file__).resolve().parents[2] / "web"
 log = logging.getLogger("relay.desk")
 
 # Safety events counted on the desk: each is recorded where the guard fires.
@@ -40,28 +39,6 @@ SAFETY_EVENTS = {
     "resends_ignored": ("message.duplicate_ignored",),
 }
 OPEN_WRITES = ("pending", "in_flight", "uncertain", "acknowledged")
-
-
-@router.get("/speech.js")
-def speech_controls():
-    return FileResponse(STATIC / "speech.js", media_type="application/javascript")
-
-
-@router.get("/ops")
-@router.get("/")
-@router.get("/chat")
-def home(request: Request):
-    if getattr(request.app.state, "public_demo", False) and (
-        request.url.path == "/" or request.url.query == "practice"
-    ):
-        html = (STATIC / "index.html").read_text(encoding="utf-8")
-        return HTMLResponse(
-            html.replace("const preview = false", "const preview = true"),
-            headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"},
-        )
-    return FileResponse(
-        STATIC / "index.html", headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
-    )
 
 
 def chat_key(engine, cid):
@@ -97,7 +74,7 @@ def read_chat(cid: str, engine: Engine = Depends(get_engine)):
             "calling_agent": enabled(engine)
             and conv.channel == "chat"
             and not (conv.opted_out or conv.human_takeover),
-            "server_voice": sarvam_enabled(engine) and conv.channel == "chat" and not conv.opted_out,
+            "server_voice": sarvam_enabled(engine) and speaks(conv.language) and conv.channel == "chat" and not conv.opted_out,
             "reminded": bool(conv.reminder_count and not conv.last_customer_at),
             "human_takeover": conv.human_takeover,
             "messages": [{"actor": m.actor, "channel": m.channel, "text": m.text, "at": m.created_at} for m in messages],
@@ -286,15 +263,24 @@ def scoped_metrics(engine, tenant_id=None):
 # ----------------------------------------------------------------------
 # brand settings (platform-wide per brand; a tenant's own row still wins)
 # ----------------------------------------------------------------------
-LANGUAGES = ("en", "hinglish", "hi", "ta")
+LANGUAGES = tuple(languages.supported())
 KINDS = ("reattempt", "address", "prepaid", "rto")
 _DISPLAY_NAME = re.compile(r"[^\W_][\w&.,'’ -]{0,59}")
+
+
+def _spoken(code: str) -> str:
+    if code not in LANGUAGES:
+        raise ValueError("unsupported language")
+    return code
+
+
+Spoken = Annotated[str, AfterValidator(_spoken)]
 
 
 class BrandUpdate(BaseModel):
     display_name: str | None = Field(default=None, max_length=60)
     # At least one: to send every case to the team, turn the actions off instead.
-    languages: list[Literal["en", "hinglish", "hi", "ta"]] = Field(min_length=1)
+    languages: list[Spoken] = Field(min_length=1)
     actions_enabled: list[Literal["reattempt", "address", "prepaid", "rto"]]
     reminder_minutes: int = Field(ge=5, le=1440)
     quiet_start_hour: int = Field(ge=0, le=23)
@@ -404,7 +390,7 @@ class Scenario(BaseModel):
         "COD_NOT_READY",
         "CUSTOMER_REFUSED",
     ]
-    language: Literal["en", "hinglish", "hi", "ta"]
+    language: Spoken
 
 
 @desk.post("/demo")

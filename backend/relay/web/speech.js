@@ -1,5 +1,5 @@
 // Browser speech is optional. A transcript always requires review before sending.
-function enableSpeech({mic, play, status, input, language, latest, onTranscript}) {
+function enableSpeech({mic, play, status, input, language, voice, latest, onTranscript}) {
   const Recognizer = window.SpeechRecognition || window.webkitSpeechRecognition;
   let active = null, speaking = null;
   function stop() {
@@ -54,7 +54,7 @@ function enableSpeech({mic, play, status, input, language, latest, onTranscript}
     const text = latest();
     if (!text) {status.textContent = "No reply to read yet."; return;}
     const msg = speaking = new SpeechSynthesisUtterance(text);
-    msg.lang = /[\u0b80-\u0bff]/.test(text) ? "ta-IN" : /[\u0900-\u097f]/.test(text) ? "hi-IN" : "en-IN";
+    msg.lang = /[\u0600-\u0dff]/.test(text) ? voice() : "en-IN";
     msg.onend = msg.onerror = e => {
       if (speaking !== msg) return;
       speaking = null;

@@ -444,3 +444,8 @@ def test_assamese_is_told_from_bengali():
     assert parse("কাল সকালে আসবেন", REF).language == "bn"
     # Bengali keyboards write র where Assamese has ৰ: still understood.
     assert parse("সোমবারে আহিব", REF, "as").date == D(3)
+
+
+@pytest.mark.parametrize("language", ["ur", "ta", "hinglish", "en"])
+def test_the_word_stop_does_not_change_the_language(language):
+    assert parse("STOP", REF, language).language in (None, language)

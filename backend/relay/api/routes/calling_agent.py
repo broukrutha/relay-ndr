@@ -3,7 +3,7 @@ a locale leave Relay; never the AWB, the conversation id or a phone number.
 
 Two providers, both off by default:
 - Sarvam directly (RELAY_SARVAM_SPEECH=true and a server-side SARVAM_API_KEY):
-  speech-to-text with saaras:v3 (language auto-detection, WebM or Ogg) and
+  speech-to-text with saaras:v4 (language auto-detection, WebM or Ogg) and
   text-to-speech of the latest reply with bulbul:v3. This is the speech stack
   of the AI Calling Agent, run inside Relay with Relay's own key.
 - The AI Calling Agent's narrow /relay/transcribe service
@@ -34,6 +34,7 @@ from relay.api.routes.desk import require_chat
 from relay.conversation.engine import Engine
 from relay.db.models import Conversation, Message
 from relay.integrations.sarvam.client import SarvamClient, SarvamError
+from relay.integrations.sarvam.languages import LANGUAGES, script_language, speaks, to_sarvam
 
 router = APIRouter()
 DEFAULT_AGENT_URL = "https://broukrutha-voice-agent.vercel.app/relay/transcribe"
@@ -42,7 +43,8 @@ MAX_SPOKEN_CHARS = 1500
 SPEAK_MIN_INTERVAL_S = 2.0
 AGENT_TYPES = {"audio/webm"}
 SARVAM_TYPES = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/wav": "wav", "audio/x-wav": "wav"}
-LOCALE = {"ta": "ta-IN", "hi": "hi-IN", "hinglish": "hi-IN", "en": "en-IN"}
+HEARD = Literal["auto", "en-IN", "hi-IN", "ta-IN", "te-IN", "kn-IN", "ml-IN", "mr-IN", "gu-IN", "bn-IN", "pa-IN", "or-IN", "od-IN", "ur-IN", "as-IN"]
+AGENT_LOCALES = {"en-IN", "hi-IN", "ta-IN"}
 UNAVAILABLE = "Voice transcription unavailable. Type your reply."
 
 
@@ -108,12 +110,14 @@ def _clean_transcript(text: object) -> str:
 async def transcribe(
     cid: str,
     request: Request,
-    language: Literal["auto", "en-IN", "hi-IN", "ta-IN"] = "auto",
+    language: HEARD = "auto",
     engine: Engine = Depends(get_engine),
 ):
     direct, agent = sarvam_enabled(engine), agent_enabled()
     if not (direct or agent):
         raise HTTPException(404)
+    if language == "or-IN":  # what browsers call Odia
+        language = "od-IN"
     conv = _open_chat(engine, cid)
     content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
     if content_type not in (SARVAM_TYPES if direct else AGENT_TYPES):
@@ -133,7 +137,9 @@ async def transcribe(
         return JSONResponse({"text": text}, headers={"Cache-Control": "no-store"})
 
     # The agent accepts only English, Hindi or Tamil: "auto" uses the chat's language.
-    locale = LOCALE.get(conv.language, "en-IN") if language == "auto" else language
+    locale = to_sarvam(conv.language) if language == "auto" else language
+    if locale not in AGENT_LOCALES:
+        raise HTTPException(503, UNAVAILABLE)
     try:
         async with httpx.AsyncClient(timeout=15, follow_redirects=False, trust_env=False) as client:
             response = await client.post(
@@ -165,12 +171,14 @@ def to_speech(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()[:MAX_SPOKEN_CHARS]
 
 
-def spoken_locale(text: str) -> str:
-    if re.search(r"[\u0b80-\u0bff]", text):
-        return "ta-IN"
-    if re.search(r"[\u0900-\u097f]", text):
-        return "hi-IN"
-    return "en-IN"  # Roman Hinglish reads better with the Indian English voice
+def spoken_locale(text: str, language: str | None = None) -> str | None:
+    """The voice for a reply, or None when Sarvam has none for its language."""
+    script = script_language(text)
+    if script is None:
+        return "en-IN"  # Roman Hinglish reads better with the Indian English voice
+    # Marathi and Assamese share a script with Hindi and Bengali: trust the reply's own language.
+    known = language if language in LANGUAGES and LANGUAGES[language].script == LANGUAGES[script].script else script
+    return to_sarvam(known) if speaks(known) else None
 
 
 class _AudioCache:
@@ -220,7 +228,7 @@ async def speak(cid: str, engine: Engine = Depends(get_engine)):
     _open_chat(engine, cid, allow_takeover=True)
     with engine.sf() as db:
         latest = db.execute(
-            select(Message.id, Message.text)
+            select(Message.id, Message.text, Message.language)
             .where(Message.conversation_id == cid, Message.actor.in_(("bot", "agent")))
             .order_by(Message.id.desc())
             .limit(1)
@@ -232,10 +240,13 @@ async def speak(cid: str, engine: Engine = Depends(get_engine)):
         if CACHE.throttled(cid):
             raise HTTPException(429, "Please wait a moment.")
         text = to_speech(latest.text)
+        voice = spoken_locale(text, latest.language)
+        if voice is None:
+            raise HTTPException(404, "No voice for this language yet.")
 
         def run() -> bytes:
             with _sarvam(engine) as client:
-                return client.synthesize(text, language_code=spoken_locale(text))
+                return client.synthesize(text, language_code=voice)
 
         try:
             audio = await run_in_threadpool(run)

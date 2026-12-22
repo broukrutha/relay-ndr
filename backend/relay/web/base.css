@@ -1,0 +1,146 @@
+/* Colours come from a consignment note: carbon ink on white paper, and the
+   yellow and pink copies for work that needs a person or has failed. */
+:root {
+  --ink: #14161d;
+  --ink-soft: #4d5263;
+  --paper: #fff;
+  --bench: #eef0f4;
+  --line: #d6dae3;
+  --carbon: #1f36c7;
+  --carbon-deep: #16289b;
+  --carbon-wash: #e6eafc;
+  --yellow: #ffe79a;
+  --yellow-ink: #594200;
+  --pink: #fad4d9;
+  --pink-ink: #7f1228;
+  --radius: 6px;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--paper);
+  font: 400 16px/1.5 "Relay", system-ui, sans-serif;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+[hidden] {
+  display: none !important;
+}
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+h1,
+h2,
+h3 {
+  font-weight: 600;
+  text-wrap: balance;
+}
+a {
+  color: var(--carbon);
+  text-underline-offset: 0.2em;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--carbon);
+  outline-offset: 2px;
+}
+[lang="ur"] {
+  line-height: 2.1;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.button:hover {
+  border-color: var(--ink-soft);
+}
+.button:active {
+  transform: translateY(1px);
+}
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.button.primary {
+  background: var(--carbon);
+  border-color: var(--carbon);
+  color: #fff;
+}
+.button.primary:hover {
+  background: var(--carbon-deep);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: inherit;
+  font-size: 19px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.brand svg {
+  width: 24px;
+  height: 24px;
+}
+/* A status is a label stuck on the paperwork: square, and always in words. */
+.label {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 2px;
+  background: var(--bench);
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.label.done {
+  background: var(--carbon-wash);
+  color: var(--carbon-deep);
+}
+.label.person {
+  background: var(--yellow);
+  color: var(--yellow-ink);
+}
+.label.stopped {
+  background: var(--pink);
+  color: var(--pink-ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

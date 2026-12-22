@@ -8,7 +8,7 @@ def test_public_desk_isolation(settings, sf, clock):
     a = {"authorization": "Bearer demo_" + "a" * 32}
     b = {"authorization": "Bearer demo_" + "b" * 32}
     base = "/api/preview"
-    assert "const preview = true" in client.get("/").text
+    assert 'data-practice="true"' in client.get("/desk").text
     assert client.get(base + "/metrics").status_code == 401
     result = client.post(
         base + "/demo", headers=a, json={"reason": "CUSTOMER_NOT_REACHABLE", "language": "en"}
@@ -25,7 +25,7 @@ def test_public_desk_isolation(settings, sf, clock):
     for text in ("tomorrow evening", "yes"):
         assert client.post(chat, headers=a, json={"text": text, "dictated": True}).status_code == 200
     assert client.get(chat, headers=a).json()["messages"][-2]["channel"] == "voice"
-    assert client.get("/speech.js").status_code == 200
+    assert client.get("/assets/speech.js").status_code == 200
     assert client.get(base + "/metrics", headers=a).json()["resolved"] == 1
     assert client.get(base + "/conversations/" + cid, headers=a).status_code == 200
 

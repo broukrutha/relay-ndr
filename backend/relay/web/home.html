@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dellivery Relay</title>
+    <meta
+      name="description"
+      content="Relay rebooks failed deliveries over chat, in fourteen languages, and writes the result to the TMS."
+    />
+    <link rel="preload" href="/assets/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/assets/fonts.css?v={{version}}" />
+    <link rel="stylesheet" href="/assets/base.css?v={{version}}" />
+    <link rel="stylesheet" href="/assets/home.css?v={{version}}" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="/">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 6h11a6 6 0 0 1 0 12H5m4-4-4 4 4 4" fill="none" stroke="#1f36c7" stroke-width="2.6" />
+        </svg>
+        Dellivery Relay
+      </a>
+      <nav>
+        <a href="#fixes">What it handles</a>
+        <a href="#booking">Write-back</a>
+        <a href="#control">Controls</a>
+        <a class="button" href="/ops">Sign in</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="intro">
+        <h1>Failed deliveries, rebooked over chat</h1>
+        <div>
+          <p>
+            Relay messages the customer in their own language, agrees what to
+            change and writes it to the TMS. Your desk sees every step.
+          </p>
+          <a class="button primary" href="/desk">Open the practice desk</a>
+        </div>
+      </section>
+
+      <section class="stage" aria-label="A sample conversation and its shipment">
+        <div class="bench">
+          <div class="chat">
+            <div class="chat-head">
+              <strong>Customer chat</strong>
+              <button class="button" id="replay" type="button">Replay</button>
+            </div>
+            <ol id="messages"></ol>
+          </div>
+          <div class="wire" aria-hidden="true"><i></i></div>
+          <div class="note">
+            <div class="sheet">
+              <div class="sheet-head">
+                <div>
+                  <h2>Shipment ending 4127</h2>
+                  <p>Sample, brand Acme</p>
+                </div>
+                <svg id="barcode" aria-hidden="true"></svg>
+              </div>
+              <dl>
+                <dt>Attempt 1</dt>
+                <dd>Not delivered <span class="label stopped">Customer unreachable</span></dd>
+              </dl>
+            </div>
+            <div class="feed">
+              <div class="slip" id="slip">
+                <dl>
+                  <dt>Attempt 2</dt>
+                  <dd>Sat, 9 Jan, morning <span class="label done">Booked</span></dd>
+                  <dt>Agreed by</dt>
+                  <dd>Customer, in <span id="slipLanguage">English</span></dd>
+                  <dt>TMS</dt>
+                  <dd>Written once and found on the shipment timeline</dd>
+                </dl>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="languages" role="group" aria-label="Language of the sample" id="languages"></div>
+      </section>
+
+      <section class="fixes" id="fixes">
+        <h2>What a customer can settle without a call</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Courier reports</th>
+              <th>Relay agrees with the customer</th>
+              <th>TMS receives</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th>Customer unreachable</th>
+              <td>A day and a slot that are still open</td>
+              <td>New attempt</td>
+            </tr>
+            <tr>
+              <th>Later delivery requested</th>
+              <td>The date, checked against Sundays and the booking window</td>
+              <td>New attempt</td>
+            </tr>
+            <tr>
+              <th>Address problem</th>
+              <td>House number, landmark and a PIN code the courier serves</td>
+              <td>Corrected address</td>
+            </tr>
+            <tr>
+              <th>Cash not ready</th>
+              <td>A switch to paying online, never card details in chat</td>
+              <td>Prepaid order</td>
+            </tr>
+            <tr>
+              <th>Order refused</th>
+              <td>Whether the order is really unwanted</td>
+              <td>Return, or a new attempt</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="booking" id="booking">
+        <div class="pinned">
+          <div class="booking-text">
+            <h2>One confirmation, one booking</h2>
+            <p>Connections drop. The courier still gets a single job.</p>
+            <ol id="steps">
+              <li>Relay sends the booking with its own reference.</li>
+              <li>The TMS books it, but the reply is lost on the way back.</li>
+              <li>Relay reads the shipment timeline before trying again.</li>
+              <li>Its reference is there. The booking stands and nothing is sent twice.</li>
+            </ol>
+          </div>
+          <div class="lanes" aria-hidden="true">
+            <div class="lane"><b>Relay</b></div>
+            <div class="lane"><b>TMS</b></div>
+            <div class="hop out" style="--row: 1"><span>Book Sat morning, ref 7f3a</span><i><b></b></i></div>
+            <div class="event" style="--row: 2">Booked, ref 7f3a</div>
+            <div class="hop back lost" style="--row: 3"><span>Reply lost</span><i><b></b></i></div>
+            <div class="hop out" style="--row: 4"><span>Read timeline</span><i><b></b></i></div>
+            <div class="hop back" style="--row: 5"><span>Found ref 7f3a</span><i><b></b></i></div>
+            <div class="event left" style="--row: 6">Booking confirmed</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="control" id="control">
+        <h2>Your team sets the limits</h2>
+        <dl>
+          <div>
+            <dt>Nothing changes without a yes</dt>
+            <dd>Relay reads the change back and waits. A yes to a different day is asked again.</dd>
+          </div>
+          <div>
+            <dt>STOP is final</dt>
+            <dd>Messages end, unsent work is cancelled and the opt-out goes to the TMS.</dd>
+          </div>
+          <div>
+            <dt>Anyone can take over</dt>
+            <dd>When an operator steps in, Relay goes quiet until they hand the chat back.</dd>
+          </div>
+          <div>
+            <dt>Rules per brand</dt>
+            <dd>Choose the actions, languages, reminder time and quiet hours for each brand.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="close">
+        <h2>Run a failed delivery yourself</h2>
+        <p>The practice desk uses made-up shipments and needs no account.</p>
+        <a class="button" href="/desk">Open the practice desk</a>
+      </section>
+    </main>
+
+    <script type="application/json" id="samples">{{samples}}</script>
+    <script type="application/json" id="languageList">{{languages}}</script>
+    <script src="/assets/vendor/gsap.min.js?v={{version}}"></script>
+    <script src="/assets/vendor/ScrollTrigger.min.js?v={{version}}"></script>
+    <script src="/assets/home.js?v={{version}}"></script>
+  </body>
+</html>

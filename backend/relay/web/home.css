@@ -1,0 +1,500 @@
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 64px;
+}
+body {
+  --gutter: clamp(20px, 5vw, 72px);
+}
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+  padding: 0 var(--gutter);
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.top nav {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+.top nav a:not(.button) {
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+.top nav a:not(.button):hover {
+  color: var(--ink);
+}
+
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(280px, 1fr);
+  gap: 24px 64px;
+  align-items: end;
+  padding: clamp(44px, 7vw, 92px) var(--gutter) clamp(32px, 4vw, 52px);
+}
+.intro h1 {
+  max-width: 17ch;
+  font-size: clamp(44px, 6.2vw, 96px);
+  font-stretch: 86%;
+  font-weight: 640;
+  letter-spacing: -0.025em;
+  line-height: 0.94;
+}
+.intro p {
+  max-width: 38ch;
+  margin-bottom: 22px;
+  font-size: 19px;
+  color: var(--ink-soft);
+}
+.intro .button {
+  min-height: 48px;
+  padding: 0 22px;
+}
+
+/* The sample: chat on the left, the consignment note it changes on the right. */
+.stage {
+  background: var(--bench);
+  padding: clamp(24px, 4vw, 56px) var(--gutter) 0;
+}
+.bench {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) clamp(32px, 6vw, 96px) minmax(0, 1fr);
+  align-items: start;
+  min-height: 590px;
+}
+.chat {
+  background: var(--paper);
+  border-radius: 10px;
+  min-height: 550px;
+}
+.chat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px 12px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.chat-head .button {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 15px;
+}
+#messages {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+}
+#messages li {
+  max-width: 82%;
+  width: fit-content;
+  padding: 9px 13px;
+  border-radius: 12px 12px 12px 3px;
+  background: var(--bench);
+  will-change: transform, opacity;
+}
+#messages li.customer {
+  justify-self: end;
+  border-radius: 12px 12px 3px 12px;
+  background: var(--carbon);
+  color: #fff;
+}
+.wire {
+  align-self: start;
+  height: 2px;
+  margin-top: 294px;
+  overflow: hidden;
+}
+.wire i {
+  display: block;
+  height: 100%;
+  background: var(--carbon);
+  transform-origin: left;
+}
+.sheet,
+.slip {
+  background: var(--paper);
+  padding: 22px 24px;
+}
+.sheet {
+  position: relative;
+  z-index: 1;
+  border-radius: 4px 4px 0 0;
+}
+.sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 20px;
+}
+.sheet-head h2 {
+  font-size: 24px;
+  line-height: 1.2;
+}
+.sheet-head p {
+  color: var(--ink-soft);
+}
+#barcode {
+  flex: none;
+  width: 148px;
+  height: 46px;
+}
+.note dl {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+}
+.note dt,
+.note dd {
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+}
+.note dt {
+  color: var(--ink-soft);
+}
+.note dd {
+  font-weight: 500;
+}
+.note .label {
+  margin-left: 6px;
+}
+/* The second attempt feeds out from under the first, like the next copy. */
+.feed {
+  overflow: hidden;
+  padding-bottom: 8px;
+}
+.slip {
+  padding-top: 0;
+  border-radius: 0 0 4px 4px;
+  will-change: transform;
+}
+.slip dt:first-child,
+.slip dt:first-child + dd {
+  border-top: 2px dashed var(--line);
+}
+.languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  margin: 24px calc(var(--gutter) * -1) 0;
+  padding: 10px calc(var(--gutter) - 12px);
+  background: var(--paper);
+  border-block: 1px solid var(--line);
+}
+.languages button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  font-family: "Relay Names", "Relay", system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.languages button:hover {
+  background: var(--bench);
+  color: var(--ink);
+}
+.languages button[aria-pressed="true"] {
+  background: var(--carbon-wash);
+  color: var(--carbon-deep);
+  font-weight: 600;
+}
+
+.fixes,
+.control {
+  padding: clamp(64px, 9vw, 128px) var(--gutter);
+}
+.fixes h2,
+.booking h2,
+.control h2,
+.close h2 {
+  font-size: clamp(32px, 3.9vw, 56px);
+  font-stretch: 90%;
+  letter-spacing: -0.018em;
+  line-height: 1.02;
+}
+.fixes h2 {
+  max-width: 17ch;
+  margin-bottom: 40px;
+}
+.fixes table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.fixes th,
+.fixes td {
+  padding: 17px 24px 17px 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: baseline;
+}
+.fixes thead th {
+  padding-block: 8px;
+  border-color: var(--ink);
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+.fixes tbody th {
+  width: 29%;
+  font-size: 20px;
+  font-weight: 600;
+}
+.fixes td:last-child {
+  width: 22%;
+  color: var(--carbon-deep);
+  font-weight: 500;
+}
+
+/* Sticky, not pinned by script: the browser keeps it in place by itself. */
+.booking {
+  height: 300vh;
+  background: var(--ink);
+  color: #fff;
+}
+.pinned {
+  position: sticky;
+  top: 64px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 32px clamp(40px, 8vw, 128px);
+  align-items: center;
+  height: calc(100vh - 64px);
+  height: calc(100dvh - 64px);
+  padding: 24px var(--gutter);
+}
+.booking p {
+  margin: 14px 0 32px;
+  font-size: 19px;
+  color: #b9bfd0;
+}
+#steps li {
+  max-width: 42ch;
+  padding: 11px 0;
+  font-size: 18px;
+  will-change: opacity;
+}
+.lanes {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: min(500px, 66vh);
+}
+.lane {
+  justify-self: start;
+  border-left: 2px solid #4b5165;
+}
+.lane + .lane {
+  justify-self: end;
+  border-left: 0;
+  border-right: 2px solid #4b5165;
+}
+.lane b {
+  display: block;
+  padding: 0 14px;
+  font-size: 20px;
+  line-height: 1;
+}
+.hop,
+.event {
+  position: absolute;
+  top: calc(var(--row) * 14.5% - 1%);
+  left: 2px;
+  right: 2px;
+}
+.hop span {
+  display: block;
+  padding: 0 14px 5px;
+}
+.hop.back span {
+  text-align: right;
+}
+/* The arrow slides out from behind the edge of its own clipped track. */
+.hop i {
+  display: block;
+  height: 12px;
+  overflow: hidden;
+  color: #8fa1ff;
+}
+.hop b {
+  display: block;
+  height: 12px;
+  background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat;
+  position: relative;
+}
+.hop b::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+.hop.back b::after {
+  right: auto;
+  left: 2px;
+  transform: rotate(-135deg);
+}
+.hop.lost i {
+  color: var(--pink);
+  width: 56%;
+  margin-left: auto;
+}
+.hop.lost span {
+  color: var(--pink);
+}
+.event {
+  left: auto;
+  right: 14px;
+  padding: 5px 12px;
+  border-radius: 2px;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 600;
+}
+.event.left {
+  left: 14px;
+  right: auto;
+  background: #8fa1ff;
+}
+.hop b,
+.hop span,
+.event {
+  will-change: transform, opacity;
+}
+
+.control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: 40px 64px;
+}
+.control h2 {
+  max-width: 12ch;
+}
+.control dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 36px 48px;
+}
+.control dt {
+  margin-bottom: 4px;
+  font-size: 20px;
+  font-weight: 600;
+}
+.control dd {
+  max-width: 40ch;
+  color: var(--ink-soft);
+}
+.close {
+  padding: clamp(56px, 7vw, 96px) var(--gutter);
+  background: var(--carbon);
+  color: #fff;
+}
+.close p {
+  margin: 12px 0 26px;
+  font-size: 19px;
+}
+.close .button {
+  min-height: 48px;
+  border-color: #fff;
+}
+
+@media (max-width: 900px) {
+  .top nav a:not(.button) {
+    display: none;
+  }
+  .intro,
+  .bench,
+  .control,
+  .pinned {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bench,
+  .chat {
+    min-height: 0;
+  }
+  .wire {
+    width: 2px;
+    height: 32px;
+    margin: 0 auto;
+  }
+  .languages {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .languages button {
+    flex: none;
+  }
+  .pinned {
+    align-content: center;
+    gap: 20px;
+    padding-block: 16px;
+  }
+  .booking p {
+    margin: 8px 0 12px;
+    font-size: 17px;
+  }
+  /* One step at a time, in the same place, so the diagram keeps its room. */
+  #steps {
+    display: grid;
+  }
+  #steps li {
+    grid-area: 1 / 1;
+    padding: 0;
+  }
+  .lanes {
+    height: min(400px, 52vh);
+  }
+}
+@media (max-width: 640px) {
+  .control dl {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+  .sheet,
+  .slip {
+    padding-inline: 18px;
+  }
+  #barcode {
+    width: 104px;
+  }
+  .fixes thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .fixes tr,
+  .fixes th,
+  .fixes td {
+    display: block;
+    width: auto !important;
+    border: 0;
+    padding: 0;
+  }
+  .fixes tbody tr {
+    padding: 16px 0;
+    border-bottom: 1px solid var(--line);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .booking {
+    height: auto;
+  }
+  .pinned {
+    position: static;
+    height: auto;
+    padding-block: 72px;
+  }
+  #steps {
+    display: block;
+  }
+}

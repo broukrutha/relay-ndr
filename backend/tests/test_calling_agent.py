@@ -5,6 +5,7 @@ import pytest
 from sqlalchemy import select
 
 from relay.api.routes.desk import chat_key
+from relay.api.routes.pages import language_list
 from relay.db.models import Message
 from tests.support.factories import seed_ndr
 
@@ -127,3 +128,24 @@ def test_speech_switches_accept_the_usual_spellings(engine, monkeypatch, value, 
     monkeypatch.delenv("RELAY_CALLING_AGENT_URL", raising=False)
     assert calling_agent.sarvam_enabled(engine) is on
     assert calling_agent.agent_enabled() is on
+
+
+@pytest.mark.parametrize("locale", sorted({row["locale"] for row in language_list()}))
+def test_a_voice_note_can_be_sent_in_every_language_the_page_offers(
+    client, engine, fake, tenant_key, monkeypatch, locale
+):
+    item = seed_ndr(fake, tenant_key)
+    cid, _ = engine.start_conversation(tenant_key, item["awb"], channel="chat")
+    headers = {"Authorization": "Bearer " + chat_key(engine, cid), "Content-Type": "audio/ogg"}
+    sarvam = _direct(engine, monkeypatch)
+    sarvam.add_transcript(b"ogg-audio", "ok", locale.replace("or-IN", "od-IN"))
+    res = client.post(f"/api/chat/{cid}/transcribe?language={locale}", headers=headers, content=b"ogg-audio")
+    assert res.status_code == 200, res.text
+
+
+def test_a_language_without_a_server_voice_does_not_offer_one(client, engine, fake, tenant_key, monkeypatch):
+    item = seed_ndr(fake, tenant_key, language="ur")
+    cid, _ = engine.start_conversation(tenant_key, item["awb"], channel="chat")
+    headers = {"Authorization": "Bearer " + chat_key(engine, cid)}
+    _direct(engine, monkeypatch)
+    assert client.get(f"/api/chat/{cid}", headers=headers).json()["server_voice"] is False

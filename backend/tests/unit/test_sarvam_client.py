@@ -22,7 +22,7 @@ def _client(fake: FakeSarvam, usage: list | None = None) -> SarvamClient:
 @pytest.mark.parametrize("text,tag", [
     ("రేపు ఉదయం", "te"), ("நாளை காலை", "ta"), ("कल सुबह", "hi"), ("ನಾಳೆ ಬೆಳಿಗ್ಗೆ", "kn"),
     ("നാളെ രാവിലെ", "ml"), ("আগামীকাল সকালে", "bn"), ("ਕੱਲ੍ਹ ਸਵੇਰੇ", "pa"), ("કાલે સવારે", "gu"),
-    ("କାଲି ସକାଳେ", "od"), ("kal subah", None), ("ok 👍", None),
+    ("କାଲି ସକାଳେ", "or"), ("kal subah", None), ("ok 👍", None),
 ])
 def test_script_detection_is_offline_and_deterministic(text, tag):
     assert script_language(text) == tag

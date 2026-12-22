@@ -41,4 +41,4 @@ ignore = ["E501"]
 extend-immutable-calls = ["fastapi.Depends", "fastapi.Header", "fastapi.Query"]
 
 [tool.setuptools.package-data]
-relay = ["web/*", "web/fonts/*", "conversation/packs/*.json"]
+relay = ["web/*", "web/fonts/*", "web/vendor/*", "conversation/packs/*.json"]

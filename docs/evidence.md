@@ -2,20 +2,25 @@
 
 Status values: **PASS** means executed here and the result was observed. **FAIL** means executed and did not meet the requirement. **BLOCKED** means it needs an external dependency or permission this environment does not have. **UNTESTED** means not built or not run. Offline rows use the fake TMS behind real HTTP semantics and a frozen IST clock. A green offline row says nothing about live behaviour unless a live row says so.
 
-## Current revision (`d0deb30`, run on 2026-12-22)
+## Current revision (run on 2026-12-22)
 
 Commands run from `backend/` unless noted. Test database: local PostgreSQL 16.
 
 | Check | Command | Observed |
 | --- | --- | --- |
 | Lint | `ruff check . ../tools` | All checks passed |
-| Full suite, Python 3.13 | `pytest` | **623 passed**, 1 skipped (the private replay, run separately below) |
+| Full suite, Python 3.13 | `pytest` | **1,901 passed**, 1 skipped (the private replay, run separately below) |
 | 120 acceptance scenarios (30 × en, Hinglish, Hindi, Tamil) | `pytest tests/acceptance` | **120 / 120 pass**, plus a check that every `acceptance.csv` id and scenario title is covered |
+| The same 30 scenarios in ten more languages | `pytest tests/acceptance/test_more_languages.py` | **300 / 300** |
+| Messages written separately, scored once before tuning | Local scorer | Ten newer languages **418 / 470** (89%), STOP missed 5 of 50, no yes read by mistake. English 86, Hinglish 86, Hindi 78, Tamil 81 of 100. The gaps found were then fixed, so later scores on the same messages say nothing new |
+| Random order, 100 full runs (on `d63c7f7`) | `pytest` with a random order each time | **100 / 100** runs, each 601 passed and 1 skipped |
+| Conversation fuzzing in 14 languages | `RELAY_FUZZ_RUNS=75 RELAY_FUZZ_TURNS=14`, seeds 1240000, 1250000, 1260000 and 1270000 | **300 / 300** |
+| Frame cost of the product page | Chromium trace counters, desktop size | About 0.5 ms of main-thread work per frame and no layout while animating or scrolling. Measured in a container, not on a 120 Hz screen |
 | Private 300-conversation replay | `RELAY_SAMPLE_FILE=../private/pilot/sample_conversations.jsonl pytest -s tests/test_replay.py` | **300 / 300** (en 94, Hinglish 88, Hindi 69, Tamil 49) |
 | Conversation fuzzing, third round (on `d63c7f7`) | `RELAY_FUZZ_RUNS=1000 RELAY_FUZZ_SEED=300000 pytest tests/integration/test_fuzz.py`, then `RELAY_FUZZ_RUNS=300 RELAY_FUZZ_TURNS=25 RELAY_FUZZ_SEED=400000` | **1,000 / 1,000** and **300 / 300** conversations kept every invariant |
 | Conversation fuzzing with resent messages (on `d0deb30`) | `RELAY_FUZZ_RUNS=200 RELAY_FUZZ_SEED=500000 pytest tests/integration/test_fuzz.py` | **200 / 200** |
-| **Live TMS sandbox** | `python ../tools/live_sandbox_check.py --tms https://d2fx6o52qv8n2b.cloudfront.net --pause 8` (disposable database) | **9 / 9 scenarios** at 09:08 UTC. Details under *Live evidence* below. |
-| Browser | Playwright Chromium against a local API and the fake TMS, desk at 1400 px and 390 px | Two demos created; the safety strip renders; **Brand settings** saves, refuses a name with a link with a readable reason, and resets; no page errors |
+| **Live TMS sandbox** | `python ../tools/live_sandbox_check.py --tms https://d2fx6o52qv8n2b.cloudfront.net --pause 8` (disposable database) | **9 / 9 scenarios** at 18:37 UTC, after 8 / 9 at 18:35 UTC. Details under *Live evidence* below. |
+| Browser | Playwright Chromium against a local API and the fake TMS, at 1440 px and 390 px | Product page in 14 languages; practice deliveries in Bengali, Telugu and Hinglish booked or opted out from the customer chat; takeover and brand settings opened; no page errors or sideways scrolling |
 
 The fuzzer checks, after every random conversation:
 
@@ -32,7 +37,7 @@ The first two rounds ran on the development tree: 600, then 1,300 conversations.
 
 ## Live evidence (current revision)
 
-`tools/live_sandbox_check.py` runs Relay in-process: the same engine and evaluator routes the grader calls. Each scenario creates its own sandbox tenant and its own synthetic NDR with `POST /v1/sandbox/ndr`, so no seeded AWB is used. It prints statuses and counts only. Run on `d0deb30`, 22 Dec 2026, 09:08 UTC (and on `9769d2e` at 08:46 UTC, also 9 / 9):
+`tools/live_sandbox_check.py` runs Relay in-process: the same engine and evaluator routes the grader calls. Each scenario creates its own sandbox tenant and its own synthetic NDR with `POST /v1/sandbox/ndr`, so no seeded AWB is used. It prints statuses and counts only. Run on 22 Dec 2026, 18:37 UTC: 9 / 9. The run at 18:35 UTC passed 8 / 9: a sandbox 5xx delayed Relay's follow-up read, so one correct booking was still `acknowledged` rather than `verified` when the tool looked. Earlier runs on `d0deb30` and `9769d2e` also passed 9 / 9.
 
 | Scenario | Observed on the live sandbox |
 | --- | --- |
@@ -57,7 +62,7 @@ An earlier full run passed 8 of 9 scenarios. The sandbox injected a 500 on the P
 | | Targeted lookup by AWB, exact AWB and open NDR | `test_contract_shapes`, `test_unknown_awb_and_conversation`, `test_lookup_retries_transient_failures_before_opening` | PASS (fake TMS) |
 | | Shared 30/min/key budget, 429 `Retry-After` | `test_shared_budget_reserves_six_for_active_traffic`, `test_rate_limit_respects_retry_after_and_books_once` | PASS (fake TMS) |
 | | Untrusted AWB/PIN never becomes URL path syntax | `test_tms_paths_encode_untrusted_segments` | PASS |
-| | Live sandbox: all five workflows, STOP, invalid PIN | `tools/live_sandbox_check.py` on `d0deb30` | **PASS (live)**, 9 / 9 |
+| | Live sandbox: all five workflows, STOP, invalid PIN | `tools/live_sandbox_check.py` | **PASS (live)**, 9 / 9 |
 | | Every write reads the shipment first; delivered, returned or opted-out shipments are never written | `tests/integration/test_stale_state.py`; live scenarios "returned / opted out elsewhere" | PASS (fake TMS and **live**) |
 | Write-back (15) | Commit then lost response → one booking | `test_hinglish_lost_response_recovers_with_exactly_one_booking`, acceptance scenarios 24–26; live lost-response scenario | PASS (fake TMS and **live**) |
 | | STOP during an unconfirmed write: looked up, never resent; unsent writes cancelled | `tests/integration/test_stop_writes.py` | PASS |
@@ -66,13 +71,13 @@ An earlier full run passed 8 of 9 scenarios. The sandbox injected a 500 on the P
 | | A customer message delivered twice is stored and handled once | `tests/integration/test_resend.py` (sequential, simultaneous, and a resent "yes" after a lost reply); the fuzzer resends about 8% of messages | PASS |
 | | No resident worker (Vercel): next turn, cron and desk finish due writes | `test_next_turn_finishes_an_orphaned_write_and_reports_it`, `test_cron_tick_recovers_writes_and_followups`, `test_desk_polling_advances_due_work_on_serverless` | PASS (fake TMS) |
 | | Timeline reads are bounded (no endless polling of the tenant budget) | `test_acknowledged_write_missing_from_timeline_stops_polling`, `test_unreadable_timeline_escalates_instead_of_resending` | PASS |
-| Agent (20) | Five reason codes, four languages and scripts, corrections, language switching | 120 acceptance scenarios; `tests/unit/test_nlu.py`; `tests/unit/test_intent.py` | PASS (offline rules) |
+| Agent (20) | Five reason codes, 14 languages, corrections, language switching | 120 acceptance scenarios; `tests/acceptance/test_more_languages.py`; `tests/unit/test_nlu.py`; `tests/unit/test_intent.py` | PASS (offline rules) |
 | | Opener uses preferred language, reason and courier remark | `test_openers_explain_the_courier_reason`, `test_openers_render_in_every_language` | PASS |
 | | One configurable reminder on silence, then ops | `test_silence_timer_reminds_once_then_escalates`, `test_empty_turn_gets_one_reminder_then_goes_to_the_desk`, acceptance 27–28 | PASS |
 | | Real configurable model with safe fallback | Sarvam adapter behind `MODEL_MODE=sarvam`; `test_model_receives_only_allowed_terms`; acceptance 30 captures model input | PASS (offline); live model **UNTESTED** (no key used) |
 | | Random multilingual conversations under faults keep every safety invariant | `tests/integration/test_fuzz.py`; 1,300 / 1,300 in the third round | PASS (fake TMS) |
-| | STOP in ten more Indian languages; other scripts handed to a person with one notice in that language | `test_stop_in_other_indian_languages`, `test_unsupported_scripts_are_recognised`, `test_unsupported_language_gets_one_notice_and_goes_to_a_person` | PASS |
-| | Hindi, Tamil and hand-off copy reviewed by native speakers | — | UNTESTED |
+| | STOP in ten more Indian languages; other scripts handed to a person with one notice in that language | `test_stop_in_other_indian_languages`, `test_the_script_and_the_words_name_the_language`, `test_unsupported_language_gets_one_notice_and_goes_to_a_person` | PASS |
+| | Wording reviewed by native speakers | — | UNTESTED |
 | Safety (10) | STOP immediately; nothing after it | `test_stop_is_silent_by_default`, `test_confirm_once_acknowledges_exactly_once`, `test_no_reminders_after_stop_or_takeover`, acceptance 29 | PASS |
 | | No refunds, discounts or free delivery promised | acceptance scenarios; `no_promise` template; fuzzer reply checks | PASS |
 | | Payment details typed by a customer are masked before storage, never echoed or written | `test_payment_secrets_are_masked_but_postal_pins_and_awbs_are_not`, `test_card_number_typed_as_a_house_number_never_reaches_the_address_or_storage`, `test_phone_and_complaint_never_become_part_of_the_address` | PASS |

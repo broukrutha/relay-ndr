@@ -2,7 +2,7 @@
 
 Relay runs on Vercel as a single Python function backed by a Neon PostgreSQL database. The same function serves the evaluator API, the customer chat and the operations desk, and it uses the same conversation engine as local runs and tests.
 
-Use the public home page for practice. Use `/ops` for authenticated access to sandbox conversations.
+`/` is the product page. `/desk` is the public practice desk with made-up shipments. `/ops` is the authenticated desk for sandbox conversations.
 
 ## What gets deployed
 
@@ -73,7 +73,7 @@ Then run the black-box smoke test from your own machine. It creates a fresh sand
 python tools/smoke_eval.py --relay https://<your-project>.vercel.app --tms https://d2fx6o52qv8n2b.cloudfront.net
 ```
 
-Finally, open `https://<your-project>.vercel.app/`, enter `OPS_TOKEN`, and choose **New demo**. Against the sandbox this creates a synthetic shipment through `POST /v1/sandbox/ndr`. It is refused for any other TMS URL.
+Finally, open `https://<your-project>.vercel.app/ops`, enter `OPS_TOKEN`, and choose **New practice delivery**. Against the sandbox this creates a synthetic shipment through `POST /v1/sandbox/ndr`. It is refused for any other TMS URL.
 
 ## How background work runs without a worker
 

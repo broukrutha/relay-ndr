@@ -38,9 +38,9 @@ LANGUAGES: dict[str, Language] = {
         Language("gu", "gu-IN", "Gujarati", "ગુજરાતી", "Gujr", True, True),
         Language("bn", "bn-IN", "Bengali", "বাংলা", "Beng", True, True),
         Language("pa", "pa-IN", "Punjabi", "ਪੰਜਾਬੀ", "Guru", True, True),
-        Language("od", "od-IN", "Odia", "ଓଡ଼ିଆ", "Orya", True, True),
+        Language("or", "od-IN", "Odia", "ଓଡ଼ିଆ", "Orya", True, True),
         Language("ur", "ur-IN", "Urdu", "اردو", "Arab", False, True),
-        Language("as", "as-IN", "Assamese", "অসমীয়া", "Beng", False, False),
+        Language("as", "as-IN", "Assamese", "অসমীয়া", "Beng", False, True),
     )
 }
 
@@ -53,7 +53,7 @@ _SCRIPT_BLOCKS: tuple[tuple[int, int, str], ...] = (
     (0x0980, 0x09FF, "bn"),
     (0x0A00, 0x0A7F, "pa"),
     (0x0A80, 0x0AFF, "gu"),
-    (0x0B00, 0x0B7F, "od"),
+    (0x0B00, 0x0B7F, "or"),
     (0x0B80, 0x0BFF, "ta"),
     (0x0C00, 0x0C7F, "te"),
     (0x0C80, 0x0CFF, "kn"),
@@ -85,3 +85,9 @@ def to_sarvam(tag: str | None) -> str:
 
 def supported(tag: str | None) -> bool:
     return (tag or "") in LANGUAGES
+
+
+def speaks(tag: str | None) -> bool:
+    """Whether Sarvam has a voice for the language."""
+    lang = LANGUAGES.get(tag or "")
+    return bool(lang and lang.tts)

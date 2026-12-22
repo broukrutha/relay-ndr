@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 import pytest
 from sqlalchemy import func, select
 
+from relay.conversation import languages
 from relay.core.clock import IST
 from relay.db.models import BrandSetting, Conversation, Event, Message
 from relay.simulators.faketms.transport import Fault, FaultRule
@@ -16,7 +17,7 @@ from tests.support.factories import say, seed_ndr, start
 
 BRAND = "Acme Test"  # the synthetic factory's brand
 ALL_ACTIONS = ["reattempt", "address", "prepaid", "rto"]
-ALL_LANGUAGES = ["en", "hinglish", "hi", "ta"]
+ALL_LANGUAGES = list(languages.supported())
 
 
 def save(client, headers, brand=BRAND, **changes):

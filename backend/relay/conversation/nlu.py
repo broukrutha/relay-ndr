@@ -924,7 +924,7 @@ def detect_language(text: str, hint: str | None = None) -> str | None:
 
 def _latin_language(words: list[str], hint: str | None) -> str | None:
     tokens = [w for w in words if re.fullmatch(r"[a-z']+", w)]
-    if not tokens or languages.typed_in_roman(tokens, hint):
+    if not tokens or tokens == ["stop"] or languages.typed_in_roman(tokens, hint):  # everyone types STOP
         return None  # the reply stays in the conversation's language
     if any(t in HINGLISH_MARKERS for t in tokens):
         return "hinglish"
