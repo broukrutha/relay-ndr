@@ -85,6 +85,7 @@ The evaluator path does not depend on any of these. Each evaluator request waits
 
 | Symptom | Cause and fix |
 | --- | --- |
+| Deployment fails at once with `git_info_fail` | Vercel cannot read the GitHub repository: the project was created without importing it, or the Vercel GitHub app has no access to it. Open **Settings → Git → Connect Git Repository**, choose GitHub, allow access to `relay-ndr` and connect it. Then deploy again. |
 | `503` `configuration incomplete` | The listed variables are missing. Add them and redeploy. |
 | `503` `configuration invalid` | `RELAY_SECRET_KEY` is shorter than 32 characters, or a numeric setting is not a number. |
 | `503` `database unavailable` | Neon is not connected to this environment, or the URL is wrong. The response names only the error type. Check the Storage tab and redeploy. |

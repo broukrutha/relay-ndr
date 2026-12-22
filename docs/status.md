@@ -1,6 +1,6 @@
 # Relay status
 
-Updated 2026-12-21. Work branch: `claude/admiring-bohr-prdas6`. It builds on `feature/relay-delivery-desk` (PR 5).
+Updated 2026-12-22. Work branch: `claude/admiring-bohr-prdas6`, open as PR 6 into `main` (PR 5 is merged).
 
 ## Where it stands
 
@@ -13,7 +13,7 @@ Relay runs the same conversation engine behind the customer chat, the operations
 | Item | Why | What closes it |
 | --- | --- | --- |
 | Live Dellivery sandbox on this revision | The sandbox host is not on this environment's network allowlist | Allow the host, then run `tools/smoke_eval.py` and `tools/live_lost_response_drill.py` against it |
-| Public Vercel deployment | Needs the owner's Vercel and Neon accounts and explicit permission | Follow [the Vercel guide](deploy-vercel.md), then run the smoke against the public URL |
+| Public Vercel deployment | The first production deployment (2026-12-22, commit `bd18cb4`) failed with `git_info_fail`: the Vercel account has no GitHub connection, so Vercel cannot read the repository. `OPS_TOKEN` and `CRON_SECRET` are not set yet. | Connect the repository under **Settings → Git**, add the two secrets, deploy again, then run the smoke against the public URL |
 | Docker image build | No Docker daemon in this environment | `docker compose build` on a machine with Docker |
 | Hindi and Tamil wording | No native-speaker review yet | Review `relay/conversation/templates.py` and `recovery.py` copy |
 | Live model (Sarvam) | No key used; default mode is offline rules | Set `MODEL_MODE=sarvam` and `SARVAM_API_KEY`, then re-run the replay |
