@@ -244,3 +244,35 @@ def test_unknown_reasons_go_to_the_desk(client, fake, tenant_key, sf):
     assert "delivery team will help" in opener[0]
     assert say(client, conv_id, "tomorrow morning") == []
     assert fake.bookings(tenant_key) == []
+
+
+def test_unsupported_language_gets_one_notice_and_goes_to_a_person(client, fake, tenant_key, sf):
+    from relay.conversation.templates import UNSUPPORTED_NOTICE
+
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
+    say(client, cid, "tomorrow morning")  # a proposal is open
+    assert say(client, cid, "అవును, రేపు ఉదయం పంపండి") == [UNSUPPORTED_NOTICE["te"]]
+    assert say(client, cid, "సరే") == []  # a person has it now: no loop of notices
+    assert fake.writes("/reattempt") == []
+    with sf() as db:
+        conv = db.get(Conversation, cid)
+        assert (conv.state, conv.escalation_reason) == ("escalated", "unsupported_language_te")
+        assert conv.proposal_date is None  # never confirmed in a language we cannot read
+
+
+def test_stop_in_telugu_opts_out_even_mid_conversation(client, fake, tenant_key, sf):
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
+    say(client, cid, "tomorrow morning")
+    assert say(client, cid, "దయచేసి మెసేజ్ చేయవద్దు") == []
+    with sf() as db:
+        assert db.get(Conversation, cid).opted_out
+    assert fake.opt_outs(tenant_key)
+
+
+def test_thanks_in_another_language_after_booking_is_recorded_not_reopened(client, fake, tenant_key, sf):
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
+    say(client, cid, "tomorrow morning")
+    say(client, cid, "yes")
+    assert say(client, cid, "ధన్యవాదాలు") == []
+    with sf() as db:
+        assert db.get(Conversation, cid).state == "resolved"

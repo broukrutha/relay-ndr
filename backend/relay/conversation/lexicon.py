@@ -106,7 +106,31 @@ STOP_PATTERNS_LATIN = (
 )
 STOP_PATTERNS_NATIVE = ("बंद करो", "बंद कीजिए", "बंद करें", "मैसेज मत", "संदेश मत", "मत भेजो", "मत भेजिए",
                         "நிறுத்து", "அனுப்ப வேண்டாம்", "மெசேஜ் வேண்டாம்")
+# STOP in the other major Indian languages, matched as whole phrases. Relay
+# does not converse in these yet, but an opt-out must work in any of them.
+# Bengali/Assamese, Marathi, Gujarati, Telugu, Kannada, Malayalam (atomic
+# chillu and the older virama spelling), Odia, Punjabi, Urdu.
+STOP_PATTERNS_INDIC = (
+    "বন্ধ করুন", "বন্ধ করো", "মেসেজ পাঠাবেন না", "মেসেজ করবেন না", "বন্ধ কৰক", "বন্ধ কৰা",
+    "थांबवा", "बंद करा", "मेसेज पाठवू नका", "मेसेज करू नका",
+    "બંધ કરો", "મેસેજ ન મોકલો", "મેસેજ મોકલશો નહીં",
+    "ఆపండి", "ఆపేయండి", "మెసేజ్ చేయవద్దు", "మెసేజ్ పంపవద్దు", "మెసేజ్లు పంపవద్దు",
+    "ನಿಲ್ಲಿಸಿ", "ಮೆಸೇಜ್ ಕಳುಹಿಸಬೇಡಿ", "ಮೆಸೇಜ್ ಮಾಡಬೇಡಿ",
+    "നിർത്തൂ", "നിർത്തുക", "നിര്ത്തൂ", "നിര്ത്തുക", "മെസേജ് അയക്കരുത്", "മെസേജ് അയയ്ക്കരുത്",
+    "ବନ୍ଦ କର", "ବନ୍ଦ କରନ୍ତୁ", "ମେସେଜ ପଠାନ୍ତୁ ନାହିଁ", "ମେସେଜ୍ ପଠାନ୍ତୁ ନାହିଁ",
+    "ਬੰਦ ਕਰੋ", "ਮੈਸੇਜ ਨਾ ਭੇਜੋ", "ਮੈਸੇਜ ਨਾ ਕਰੋ",
+    "بند کرو", "بند کریں", "میسج مت بھیجو", "میسج نہ بھیجیں", "میسج مت کرو",
+)
 # Transliterated "stop" words get the same landmark check as Latin "stop".
-STOP_WORDS_NATIVE = ("स्टॉप", "स्टाप", "ஸ்டாப்")
+STOP_WORDS_NATIVE = ("स्टॉप", "स्टाप", "ஸ்டாப்", "স্টপ", "స్టాప్", "ಸ್ಟಾಪ್", "സ്റ്റോപ്പ്", "સ્ટોપ", "ਸਟਾਪ",
+                     "ଷ୍ଟପ", "اسٹاپ", "سٹاپ")
 STOP_NOT_PRECEDED_BY = ("bus", "metro", "tempo", "auto", "petrol", "school", "last",
-                        "बस", "मेट्रो", "ऑटो", "पेट्रोल", "பஸ்", "மெட்ரோ", "ஆட்டோ")
+                        "बस", "मेट्रो", "ऑटो", "पेट्रोल", "பஸ்", "மெட்ரோ", "ஆட்டோ",
+                        "বাস", "బస్", "ಬಸ್", "ബസ്", "બસ", "ਬੱਸ", "ବସ", "بس")
+# Scripts Relay recognises but does not converse in: a message written in one
+# of them gets a fixed notice in that language and goes to a person.
+UNSUPPORTED_SCRIPTS = (
+    ("bn", "\u0980", "\u09ff"), ("pa", "\u0a00", "\u0a7f"), ("gu", "\u0a80", "\u0aff"),
+    ("or", "\u0b00", "\u0b7f"), ("te", "\u0c00", "\u0c7f"), ("kn", "\u0c80", "\u0cff"),
+    ("ml", "\u0d00", "\u0d7f"), ("ur", "\u0600", "\u06ff"),
+)

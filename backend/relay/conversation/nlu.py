@@ -32,6 +32,7 @@ _POSTPOSITIONS = {"ko", "ke", "ki", "me", "mein", "wala", "wali", "को", "म
 @dataclass
 class Parsed:
     language: str | None = None
+    unsupported: str | None = None  # bn/pa/gu/or/te/kn/ml/ur: a script Relay does not converse in
     stop: bool = False
     yes: bool = False
     no: bool = False
@@ -79,6 +80,21 @@ def detect_language(text: str) -> str | None:
     return None
 
 
+# Arabic-keyboard letters typed for Urdu ones (kaf, yeh, alef maksura, heh).
+_URDU_FORMS = str.maketrans({"\u0643": "\u06a9", "\u064a": "\u06cc", "\u0649": "\u06cc", "\u0647": "\u06c1"})
+_INDIC_STOP = tuple(normalise(p).translate(_URDU_FORMS) for p in L.STOP_PATTERNS_INDIC)
+
+
+def unsupported_language(text: str) -> str | None:
+    """The script a message is mostly written in, when Relay cannot converse in it."""
+    counts = {code: sum(1 for ch in text if lo <= ch <= hi) for code, lo, hi in L.UNSUPPORTED_SCRIPTS}
+    code, count = max(counts.items(), key=lambda item: item[1])
+    supported = sum(1 for ch in text if ch.isascii() and ch.isalpha()) + sum(
+        1 for ch in text if "\u0900" <= ch <= "\u097f" or "\u0b80" <= ch <= "\u0bff"
+    )
+    return code if count >= 2 and count > supported else None
+
+
 def _ta_match(token: str, stems) -> str | None:
     if _is_tamil(token):
         for stem in stems:
@@ -106,6 +122,9 @@ def _token_index(norm: str, char_pos: int) -> int:
 
 def _detect_stop(norm: str) -> bool:
     if any(p in norm for p in L.STOP_PATTERNS_NATIVE):
+        return True
+    padded = f" {norm.translate(_URDU_FORMS)} "
+    if any(f" {p} " in padded for p in _INDIC_STOP):
         return True
     if any(re.search(p, norm) for p in L.STOP_PATTERNS_LATIN):
         return True
@@ -302,6 +321,7 @@ def parse(text: str, now_ist: datetime) -> Parsed:
     parsed = Parsed()
     norm = normalise(text)
     parsed.language = detect_language(text)
+    parsed.unsupported = unsupported_language(text)
     parsed.stop = _detect_stop(norm)
     if parsed.stop:
         return parsed

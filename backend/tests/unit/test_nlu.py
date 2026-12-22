@@ -268,3 +268,58 @@ def test_never_raises_on_odd_input(text):
 
 def test_thumbs_up_counts_as_yes():
     assert parse("👍", REF).yes is True
+
+
+# STOP must work in every major Indian language, even ones Relay does not
+# converse in yet. Synthetic phrases written for this test.
+@pytest.mark.parametrize(
+    "text",
+    [
+        "বন্ধ করুন", "আর মেসেজ পাঠাবেন না",  # Bengali
+        "বন্ধ কৰক",  # Assamese
+        "मेसेज पाठवू नका", "थांबवा",  # Marathi
+        "બંધ કરો", "મેસેજ ન મોકલો",  # Gujarati
+        "ఆపండి", "దయచేసి మెసేజ్ చేయవద్దు", "స్టాప్",  # Telugu
+        "ನಿಲ್ಲಿಸಿ", "ಮೆಸೇಜ್ ಕಳುಹಿಸಬೇಡಿ",  # Kannada
+        "നിർത്തൂ", "നിര\u0d4d\u200dത്തൂ", "മെസേജ് അയക്കരുത്",  # Malayalam (atomic and ZWJ chillu)
+        "ବନ୍ଦ କରନ୍ତୁ", "ମେସେଜ ପଠାନ୍ତୁ ନାହିଁ",  # Odia
+        "ਬੰਦ ਕਰੋ", "ਮੈਸੇਜ ਨਾ ਭੇਜੋ",  # Punjabi
+        "بند کرو", "بند كريں", "میسج مت بھیجو",  # Urdu (Urdu and Arabic-keyboard letters)
+    ],
+)
+def test_stop_in_other_indian_languages(text):
+    assert parse(text, REF).stop is True
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "বাস স্টপ এর কাছে",  # Bengali: near the bus stop
+        "బస్ స్టాప్ దగ్గర",  # Telugu: near the bus stop
+        "দোকান বন্ধ করে দিয়েছি",  # Bengali: we closed the shop (not "stop messaging")
+        "ବନ୍ଦ କରି ଦେଇଛି",  # Odia: have closed
+    ],
+)
+def test_landmarks_and_past_tense_are_not_stop(text):
+    assert parse(text, REF).stop is False
+
+
+@pytest.mark.parametrize(
+    "text,code",
+    [
+        ("నేను రేపు ఇంట్లో ఉంటాను", "te"),
+        ("আমি কাল বাড়িতে থাকব", "bn"),
+        ("ನಾನು ನಾಳೆ ಮನೆಯಲ್ಲಿ ಇರುತ್ತೇನೆ", "kn"),
+        ("ഞാൻ നാളെ വീട്ടിൽ ഉണ്ടാകും", "ml"),
+        ("હું કાલે ઘરે હોઈશ", "gu"),
+        ("ਮੈਂ ਕੱਲ੍ਹ ਘਰ ਹੋਵਾਂਗਾ", "pa"),
+        ("ମୁଁ କାଲି ଘରେ ରହିବି", "or"),
+        ("میں کل گھر پر ہوں گا", "ur"),
+        ("kal subah", None),
+        ("कल सुबह", None),
+        ("நாளை காலை", None),
+        ("tomorrow morning, ధన్యవాదాలు", None),  # mostly a supported language
+    ],
+)
+def test_unsupported_scripts_are_recognised(text, code):
+    assert parse(text, REF).unsupported == code

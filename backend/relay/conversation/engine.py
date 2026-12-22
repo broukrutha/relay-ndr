@@ -30,6 +30,7 @@ from relay.core import audit
 from relay.core.clock import Clock, ist_now
 from relay.core.config import Settings
 from relay.core.crypto import Vault
+from relay.core.privacy import mask_payment_data
 from relay.core.tenants import TenantKeyExpired, get_or_create_tenant
 from relay.db.models import Action, BrandSetting, Conversation, Message, Ndr, Tenant
 from relay.ingestion.poller import upsert_ndr
@@ -226,6 +227,12 @@ class Engine:
             with self.sf() as db:
                 if db.scalar(select(Conversation.channel).where(Conversation.id == conversation_id)) == "demo":
                     raise ConversationNotFound(conversation_id)
+        if text.strip() and parse(text, ist_now(self.clock)).stop:
+            # STOP first: an older write settled afterwards is recorded, but
+            # its confirmation is never sent in reply to a STOP.
+            replies = self._customer_turn(conversation_id, text, channel=channel)
+            self._finish_open_writes(conversation_id)
+            return replies
         recovered = self._finish_open_writes(conversation_id)
         if not text.strip():
             return recovered + self.silence(conversation_id)
@@ -241,6 +248,9 @@ class Engine:
             ndr = session.get(Ndr, conv.ndr_pk)
             assert ndr is not None
             now = self.clock.now()
+            # Payment secrets are masked before the text is stored, parsed or
+            # shown on the desk; the turn then gets a safety notice only.
+            text, payment_data = mask_payment_data(text)
             parsed = parse(text, ist_now(self.clock))
             message = Message(
                 conversation_id=conv.id,
@@ -267,6 +277,8 @@ class Engine:
                 **ctx,
             )
 
+            if payment_data:
+                audit.record(session, self.clock, kind="privacy.payment_data_masked", **ctx)
             if conv.opted_out:
                 audit.record(session, self.clock, kind="message.suppressed", reason="opted_out", **ctx)
                 return []
@@ -284,6 +296,12 @@ class Engine:
             elif conv.human_takeover:
                 audit.record(session, self.clock, kind="message.suppressed", reason="human_takeover", **ctx)
                 return []
+            elif payment_data:
+                reply = self._say(session, conv, "no_payment_details")
+                self._schedule_followup(conv, now)
+                return [reply]
+            elif parsed.unsupported:
+                return self._unsupported_language(session, conv, parsed.unsupported)
             else:
                 if parsed.language and parsed.language != conv.language:
                     audit.record(
@@ -392,7 +410,11 @@ class Engine:
         if intent == "rto" or flow in ("prepaid", "refusal", "rto"):
             kind = "rto" if intent == "rto" or flow in ("refusal", "rto") else "prepaid"
             if conv.state == "awaiting_confirmation" and conv.workflow == kind:
-                if parsed.yes and not parsed.no:
+                # A return or payment-mode change needs a plain yes: short, or one
+                # that repeats the same request ("Yes, I'm sure. Return it"). A yes
+                # buried in another ask ("yes book all slots") is asked again.
+                plain = len(text.split()) <= 4 or intent == kind
+                if parsed.yes and not parsed.no and not parsed.has_fields and plain:
                     payload = (
                         {"mode": "prepaid"} if kind == "prepaid" else {"reason": "Customer confirmed refusal"}
                     )
@@ -722,6 +744,18 @@ class Engine:
             return "handoff", {}, None
         return key, kwargs, None
 
+    def _unsupported_language(self, session: Session, conv: Conversation, code: str) -> list[str]:
+        """A language Relay recognises but does not converse in: one fixed notice
+        in that language, then a person takes it (the reason names the language).
+        A booked or closed conversation is only recorded, never reopened."""
+        audit.record(session, self.clock, kind="language.unsupported", language=code, **self._ctx(conv))
+        if conv.state not in ACTIVE_STATES:
+            return []
+        if conv.proposal_date is not None:
+            self._clear_proposal(session, conv, reason="unsupported_language")
+        self._escalate(session, conv, f"unsupported_language_{code}")
+        return [self._say(session, conv, "unsupported_language", text=templates.UNSUPPORTED_NOTICE[code])]
+
     def _escalate(self, session: Session, conv: Conversation, reason: str) -> None:
         conv.state = "escalated"
         conv.escalation_reason = reason
@@ -1042,10 +1076,12 @@ class Engine:
         key: str,
         *,
         action_id: uuid.UUID | None = None,
+        text: str | None = None,
         **kwargs: Any,
     ) -> str:
         now = self.clock.now()
-        text = templates.render(key, conv.language, ist_now(self.clock), **kwargs)
+        if text is None:
+            text = templates.render(key, conv.language, ist_now(self.clock), **kwargs)
         session.add(
             Message(
                 conversation_id=conv.id,

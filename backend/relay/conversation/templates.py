@@ -137,6 +137,12 @@ _T: dict[str, dict[str, str]] = {
         "hi": "धन्यवाद। बुकिंग की पुष्टि कूरियर सिस्टम से की जा रही है। पुष्टि होते ही यहीं बताएँगे।",
         "ta": "நன்றி. இந்த முன்பதிவை கூரியர் அமைப்புடன் உறுதி செய்து வருகிறோம். உறுதியானதும் இங்கே தெரிவிப்போம்.",
     },
+    "no_payment_details": {
+        "en": "For your safety, please don't share card numbers, CVV, OTP or PINs here. We never ask for them, and we have not kept them.",
+        "hinglish": "Aapki suraksha ke liye card number, CVV, OTP ya PIN yahan share na karein. Hum yeh kabhi nahi maangte, aur humne inhe save nahi kiya.",
+        "hi": "आपकी सुरक्षा के लिए कार्ड नंबर, CVV, OTP या PIN यहाँ साझा न करें। हम ये कभी नहीं माँगते, और हमने इन्हें सहेजा नहीं है।",
+        "ta": "உங்கள் பாதுகாப்புக்காக கார்டு எண், CVV, OTP அல்லது PIN ஐ இங்கே பகிர வேண்டாம். நாங்கள் இவற்றை ஒருபோதும் கேட்பதில்லை, சேமிக்கவும் இல்லை.",
+    },
     "failed": {
         "en": "Sorry, I couldn't book this automatically. Our delivery team will contact you here to sort it out.",
         "hinglish": "Maaf kijiye, yeh booking automatic nahi ho paayi. Hamari delivery team aapse yahin contact karegi.",
@@ -315,6 +321,21 @@ def slot_label(slot: str, language: str | None) -> str:
 
 def options_text(today: date, language: str | None, now_ist: datetime | None = None) -> str:
     return ", ".join(format_date(d, language, today) for d in eligible_dates(today, now_ist))
+
+
+# Sent once when a customer writes in a language Relay does not converse in;
+# the conversation then goes to a person (escalation reason names the
+# language). Fixed text only: nothing is machine-translated at runtime.
+UNSUPPORTED_NOTICE = {
+    "bn": "দুঃখিত, আমরা এখনও আপনার ভাষায় স্বয়ংক্রিয়ভাবে উত্তর দিতে পারি না। আমাদের একজন সহকর্মী শীঘ্রই এখানে আপনার সাথে যোগাযোগ করবেন।",
+    "pa": "ਮਾਫ਼ ਕਰਨਾ, ਅਸੀਂ ਅਜੇ ਤੁਹਾਡੀ ਭਾਸ਼ਾ ਵਿੱਚ ਆਪਣੇ-ਆਪ ਜਵਾਬ ਨਹੀਂ ਦੇ ਸਕਦੇ। ਸਾਡੀ ਟੀਮ ਦਾ ਕੋਈ ਮੈਂਬਰ ਜਲਦੀ ਹੀ ਇੱਥੇ ਤੁਹਾਡੇ ਨਾਲ ਸੰਪਰਕ ਕਰੇਗਾ।",
+    "gu": "માફ કરશો, અમે હજી તમારી ભાષામાં આપમેળે જવાબ આપી શકતા નથી. અમારી ટીમમાંથી કોઈ ટૂંક સમયમાં અહીં તમારો સંપર્ક કરશે.",
+    "or": "କ୍ଷମା କରନ୍ତୁ, ଆମେ ଏବେ ଆପଣଙ୍କ ଭାଷାରେ ସ୍ୱୟଂଚାଳିତ ଉତ୍ତର ଦେଇପାରୁନାହୁଁ। ଆମ ଦଳର ଜଣେ ଶୀଘ୍ର ଏଠାରେ ଆପଣଙ୍କ ସହ ଯୋଗାଯୋଗ କରିବେ।",
+    "te": "క్షమించండి, మేము ఇంకా మీ భాషలో ఆటోమేటిక్‌గా సమాధానం ఇవ్వలేము. మా బృందంలోని ఒకరు త్వరలో ఇక్కడ మిమ్మల్ని సంప్రదిస్తారు.",
+    "kn": "ಕ್ಷಮಿಸಿ, ನಾವು ಇನ್ನೂ ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಉತ್ತರಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. ನಮ್ಮ ತಂಡದವರು ಶೀಘ್ರದಲ್ಲೇ ಇಲ್ಲಿ ನಿಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸುತ್ತಾರೆ.",
+    "ml": "ക്ഷമിക്കണം, ഞങ്ങൾക്ക് ഇപ്പോൾ നിങ്ങളുടെ ഭാഷയിൽ സ്വയമേവ മറുപടി നൽകാൻ കഴിയില്ല. ഞങ്ങളുടെ ടീമിലെ ഒരാൾ ഉടൻ ഇവിടെ നിങ്ങളെ ബന്ധപ്പെടും.",
+    "ur": "معذرت، ہم ابھی آپ کی زبان میں خودکار جواب نہیں دے سکتے۔ ہماری ٹیم کا کوئی رکن جلد ہی یہاں آپ سے رابطہ کرے گا۔",
+}
 
 
 def render(key: str, language: str | None, as_of: date | datetime, **kwargs: object) -> str:

@@ -4,6 +4,7 @@ synthetic demo's guard rails."""
 
 from __future__ import annotations
 
+import os
 import threading
 from dataclasses import replace
 
@@ -25,13 +26,17 @@ SECRET = "synthetic-secret-for-serverless-tests-0001"
 def scratch_db(database_url):
     """A throwaway database (name ends in _test) for migration checks."""
     base = make_url(database_url)
-    name = "relay_migrate_test"
+    # Derived from the test database, so two suites sharing one server (a
+    # second checkout, a parallel loop) never drop each other's scratch copy.
+    name = (base.database or "relay").removesuffix("_test") + "_migrate_test"
     admin = create_engine(base, isolation_level="AUTOCOMMIT")
     try:
         with admin.connect() as conn:
             conn.execute(text(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)"))
             conn.execute(text(f"CREATE DATABASE {name}"))
     except Exception as exc:  # pragma: no cover - depends on database privileges
+        if os.environ.get("CI"):
+            raise  # CI has a full Postgres: a skipped migration check would read as green
         pytest.skip(f"cannot create a scratch database: {type(exc).__name__}")
     url = base.set(database=name).render_as_string(hide_password=False)
     yield url

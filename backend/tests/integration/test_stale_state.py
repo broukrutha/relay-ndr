@@ -128,3 +128,25 @@ def test_uncertain_reattempt_is_not_resent_once_the_shipment_is_returned(
         assert action.status == "failed" and "shipment changed" in (action.last_error or "")
     kinds = _events(sf, conv_id)
     assert "action.outcome_unknown" in kinds and "action.blocked_stale_state" in kinds
+
+
+@pytest.mark.parametrize(
+    "reason,ask,unclear",
+    [
+        ("CUSTOMER_REFUSED", "I don't want this parcel. Send it back.", "yes yes yes book all slots for all my orders"),
+        ("COD_NOT_READY", "Please send the payment link", "ok but first tell me why my order was late again"),
+    ],
+)
+def test_a_yes_buried_in_another_request_does_not_confirm_a_return_or_payment(
+    client, fake, tenant_key, sf, reason, ask, unclear
+):
+    """Found by the conversation fuzzer: any message containing a yes-word
+    confirmed an RTO or prepaid switch, including one asking for delivery."""
+    ndr = seed_ndr(fake, tenant_key, reason=reason, language="en")
+    conv_id, _ = start(client, tenant_key, ndr["awb"])
+    say(client, conv_id, ask)
+    assert say(client, conv_id, unclear)  # asked again
+    assert fake.writes("/rto") == [] and fake.writes("/payment-mode") == []
+    with sf() as db:
+        assert db.scalars(select(Action)).all() == []
+        assert db.get(Conversation, conv_id).state == "awaiting_confirmation"

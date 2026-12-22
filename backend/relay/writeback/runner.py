@@ -80,6 +80,7 @@ class Outcome:
     http_status: int | None = None
     evidence: dict[str, Any] | None = None
     events: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+    escalate: str | None = None  # hand to the desk now, with this reason
 
 
 def _checks(action: Action, name: str) -> int:
@@ -247,63 +248,85 @@ class ActionRunner:
             action = session.scalars(query).first()
             if action is None:
                 return None
-
             ctx = dict(tenant_id=action.tenant_id, ndr_pk=action.ndr_pk, conversation_id=action.conversation_id, action_id=action.id)
-            if action.status == "in_flight":
-                # The previous holder's lease expired mid-send: it may have crashed
-                # after the TMS applied the write. Treat the outcome as unknown.
-                audit.record(session, self.clock, kind="action.lease_expired", previous_owner=action.lease_owner, **ctx)
-                action.status = "uncertain"
-
-            if action.status == "pending":
-                mode = "send"
-                action.status = "in_flight"
-                action.attempt_count += 1
-                action.first_sent_at = action.first_sent_at or now
-                action.last_attempt_at = now
-                audit.record(session, self.clock, kind="action.attempt", attempt=action.attempt_count, worker=self.worker_id, **ctx)
-            elif action.status == "uncertain":
-                mode = "reconcile"
-                audit.record(session, self.clock, kind="action.reconcile_started", attempt=action.attempt_count, **ctx)
-            else:  # acknowledged
-                mode = "verify"
-
-            action.lease_owner = self.worker_id
-            action.lease_expires_at = now + self.lease
+            conv = session.get(Conversation, action.conversation_id) if action.conversation_id else None
+            stopped = bool(conv is not None and conv.opted_out) and action.kind != "opt_out"
+            if not (stopped and action.status == "pending"):
+                return self._lease(session, action, ctx, now, stopped)
+            # The customer said STOP (here or, for the same contact, in another
+            # conversation) before this write was ever sent: it is never sent.
+            action.status = "cancelled"
+            action.settled_at = now
+            action.next_attempt_at = None
             action.updated_at = now
-            tenant = session.get(Tenant, action.tenant_id)
-            payload = dict(action.payload)
-            if action.kind == "address":
-                assert self.decrypt_payload is not None
-                payload = self.decrypt_payload(payload["sealed"])
-            snapshot = {
-                "id": action.id,
-                "kind": action.kind,
-                "awb": action.awb,
-                "payload": payload,
-                "key": str(action.idempotency_key),
-                "first_sent_at": action.first_sent_at,
-                "attempt_count": action.attempt_count,
-                "evidence": dict(action.evidence or {}),
-            }
-            try:
-                client = self.tms_for_tenant(tenant)
-            except Exception as exc:  # e.g. the tenant's TMS key expired
-                action.escalated = True
-                action.last_error = f"no TMS client: {type(exc).__name__}"
-                action.lease_owner = None
-                action.lease_expires_at = None
-                audit.record(session, self.clock, kind="action.escalated", reason="no_tms_client", **ctx)
-                if self.on_settled is not None:
-                    self.on_settled(session, action)
-                return None
+            audit.record(session, self.clock, kind="action.cancelled", reason="customer_stop", **ctx)
+        # Committed; look for the next due action (the cancelled one is no longer claimable).
+        return self._claim(None) if action_id is None else None
+
+    def _lease(self, session: Session, action: Action, ctx: dict[str, Any], now: datetime, stopped: bool):
+        """Take the lease on a locked, claimable action (same transaction as the claim)."""
+        if action.status == "in_flight":
+            # The previous holder's lease expired mid-send: it may have crashed
+            # after the TMS applied the write. Treat the outcome as unknown.
+            audit.record(session, self.clock, kind="action.lease_expired", previous_owner=action.lease_owner, **ctx)
+            action.status = "uncertain"
+
+        if action.status == "pending":
+            mode = "send"
+            action.status = "in_flight"
+            action.attempt_count += 1
+            action.first_sent_at = action.first_sent_at or now
+            action.last_attempt_at = now
+            audit.record(session, self.clock, kind="action.attempt", attempt=action.attempt_count, worker=self.worker_id, **ctx)
+        elif action.status == "uncertain":
+            mode = "reconcile"
+            audit.record(session, self.clock, kind="action.reconcile_started", attempt=action.attempt_count, **ctx)
+        else:  # acknowledged
+            mode = "verify"
+
+        action.lease_owner = self.worker_id
+        action.lease_expires_at = now + self.lease
+        action.updated_at = now
+        tenant = session.get(Tenant, action.tenant_id)
+        payload = dict(action.payload)
+        if action.kind == "address":
+            assert self.decrypt_payload is not None
+            payload = self.decrypt_payload(payload["sealed"])
+        snapshot = {
+            "id": action.id,
+            "kind": action.kind,
+            "awb": action.awb,
+            "payload": payload,
+            "key": str(action.idempotency_key),
+            "first_sent_at": action.first_sent_at,
+            "attempt_count": action.attempt_count,
+            "evidence": dict(action.evidence or {}),
+            "stopped": stopped,
+        }
+        try:
+            client = self.tms_for_tenant(tenant)
+        except Exception as exc:  # e.g. the tenant's TMS key expired
+            action.escalated = True
+            action.last_error = f"no TMS client: {type(exc).__name__}"
+            action.lease_owner = None
+            action.lease_expires_at = None
+            audit.record(session, self.clock, kind="action.escalated", reason="no_tms_client", **ctx)
+            if self.on_settled is not None:
+                self.on_settled(session, action)
+            return None
         return action.id, mode, snapshot, client
 
     # -- network (no DB transaction open) ----------------------------------
     def _execute(self, mode: str, snap: dict[str, Any], client: TmsClient) -> Outcome:
         if mode == "verify":
             return self._verify(snap, client)
+        if mode == "reconcile" and snap.get("stopped"):
+            return self._reconcile_after_stop(snap, client)
         if mode == "reconcile":
+            if snap["kind"] in ("address", "prepaid"):
+                deferred = self._precheck(snap, client)
+                if deferred is not None:
+                    return deferred
             if snap["kind"] == "reattempt":
                 evidence = dict(snap.get("evidence") or {})
                 checks = int(evidence.get("reconcile_checks", 0)) + 1
@@ -334,6 +357,20 @@ class ActionRunner:
                 return deferred
         return self._send(snap, client, previously_uncertain=False)
 
+    def _reconcile_after_stop(self, snap: dict[str, Any], client: TmsClient) -> Outcome:
+        """The customer said STOP while this write's outcome was unknown. Look,
+        but never resend: a resend could apply it for the first time after STOP."""
+        if snap["kind"] == "reattempt":
+            try:
+                match = find_timeline_match(client.get_shipment(snap["awb"]), snap["payload"], snap["first_sent_at"])
+            except TmsError:
+                match = None
+            if match:
+                return Outcome("verified", evidence={"source": "timeline_reconcile", "entry": match},
+                               events=[("action.reconciled_found", {"entry": match})])
+        return Outcome("uncertain", error="customer stopped; outcome unknown, not resent",
+                       events=[("action.not_resent_after_stop", {})], escalate="stopped_outcome_unknown")
+
     def _precheck(self, snap: dict[str, Any], client: TmsClient) -> Outcome | None:
         """Read the shipment before the first send. None means the write may go."""
         try:
@@ -349,6 +386,11 @@ class ActionRunner:
                            events=[("action.precheck_deferred", {"reason": type(exc).__name__})])
         if str(shipment.get("awb") or snap["awb"]) != snap["awb"]:
             return self._blocked("awb_mismatch")
+        status = str(shipment.get("status") or "").upper()
+        if snap["kind"] == "rto" and status.startswith("RTO") and shipment.get("opted_out") is not True:
+            # Already returning (another channel, or our own earlier write): nothing to send.
+            return Outcome("verified", evidence={"source": "shipment_status", "status": status},
+                           events=[("action.already_applied", {"status": status})])
         blocker = write_blocker(shipment)
         return self._blocked(blocker) if blocker else None
 
@@ -472,6 +514,10 @@ class ActionRunner:
             if outcome.status in ("verified", "failed", "cancelled"):
                 action.settled_at = now
                 action.next_attempt_at = None
+            elif outcome.escalate:
+                action.escalated = True
+                action.next_attempt_at = None
+                audit.record(session, self.clock, kind="action.escalated", reason=outcome.escalate, **ctx)
             elif outcome.status in ("pending", "uncertain") and action.attempt_count >= self.max_attempts:
                 action.escalated = True
                 action.next_attempt_at = None

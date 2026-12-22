@@ -175,11 +175,51 @@ NEAR = re.compile(r"(?:\bnear(?: to)?\b|\bopposite\b|\blandmark\s*[:=-]?|पा�
 AFTER = re.compile(r"(.+?)\s*(?:ke paas|ke pas|के पास|அருகில்|பக்கத்தில்)", re.I)
 
 
+# A phone number (and its "my number is" lead-in) or any other long digit run
+# is never part of an address: it is removed before the address is read.
+_PHONE_LEAD = (
+    r"(?:call\s*(?:me\s*)?(?:on|at)|whatsapp(?:\s*on)?|(?:(?:my|mera|meri|मेरा|मेरी|என்|எனது)\s*)?"
+    r"(?:(?:phone|mobile|contact|फोन|फ़ोन|मोबाइल|போன்)\s*)?(?:number|no\.?|num|नंबर|நம்பர்|எண்))"
+    r"\s*(?:is|hai|है|:|-)?\s*"
+)
+_PHONE = re.compile(
+    rf"(?:{_PHONE_LEAD})?(?:\+?91[\s-]?)?(?<!\d)[6-9]\d{{4}}[\s-]?\d{{5}}(?!\d)(?:\s*(?:hai|है))?", re.I
+)
+_LONG_DIGITS = re.compile(r"(?<!\d)\d{7,}(?!\d)")
+# Sentence ends: danda, ! or ?, or ". " before a letter (not "No. 12").
+_SENTENCE = re.compile(r"[।!?]+\s*|\.\s+(?=[^\W\d_])")
+_ADDRESS_SIGNAL = re.compile(
+    r"\d|\b(?:flat|house|h\.?no|plot|door|block|blk|sector|sec|phase|floor|tower|wing|apartment|apt|"
+    r"society|colony|nagar|layout|road|rd|street|st|lane|marg|chowk|cross|main|near|opposite|opp|behind|"
+    r"landmark|village|metro|park|market|temple|school|hospital|ke paas|ke pas)\b"
+    r"|मकान|फ्लैट|घर|गली|रोड|मार्ग|नगर|कॉलोनी|सेक्टर|पास|सामने|मंजिल|ब्लॉक|लेन|मेट्रो|पार्क|मंदिर"
+    r"|வீடு|பிளாட்|தெரு|சாலை|நகர்|அருகில்|பக்கத்தில்|மாடி|லேன்|மெட்ரோ|பார்க்|கோவில்",
+    re.I,
+)
+
+
+def _address_only(text: str, city: str | None) -> str:
+    """Drop phone numbers and whole sentences that carry no address ("the
+    courier never called me", "ask him to call first"). A message that is all
+    address comes back as it was."""
+    text = _LONG_DIGITS.sub(" ", _PHONE.sub(" ", text))
+    text = re.sub(r"([.।!?])[\s,;]+", r"\1 ", text).strip(" ,;")  # "me. , I'm at" -> "me. I'm at"
+    sentences = [part.strip(" ,;") for part in _SENTENCE.split(text) if part.strip(" ,;")]
+    if len(sentences) < 2:
+        return text
+    kept = [
+        part for part in sentences
+        if _ADDRESS_SIGNAL.search(part) or (city and city.casefold() in part.casefold())
+    ]
+    return ", ".join(kept) if kept and len(kept) < len(sentences) else text
+
+
 def address_fields(text, previous, city):
     """Merge partial corrections. Never assume a missing house number or landmark."""
     data = dict(previous)
     if city:
         data.setdefault("city", city)
+    text = _address_only(text, city or data.get("city"))
     text = (
         re.sub(r"^.*?(?:[।.]\s+(?:it is |it's |its )?|address:\s*)", "", text, count=1, flags=re.I)
         if re.search(r"address|galat|missing|गलत|தவறு", text, re.I)
