@@ -1,4 +1,4 @@
-"""Evaluator contract (MASTER_PROMPT.md). Exposed only when
+"""Evaluator contract (see "Evaluator API" in README.md). Exposed only when
 ENABLE_EVAL_ENDPOINTS=true. No extra required fields, no streaming; replies
 are returned after any applicable TMS write-back has been processed."""
 

@@ -11,7 +11,7 @@ Error classes say what the caller may safely assume:
 
 Exception messages never include request bodies, keys or customer data.
 
-Response shapes follow the contract in MASTER_PROMPT.md. They are tolerant
+Response shapes follow the sandbox's published API. They are tolerant
 of envelope differences until verified against the live sandbox docs.
 """
 
