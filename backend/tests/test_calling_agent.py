@@ -1,4 +1,7 @@
+from dataclasses import replace
+
 import httpx
+import pytest
 from sqlalchemy import select
 
 from relay.api.routes.desk import chat_key
@@ -111,3 +114,16 @@ def test_agent_url_must_be_https(monkeypatch):
     assert calling_agent.agent_enabled() is False
     monkeypatch.setenv("RELAY_CALLING_AGENT_URL", "https://agent.test/relay/transcribe")
     assert calling_agent.agent_enabled() is True
+
+
+@pytest.mark.parametrize("value, on", [("true", True), ("True", True), ("1", True), ("yes", True), (" on ", True), ("false", False), ("", False), ("0", False)])
+def test_speech_switches_accept_the_usual_spellings(engine, monkeypatch, value, on):
+    from relay.api.routes import calling_agent
+
+    monkeypatch.setattr(engine, "settings", replace(engine.settings, sarvam_api_key="test-key"))
+    monkeypatch.setenv("RELAY_SARVAM_SPEECH", value)
+    monkeypatch.setenv("RELAY_CALLING_AGENT_ENABLED", value)
+    monkeypatch.setenv("RELAY_VOICE_TOKEN", "x" * 32)
+    monkeypatch.delenv("RELAY_CALLING_AGENT_URL", raising=False)
+    assert calling_agent.sarvam_enabled(engine) is on
+    assert calling_agent.agent_enabled() is on

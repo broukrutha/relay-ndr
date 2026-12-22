@@ -704,6 +704,7 @@
         seq = 0,
         active = false,
         sending = false,
+        outgoing = null,
         timer;
       function error(e) {
         $("error").hidden = !e;
@@ -995,6 +996,7 @@
           item(s.messages_held, "messages held (STOP / takeover)", "Automated messages not sent because the customer opted out or a person took over"),
           item(s.reminders_deferred, "reminders held for quiet hours", "Reminders moved out of the brand's night-time quiet hours"),
           item(s.payment_data_masked, "payment details masked", "Card numbers, CVV, OTP or PINs typed by customers, removed before storage"),
+          item(s.resends_ignored, "resent messages ignored", "A customer message sent again after a lost reply was recognised and not processed twice"),
         ].join("");
       }
       let brandData = null;
@@ -1149,6 +1151,12 @@
         const text = $("input").value.trim();
         if (!text || sending) return;
         stopAudio?.();
+        // Sending the same draft again after a failure reuses its ref, so a
+        // message that did arrive is not processed twice.
+        if (!outgoing || outgoing.text !== text) {
+          const bytes = crypto.getRandomValues(new Uint8Array(16));
+          outgoing = {text, ref: Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")};
+        }
         sending = true;
         $("send").disabled = true;
         $("status").textContent = "Sending…";
@@ -1157,8 +1165,9 @@
             customer
               ? "/api/chat/" + cid
               : ops + "conversations/" + cid + "/reply",
-            customer ? {text, dictated} : {text},
+            customer ? {text, dictated, ref: outgoing.ref} : {text},
           );
+          outgoing = null;
           $("input").value = "";
           dictated = false;
           $("audioStatus").textContent = "";

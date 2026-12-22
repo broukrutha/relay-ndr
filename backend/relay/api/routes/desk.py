@@ -37,6 +37,7 @@ SAFETY_EVENTS = {
     "messages_held": ("message.suppressed",),
     "reminders_deferred": ("message.deferred",),
     "payment_data_masked": ("privacy.payment_data_masked",),
+    "resends_ignored": ("message.duplicate_ignored",),
 }
 OPEN_WRITES = ("pending", "in_flight", "uncertain", "acknowledged")
 
@@ -107,7 +108,7 @@ def read_chat(cid: str, engine: Engine = Depends(get_engine)):
 def send_chat(cid: str, body: ChatInput, engine: Engine = Depends(get_engine)):
     if not body.text.strip():
         raise HTTPException(422)
-    engine.handle_customer_message(cid, body.text, channel="voice" if body.dictated else "chat")
+    engine.handle_customer_message(cid, body.text, channel="voice" if body.dictated else "chat", ref=body.ref)
     return read_chat(cid, engine)
 
 

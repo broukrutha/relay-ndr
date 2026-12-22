@@ -14,8 +14,10 @@ from sqlalchemy import create_engine, inspect, make_url, text
 
 from relay.api.routes.maintenance import Piggyback
 from relay.api.serverless import LazyApp
+from relay.bootstrap import build_engine
 from relay.core.config import SANDBOX_TMS_URL
 from relay.db.migrate import alembic_config, head_revision, upgrade_to_head
+from relay.db.session import make_session_factory
 from relay.simulators.faketms.transport import Fault, FaultRule
 from tests.support.factories import say, seed_ndr, start
 
@@ -88,6 +90,57 @@ def test_migrations_downgrade_and_upgrade_cleanly(scratch_db):
     assert "actions" in _tables(scratch_db)
 
 
+def _rows(url):
+    """Row count and checksum per table, ignoring the column revision 0006 adds."""
+    engine = create_engine(url)
+    try:
+        with engine.connect() as conn:
+            tables = sorted(set(inspect(conn).get_table_names()) - {"alembic_version"})
+            row = "(to_jsonb(r) - 'client_ref')::text"
+            return {
+                table: tuple(conn.execute(text(
+                    f"SELECT count(*), md5(coalesce(string_agg({row}, '|' ORDER BY {row}), '')) FROM {table} r"
+                )).one())
+                for table in tables
+            }
+    finally:
+        engine.dispose()
+
+
+def test_the_production_upgrade_and_its_rollback_keep_every_row(scratch_db, settings, clock, fake, transport,
+                                                                tenant_key):
+    """Production runs revision 0004 until this build is deployed. Upgrading it,
+    and the documented rollback, must leave real conversations untouched."""
+    from alembic import command
+
+    cfg = alembic_config()
+    cfg.attributes["database_url"] = scratch_db
+    command.upgrade(cfg, "head")
+
+    def engine():
+        return build_engine(replace(settings, database_url=scratch_db), make_session_factory(scratch_db), clock,
+                            transport=transport)
+
+    relay = engine()
+    booked, _ = relay.start_conversation(tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
+    relay.handle_customer_message(booked, "tomorrow evening", ref="a" * 32)
+    relay.handle_customer_message(booked, "yes", ref="b" * 32)
+    stopped, _ = relay.start_conversation(tenant_key, seed_ndr(fake, tenant_key, language="ta")["awb"])
+    relay.handle_customer_message(stopped, "STOP")
+    before = _rows(scratch_db)
+    assert before["actions"][0] == 2 and before["messages"][0] >= 6
+
+    command.downgrade(cfg, "0004")
+    assert _rows(scratch_db) == before
+    assert upgrade_to_head(scratch_db) == head_revision()
+    assert _rows(scratch_db) == before
+
+    relay = engine()  # a new instance carries on both conversations
+    assert relay.handle_customer_message(stopped, "hello?") == []
+    assert relay.handle_customer_message(booked, "thanks", ref="c" * 32) is not None
+    assert len(fake.bookings(tenant_key)) == 1
+
+
 @pytest.fixture
 def vercel_env(monkeypatch, database_url):
     for name in ("DATABASE_URL", "POSTGRES_URL", "DATABASE_URL_UNPOOLED", "POSTGRES_URL_NON_POOLING",
@@ -149,6 +202,22 @@ def test_lazy_app_serves_health_when_configured(vercel_env, database_url):
         assert c.post("/api/eval/conversations", json={"awb": "A", "tms_api_key": "k"}).status_code == 404
     for secret in (SECRET, "synthetic-ops-token", make_url(database_url).database):
         assert secret not in response.text
+
+
+def test_an_older_build_serves_the_schema_a_newer_build_applied(vercel_env, scratch_db):
+    """After an instant rollback, the older build starts against a revision it
+    does not know. It must serve, not answer every request with a 503."""
+    upgrade_to_head(scratch_db)
+    admin = create_engine(scratch_db)
+    with admin.begin() as conn:
+        conn.execute(text("UPDATE alembic_version SET version_num = 'newer_build_01'"))
+    admin.dispose()
+    assert upgrade_to_head(scratch_db) == "newer_build_01"
+    vercel_env.setenv("DATABASE_URL", scratch_db)
+    vercel_env.setenv("RELAY_SECRET_KEY", SECRET)
+    with TestClient(LazyApp()) as c:
+        response = c.get("/healthz")
+    assert response.status_code == 200 and response.json()["schema_revision"] == "newer_build_01"
 
 
 def test_health_reports_modes_only(client, settings):

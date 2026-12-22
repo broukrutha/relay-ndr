@@ -230,7 +230,7 @@ class Engine:
     # customer messages
     # ------------------------------------------------------------------
     def handle_customer_message(
-        self, conversation_id: str, text: str, *, channel: str | None = None
+        self, conversation_id: str, text: str, *, channel: str | None = None, ref: str | None = None
     ) -> list[str]:
         """Process one customer turn from any channel; returns the bot replies.
         `channel` labels the stored message (defaults to the conversation's).
@@ -240,7 +240,10 @@ class Engine:
 
         An earlier write left unconfirmed (a serverless instance stopped
         mid-turn) is finished first, and what that settlement told the
-        customer leads this turn's reply, so no confirmation is lost."""
+        customer leads this turn's reply, so no confirmation is lost.
+
+        `ref` identifies one customer message across resends: a message
+        whose ref is already stored is not processed again."""
         if channel not in ("demo", "demo_voice"):
             with self.sf() as db:
                 if db.scalar(select(Conversation.channel).where(Conversation.id == conversation_id)) == "demo":
@@ -248,21 +251,29 @@ class Engine:
         if text.strip() and parse(text, ist_now(self.clock)).stop:
             # STOP first: an older write settled afterwards is recorded, but
             # its confirmation is never sent in reply to a STOP.
-            replies = self._customer_turn(conversation_id, text, channel=channel)
+            replies = self._customer_turn(conversation_id, text, channel=channel, ref=ref)
             self._finish_open_writes(conversation_id)
             return replies
         recovered = self._finish_open_writes(conversation_id)
         if not text.strip():
             return recovered + self.silence(conversation_id)
-        return recovered + self._customer_turn(conversation_id, text, channel=channel)
+        return recovered + self._customer_turn(conversation_id, text, channel=channel, ref=ref)
 
-    def _customer_turn(self, conversation_id: str, text: str, *, channel: str | None) -> list[str]:
+    def _customer_turn(
+        self, conversation_id: str, text: str, *, channel: str | None, ref: str | None = None
+    ) -> list[str]:
         action_id: uuid.UUID | None = None
         stop_reply: list[str] = []
         with self.sf.begin() as session:
             conv = session.get(Conversation, conversation_id, with_for_update=True)
             if conv is None:
                 raise ConversationNotFound(conversation_id)
+            if ref and session.scalar(
+                select(Message.id).where(Message.conversation_id == conv.id, Message.client_ref == ref)
+            ):
+                # Resent after a lost reply: the first delivery was processed.
+                audit.record(session, self.clock, kind="message.duplicate_ignored", **self._ctx(conv))
+                return []
             ndr = session.get(Ndr, conv.ndr_pk)
             assert ndr is not None
             now = self.clock.now()
@@ -277,6 +288,7 @@ class Engine:
                 language=parsed.language,
                 channel="voice" if channel == "demo_voice" else channel or conv.channel,
                 created_at=now,
+                client_ref=ref,
             )
             session.add(message)
             session.flush()

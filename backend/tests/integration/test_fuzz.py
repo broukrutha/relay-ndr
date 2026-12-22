@@ -117,6 +117,8 @@ def _state(sf, cid: str) -> dict:
         actions = db.scalars(select(Action).where(Action.conversation_id == cid)).all()
         bots = db.scalar(select(func.count()).select_from(Message).where(
             Message.conversation_id == cid, Message.actor == "bot"))
+        customers = db.scalar(select(func.count()).select_from(Message).where(
+            Message.conversation_id == cid, Message.actor == "customer"))
         return {
             "state": conv.state,
             "version": conv.proposal_version,
@@ -125,6 +127,7 @@ def _state(sf, cid: str) -> dict:
             "takeover": conv.human_takeover,
             "reason": conv.escalation_reason,
             "bots": bots,
+            "customers": customers,
             "actions": {a.id: a for a in actions},
         }
 
@@ -200,18 +203,31 @@ class Run:
         self.log.append(f"start reason={reason} lang={language} -> {len(opening)} msg")
         self.check_replies(opening)
 
+        last = None
         for turn in range(TURNS):
             self.perturb(self.awb, cid)
-            category, text = _utterance(rng, language)
+            # Sometimes the previous message arrives again (its reply was
+            # lost and the customer pressed Send again): same words, same ref.
+            resend = last is not None and rng.random() < 0.08
+            if resend:
+                category, text, ref = last
+            else:
+                category, text = _utterance(rng, language)
+                ref = f"fz{rng.getrandbits(64):016x}"
+            last = (category, text, ref)
             before = _state(self.sf, cid)
             crashed = False
             try:
-                replies = self.engine.handle_customer_message(cid, text)
+                replies = self.engine.handle_customer_message(cid, text, ref=ref)
             except SimulatedCrash:
                 replies, crashed = [], True
             after = _state(self.sf, cid)
-            self.log.append(f"t{turn} [{category}] {text[:48]!r} -> {after['state']}" + (" CRASH" if crashed else "")
+            self.log.append(f"t{turn} [{'resent ' if resend else ''}{category}] {text[:48]!r} -> {after['state']}"
+                            + (" CRASH" if crashed else "")
                             + "".join(f"\n      bot: {r[:90]!r}" for r in replies))
+            if resend:
+                self.check_resend(before, after, replies)
+                continue
             self.check_turn(category, before, after, replies)
             if category == "stop" and self.stop_log_index is None:
                 self.stop_log_index = len(self.fake.request_log)
@@ -227,6 +243,14 @@ class Run:
                 self.check(not asks, f"asked for a payment credential: {text!r}")
             for needle in NEVER_IN_REPLIES:
                 self.check(needle not in text, "a reply echoed payment details or a phone number")
+
+    def check_resend(self, before: dict, after: dict, replies: list[str]) -> None:
+        self.check_replies(replies)
+        self.check(after["customers"] == before["customers"], "a resent message was processed twice")
+        self.check(set(after["actions"]) == set(before["actions"]), "a resent message created an action")
+        if before["opted_out"] or before["takeover"]:
+            self.check(after["bots"] == before["bots"] and not replies,
+                       "a message was sent on or after STOP, or during takeover")
 
     def check_turn(self, category: str, before: dict, after: dict, replies: list[str]) -> None:
         self.check_replies(replies)

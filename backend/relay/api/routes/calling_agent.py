@@ -51,16 +51,21 @@ def agent_url() -> str | None:
     return url if url.startswith("https://") else None
 
 
+def _on(name: str) -> bool:
+    # Same spellings as every other switch: 1, true, yes or on, any case.
+    return os.getenv(name, "").strip().lower() in {"1", "true", "yes", "on"}
+
+
 def agent_enabled() -> bool:
     return (
-        os.getenv("RELAY_CALLING_AGENT_ENABLED") == "true"
+        _on("RELAY_CALLING_AGENT_ENABLED")
         and len(os.getenv("RELAY_VOICE_TOKEN", "")) >= 32
         and agent_url() is not None
     )
 
 
 def sarvam_enabled(engine: Engine) -> bool:
-    return os.getenv("RELAY_SARVAM_SPEECH") == "true" and bool(engine.settings.sarvam_api_key)
+    return _on("RELAY_SARVAM_SPEECH") and bool(engine.settings.sarvam_api_key)
 
 
 def enabled(engine: Engine | None = None) -> bool:
