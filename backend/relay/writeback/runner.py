@@ -40,7 +40,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from relay.core import audit
 from relay.core.clock import Clock
-from relay.db.models import Action, Tenant
+from relay.db.models import Action, Conversation, Tenant
 from relay.integrations.tms.client import (
     TmsAmbiguous,
     TmsClient,
@@ -231,6 +231,11 @@ class ActionRunner:
             )
             if action_id is not None:
                 query = query.where(Action.id == action_id)
+            else:
+                # The live maintenance worker must never send practice requests.
+                query = query.where(Action.conversation_id.not_in(
+                    select(Conversation.id).where(Conversation.channel == "demo")
+                ))
             action = session.scalars(query).first()
             if action is None:
                 return None

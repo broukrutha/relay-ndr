@@ -8,7 +8,7 @@ from typing import Literal
 
 import httpx
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
 from sqlalchemy import func, select
 
@@ -25,9 +25,18 @@ desk = APIRouter(prefix="/api/ops", dependencies=[Depends(require_ops)])
 STATIC = Path(__file__).resolve().parents[2] / "web"
 
 
+@router.get("/ops")
 @router.get("/")
 @router.get("/chat")
-def home():
+def home(request: Request):
+    if getattr(request.app.state, "public_demo", False) and (
+        request.url.path == "/" or request.url.query == "practice"
+    ):
+        html = (STATIC / "index.html").read_text(encoding="utf-8")
+        return HTMLResponse(
+            html.replace("const preview = false", "const preview = true"),
+            headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"},
+        )
     return FileResponse(
         STATIC / "index.html", headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
     )
@@ -156,6 +165,10 @@ def metrics(request: Request, engine: Engine = Depends(get_engine)):
     piggyback = getattr(request.app.state, "piggyback", None)
     if piggyback is not None:
         piggyback.maybe_run(engine)
+    return scoped_metrics(engine)
+
+
+def scoped_metrics(engine, tenant_id=None):
     with engine.sf() as db:
         resolved = (
             select(Event.conversation_id, func.min(Event.created_at).label("resolved_at"))
@@ -178,6 +191,7 @@ def metrics(request: Request, engine: Engine = Depends(get_engine)):
             )
             .join(Ndr, Conversation.ndr_pk == Ndr.id)
             .outerjoin(resolved, Conversation.id == resolved.c.conversation_id)
+            .where(Conversation.tenant_id == tenant_id if tenant_id else Conversation.channel != "demo")
         ).all()
     done = [r for r in rows if r.resolved_at]
     times = [max(0, (r.resolved_at - (r.attempted_at or r.created_at)).total_seconds()) for r in done]

@@ -25,6 +25,7 @@ def create_app(
     *,
     session_factory: sessionmaker | None = None,
     clock: Clock | None = None,
+    public_demo: bool = False,
     tms_transport: httpx.BaseTransport | None = None,
 ) -> FastAPI:
     settings = settings or load_settings()
@@ -45,6 +46,11 @@ def create_app(
         fields = sorted({".".join(str(p) for p in err.get("loc", [])[1:]) for err in exc.errors()})
         return JSONResponse(status_code=422, content={"detail": "invalid request", "fields": fields})
 
+    app.state.public_demo = public_demo
+    if public_demo:
+        from relay.api.routes.preview import router
+
+        app.include_router(router)
     app.include_router(health.router)
     app.include_router(desk.router)
     app.include_router(eval_routes.router)

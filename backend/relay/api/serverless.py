@@ -47,7 +47,7 @@ class LazyApp:
         try:
             if settings.auto_migrate:
                 upgrade_to_head(settings.migration_database_url or settings.database_url)
-            self._app = create_app(settings)
+            self._app = create_app(settings, public_demo=True)
         except SecretKeyError as exc:  # our own message: names the variable, never the value
             self._problem = {"error": "configuration invalid", "problems": [str(exc)]}
             raise

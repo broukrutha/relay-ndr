@@ -88,3 +88,14 @@ Every TMS call for a conversation uses the key supplied with it. The key is stor
 | Current status, risks and next action | [docs/status.md](docs/status.md) |
 | Three-minute demo and incident walkthrough | [docs/runbook.md](docs/runbook.md) |
 
+## Try a shipment
+
+The hosted home page opens an isolated practice desk without a login. Choose **Open customer chat**, type **tomorrow evening**, then confirm the proposed slot. Return to the desk to inspect the timeline. Use fictional details only. The public desk simulates courier responses. The evaluator API uses the supplied sandbox key.
+
+For local development, copy [.env.example](.env.example) to `.env`, set distinct random values for `RELAY_SECRET_KEY` and `OPS_TOKEN` and run `docker compose up --build`. Open http://localhost:8000 and enter your own operations token. On Vercel the private desk lives at `/ops` and requires a configured token.
+
+[Architecture and trade-offs](ARCHITECTURE.md) · [Feature status](docs/status.md)
+
+## AI usage log
+
+Claude Code assisted with the conversation workflows, acceptance scenarios and serverless deployment work. Codex assisted with code review, the operations desk, isolation tests, database configuration and deployment troubleshooting. See the commit history and automated tests for the implementation and verification record.

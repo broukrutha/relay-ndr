@@ -222,6 +222,10 @@ class Engine:
         An earlier write left unconfirmed (a serverless instance stopped
         mid-turn) is finished first, and what that settlement told the
         customer leads this turn's reply, so no confirmation is lost."""
+        if channel != "demo":
+            with self.sf() as db:
+                if db.scalar(select(Conversation.channel).where(Conversation.id == conversation_id)) == "demo":
+                    raise ConversationNotFound(conversation_id)
         recovered = self._finish_open_writes(conversation_id)
         if not text.strip():
             return recovered + self.silence(conversation_id)

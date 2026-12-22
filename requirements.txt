@@ -1,4 +1,4 @@
-# Runtime dependencies for the Vercel deployment (api/index.py).
+# Runtime dependencies for the Vercel deployment (app.py).
 # Pinned to the versions the test suite runs against; local development
 # installs from backend/pyproject.toml instead (make setup).
 fastapi==0.168.4

@@ -28,8 +28,13 @@ def ops_list(
     reason: str | None = None,
     sf: sessionmaker = Depends(get_session_factory),
 ) -> dict:
+    return queue(sf, state, awb, limit, offset, brand, language, reason)
+
+
+def queue(sf, state, awb, limit, offset, brand, language, reason, *, tenant_id=None):
     with sf() as session:
         query = select(Conversation, Ndr).join(Ndr, Conversation.ndr_pk == Ndr.id)
+        query = query.where(Conversation.tenant_id == tenant_id if tenant_id else Conversation.channel != "demo")
         if state:
             query = query.where(Conversation.state == state)
         if brand:

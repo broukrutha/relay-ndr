@@ -24,7 +24,7 @@ flowchart LR
 | Layer | Code | Responsibility |
 |---|---|---|
 | API | `relay/api/app.py`, `relay/api/routes/` | Evaluator contract, desk, health and maintenance endpoints, no request-body echo on errors |
-| Serverless | `relay/api/serverless.py`, `relay/db/migrate.py`, `api/index.py` | Lazy start, safe 503s, migrations under an advisory lock |
+| Serverless | `relay/api/serverless.py`, `relay/db/migrate.py`, `app.py` | Lazy start, safe 503s, migrations under an advisory lock |
 | Engine | `relay/conversation/engine.py` | Conversation state machine, confirmation, STOP, takeover, outcome messages |
 | Language | `relay/conversation/nlu.py`, `lexicon.py` | Deterministic extraction for en, Hinglish, Hindi and Tamil script |
 | Policy | `relay/conversation/policy.py` | Re-attempt window: today to +3 days IST, no Sundays, three slots |
@@ -70,7 +70,7 @@ pending + STOP --> cancelled
 
 | | Local / container | Vercel (serverless) |
 |---|---|---|
-| Entry | `uvicorn relay.api.app:create_app --factory` | `api/index.py` → `relay.api.serverless:app` (lazy start, JSON 503 on bad config) |
+| Entry | `uvicorn relay.api.app:create_app --factory` | `app.py` → `relay.api.serverless:app` (lazy start, JSON 503 on bad config) |
 | Migrations | `alembic upgrade head` as a release step | Applied on cold start under `pg_advisory_xact_lock`, using `DATABASE_URL_UNPOOLED` |
 | Database pool | 10 + 10 connections | 3 + 7, recycled every 5 minutes, no server-side prepared statements (works through PgBouncer/Neon pooling) |
 | Due writes and reminders | `python -m relay.worker` loop | Start of each customer turn (that conversation's unconfirmed writes), desk polling (at most every 20 s per instance), `/api/cron/tick` (Vercel Cron daily, or any pinger with `OPS_TOKEN`) |

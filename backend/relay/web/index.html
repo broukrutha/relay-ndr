@@ -491,7 +491,7 @@
     <dialog id="dialog">
       <h2>Simulate a failed delivery</h2>
       <p class="muted">
-        Creates one synthetic shipment in the local simulator or the TMS sandbox.
+        Creates one simulated shipment. Use fictional details only.
       </p>
       <label>Delivery issue<select id="issue"></select></label
       ><label>Language<select id="lang"></select></label>
@@ -566,7 +566,9 @@
         $("error").textContent = e?.message || "";
         if (e) $("status").textContent = "Check connection";
       }
+      const preview = false;
       async function api(url, body) {
+        if (preview) url = url.replace("/api/ops/", "/api/preview/").replace("/api/chat/", "/api/preview/chat/");
         const res = await fetch(url, {
           cache: "no-store",
           headers: {
@@ -704,11 +706,10 @@
             ]);
             if (n !== seq) return;
             $("login").hidden = true;
-            $("exit").hidden = false;
+            $("exit").hidden = preview;
             $("demo").hidden = !(stats.demo ?? stats.simulator);
             $("subtitle").textContent =
-              ({ simulator: "Local simulator", sandbox: "TMS sandbox" }[stats.tms_mode] ||
-                (stats.simulator ? "Local simulator" : "Connected TMS")) +
+              (preview ? "Practice desk · Use fictional details only" : ({simulator:"Local simulator",sandbox:"TMS sandbox"}[stats.tms_mode] || "Connected TMS")) +
               " · IST · Verified rescue uses " +
               stats.final_shipments +
               " confirmed final shipment outcomes" +
@@ -896,13 +897,38 @@
           $("send").disabled = false;
         }
       };
+      if (preview) {
+        key = localStorage.getItem("relay.practice");
+        if (!key) {
+          key = "demo_" + crypto.randomUUID().replaceAll("-", "");
+          localStorage.setItem("relay.practice", key);
+        }
+      }
       if (customer) {
-        [cid, key] = location.hash.slice(1).split(".");
+        if (preview) cid = location.hash.slice(1).split(".")[0];
+        else [cid, key] = location.hash.slice(1).split(".");
         document.body.className = "customer";
-        $("label").textContent = "Customer chat";
+        $("label").textContent = preview ? "Demo · Fictional details only" : "Customer chat";
         $("grid").style.display = "block";
         for (let k of ["desk", "queue", "activity"]) $(k).hidden = true;
         refresh();
+      } else if (preview) {
+        $("label").textContent = "Interactive demo";
+        (async () => {
+          try {
+            const list = await api(ops + "conversations?limit=1");
+            if (!list.items.length) {
+              const first = await api(ops + "demo", {
+                reason: "CUSTOMER_NOT_REACHABLE",
+                language: "en",
+              });
+              cid = first.conversation_id;
+            }
+            await refresh();
+          } catch (e) {
+            error(e);
+          }
+        })();
       } else $("login").hidden = false;
       setInterval(() => {
         if (active && !sending && !document.hidden) refresh();

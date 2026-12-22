@@ -2,14 +2,14 @@
 
 Relay runs on Vercel as a single Python function backed by a Neon PostgreSQL database. The same function serves the evaluator API, the customer chat and the operations desk, and it uses the same conversation engine as local runs and tests.
 
-> **Status of this guide.** The serverless entry point has been checked locally under Vercel-style settings: `VERCEL=1`, a `postgres://` URL, migrations applied on cold start and the black-box smoke test against the local simulated TMS. It has **not** yet been deployed to Vercel or run against the live TMS sandbox from this revision. Follow the verification steps below after your first deploy.
+Use the public home page for practice. Use `/ops` for authenticated access to sandbox conversations.
 
 ## What gets deployed
 
 | File | Purpose |
 | --- | --- |
-| `api/index.py` | Vercel entry point. Imports the ASGI app from `backend/relay/api/serverless.py`. |
-| `vercel.json` | Sends every path to that function, sets the 60-second limit, excludes tests and private data, and schedules a daily maintenance call. |
+| `app.py` | Vercel entry point. Imports the ASGI app from `backend/relay/api/serverless.py`. |
+| `vercel.json` | Sets the 60-second limit, excludes tests and private data, and schedules a daily maintenance call. |
 | `requirements.txt` | Pinned runtime dependencies, the same versions the test suite runs against. |
 | `.python-version` | Python 3.12. |
 | `.vercelignore` | Keeps `private/`, `.env` files, JSONL and ZIP files out of uploads. |
@@ -19,7 +19,7 @@ On the first request the app reads its settings, applies database migrations und
 ## 1. Import the repository
 
 1. In the Vercel dashboard choose **Add New… → Project** and import `broukrutha/relay-ndr`.
-2. Keep the **root directory** as the repository root and leave the build and output settings empty. `vercel.json` selects the **Other** framework preset (`"framework": null`). Vercel's FastAPI preset only looks for an app at the repository root or in `src/` or `app/`, so it would not find `api/index.py`.
+2. Use the repository root, the FastAPI preset and default build, install and output settings. Vercel detects the FastAPI app in `app.py`.
 3. Don't deploy yet if Vercel offers to, or ignore the first deployment. It returns `503` until steps 2 and 3 are done.
 
 ## 2. Add a PostgreSQL database (Neon)
@@ -37,7 +37,7 @@ Open **Settings → Environment Variables**, add the following for Production (a
 | Name | Value | Required |
 | --- | --- | --- |
 | `RELAY_SECRET_KEY` | A random string of at least 32 characters. Generate it locally with `python -c "import secrets; print(secrets.token_urlsafe(48))"`. Keep it stable, because changing it makes stored tenant keys and addresses unreadable. | Yes |
-| `OPS_TOKEN` | Another long random value. Operators enter it in the desk, and it also authorises `/api/cron/tick`. | Yes, for the desk |
+| `OPS_TOKEN` | Another long random value. Operators enter it in the desk, and it also authorises `/api/cron/tick`. | Private desk only |
 | `ENABLE_EVAL_ENDPOINTS` | `true` while the deployment is being evaluated. Leave it unset or `false` afterwards. | For evaluation |
 | `CRON_SECRET` | A long random value. Vercel Cron sends it as a bearer token to `/api/cron/tick`. | Recommended |
 | `RELAY_STOP_ACK` | `silent` (default: STOP gets no reply) or `confirm_once` (one acknowledgement, then nothing). See the note below. | No |
@@ -76,7 +76,7 @@ Finally, open `https://<your-project>.vercel.app/`, enter `OPS_TOKEN`, and choos
 Locally `python -m relay.worker` retries writes, reconciles uncertain ones and sends the single silence reminder. Vercel keeps no process running, so the same work runs from three places, all using the same leased database claims. Concurrent passes therefore cannot send a write twice.
 
 1. **Start of every customer turn.** Before reading a new message, Relay finishes any earlier write in that conversation that is still unconfirmed, using the same key and payload, with timeline reconciliation first. Whatever that settlement tells the customer leads the reply.
-2. **While the desk is open.** Desk polling runs a small maintenance pass at most every 20 seconds per instance.
+2. **While the private desk is open.** Desk polling runs a small maintenance pass at most every 20 seconds per instance.
 3. **`/api/cron/tick`.** Vercel Cron calls it once a day (`17 3 * * *` UTC), the most frequent schedule the Hobby plan allows. For timely 30-minute reminders, have an uptime monitor or scheduled job call it every few minutes with `Authorization: Bearer <OPS_TOKEN>` or `Bearer <CRON_SECRET>`.
 
 The evaluator path does not depend on any of these. Each evaluator request waits for its own write-back, up to 20 seconds, before replying.
