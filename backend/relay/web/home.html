@@ -25,7 +25,7 @@
         <a href="#fixes">What it handles</a>
         <a href="#booking">Write-back</a>
         <a href="#control">Controls</a>
-        <a class="button" href="/ops">Sign in</a>
+        <a class="button" href="/desk">{{demoButton}}</a>
       </nav>
     </header>
 
@@ -37,7 +37,8 @@
             Relay messages the customer in their own language, agrees what to
             change and writes it to the TMS. Your desk sees every step.
           </p>
-          <a class="button primary" href="/desk">Open the practice desk</a>
+          <a class="button primary" href="/desk">{{demoAction}}</a>
+          <small class="demo-note">{{demoNote}}</small>
         </div>
       </section>
 
@@ -179,8 +180,9 @@
 
       <section class="close">
         <h2>Run a failed delivery yourself</h2>
-        <p>The practice desk uses made-up shipments and needs no account.</p>
-        <a class="button" href="/desk">Open the practice desk</a>
+        <p>{{demoFooter}}</p>
+        <a class="button" href="/desk">{{demoAction}}</a>
+        <a class="staff-link" href="/ops?staff=1">Staff sign-in</a>
       </section>
     </main>
 

@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="/assets/base.css?v={{version}}" />
     <link rel="stylesheet" href="/assets/desk.css?v={{version}}" />
   </head>
-  <body data-practice="{{practice}}">
+  <body data-practice="{{practice}}" data-public="{{publicDemo}}">
     {{icons}}
     <header>
       <a class="brand" href="/">
@@ -32,7 +32,8 @@
     <div id="error" role="alert" hidden></div>
 
     <section id="login" hidden>
-      <h1>Sign in to the desk</h1>
+      <h1>Staff sign-in</h1>
+      <a id="guestDesk" class="button" href="/desk" hidden>Open demo without signing in</a>
       <form id="auth">
         <label for="operator">Your name</label>
         <input type="text" id="operator" autocomplete="name" maxlength="40" required />
@@ -44,8 +45,8 @@
     </section>
 
     <section id="welcome" hidden>
-      <h1>Your practice desk</h1>
-      <p>It works on the TMS sandbox. Every shipment is made up, and every booking is a real write you can check.</p>
+      <h1>Preparing your demo desk</h1>
+      <p>Try a delivery from both sides. Choose “Answer as the customer” to chat, or take over as an operator. Only sample shipments are affected.</p>
       <ol id="setup">
         <li>Create two failed deliveries in the TMS sandbox</li>
         <li>Relay writes to both customers</li>
@@ -180,6 +181,7 @@
         What Relay may do on its own for each brand. Anything switched off goes
         to your team instead. STOP always works.
       </p>
+      <p id="brandScope" hidden>Changes apply only to sample shipments in this browser.</p>
       <p id="brandsempty" hidden>No brands yet. They appear here once shipments arrive.</p>
       <form id="brandform" hidden>
         <label for="brandpick">Brand</label>

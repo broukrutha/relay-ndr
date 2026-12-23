@@ -81,7 +81,14 @@ def page(request: Request, name: str, **values: str) -> Response:
 @router.get("/")
 def home(request: Request):
     samples = (WEB / "samples.json").read_text(encoding="utf-8").replace("<", "\\u003c")
-    return page(request, "home.html", samples=samples)
+    public = request.app.state.public_demo
+    return page(
+        request, "home.html", samples=samples,
+        demoButton="Try demo" if public else "Sign in",
+        demoAction="Open demo desk" if public else "Open desk",
+        demoNote="No sign-in needed. Try both sides of a delivery." if public else "",
+        demoFooter="The demo uses sample shipments and needs no account." if public else "Sign in with your staff account.",
+    )
 
 
 @router.get("/desk")
@@ -93,6 +100,7 @@ def desk(request: Request):
         request,
         "desk.html",
         practice="true" if practice else "false",
+        publicDemo="true" if request.app.state.public_demo else "false",
         alertsTitle="Desk alerts",
         alertsText="Hear about a case the moment it needs a person, or when a customer answers your team.",
     )

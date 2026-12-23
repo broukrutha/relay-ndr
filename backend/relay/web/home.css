@@ -51,6 +51,13 @@ body {
   font-size: 19px;
   color: var(--ink-soft);
 }
+.demo-note, .staff-link {
+  display: block;
+  margin-top: 12px;
+  font-size: 14px;
+}
+.demo-note { color: var(--ink-soft); }
+.staff-link { text-decoration: underline; }
 .intro .button {
   min-height: 48px;
   padding: 0 22px;

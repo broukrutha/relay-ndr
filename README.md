@@ -2,6 +2,8 @@
 
 Relay is Dellivery's chat for failed deliveries. It messages the customer in their own language, agrees what to change and writes the change to the transport management system (TMS). The operations desk sees every step and can take over at any point.
 
+[Open the interactive demo](https://relay-ndr.vercel.app/desk) · No login required
+
 ![Relay desk with a test shipment from the TMS sandbox](docs/desk.jpg)
 
 [Product page](https://relay-ndr.vercel.app/) · [Practice desk](https://relay-ndr.vercel.app/desk) · [Run locally](docs/local-demo.md) · [Deploy on Vercel](docs/deploy-vercel.md) · [Discovery note](docs/discovery.md) · [Architecture](docs/architecture.md) · [Evidence](docs/evidence.md) · [Status](docs/status.md)
@@ -101,14 +103,15 @@ Every TMS call for a conversation uses the key supplied with it. The key is stor
 
 ## Try a shipment
 
-The [practice desk](https://relay-ndr.vercel.app/desk) needs no login. It opens with two test shipments that Relay creates in the TMS sandbox, so every booking, address change and return on it is a real sandbox write.
+Choose **Try demo** on the homepage or go straight to the [demo desk](https://relay-ndr.vercel.app/desk). No login, token or setup is required. It opens with two test shipments that Relay creates in the TMS sandbox, so every booking, address change and return on it is a real sandbox write.
 
 1. One customer is already asking for a person. Reply to them, or choose **Book a delivery**.
 2. Choose **Answer as the customer** and scan the code with your phone. The chat opens there. Write from both sides and watch each one update.
 3. In the chat, open **Updates** and switch on notifications or enter an email address. Close the chat, reply from the desk, and the news arrives.
 4. Choose **New test shipment** for another reason or language.
+5. Open **Brand settings** to change which actions Relay can take. Save, try another shipment from that brand, then reset the settings.
 
-Each browser has its own practice desk. Use fictional details only.
+Each browser has its own demo desk. Use fictional details only. The separate [staff sign-in](https://relay-ndr.vercel.app/ops?staff=1) is for operators with access to company shipments.
 
 For local development, copy [.env.example](.env.example) to `.env`, set distinct random values for `RELAY_SECRET_KEY` and `OPS_TOKEN` and run `docker compose up --build`. Open http://localhost:8000/ops and enter your own operations token. The desk is at `/ops` on Vercel too, and it needs a configured token.
 

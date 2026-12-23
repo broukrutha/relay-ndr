@@ -178,3 +178,43 @@ def test_practice_text_never_reaches_a_paid_model(settings, sf, clock, transport
     _, _, _, send = practice_chat(TestClient(app), "CUSTOMER_NOT_REACHABLE", "en")
     send("help me with the parcel money please")
     assert asked == []
+
+
+def test_demo_brand_settings_stay_in_this_browser(public, ops_headers):
+    base = BASE + "/brands"
+    assert public.get(base).status_code == 401
+    assert public.get(base, headers=A).json()["items"] == []
+    assert public.post(BASE + "/demo", headers=A, json=NEW).status_code == 200
+    [first] = public.get(base, headers=A).json()["items"]
+    url = base + "/" + first["brand"]
+    settings = first["settings"] | {"display_name":"North Star", "tone":"concise"}
+    assert public.put(url, headers=B, json=settings).status_code == 404
+    assert public.delete(url, headers=B).status_code == 404
+    assert public.put(base+"/Unknown", headers=A, json=settings).status_code == 404
+    saved = public.put(url, headers=A, json=settings)
+    assert saved.json()["items"][0]["settings"] == settings
+    assert public.get("/api/ops/brands",headers=ops_headers).json()["items"] == []
+    assert public.get("/api/ops/brands",headers=A).status_code == 401
+    assert public.post(BASE + "/demo", headers=B, json=NEW).status_code == 200
+    assert not public.get(base, headers=B).json()["items"][0]["custom"]
+    assert public.delete(url, headers=B).status_code == 200
+    assert public.get(base, headers=A).json()["items"][0]["custom"]
+    assert not public.delete(url, headers=A).json()["items"][0]["custom"]
+
+
+
+def test_public_entry_and_sandbox_policies_are_separate(public, ops_headers):
+    home = public.get("/").text
+    assert 'href="/desk">Try demo' in home and "No sign-in needed" in home
+    assert 'href="/ops?staff=1"' in home
+    _, _, read, _ = practice_chat(public, "CUSTOMER_NOT_REACHABLE", "en")
+    brand = read()["shipment"]["brand"]
+    options = public.get(BASE + "/brands", headers=A).json()["items"][0]["settings"]
+    staff = "/api/ops/brands/" + brand
+    assert public.put(staff, headers=ops_headers, json=options | {"display_name":"Private Company"}).is_success
+    assert public.put(BASE + "/brands/" + brand, headers=A, json=options | {"display_name":"Demo Shop"}).is_success
+    _, _, own, _ = practice_chat(public, "CUSTOMER_NOT_REACHABLE", "en")
+    _, _, other, _ = practice_chat(public, "CUSTOMER_NOT_REACHABLE", "en", browser="b"*32)
+    assert "Demo Shop" in own()["messages"][0]["text"]
+    assert brand in other()["messages"][0]["text"]
+    assert public.get("/api/ops/brands", headers=ops_headers).json()["items"][0]["settings"]["display_name"] == "Private Company"

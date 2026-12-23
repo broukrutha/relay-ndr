@@ -72,6 +72,7 @@ header {
   width: min(360px, 90vw);
   margin: 16vh auto;
 }
+#guestDesk { width: 100%; margin-bottom: 20px; }
 #login h1 {
   margin-bottom: 20px;
   font-size: 32px;
@@ -884,3 +885,10 @@ dialog label:not(.switch) {
 }
 #pilotRates dd { font-size: 18px; font-weight: 600; }
 #pilotRates small { font-weight: 400; }
+
+@media (max-width: 374px) {
+  header { gap: 5px; padding-inline: 8px; }
+  header .button { padding-inline: 8px; }
+  #status.live { font-size: 0; gap: 0; }
+  #status.lost { min-width: 0; overflow-wrap: anywhere; font-size: 11px; }
+}

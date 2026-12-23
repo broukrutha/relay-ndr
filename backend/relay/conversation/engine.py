@@ -615,7 +615,14 @@ class Engine:
         rows = session.scalars(
             select(BrandSetting).where(
                 BrandSetting.brand == brand,
-                or_(BrandSetting.tenant_id == tenant_id, BrandSetting.tenant_id.is_(None)),
+                # A demo starts from built-in defaults, never an operator's private configuration.
+                or_(
+                    BrandSetting.tenant_id == tenant_id,
+                    and_(
+                        BrandSetting.tenant_id.is_(None),
+                        ~select(Tenant.id).where(Tenant.id == tenant_id, Tenant.practice_tag.is_not(None)).exists(),
+                    ),
+                ),
             )
         ).all()
         return next((r for r in rows if r.tenant_id == tenant_id), rows[0] if rows else None)

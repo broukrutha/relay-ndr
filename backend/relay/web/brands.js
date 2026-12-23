@@ -42,7 +42,7 @@ function brandShow(data, keep) {
 }
 $("brandsbtn").onclick = async () => {
   try {
-    brandShow(await request("/api/ops/brands"));
+    brandShow(await request(ops + "brands"));
     openDialog($("brands"));
   } catch (e) {
     toast(e.message);
@@ -74,7 +74,7 @@ $("brandform").onsubmit = async (ev) => {
   }
   try {
     $("brandsave").disabled = true;
-    brandShow(await request("/api/ops/brands/" + encodeURIComponent(brand), { body, method: "PUT" }), brand);
+    brandShow(await request(ops + "brands/" + encodeURIComponent(brand), { body, method: "PUT" }), brand);
     $("brandnote").textContent = "Saved. New messages and actions for " + brand + " follow these settings.";
   } catch (e) {
     $("brandnote").textContent = e.message;
@@ -85,7 +85,7 @@ $("brandform").onsubmit = async (ev) => {
 $("brandreset").onclick = async () => {
   const brand = $("brandpick").value;
   try {
-    brandShow(await request("/api/ops/brands/" + encodeURIComponent(brand), { method: "DELETE" }), brand);
+    brandShow(await request(ops + "brands/" + encodeURIComponent(brand), { method: "DELETE" }), brand);
     $("brandnote").textContent = "Back to defaults for " + brand + ".";
   } catch (e) {
     $("brandnote").textContent = e.message;

@@ -139,16 +139,7 @@ def save_brand(brand: str, body: BrandUpdate, engine: Engine = Depends(get_engin
     if not brand or len(brand) > 120:
         raise HTTPException(422, "Unknown brand")
     now = engine.clock.now()
-    values = {
-        "tone": body.tone,
-        "display_name": plain_name(body.display_name) or "",
-        "languages": body.languages,
-        "actions_enabled": body.actions_enabled,
-        "reminder_minutes": body.reminder_minutes,
-        "quiet_start_hour": body.quiet_start_hour,
-        "quiet_end_hour": body.quiet_end_hour,
-        "updated_at": now,
-    }
+    values = brand_values(body, now)
     with engine.sf.begin() as db:
         db.execute(
             insert(BrandSetting)
@@ -159,6 +150,19 @@ def save_brand(brand: str, body: BrandUpdate, engine: Engine = Depends(get_engin
         )
     log.info("brand settings saved for %s", brand)
     return brands(engine)
+
+
+def brand_values(body: BrandUpdate, now) -> dict:
+    return {
+        "tone": body.tone,
+        "display_name": plain_name(body.display_name) or "",
+        "languages": body.languages,
+        "actions_enabled": body.actions_enabled,
+        "reminder_minutes": body.reminder_minutes,
+        "quiet_start_hour": body.quiet_start_hour,
+        "quiet_end_hour": body.quiet_end_hour,
+        "updated_at": now,
+    }
 
 
 @desk.delete("/brands/{brand}")
