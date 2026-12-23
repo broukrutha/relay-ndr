@@ -56,9 +56,13 @@ def check_booking(day: date, slot: str | None, now_ist: datetime) -> str | None:
     return None
 
 
-def eligible_dates(today: date, now_ist: datetime | None = None) -> list[date]:
+def eligible_dates(today: date, now_ist: datetime | None = None, slot: str | None = None) -> list[date]:
+    """Days that can still be booked; with `slot`, those on which it is open."""
     days = (today + timedelta(days=i) for i in range(MAX_DAYS_AHEAD + 1))
-    return [d for d in days if d.weekday() != SUNDAY and open_slots(d, now_ist)]
+    return [
+        d for d in days
+        if d.weekday() != SUNDAY and (slot in open_slots(d, now_ist) if slot else open_slots(d, now_ist))
+    ]
 
 
 def last_allowed(today: date) -> date:

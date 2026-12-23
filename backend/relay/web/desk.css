@@ -627,6 +627,20 @@ main {
   overflow-y: auto;
   padding: 16px 18px;
 }
+#events .goods li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.goods strong,
+.goods small {
+  display: block;
+  line-height: 1.35;
+}
+.goods small {
+  color: var(--ink-soft);
+}
 #events .facts {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -850,6 +864,11 @@ dialog label:not(.switch) {
     max-height: 62vh;
     overflow-y: auto;
     overflow-x: hidden;
+  }
+  #change input:not([type="checkbox"], [type="radio"]),
+  #change select,
+  #change button {
+    min-height: 44px;
   }
   #change .address {
     grid-template-columns: 1fr;

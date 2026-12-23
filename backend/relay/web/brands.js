@@ -12,6 +12,7 @@ function brandFill() {
   $("brandtone").value = st.tone || "friendly";
   $("brandname").value = st.display_name || "";
   $("brandname").placeholder = item.brand;
+  $("brandphotos").value = st.photos || "";
   $("brandactions").innerHTML = "<legend>Actions Relay may take</legend>" + brandData.actions
     .map((a) => '<label class="check"><input type="checkbox" name="action" value="' + a + '"' + (st.actions_enabled.includes(a) ? " checked" : "") + "> " + esc(actionNames[a] || a) + "</label>")
     .join("");
@@ -58,6 +59,7 @@ $("brandform").onsubmit = async (ev) => {
   const body = {
     tone: $("brandtone").value,
     display_name: $("brandname").value.trim() || null,
+    photos: $("brandphotos").value.trim() || null,
     actions_enabled: picked("action"),
     languages: picked("lang"),
     reminder_minutes: Number($("brandreminder").value),

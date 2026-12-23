@@ -156,7 +156,7 @@ def test_slot_starting_while_customer_thinks_is_revalidated(client, fake, tenant
     assert "Fri, 8 Jan (today), afternoon" in proposal
     clock.set(datetime(2027, 1, 8, 11, 20, tzinfo=IST))  # less than an hour before 12:00
     [reply] = say(client, conv_id, "yes")
-    assert reply.startswith("Today's afternoon slot is no longer available")
+    assert reply == "Today's afternoon delivery is closed. Shall we deliver on Fri, 8 Jan (today), evening?"
     assert _actions(sf) == [] and fake.bookings(tenant_key) == []
 
 

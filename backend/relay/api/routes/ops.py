@@ -20,7 +20,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from relay.api.deps import get_engine, require_ops
-from relay.api.schemas import DeskReply, DoneRequest, PresenceInput, SolveRequest, TakeoverRequest
+from relay.api.schemas import (
+    CourierInput,
+    DeskReply,
+    DoneRequest,
+    PresenceInput,
+    SolveRequest,
+    TakeoverRequest,
+)
 from relay.conversation.engine import ConversationNotFound, Engine
 from relay.core import audit
 from relay.core.capability import chat_path
@@ -32,7 +39,7 @@ from relay.integrations.tms.status import is_terminal, normalise
 from relay.live import presence
 from relay.live.pulse import Change
 from relay.live.updates import MAX_WAIT_S, follow, note_presence
-from relay.ops import metrics, resolve
+from relay.ops import metrics, parcel, resolve
 from relay.ops.timeline import conversation_summary, conversation_view
 
 
@@ -147,7 +154,14 @@ def numbers(session: Session, desk: Desk) -> dict[str, Any]:
 def detail(session: Session, desk: Desk, cid: str) -> dict[str, Any]:
     conv = desk.find(session, cid)
     clock = desk.engine.clock
-    return {**conversation_view(session, conv, clock), "customer": presence.view(session, clock, conv.id, "customer")}
+    ndr = session.get(Ndr, conv.ndr_pk)
+    brand = desk.engine.brand_policy(session, conv.tenant_id, ndr.brand)
+    return {
+        **conversation_view(session, conv, clock),
+        "customer": presence.view(session, clock, conv.id, "customer"),
+        "items": parcel.items(ndr, brand.photos if brand else None),
+        "courier": parcel.courier(desk.engine.vault, ndr),
+    }
 
 
 def _press(button: Callable):
@@ -265,6 +279,11 @@ def desk_routes(prefix: str, access: Callable[..., Desk]) -> APIRouter:
     def done(cid: str, body: DoneRequest, desk: Desk = Depends(owned)) -> dict:
         _press(lambda: resolve.finish(desk.engine, cid, agent=body.agent, checked=body.checked))
         return with_case(desk, cid)
+
+    @router.post("/conversations/{cid}/courier")
+    def name_courier(cid: str, body: CourierInput, desk: Desk = Depends(owned)) -> dict:
+        told = _press(lambda: resolve.name_courier(desk.engine, cid, agent=body.agent, name=body.name, phone=body.phone))
+        return with_case(desk, cid, told=told)
 
     @router.post("/conversations/{cid}/reply")
     def reply(cid: str, body: DeskReply, desk: Desk = Depends(owned)) -> dict:

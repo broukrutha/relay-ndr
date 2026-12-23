@@ -315,9 +315,10 @@ function renderWhy() {
     $("solve"),
     (d.desk.recheck ? button("recheck", "Ask the TMS again", true) : "") +
       order.map((kind) => button(kind, solutions[kind][0], view === "needs" && kind === first)).join("") +
+      (d.desk.courier ? button("courier", d.courier && !d.courier.example ? "Change delivery person" : "Name delivery person") : "") +
       (view !== "done" ? button("done", "Mark done") : ""),
   );
-  if (changing && changing !== "done" && !d.desk.actions.includes(changing)) closeChange();
+  if (changing && changing !== "done" && !(changing === "courier" ? d.desk.courier : d.desk.actions.includes(changing))) closeChange();
   $("solve").hidden = !!changing || !$("solve").childElementCount;
   const silent = d.human_takeover || d.state === "escalated";
   $("take").hidden = d.opted_out || view === "done" || d.desk.recheck;
@@ -357,7 +358,7 @@ function renderRecord() {
   const facts = {
     "Delivery issue": reasons[d.shipment.reason_code] || human(d.shipment.reason_code.toLowerCase()),
     "Courier's note": d.shipment.courier_remark,
-    Item: d.shipment.item,
+    "Delivery person": d.courier && [d.courier.name + (d.courier.example ? " (example)" : ""), d.courier.phone && phone(d.courier.phone)].filter(Boolean).join(", "),
     Attempt: d.shipment.attempt_no,
     Payment: d.shipment.payment_mode === "COD" ? "Cash on delivery" + (d.shipment.cod_amount ? ", ₹" + d.shipment.cod_amount.toLocaleString("en-IN") : "") : d.shipment.payment_mode && human(d.shipment.payment_mode.toLowerCase()),
     Brand: d.shipment.brand,
@@ -366,7 +367,8 @@ function renderRecord() {
   };
   draw(
     $("events"),
-    '<dl class="facts">' +
+    '<ul class="goods">' + d.items.map((x) => "<li>" + picture(x) + "<span><strong>" + esc(x.name) + "</strong><small>Quantity " + x.qty + (x.sku ? ", SKU " + esc(x.sku) : "") + "</small></span></li>").join("") + "</ul>" +
+      '<dl class="facts">' +
       Object.entries(facts).filter(([, v]) => v != null && v !== "").map(([k, v]) => "<dt>" + k + "</dt><dd>" + esc(v) + "</dd>").join("") +
       "</dl>" +
       d.actions
@@ -422,6 +424,7 @@ const solutions = {
   address: ["Correct address", "Save address"],
   prepaid: ["Switch to prepaid", "Send payment link"],
   rto: ["Return to sender", "Return parcel"],
+  courier: ["Name delivery person", "Save"],
 };
 const suggested = { ADDRESS_ISSUE: "address", COD_NOT_READY: "prepaid" };
 function caseError(text) {
@@ -440,24 +443,30 @@ function openChange(kind) {
   const d = current;
   changing = kind;
   caseError();
-  const field = (id, label, extra) => "<label>" + label + '<input id="' + id + '" required autocomplete="off" ' + extra + "></label>";
+  const field = (id, label, extra) => "<label>" + label + '<input id="' + id + '" autocomplete="off" ' + extra + "></label>";
+  const named = d.courier?.example ? null : d.courier;
   $("changeFields").innerHTML = {
     reattempt:
       "<fieldset><legend>Day</legend>" + d.desk.dates.map((x) => choice("day", x.date, longDay(x.date))).join("") + "</fieldset>" +
       "<fieldset><legend>Time</legend>" + Object.keys(slots).map((x) => choice("slot", x, human(x))).join("") + "</fieldset>",
     address:
-      '<div class="address">' + field("line1", "House and street", 'maxlength="200"') + field("landmark", "Landmark", 'maxlength="120"') +
-      field("city", "City", 'maxlength="80"') + field("pincode", "PIN code", 'inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6" title="Six digits"') + "</div>" +
+      '<div class="address">' + field("line1", "House and street", 'required maxlength="200"') + field("landmark", "Landmark", 'required maxlength="120"') +
+      field("city", "City", 'required maxlength="80"') + field("pincode", "PIN code", 'required inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6" title="Six digits"') + "</div>" +
       (practice ? "<small>The TMS sandbox delivers to some PIN codes only, for example 560034 (Bengaluru), 110017 (Delhi) or 411014 (Pune).</small>" : ""),
     prepaid: "<p>The TMS sends the customer a payment link.</p>",
     rto: "<p>The parcel goes back to the seller. Relay cannot undo this.</p>",
+    courier:
+      '<div class="address">' + field("courierName", "Name", 'maxlength="60" value="' + esc(named?.name || "") + '"') +
+      field("courierPhone", "Mobile number", 'type="tel" maxlength="20" value="' + esc(named?.phone ? phone(named.phone) : "") + '"') + "</div>" +
+      "<p>The customer sees the name at the top of their chat, with a button to call the number." + (named ? " Clear both fields to take the person off." : "") + "</p>",
     done: "<p>The TMS has not confirmed the last change. Look it up there before you finish.</p>",
   }[kind];
   $("agreed").checked = false;
-  $("agreed").required = true;
+  $("agreed").required = kind !== "courier";
+  $("agreement").hidden = kind === "courier";
   $("agreedText").textContent = kind === "done" ? "I checked this change in the TMS" : "The customer agreed to this";
   $("apply").textContent = kind === "done" ? "Mark done" : solutions[kind][1];
-  $("changeNote").textContent = kind === "done" ? "" : "Relay tells the customer in " + (langs[d.language] || d.language) + " once the TMS accepts it.";
+  $("changeNote").textContent = kind === "done" || kind === "courier" ? "" : "Relay tells the customer in " + (langs[d.language] || d.language) + " once the TMS accepts it.";
   $("solve").hidden = true;
   $("change").hidden = false;
   enter($("change"), { transform: "translateY(-6px)" });
@@ -478,6 +487,10 @@ $("change").onsubmit = (e) => {
   e.preventDefault();
   const form = $("change").elements, kind = changing;
   if (kind === "done") return act($("apply"), "done", { checked: true }, () => "Marked done.");
+  if (kind === "courier") {
+    const name = $("courierName").value.trim();
+    return act($("apply"), "courier", { name, phone: $("courierPhone").value.trim() }, ({ told }) => (told ? "Saved. Relay told the customer." : name ? "Saved. The customer sees it in their chat." : "The delivery person was taken off."), true);
+  }
   const body = { action: kind, customer_agreed: $("agreed").checked };
   if (kind === "reattempt") Object.assign(body, { date: form.day.value, slot: form.slot.value });
   if (kind === "address") body.address = Object.fromEntries(["line1", "landmark", "city", "pincode"].map((k) => [k, $(k).value.trim()]));

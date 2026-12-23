@@ -10,6 +10,8 @@ Relay is Dellivery's chat for failed deliveries. It messages the customer in the
 
 ## What it does
 
+- **Reads what people really type.** "tmrw aftrnn", "Madhyanam", "repu sayantram pampandi": short forms, slips and Indian languages in Latin letters. It answers questions about the order, the amount, the time and the delivery person, then returns to what is still open. It replies in the language the customer uses, and a menu in the chat changes it.
+- **Shows the order.** The card at the top of the chat has a picture of the product, the amount to pay, where it is going and each step of the delivery. Once the desk names the delivery person, the customer sees the name and a button to call.
 - **Rebooks the attempt.** Relay offers only the days and slots the courier can serve and reads the choice back as a date.
 - **Corrects the address.** It asks for the missing part and checks the PIN code with the TMS.
 - **Settles cash and refusals.** It offers a switch to prepaid, or a return when the customer no longer wants the order.
@@ -109,13 +111,20 @@ Choose **Try demo** on the homepage or go straight to the [demo desk](https://re
 2. Choose **Answer as the customer** and scan the code with your phone. The chat opens there. Write from both sides and watch each one update.
 3. In the chat, open **Updates** and switch on notifications or enter an email address. Close the chat, reply from the desk, and the news arrives.
 4. Choose **New test shipment** for another reason or language.
-5. Open **Brand settings** to change which actions Relay can take. Save, try another shipment from that brand, then reset the settings.
+5. On the desk, choose **Name delivery person**. The customer sees the name and the call button at once.
+6. Open **Brand settings** to change which actions Relay can take, or to give the address of your own product pictures. Save, try another shipment from that brand, then reset the settings.
 
 Each browser has its own demo desk. Use fictional details only. The separate [staff sign-in](https://relay-ndr.vercel.app/ops?staff=1) is for operators with access to company shipments.
 
 For local development, copy [.env.example](.env.example) to `.env`, set distinct random values for `RELAY_SECRET_KEY` and `OPS_TOKEN` and run `docker compose up --build`. Open http://localhost:8000/ops and enter your own operations token. The desk is at `/ops` on Vercel too, and it needs a configured token.
 
 [Architecture and trade-offs](ARCHITECTURE.md) · [Feature status](docs/status.md) · [Contributing](CONTRIBUTING.md)
+
+## Understanding messages
+
+Built-in word lists read every message first. They need no network, and they alone decide STOP and yes.
+
+A Sarvam model can help with messages the lists cannot read. Set `MODEL_MODE=sarvam` and a server-side `SARVAM_API_KEY`. The model picks one meaning from a fixed list, such as "wants delivery tomorrow evening" or "asks for a person". It never writes to the customer, and any change still needs the customer's own yes. Only words on Relay's published lists are sent. Names, streets, numbers and every unknown word are hidden first, and address messages are never sent. [How to switch it on](docs/deploy-vercel.md#language-model).
 
 ## Voice replies
 

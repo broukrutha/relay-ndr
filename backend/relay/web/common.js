@@ -82,6 +82,18 @@ function patch(list, rows, { animate = true, moves = false } = {}) {
   }
   return added;
 }
+/* A product: the brand's own picture, over a drawing of that kind of product. */
+const noPhoto = new Set(); // addresses that gave no picture
+const picture = (item) =>
+  '<span class="photo"><svg aria-hidden="true"><use href="' + esc($("drawings").getAttribute("href")) + "#" + esc(item?.drawing || "parcel") + '"></use></svg>' +
+  (item?.photo && !noPhoto.has(item.photo) ? '<img src="' + esc(item.photo) + '" alt="' + esc(item.name) + '" decoding="async">' : "") + "</span>";
+addEventListener("error", (e) => {
+  if (!e.target.matches?.(".photo img")) return;
+  noPhoto.add(e.target.getAttribute("src"));
+  e.target.remove();
+}, true);
+const phone = (number) => number.replace(/^(\+91)(\d{5})(\d{5})$/, "$1 $2 $3");
+
 const icon = (name) => '<svg class="icon" aria-hidden="true"><use href="#' + name + '"></use></svg>';
 
 /* ---- Time, always the courier's: IST ---- */

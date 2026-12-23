@@ -26,6 +26,8 @@ def seed_ndr(
     attempt_no: int = 1,
     remark: str = "Phone not reachable at door",
     brand: str = "Acme Test",
+    phone: str = CUSTOMER_PHONE,
+    items: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     n = next(_counter)
     ndr = {
@@ -38,9 +40,9 @@ def seed_ndr(
         "attempted_at": "2027-01-08T09:10:00+05:30",
         "payment_mode": "COD",
         "cod_amount": 799.0,
-        "customer": {"name": CUSTOMER_NAME, "phone": CUSTOMER_PHONE, "preferred_language": language},
+        "customer": {"name": CUSTOMER_NAME, "phone": phone, "preferred_language": language},
         "address": {"line1": ADDRESS_LINE, "city": "Testpur", "pincode": PINCODE},
-        "items": [{"sku": "TEST-1", "qty": 1}],
+        "items": items or [{"sku": "TEST-1", "qty": 1}],
     }
     fake.seed_ndr(api_key, ndr)
     return ndr

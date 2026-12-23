@@ -1,0 +1,853 @@
+# Everyday first replies to "we could not deliver your order", as people type them.
+# conversation language | message | expected reading | language of the reply (= : unchanged)
+#
+# Readings: "tomorrow evening" is offered for a yes; "tomorrow ?" and "? evening"
+# ask for the missing half; "ask" asks for both. greeting, thanks, about, time,
+# amount, why, where, what, courier and other are answered. team, stop, return,
+# prepaid, address, no-refund and unclear are the other replies.
+# "today" is Wednesday 23 December 2026, 07:30 in the morning.
+
+# English, typed in a hurry
+en | tmrw aftrnn | tomorrow afternoon | =
+en | tmrw evng plz | tomorrow evening | =
+en | 2mrw mrng | tomorrow morning | =
+en | tmr eve | tomorrow evening | =
+en | Tomorow afternon | tomorrow afternoon | =
+en | tomm evening pls | tomorrow evening | =
+en | tommorow mornin | tomorrow morning | =
+en | tdy evng | today evening | =
+en | tody afternoon | today afternoon | =
+en | today evenin | today evening | =
+en | day aftr tmrw mrng | friday morning | =
+en | fri eveng | friday evening | =
+en | satrday mrning | saturday morning | =
+en | sat aftnoon ok | saturday afternoon | =
+en | cn u cm tmrw | tomorrow ? | =
+en | cn u snd it tmrw evng | tomorrow evening | =
+en | aftrnn | ? afternoon | =
+en | Evng | ? evening | =
+en | eve | ? evening | =
+en | mrng only | ? morning | =
+en | thurs 4pm | tomorrow evening | =
+en | 25th evening | friday evening | =
+en | 26 morning works | saturday morning | =
+en | tomorrow by 6 pm | tomorrow evening | =
+en | i will be home after 5 today | today evening | =
+en | i will be home by 5 today | today evening | =
+en | reaching home by 6 tomorrow | tomorrow evening | =
+en | free after 6 tmrw | tomorrow evening | =
+en | not today tomorrow evening | tomorrow evening | =
+en | im out today, come tmrw morning | tomorrow morning | =
+en | i was sleeping. send it tomorrow noon | tomorrow afternoon | =
+en | any time tomorrow | tomorrow morning | =
+en | pls come again tomorrow | tomorrow ? | =
+en | deliver it on friday | friday ? | =
+en | weekend morning please | saturday morning | =
+en | bring it in the evening | ? evening | =
+en | my phone was off. come in evening today | today evening | =
+en | send again | ask | =
+en | pls send it again | ask | =
+en | try again | ask | =
+en | deliver again please | ask | =
+en | when can you deliver | time | =
+en | i want my order | ask | =
+
+# English, questions and small talk
+en | hi | greeting | =
+en | Hii | greeting | =
+en | hello?? | greeting | =
+en | hey there | greeting | =
+en | good morning | greeting | =
+en | thank you | thanks | =
+en | thx | thanks | =
+en | ok thanks | thanks | =
+en | who are you | about | =
+en | are you a robot? | about | =
+en | is this a bot | about | =
+en | am i talking to a real person? | about | =
+en | who is this | about | =
+en | where is my order | where | =
+en | whr is my parcel | where | =
+en | where's my package? | where | =
+en | order status? | where | =
+en | track my order | where | =
+en | has it reached my city | where | =
+en | why was it not delivered? | why | =
+en | why didnt you deliver | why | =
+en | what happened to my order | why | =
+en | nobody called me, why failed? | why | =
+en | what did i order? | what | =
+en | whats in the parcel | what | =
+en | which item is this | what | =
+en | how much do i have to pay | amount | =
+en | how much? | amount | =
+en | is it cash on delivery? | amount | =
+en | how much cash should i keep ready | amount | =
+en | what time will he come | time | =
+en | at what time will it come | time | =
+en | what are the timings | time | =
+en | who is the delivery boy? | courier | =
+en | delivery boy name | courier | =
+en | who will bring it | courier | =
+en | who is coming to deliver | courier | =
+en | is the delivery free of cost? | no-refund | =
+en | do you deliver on diwali? | other | =
+en | can i open the box before paying? | other | =
+en | talk to a human | team | =
+en | customer care number pls | team | =
+en | call me | team | =
+en | i want to speak to manager | team | =
+en | delivery boy number? | team | =
+en | give me rider phone number | team | =
+en | dont msg me again | stop | =
+en | STOP | stop | =
+en | unsubscribe | stop | =
+en | i dont want this order | return | =
+en | return it | return | =
+en | cancel my order | return | =
+en | i want refund | no-refund | =
+en | can i pay online | prepaid | =
+en | gpay possible? | prepaid | =
+en | my address is wrong | address | =
+en | change address | address | =
+en | asdfgh | unclear | =
+en | hmm | unclear | =
+
+# Hinglish
+en | kal shaam ko | tomorrow evening | hinglish
+en | kal dophr ko | tomorrow afternoon | hinglish
+en | kl subh bhejna | tomorrow morning | hinglish
+en | aaj sham ko bhej do | today evening | hinglish
+en | parso subah | friday morning | hinglish
+hinglish | kal bhej dena bhai | tomorrow ? | =
+hinglish | sham ko aana | ? evening | =
+hinglish | kal 5 baje k baad | tomorrow evening | =
+hinglish | aaj ghar pe nahi hu, kal dopahar me lana | tomorrow afternoon | =
+hinglish | shukrwar ko dopahar | friday afternoon | =
+hinglish | kal subha 10 bje | tomorrow morning | =
+hinglish | dobara bhejo | ask | =
+en | mera order kahan hai | where | hinglish
+en | order kaha tak pahucha | where | hinglish
+en | kaun la raha hai | courier | hinglish
+hinglish | delivery boy ka naam kya hai | courier | =
+hinglish | kitna paisa dena hai | amount | =
+hinglish | kitne ka hai | amount | =
+hinglish | kya order kiya tha maine | what | =
+hinglish | parcel me kya hai | what | =
+hinglish | deliver kyu nahi hua | why | =
+hinglish | kyun nahi aaya | why | =
+hinglish | kab aayega | time | =
+hinglish | kitne baje aaoge | time | =
+hinglish | namaste | greeting | =
+hinglish | dhanyawad | thanks | =
+hinglish | shukriya bhai | thanks | =
+hinglish | aap kaun ho | about | =
+hinglish | kisi insaan se baat karao | team | =
+hinglish | number do delivery wale ka | team | =
+hinglish | nahi chahiye wapas le jao | return | =
+hinglish | mat bhejo msg | stop | =
+hinglish | online pay kar sakta hu? | prepaid | =
+hinglish | address galat hai | address | =
+hinglish | paisa wapas karo | no-refund | =
+hinglish | samajh nahi aaya | ask | =
+
+# Hindi
+hi | कल शाम को | tomorrow evening | hi
+hi | आज दोपहर में भेज दो | today afternoon | hi
+hi | परसों सुबह | friday morning | hi
+hi | मेरा ऑर्डर कहाँ है | where | hi
+hi | कौन ला रहा है | courier | hi
+hi | कितने पैसे देने हैं | amount | hi
+hi | कब आएगा | time | hi
+hi | क्यों नहीं आया | why | hi
+hi | क्या ऑर्डर किया था | what | hi
+hi | नमस्ते | greeting | hi
+hi | धन्यवाद | thanks | hi
+hi | आप कौन हैं | about | hi
+hi | किसी इंसान से बात कराओ | team | hi
+
+# Telugu in Roman letters
+en | Madhyanam | ? afternoon | te
+en | madhyanam pampandi | ? afternoon | te
+en | repu | tomorrow ? | te
+en | repu madhyanam | tomorrow afternoon | te
+en | repu sayantram ravandi | tomorrow evening | te
+en | repu saayanthram | tomorrow evening | te
+en | repu udayam pampandi | tomorrow morning | te
+en | repu podduna randi | tomorrow morning | te
+en | ellundi udayam | friday morning | te
+en | ivala vaddu, repu madhyanam ravandi | tomorrow afternoon | te
+en | eeroju sayantram intlo untanu | today evening | te
+en | ee roju madyanam | today afternoon | te
+en | sukravaram sayantram | friday evening | te
+en | repu 4 gantalaku | tomorrow evening | te
+en | repu 6 tarvata randi | tomorrow evening | te
+en | malli pampandi | ask | te
+en | naa order ekkada undi | where | te
+en | na parcel ekkada | where | te
+en | parcel ekkadiki vachindi | where | te
+en | entha pay cheyali | amount | te
+en | entha ivvali | amount | te
+en | dabbulu entha | amount | te
+en | evaru testaru | courier | te
+en | delivery boy evaru | courier | te
+en | delivery boy peru enti | courier | te
+en | eppudu vastundi | time | te
+en | enni gantalaku vastaru | time | te
+en | enduku raledu | why | te
+en | enduku deliver avvaledu | why | te
+en | nenu em order chesanu | what | te
+en | parcel lo emundi | what | te
+en | namaskaram | greeting | =
+en | dhanyavadalu | thanks | te
+en | nuvvu evaru | about | te
+en | meeru evaru | about | te
+en | naku manishi tho matladali | team | te
+en | naaku call cheyandi | team | te
+en | naaku vaddu, return chesukondi | return | te
+en | messages pampakandi | stop | te
+en | address tappu | address | =
+en | online lo pay cheyyocha | prepaid | te
+te | Aftrnn | ? afternoon | en
+te | tomorrow evening | tomorrow evening | en
+te | రేపు మధ్యాహ్నం | tomorrow afternoon | te
+te | ఈరోజు సాయంత్రం | today evening | te
+te | ఎల్లుండి ఉదయం రండి | friday morning | te
+te | నా ఆర్డర్ ఎక్కడ ఉంది | where | te
+te | ఎంత ఇవ్వాలి | amount | te
+te | ఎవరు తెస్తారు | courier | te
+te | ఎప్పుడు వస్తుంది | time | te
+te | ఎందుకు రాలేదు | why | te
+te | నమస్కారం | greeting | te
+te | ధన్యవాదాలు | thanks | te
+te | మనిషితో మాట్లాడాలి | team | te
+
+# Tamil
+en | naalai maalai | tomorrow evening | ta
+en | nalaiku kalaila anuppunga | tomorrow morning | ta
+en | naalaiku mathiyam vaanga | tomorrow afternoon | ta
+en | innaiku saayangalam | today evening | ta
+en | en order enga irukku | where | ta
+en | evlo kudukanum | amount | ta
+en | yaaru konduvaruvaanga | courier | ta
+en | eppo varum | time | ta
+en | yen varala | why | ta
+en | vanakkam | greeting | ta
+en | nandri | thanks | ta
+en | neenga yaaru | about | ta
+en | marupadiyum anuppunga | ask | ta
+ta | நாளைக்கு சாயங்காலம் | tomorrow evening | ta
+ta | இன்னைக்கு மதியம் | today afternoon | ta
+ta | என் ஆர்டர் எங்க இருக்கு | where | ta
+ta | எவ்வளவு கொடுக்கணும் | amount | ta
+ta | எப்போ வரும் | time | ta
+ta | யார் கொண்டு வருவாங்க | courier | ta
+ta | நன்றி | thanks | ta
+
+# Kannada
+en | naale sanje | tomorrow evening | kn
+en | nale madhyahna banni | tomorrow afternoon | kn
+en | naale beligge kalisi | tomorrow morning | kn
+en | ivattu sanje kodi | today evening | kn
+en | nanna order elli ide | where | kn
+en | eshtu kodbeku | amount | kn
+en | yaaru tarthare | courier | kn
+en | yavaga baratte | time | kn
+en | yaake barlilla | why | kn
+en | namaskara | greeting | kn
+en | dhanyavadagalu | thanks | kn
+kn | ನಾಳೆ ಸಂಜೆ | tomorrow evening | kn
+kn | ನನ್ನ ಆರ್ಡರ್ ಎಲ್ಲಿದೆ | where | kn
+kn | ಎಷ್ಟು ಕೊಡಬೇಕು | amount | kn
+kn | ಯಾವಾಗ ಬರುತ್ತೆ | time | kn
+
+# Malayalam
+en | naale vaikunneram | tomorrow evening | ml
+en | naale uchakku kondu varu | tomorrow afternoon | ml
+en | naale ravile tharu | tomorrow morning | ml
+en | innu vaikittu mathi | today evening | ml
+en | ente order evideya | where | ml
+en | ethra kodukkanam | amount | ml
+en | aaranu kondu varunnathu | courier | ml
+en | eppol varum | time | ml
+en | enthukondu vannilla | why | ml
+en | nanni | thanks | ml
+ml | നാളെ വൈകിട്ട് | tomorrow evening | ml
+ml | എന്റെ ഓർഡർ എവിടെ | where | ml
+ml | എത്ര കൊടുക്കണം | amount | ml
+ml | എപ്പോൾ വരും | time | ml
+
+# Marathi
+en | udya sandhyakali | tomorrow evening | mr
+en | udya dupari ya | tomorrow afternoon | mr
+en | udya sakali pathva | tomorrow morning | mr
+en | aaj sandhyakali chalel | today evening | mr
+en | mazi order kuthe aahe | where | mr
+en | kiti paise dyayche | amount | mr
+en | kon gheun yenar | courier | mr
+en | kadhi yenar | time | mr
+en | ka nahi aali | why | mr
+mr | उद्या संध्याकाळी | tomorrow evening | mr
+mr | माझी ऑर्डर कुठे आहे | where | mr
+mr | किती पैसे द्यायचे | amount | mr
+mr | कधी येणार | time | mr
+
+# Gujarati
+en | kale sanje moklo | tomorrow evening | gu
+en | kale bapore aavjo | tomorrow afternoon | gu
+en | aavti kale savare | tomorrow morning | gu
+en | maro order kya che | where | gu
+en | ketla paisa aapvana che | amount | gu
+en | kyare aavse | time | gu
+en | kem na aavyu | why | gu
+gu | કાલે સાંજે | tomorrow evening | gu
+gu | મારો ઓર્ડર ક્યાં છે | where | gu
+gu | કેટલા પૈસા આપવાના છે | amount | gu
+gu | ક્યારે આવશે | time | gu
+
+# Bengali
+en | kal bikele pathan | tomorrow evening | bn
+en | kal sondhay asun | tomorrow evening | bn
+en | agamikal sokale | tomorrow morning | bn
+en | amar order kothay | where | bn
+en | koto taka dite hobe | amount | bn
+en | ke niye asbe | courier | bn
+en | kokhon asbe | time | bn
+en | keno aseni | why | bn
+bn | আগামীকাল সন্ধ্যায় | tomorrow evening | bn
+bn | আমার অর্ডার কোথায় | where | bn
+bn | কত টাকা দিতে হবে | amount | bn
+bn | কখন আসবে | time | bn
+
+# Punjabi, Odia, Assamese, Urdu
+en | kal shaam nu bhej deo | tomorrow evening | pa
+en | mera order kithe hai | where | pa
+pa | ਕੱਲ੍ਹ ਸ਼ਾਮ ਨੂੰ | tomorrow evening | pa
+pa | ਮੇਰਾ ਆਰਡਰ ਕਿੱਥੇ ਹੈ | where | pa
+pa | ਕਿੰਨੇ ਪੈਸੇ ਦੇਣੇ ਨੇ | amount | pa
+pa | ਕਦੋਂ ਆਵੇਗਾ | time | pa
+en | kali sandhyare pathantu | tomorrow evening | or
+en | mo order kouthi achi | where | or
+or | କାଲି ସନ୍ଧ୍ୟାରେ | tomorrow evening | or
+or | ମୋ ଅର୍ଡର କେଉଁଠି ଅଛି | where | or
+or | କେତେ ଟଙ୍କା ଦେବାକୁ ହେବ | amount | or
+or | କେବେ ଆସିବ | time | or
+en | kailoi godhuli dibo | tomorrow evening | as
+as | কাইলৈ সন্ধিয়া | tomorrow evening | as
+as | মোৰ অৰ্ডাৰ ক'ত আছে | where | as
+as | কিমান টকা দিব লাগিব | amount | as
+as | কেতিয়া আহিব | time | as
+ur | کل شام کو | tomorrow evening | ur
+ur | میرا آرڈر کہاں ہے | where | ur
+ur | کتنے پیسے دینے ہیں | amount | ur
+ur | کب آئے گا | time | ur
+
+# Second set: written before it was run once, then used to improve the reader.
+en | tmrow aftrnoon plz | tomorrow afternoon | =
+en | 2moro evening after office | tomorrow evening | =
+en | sat mrng 10 | saturday morning | =
+en | frday evng 5pm | friday evening | =
+en | 2day only | today ? | =
+en | cud u come tomoro mornng | tomorrow morning | =
+en | plz delivr by tmrw noon | tomorrow afternoon | =
+en | aftr 3 pm tmrw | tomorrow afternoon | =
+en | tmrw bfr 12 | tomorrow morning | =
+en | i m in office till 6, come after that today | today evening | =
+en | evening will be good | ? evening | =
+en | sometime in the aftrnoon | ? afternoon | =
+en | I am available on 25th dec morning | friday morning | =
+en | next saturday evening | saturday evening | =
+en | anytime is ok | ? morning | =
+en | tomorrow, but not in the morning | tomorrow ? | =
+en | ring me before coming tomorrow evening | tomorrow evening | =
+en | leave it with security tomorrow morning | tomorrow morning | =
+en | my son will collect it tomorrow evening | tomorrow evening | =
+en | im at hospital now. send on friday aftrnoon | friday afternoon | =
+en | yo | greeting | =
+en | helo sir | greeting | =
+en | hi team | greeting | =
+en | thanks a lot | thanks | =
+en | ty | thanks | =
+en | where has my parcel reached | where | =
+en | where r u | where | =
+en | wheres my kurta | where | =
+en | i didnt get my order yet | where | =
+en | parcel not received | where | =
+en | what is the total | amount | =
+en | how much money to give | amount | =
+en | whats the cod amount | amount | =
+en | do i need to pay anything | amount | =
+en | when exactly will he come | time | =
+en | when is it coming | time | =
+en | how long will it take | time | =
+en | can u tell exact time | time | =
+en | which company is this order from | what | =
+en | what product is it | what | =
+en | who is bringing my parcel | courier | =
+en | delivery guy name pls | courier | =
+en | why did you not come yesterday | why | =
+en | i was at home, why undelivered | why | =
+en | reason for non delivery? | why | =
+en | no one came to my house | why | =
+en | your delivery boy never came | why | =
+en | is this real or fraud | about | =
+en | r u human | about | =
+en | may i know who is texting | about | =
+en | connect to agent | team | =
+en | need to talk to someone | team | =
+en | please call me | team | =
+en | give me your phone number | team | =
+en | this is urgent help me | team | =
+en | not interested | return | =
+en | i already bought from shop, dont need it | return | =
+en | take it back | return | =
+en | i never ordered this | return | =
+en | can i pay by upi | prepaid | =
+en | dont have cash | prepaid | =
+en | i shifted to new house | address | =
+en | house number is wrong | address | =
+en | stop messaging | stop | =
+en | do not contact me | stop | =
+en | give me discount | no-refund | =
+hinglish | kal dopehr ko 2 bje | tomorrow afternoon | =
+hinglish | aaj raat tak | today ? | =
+hinglish | parson shaam | friday evening | =
+hinglish | kal subah subah bhej dena | tomorrow morning | =
+hinglish | shaniwar ko dophar me | saturday afternoon | =
+hinglish | main kal ghar pe rahunga | tomorrow ? | =
+hinglish | kal nahi parso subah | friday morning | =
+hinglish | aaj 6 baje ghar pahuchunga | today evening | =
+hinglish | bhai parcel kab tak aa jayega | time | =
+hinglish | mera saman kaha hai | where | =
+hinglish | abhi tak nahi mila | where | =
+hinglish | kitne rupay dene honge | amount | =
+hinglish | total kitna hua | amount | =
+hinglish | delivery wala kaun hai | courier | =
+hinglish | kaun aayega delivery karne | courier | =
+hinglish | delivery kyu fail hui | why | =
+hinglish | main ghar pe tha koi nahi aaya | why | =
+hinglish | kis cheez ka parcel hai | what | =
+hinglish | ye kya hai | what | =
+hinglish | tum robot ho kya | about | =
+hinglish | hello bhai | greeting | =
+hinglish | bahut dhanyawad | thanks | =
+hinglish | mujhe call karo | team | =
+hinglish | customer care se baat karni hai | team | =
+hinglish | maine ye order nahi kiya | return | =
+hinglish | cash nahi hai online ho jayega | prepaid | =
+hi | कल दोपहर दो बजे | tomorrow afternoon | hi
+hi | आज शाम तक भेज दीजिए | today evening | hi
+hi | शनिवार सुबह ठीक रहेगा | saturday morning | hi
+hi | मेरा सामान कब मिलेगा | time | hi
+hi | कितना पैसा देना पड़ेगा | amount | hi
+hi | डिलीवरी क्यों नहीं हुई | why | hi
+hi | पार्सल में क्या है | what | hi
+hi | डिलीवरी बॉय कौन है | courier | hi
+hi | शुक्रिया | thanks | hi
+hi | मुझे फोन करो | team | hi
+en | repu madhyanam 2 ki | tomorrow afternoon | te
+en | repu sayantram 5 taruvata | tomorrow evening | te
+en | elundi madhyanam ravachu | friday afternoon | te
+en | sanivaram poddunna | saturday morning | te
+en | ivala saayantram pampinchandi | today evening | te
+en | repu intlo untanu | tomorrow ? | te
+en | sayantram aithe ok | ? evening | te
+en | poddunna pampandi | ? morning | te
+en | nenu office lo unnanu, repu sayantram ivvandi | tomorrow evening | te
+en | naa parcel eppudu vastundi | time | te
+en | inka raledu | where | te
+en | order ekkada | where | te
+en | dabbulu entha ivvali | amount | te
+en | motham entha | amount | te
+en | evaru vastaru | courier | te
+en | delivery enduku avvaledu | why | te
+en | evaru raledu | why | te
+en | idi emi parcel | what | te
+en | mee peru enti | about | te
+en | naaku phone cheyandi | team | te
+en | naku ee order vaddu | return | te
+en | nenu order cheyaledu | return | te
+en | cash ledu, online pay chesta | prepaid | te
+en | chala thanks | thanks | =
+te | రేపు పొద్దున్న రండి | tomorrow morning | te
+te | శనివారం మధ్యాహ్నం ఇవ్వండి | saturday afternoon | te
+te | నా పార్సిల్ ఎప్పుడు వస్తుంది | time | te
+te | డెలివరీ బాయ్ ఎవరు | courier | te
+te | మొత్తం ఎంత | amount | te
+te | పార్సిల్‌లో ఏముంది | what | te
+te | నాకు ఫోన్ చేయండి | team | te
+te | నాకు వద్దు | return | te
+en | nalaikku saayandharam vaanga | tomorrow evening | ta
+en | naalai madhiyam | tomorrow afternoon | ta
+en | sanikizhamai kaalai | saturday morning | ta
+en | parcel eppo varum | time | ta
+en | yen deliver pannala | why | ta
+en | evlo panam tharanum | amount | ta
+en | enaku call pannunga | team | ta
+en | enaku vendam | return | ta
+ta | நாளைக்கு காலையில வாங்க | tomorrow morning | ta
+ta | பார்சல் எங்க இருக்கு | where | ta
+ta | ஏன் டெலிவரி பண்ணல | why | ta
+ta | பார்சல்ல என்ன இருக்கு | what | ta
+en | naale sanje 6 gantege | tomorrow evening | kn
+en | nadiddu beligge | friday morning | kn
+en | nanna parcel yavaga barutte | time | kn
+en | nanage beda | return | kn
+kn | ನಾಳೆ ಬೆಳಿಗ್ಗೆ ಕಳಿಸಿ | tomorrow morning | kn
+kn | ಯಾರು ತರ್ತಾರೆ | courier | kn
+kn | ಯಾಕೆ ಬರಲಿಲ್ಲ | why | kn
+en | naale uchaykku varu | tomorrow afternoon | ml
+en | mattannal ravile | friday morning | ml
+en | ente parcel eppo varum | time | ml
+en | enikku venda | return | ml
+ml | നാളെ രാവിലെ കൊണ്ടുവരൂ | tomorrow morning | ml
+ml | ആരാണ് കൊണ്ടുവരുന്നത് | courier | ml
+ml | എന്തുകൊണ്ട് വന്നില്ല | why | ml
+en | udya sandhyakali 6 vajta | tomorrow evening | mr
+en | parva sakali | friday morning | mr
+en | majha parcel kadhi yenar | time | mr
+mr | उद्या दुपारी पाठवा | tomorrow afternoon | mr
+mr | का आली नाही | why | mr
+mr | कोण घेऊन येणार | courier | mr
+en | aavti kale sanje | tomorrow evening | gu
+en | maru parcel kyare aavshe | time | gu
+gu | કાલે સવારે મોકલો | tomorrow morning | gu
+gu | કેમ ન આવ્યું | why | gu
+gu | કોણ લાવશે | courier | gu
+en | kal sokale pathaben | tomorrow morning | bn
+en | amar parcel kobe asbe | time | bn
+bn | কাল বিকেলে পাঠান | tomorrow evening | bn
+bn | কেন আসেনি | why | bn
+bn | কে নিয়ে আসবে | courier | bn
+pa | ਕੱਲ੍ਹ ਸਵੇਰੇ ਭੇਜੋ | tomorrow morning | pa
+pa | ਕਿਉਂ ਨਹੀਂ ਆਇਆ | why | pa
+or | କାଲି ସକାଳେ ପଠାନ୍ତୁ | tomorrow morning | or
+or | କାହିଁକି ଆସିଲା ନାହିଁ | why | or
+as | কাইলৈ পুৱা পঠাওক | tomorrow morning | as
+as | কিয় অহা নাই | why | as
+ur | کل صبح بھیج دیں | tomorrow morning | ur
+ur | کیوں نہیں آیا | why | ur
+ur | کون لائے گا | courier | ur
+
+# Third set, written the same way.
+en | can it be tmrw late afternoon | tomorrow afternoon | =
+en | lets do satuday mornin | saturday morning | =
+en | i can take it thursday eveng | tomorrow evening | =
+en | tomorrow aft pls | tomorrow afternoon | =
+en | morning tomorrow is fine for me | tomorrow morning | =
+en | sorry missed ur call, come tmrw evening | tomorrow evening | =
+en | not available today. day after tomorrow afternoon plz | friday afternoon | =
+en | u can come on 26th aftrnoon | saturday afternoon | =
+en | today itself by evening | today evening | =
+en | post lunch tomorrow | tomorrow afternoon | =
+en | come after 4 tmrow | tomorrow evening | =
+en | come before noon tomorrow | tomorrow morning | =
+en | kindly arrange redelivery | ask | =
+en | please attempt again | ask | =
+en | want it asap | today ? | =
+en | Hey! | greeting | =
+en | gd mrng | greeting | =
+en | thank u so much | thanks | =
+en | what is my order status | where | =
+en | any update on my order? | where | =
+en | is my parcel lost | where | =
+en | where is the delivery boy | courier | =
+en | cost of the order? | amount | =
+en | how much should i give the delivery boy | amount | =
+en | amount to be paid? | amount | =
+en | how many hours will it take | time | =
+en | will he come in the next hour | time | =
+en | tell me what time the guy comes | time | =
+en | what have i ordered | what | =
+en | what is inside the box | what | =
+en | which order | what | =
+en | can i know the delivery person name | courier | =
+en | whos delivering it | courier | =
+en | how come it wasnt delivered | why | =
+en | why failed | why | =
+en | nobody rang the bell | why | =
+en | what is relay | about | =
+en | are you from wakefit | about | =
+en | let me speak with a person | team | =
+en | get me your supervisor | team | =
+en | i need assistance | team | =
+en | send it back to the seller | return | =
+en | i have changed my mind, dont want | return | =
+en | pay through phonepe? | prepaid | =
+en | can i change the delivery address | address | =
+en | pls stop these msgs | stop | =
+hinglish | kal dopahar tak bhijwa do | tomorrow afternoon | =
+hinglish | aaj hi bhej do shaam me | today evening | =
+hinglish | kl shm ko | tomorrow evening | =
+hinglish | parso dupahr | friday afternoon | =
+hinglish | subah nahi kal shaam ko | tomorrow evening | =
+hinglish | budhwar ko nahi shukrawar ko subah | friday morning | =
+hinglish | mai kal office jaunga, parso aana | friday ? | =
+hinglish | order ka status batao | where | =
+hinglish | parcel abhi kidhar hai | where | =
+hinglish | bill kitna hai | amount | =
+hinglish | kitna cash rakhu | amount | =
+hinglish | kitne baje tak aayega | time | =
+hinglish | delivery kab hogi | time | =
+hinglish | kisne order kiya | what | =
+hinglish | kaunsa saman hai | what | =
+hinglish | kaun deliver karega | courier | =
+hinglish | delivery nahi hua kyu | why | =
+hinglish | aap log aaye hi nahi | why | =
+hinglish | ye kaun bol raha hai | about | =
+hinglish | kisi aadmi se baat karni hai | team | =
+hinglish | parcel nahi chahiye | return | =
+hinglish | aur message mat karna | stop | =
+hinglish | pata galat likha hai | address | =
+hi | कल सुबह दस बजे भेजना | tomorrow morning | hi
+hi | आज नहीं कल शाम | tomorrow evening | hi
+hi | ऑर्डर कब तक पहुंचेगा | time | hi
+hi | कोई आया ही नहीं | why | hi
+hi | कितने रुपये हैं | amount | hi
+hi | सामान कहाँ तक पहुंचा | where | hi
+hi | कौन आएगा | courier | hi
+hi | यह कौन सा ऑर्डर है | what | hi
+en | repu madhyannam vasthe ok | tomorrow afternoon | te
+en | repati sayantram | tomorrow evening | te
+en | repu poddune theesukurandi | tomorrow morning | te
+en | ee roju kudaradu repu sayantram | tomorrow evening | te
+en | sukravaram madhyanam ki pampandi | friday afternoon | te
+en | madhyanam 3 ki ravandi | ? afternoon | te
+en | sayanthram 5 gantalaku intlo unta | ? evening | te
+en | naa order epudu vasthadi | time | te
+en | enni gantalaki vastaru | time | te
+en | naa parcel status enti | where | te
+en | parcel ekkada undi ippudu | where | te
+en | enta amount kattali | amount | te
+en | rate entha | amount | te
+en | evaru deliver chestaru | courier | te
+en | delivery boy ni pampandi malli | ask | te
+en | intlo unna, evaru raledu | why | te
+en | enduku cancel ayyindi | why | te
+en | em vachindi parcel lo | what | te
+en | nuvvu robot aa | about | te
+en | customer care tho matladali | team | te
+en | inka messages pampoddu | stop | te
+en | naa address marindi | address | te
+en | ela unnaru | greeting | te
+te | రేపు సాయంత్రం 5 గంటలకు | tomorrow evening | te
+te | ఈరోజు వద్దు, రేపు మధ్యాహ్నం పంపండి | tomorrow afternoon | te
+te | మధ్యాహ్నం | ? afternoon | te
+te | శుక్రవారం ఉదయం వీలవుతుంది | friday morning | te
+te | డబ్బులు ఎంత కట్టాలి | amount | te
+te | ఎన్ని గంటలకు వస్తారు | time | te
+te | ఎవరూ రాలేదు | why | te
+te | మళ్ళీ పంపండి | ask | te
+te | మీరు ఎవరు | about | te
+te | ఆర్డర్ స్టేటస్ చెప్పండి | where | te
+en | naalai saayangaalam 5 mani | tomorrow evening | ta
+en | velli kizhamai kaalai | friday morning | ta
+en | innaiku mathiyam venam, naalaiku kaalai | tomorrow morning | ta
+en | parcel la enna irukku | what | ta
+en | parcel enga iruku | where | ta
+en | ethana manikku varuvinga | time | ta
+en | yaarum varala | why | ta
+en | nee yaaru | about | =
+ta | வெள்ளிக்கிழமை மாலை | friday evening | ta
+ta | பணம் எவ்வளவு தரணும் | amount | ta
+ta | எத்தனை மணிக்கு வருவீங்க | time | ta
+ta | யாரும் வரவே இல்லை | why | ta
+ta | நீங்க யாரு | about | ta
+en | naale madhyana 2 gante | tomorrow afternoon | kn
+en | shukravara sanje | friday evening | kn
+en | parcel yelli ide | where | kn
+en | yest duddu kodbeku | amount | kn
+en | yaaru barthare | courier | kn
+kn | ಶುಕ್ರವಾರ ಮಧ್ಯಾಹ್ನ | friday afternoon | kn
+kn | ದುಡ್ಡು ಎಷ್ಟು | amount | kn
+kn | ಯಾರೂ ಬರಲಿಲ್ಲ | why | kn
+kn | ನೀವು ಯಾರು | about | kn
+en | naale uchakk | tomorrow afternoon | ml
+en | velliyazhcha vaikunneram | friday evening | ml
+en | parcel evide ethi | where | ml
+en | ethra roopa | amount | ml
+en | ningal aaranu | about | ml
+ml | വെള്ളിയാഴ്ച രാവിലെ | friday morning | ml
+ml | ആരും വന്നില്ല | why | ml
+ml | എത്ര രൂപ | amount | ml
+en | shukravari dupari | friday afternoon | mr
+en | parcel kuthe pohochla | where | mr
+en | kiti rupaye | amount | mr
+mr | शुक्रवारी सकाळी या | friday morning | mr
+mr | कोणीच आलं नाही | why | mr
+mr | तुम्ही कोण | about | mr
+en | shukravare bapore | friday afternoon | gu
+en | ketla rupiya | amount | gu
+gu | શુક્રવારે સાંજે | friday evening | gu
+gu | તમે કોણ છો | about | gu
+gu | કોઈ આવ્યું નથી | why | gu
+en | shukrobar bikele | friday evening | bn
+en | koto taka | amount | bn
+bn | শুক্রবার সকালে | friday morning | bn
+bn | আপনি কে | about | bn
+bn | কেউ আসেনি | why | bn
+pa | ਸ਼ੁੱਕਰਵਾਰ ਦੁਪਹਿਰ | friday afternoon | pa
+pa | ਤੁਸੀਂ ਕੌਣ ਹੋ | about | pa
+or | ଶୁକ୍ରବାର ସନ୍ଧ୍ୟା | friday evening | or
+or | ଆପଣ କିଏ | about | or
+as | শুক্ৰবাৰে পুৱা | friday morning | as
+as | আপুনি কোন | about | as
+ur | جمعہ کی شام | friday evening | ur
+ur | آپ کون ہیں | about | ur
+# Fourth set, written the same way. One message was reworded after its first run.
+en | im free tmrw after lunch | tomorrow afternoon | =
+en | sat works for me, morning time | saturday morning | =
+en | could u pls send it 2day evening | today evening | =
+en | not today bro. tomorrow morng | tomorrow morning | =
+en | afternoon wud be gr8 | ? afternoon | =
+en | fri evng | friday evening | =
+en | i was at home whole day nobody came | why | =
+en | guy never even called me | why | =
+en | how much cash shud i keep ready | amount | =
+en | whats inside the box | what | =
+en | which company is this from | what | =
+en | can the delivery boy call before coming | other | =
+en | gimme the agents number | team | =
+en | i dnt want it anymore | return | =
+en | plz cancel n send back | return | =
+en | can i gpay | prepaid | =
+en | i need a human pls | team | =
+en | stop texting me | stop | =
+en | dont msg me again | stop | =
+en | hii | greeting | =
+en | ok thnx | thanks | =
+en | whats the latest time you deliver | time | =
+en | i shifted house | address | =
+en | wrong adress on the parcel | address | =
+en | give me 20% off then ill take it | no-refund | =
+te | repu madhyanam pampandi | tomorrow afternoon | =
+te | madyanam ayithe better | ? afternoon | =
+te | ellundi podduna ravochu | friday morning | =
+te | ivala sayantram intlo unta | today evening | =
+te | shanivaram udayam teesukuntanu | saturday morning | =
+te | repu poddunne pampinchandi | tomorrow morning | =
+te | nenu intlone unna evaru raledu | why | =
+te | delivery boy number ivvandi | team | =
+te | entha dabbulu ivvali | amount | =
+te | parcel lo emundi | what | =
+te | naaku vaddu order cancel cheyandi | return | =
+te | phonepe lo kattocha | prepaid | =
+te | evaritho naina matladali | team | =
+te | inka message cheyakandi | stop | =
+te | adress marindi andi | address | =
+te | meeru evaru asalu | about | =
+te | eppudu vastundi parcel | time | =
+te | రేపు మధ్యాహ్నం తర్వాత పంపండి | tomorrow afternoon | =
+te | ఎల్లుండి సాయంత్రం అయితే ఉంటాను | friday evening | =
+te | నాకు ఈ ఆర్డర్ అక్కర్లేదు | return | =
+te | ఎవరూ రాలేదు మా ఇంటికి | why | =
+te | ఎంత కట్టాలి | amount | =
+te | మళ్ళీ మెసేజ్ చేయొద్దు | stop | =
+te | డెలివరీ అబ్బాయి ఎవరు | courier | =
+hinglish | kal dopahar ke baad bhejna | tomorrow afternoon | =
+hinglish | parso subah thik rahega | friday morning | =
+hinglish | aaj shaam ko aa jao | today evening | =
+hinglish | shanivar subah milunga ghar pe | saturday morning | =
+hinglish | main ghar pe hi tha koi aaya nahi | why | =
+hinglish | kitna paisa dena padega | amount | =
+hinglish | delivery wale bhaiya ka number do | team | =
+hinglish | ab mujhe yeh lena hi nahi, wapas bhej dena | return | =
+hinglish | upi se pay kar du kya | prepaid | =
+hinglish | kisi insaan se baat karao | team | =
+hinglish | mujhe message mat bhejo ab | stop | =
+hinglish | ghar badal gaya hai mera | address | =
+hinglish | kab tak aayega bhai | time | =
+hinglish | kya hai isme | what | =
+hinglish | kaun bol raha hai | about | =
+hinglish | thoda discount de do | no-refund | =
+hi | कल दोपहर के बाद भेज दीजिए | tomorrow afternoon | =
+hi | परसों शाम को ठीक रहेगा | friday evening | =
+hi | मैं घर पर ही था कोई नहीं आया | why | =
+hi | कितने पैसे देने हैं | amount | =
+hi | अब मैसेज मत भेजना | stop | =
+hi | मुझे नहीं चाहिए वापस ले जाओ | return | =
+hi | पता गलत है | address | =
+hi | किसी से बात करवा दो | team | =
+ta | naalaiku madhiyam anuppunga | tomorrow afternoon | =
+ta | inniki saayangalam veetla iruppen | today evening | =
+ta | sani kizhamai kaalaila vaanga | saturday morning | =
+ta | naan veetla dhan irundhen yaarum varala | why | =
+ta | evlo kaasu kudukanum | amount | =
+ta | delivery panravar number venum | team | =
+ta | enaku vendam thirupi eduthukonga | return | =
+ta | yaar kitayavadhu pesanum | team | =
+ta | inimel message anupadhinga | stop | =
+ta | நாளைக்கு மதியம் அனுப்புங்க | tomorrow afternoon | =
+ta | யாரும் வரவே இல்லை | why | =
+ta | எவ்வளவு பணம் கொடுக்கணும் | amount | =
+ta | முகவரி மாறிடுச்சு | address | =
+kn | naale madhyahna kalisi | tomorrow afternoon | =
+kn | ivattu sanje manelli irtini | today evening | =
+kn | nanage beda vapas tagondu hogi | return | =
+kn | yaaru bandilla manege | why | =
+kn | eshtu duddu kodbeku | amount | =
+kn | ನಾಳೆ ಮಧ್ಯಾಹ್ನ ಕಳಿಸಿ | tomorrow afternoon | =
+kn | ಯಾರೂ ಬಂದಿಲ್ಲ | why | =
+kn | ಇನ್ನು ಮೆಸೇಜ್ ಮಾಡಬೇಡಿ | stop | =
+ml | naale uchakku mathi | tomorrow afternoon | =
+ml | innu vaikunneram veettil undakum | today evening | =
+ml | enikku venda thirichu kondu poko | return | =
+ml | aarum vannilla | why | =
+ml | ethra paisa kodukkanam | amount | =
+ml | നാളെ ഉച്ചയ്ക്ക് കൊണ്ടുവരൂ | tomorrow afternoon | =
+ml | ഇനി മെസേജ് അയക്കരുത് | stop | =
+mr | udya dupari pathva | tomorrow afternoon | =
+mr | aaj sandhyakali ghari aahe | today evening | =
+mr | mala nako parat ghevun ja | return | =
+mr | kiti paise dyayche | amount | =
+mr | उद्या दुपारी पाठवा | tomorrow afternoon | =
+mr | कोणीच आलं नाही | why | =
+mr | आता मेसेज करू नका | stop | =
+bn | kal dupure pathaben | tomorrow afternoon | =
+bn | aj sondhay bari thakbo | today evening | =
+bn | amar lagbe na ferot niye jan | return | =
+bn | koto taka dite hobe | amount | =
+bn | কাল দুপুরে পাঠান | tomorrow afternoon | =
+bn | কেউ আসেনি তো | why | =
+bn | আর মেসেজ পাঠাবেন না | stop | =
+gu | kale bapore moklo | tomorrow afternoon | =
+gu | aaje saanje ghare chhu | today evening | =
+gu | mare nathi joitu pachu lai jao | return | =
+gu | ketla paisa aapvana | amount | =
+gu | કાલે બપોરે મોકલજો | tomorrow afternoon | =
+gu | કોઈ આવ્યું જ નથી | why | =
+gu | હવે મેસેજ ના કરતા | stop | =
+pa | kal dupehre bhej deo | tomorrow afternoon | =
+pa | ajj shaam nu ghar hovanga | today evening | =
+pa | mainu nahi chahida wapas lai jao | return | =
+pa | ਕੱਲ੍ਹ ਦੁਪਹਿਰੇ ਭੇਜ ਦਿਓ | tomorrow afternoon | =
+pa | ਕੋਈ ਨਹੀਂ ਆਇਆ | why | =
+pa | ਹੁਣ ਮੈਸੇਜ ਨਾ ਕਰੋ | stop | =
+or | kali dipahare pathantu | tomorrow afternoon | =
+or | mora darkar nahi pherai nia | return | =
+or | କାଲି ଦ୍ୱିପ୍ରହରରେ ପଠାନ୍ତୁ | tomorrow afternoon | =
+or | କେହି ଆସିନାହାନ୍ତି | why | =
+as | kailoi duporia pothiyab | tomorrow afternoon | =
+as | mok nalage ghurai loi jaok | return | =
+as | কাইলৈ দুপৰীয়া পঠিয়াব | tomorrow afternoon | =
+as | কোনো অহা নাই | why | =
+ur | کل دوپہر کو بھیج دیں | tomorrow afternoon | =
+ur | کوئی نہیں آیا | why | =
+ur | اب میسج مت کریں | stop | =
+ur | مجھے نہیں چاہیے واپس لے جائیں | return | =
+# Neighbours of the slips the fourth set found
+en | ok bro tomorrow morning | tomorrow morning | =
+en | call me before you come | other | =
+en | ask him to ring me when he reaches | other | =
+en | nobody called me at all | why | =
+en | we shifted last month | address | =
+en | can you give it for free | no-refund | =
+en | delivery boy number? | team | =
+hinglish | andar kya hai | what | =
+hinglish | thoda paisa kam kar do | no-refund | =
+hinglish | aane se pehle call karna | other | =
+hinglish | kitne baje tak aaoge | time | =
+ta | ulla enna irukku | what | =
+ta | veedu maaritten | address | =
+or | darkar nahi pherai nia | return | =
+as | mok nalage | return | =

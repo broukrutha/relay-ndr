@@ -18,6 +18,7 @@ from relay.core.tenants import TenantKeyExpired
 from relay.db.models import BrandSetting, Conversation, Ndr
 from relay.integrations.tms.client import TmsError
 from relay.integrations.tms.sandbox import Sandbox, SandboxError
+from relay.ops.parcel import photo_address
 
 router = APIRouter()
 desk = APIRouter(prefix="/api/ops", dependencies=[Depends(require_ops)])
@@ -69,6 +70,7 @@ class BrandUpdate(BaseModel):
     reminder_minutes: int = Field(ge=5, le=1440)
     quiet_start_hour: int = Field(ge=0, le=23)
     quiet_end_hour: int = Field(ge=0, le=23)
+    photos: str | None = Field(default=None, max_length=300)
 
     @field_validator("languages", "actions_enabled")
     @classmethod
@@ -97,6 +99,7 @@ def brand_view(row: BrandSetting | None, engine: Engine) -> dict:
             "reminder_minutes": engine.settings.reminder_after_minutes,
             "quiet_start_hour": 0,
             "quiet_end_hour": 0,
+            "photos": None,
         }
     return {
         "tone": row.tone,
@@ -106,6 +109,7 @@ def brand_view(row: BrandSetting | None, engine: Engine) -> dict:
         "reminder_minutes": row.reminder_minutes,
         "quiet_start_hour": row.quiet_start_hour,
         "quiet_end_hour": row.quiet_end_hour,
+        "photos": row.photos,
     }
 
 
@@ -153,7 +157,12 @@ def save_brand(brand: str, body: BrandUpdate, engine: Engine = Depends(get_engin
 
 
 def brand_values(body: BrandUpdate, now) -> dict:
+    try:
+        photos = photo_address(body.photos)
+    except ValueError as why:
+        raise HTTPException(422, f"Product pictures: {why}") from None
     return {
+        "photos": photos,
         "tone": body.tone,
         "display_name": plain_name(body.display_name) or "",
         "languages": body.languages,

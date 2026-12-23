@@ -32,6 +32,10 @@ class DeskReply(ReplyInput):
     agent: str = Field(default="desk", max_length=80)
 
 
+class LanguageInput(BaseModel):
+    language: str = Field(max_length=12)
+
+
 class PresenceInput(BaseModel):
     typing: bool = False
     left: bool = False
@@ -59,6 +63,13 @@ class TakeoverRequest(BaseModel):
 class DoneRequest(TakeoverRequest):
     # The operator looked up a change the TMS never confirmed.
     checked: bool = False
+
+
+class CourierInput(TakeoverRequest):
+    """The delivery person the customer will see. No name takes them off again."""
+
+    name: str = Field(default="", max_length=60, repr=False)
+    phone: str = Field(default="", max_length=20, repr=False)
 
 
 class DeskAddress(BaseModel):

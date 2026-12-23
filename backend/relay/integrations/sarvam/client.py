@@ -171,9 +171,8 @@ class SarvamClient:
             "messages": messages,
             "temperature": temperature,
             "max_tokens": max_tokens,
+            "reasoning_effort": reasoning_effort,  # null turns reasoning off; left out, it is on
         }
-        if reasoning_effort:
-            payload["reasoning_effort"] = reasoning_effort
         if json_schema is not None:
             payload["response_format"] = {
                 "type": "json_schema",
