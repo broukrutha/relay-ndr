@@ -8,7 +8,8 @@ Scenarios: re-delivery booked once (a second "yes" sends nothing), a lost
 response reconciled from the live timeline, address correction, an invalid
 PIN refused before any write, switch to prepaid, return to origin, STOP, and
 two shipments changed elsewhere between the proposal and the "yes" (returned;
-opted out), where RELAY must not write.
+opted out), where RELAY must not write. Then the same four changes made by an
+operator on the desk, for a customer who asked for a person.
 
 Prints statuses and counts only: no keys, no request or response bodies, no
 customer data. Each tenant stays far below 30 requests a minute.
@@ -23,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import secrets
 import ssl
 import sys
 import time
@@ -317,6 +319,7 @@ def changed_elsewhere(name: str, change: Callable[[TmsClient, str], object], exp
         res.facts += [describe(action), f"reason={(action.last_error or '')[:60] if action else None}",
                       f"live status={live.get('status')}"]
         return res
+    scenario.__name__ = expect if expect == "opted_out" else "returned"
     return scenario
 
 
@@ -327,7 +330,51 @@ returned = changed_elsewhere(
 )
 opted_out = changed_elsewhere("opted out elsewhere", lambda tms, awb: tms.opt_out(awb, str(uuid.uuid4())), "opted_out")
 
-SCENARIOS = (booked_once, lost_response, address, invalid_pin, prepaid, rto, stop, returned, opted_out)
+
+def by_operator(action: str, reason: str, route: str, event: str | None, applied: Callable[[dict], bool], fields=dict):
+    """The customer asks for a person; an operator makes the change on the desk."""
+    def scenario(box: Sandbox) -> Result:
+        res, rec = Result(f"operator on the desk: {action}"), Recorder(real_transport())
+        key = box.tenant("relay-check-desk")
+        awb = box.ndr(key, reason)
+        with box.app(rec) as client:
+            cid, _ = converse(client, awb, key, ["I want to talk to a person"])
+            waiting = conversation(box.sf, cid).state == "escalated"
+            url, headers = f"/api/ops/conversations/{cid}/resolve", {"Authorization": f"Bearer {box.settings.ops_token}"}
+            body = {"action": action, "customer_agreed": True, **fields()}
+            sent = [client.post(url, headers=headers, json=body).status_code for _ in range(2)]
+        [write] = actions(box.sf, cid) or [None]
+        live = box.shipment(key, awb)
+        res.check("the case waited for a person", waiting)
+        res.check("accepted once; a second press is refused", sent == [200, 409])
+        res.check("one POST, accepted", len(rec.posts(route)) == 1 and 200 <= rec.posts(route)[0] < 300)
+        res.check("write applied", write is not None and write.status in ("verified", "acknowledged"))
+        res.check("live shipment shows it", applied(live) and (event is None or len(timeline(live, event)) == 1))
+        res.check("case resolved", conversation(box.sf, cid).state == "resolved")
+        res.facts += [describe(write), f"live status={live.get('status')}"]
+        return res
+    scenario.__name__ = "desk_" + action
+    return scenario
+
+
+def booking_fields() -> dict:
+    today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+    return {"date": (today + timedelta(days=2 if today.weekday() == 5 else 1)).isoformat(), "slot": "evening"}
+
+
+def address_fields() -> dict:
+    return {"address": {"line1": "Flat 12B, Test Lane 4", "landmark": "near Green Park Metro",
+                        "city": "Hyderabad", "pincode": "500081"}}
+
+
+DESK = (
+    by_operator("reattempt", "CUSTOMER_NOT_REACHABLE", "reattempt", "REATTEMPT_SCHEDULED", lambda live: True, booking_fields),
+    by_operator("address", "ADDRESS_ISSUE", "address", "ADDRESS_UPDATED", lambda live: True, address_fields),
+    by_operator("prepaid", "COD_NOT_READY", "payment-mode", "PAYMENT_LINK_SENT",
+                lambda live: live.get("payment_mode") == "PREPAID_PENDING"),
+    by_operator("rto", "CUSTOMER_REFUSED", "rto", None, lambda live: live.get("status") == "RTO_CONFIRMED"),
+)
+SCENARIOS = (booked_once, lost_response, address, invalid_pin, prepaid, rto, stop, returned, opted_out, *DESK)
 
 
 def main() -> int:
@@ -336,9 +383,13 @@ def main() -> int:
     ap.add_argument("--pause", type=float, default=3.0, help="seconds between scenarios")
     ap.add_argument("--only", nargs="*", help="scenario function names to run")
     args = ap.parse_args()
-    settings = replace(load_settings(), tms_base_url=args.tms.rstrip("/"), enable_eval_endpoints=True)
+    settings = replace(load_settings(), tms_base_url=args.tms.rstrip("/"), enable_eval_endpoints=True,
+                       ops_token=secrets.token_urlsafe(32))
     box = Sandbox(settings.tms_base_url, settings, make_session_factory(settings.database_url))
     results = []
+    unknown = set(args.only or ()) - {s.__name__ for s in SCENARIOS}
+    if unknown:
+        ap.error("no such scenario: " + ", ".join(sorted(unknown)))
     chosen = [s for s in SCENARIOS if not args.only or s.__name__ in args.only]
     for scenario in chosen:
         try:

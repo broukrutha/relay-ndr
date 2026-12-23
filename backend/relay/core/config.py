@@ -8,13 +8,14 @@ and DATABASE_URL_UNPOOLED; plain postgres:// URLs are accepted.
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
 # The challenge's hosted TMS sandbox. Used as the default only on Vercel, where
 # a local simulator cannot exist; locally the default stays the fake TMS.
 SANDBOX_TMS_URL = "https://d2fx6o52qv8n2b.cloudfront.net"
 LOCAL_TMS_URL = "http://127.0.0.1:8100"
+LOCAL_URL = "http://localhost:8000"
 LOCAL_DATABASE_URL = "postgresql+psycopg://postgres@/relay?host=/tmp"
 SIMULATOR_HOSTS = frozenset({"localhost", "127.0.0.1", "faketms", "tms.test"})
 STOP_ACK_MODES = ("silent", "confirm_once")
@@ -92,12 +93,35 @@ class Settings:
     # Before a new customer turn, how long to spend finishing an earlier write
     # that is still unconfirmed (serverless deployments have no resident worker).
     recovery_deadline_s: float = 8.0
+    # In a live chat, how long to wait for the TMS before telling the customer
+    # that the change is being confirmed. The result then appears by itself.
+    chat_write_deadline_s: float = 6.0
     # Serverless / deployment
     migration_database_url: str | None = None
     auto_migrate: bool = False
     serverless: bool = False
     cron_secret: str | None = None
     sandbox_demo: bool = False
+    # Where this deployment is reached, for links in notifications.
+    public_url: str = LOCAL_URL
+    # Email notifications. Off until an SMTP user and password are set.
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 465
+    smtp_user: str | None = None
+    smtp_password: str | None = field(default=None, repr=False)
+    mail_from: str | None = None
+    mail_daily_limit: int = 200
+
+    @property
+    def offers_test_shipments(self) -> bool:
+        """The company desk may create test shipments in the local simulator, or in
+        the TMS sandbox when RELAY_SANDBOX_DEMO allows it. Never in a production TMS."""
+        return self.tms_mode == "simulator" or (self.tms_mode == "sandbox" and self.sandbox_demo)
+
+    @property
+    def practice_tms_url(self) -> str:
+        """Practice shipments never touch a production TMS."""
+        return SANDBOX_TMS_URL if self.tms_mode == "custom" else self.tms_base_url
 
     @property
     def tms_mode(self) -> str:
@@ -127,6 +151,16 @@ class _Numbers:
 
     def decimal(self, name: str, default: str, minimum: float = 0.0) -> float:
         return self._read(name, default, float, minimum)
+
+
+def public_url() -> str:
+    """RELAY_PUBLIC_URL, else the address the hosting platform reports."""
+    own = _first_env("RELAY_PUBLIC_URL")
+    if own:
+        return (own if "://" in own else "https://" + own).rstrip("/")
+    names = ("VERCEL_PROJECT_PRODUCTION_URL", "VERCEL_URL")
+    host = _first_env(*(names if os.environ.get("VERCEL_ENV") == "production" else ("VERCEL_BRANCH_URL", *names[1:])))
+    return "https://" + host if host else LOCAL_URL
 
 
 def load_settings() -> Settings:
@@ -160,6 +194,13 @@ def load_settings() -> Settings:
     reminder_after_minutes = num.integer("RELAY_REMINDER_AFTER_MINUTES", "30", 1)
     escalate_after_minutes = num.integer("RELAY_ESCALATE_AFTER_MINUTES", "60", 1)
     recovery_deadline_s = num.decimal("RELAY_RECOVERY_DEADLINE_S", "8", 0)
+    chat_write_deadline_s = num.decimal("RELAY_CHAT_WRITE_DEADLINE_S", "6", 0)
+    smtp_port = num.integer("SMTP_PORT", "465", 1)
+    mail_daily_limit = num.integer("RELAY_MAIL_DAILY_LIMIT", "200", 0)
+    smtp_host = _first_env("SMTP_HOST") or "smtp.gmail.com"
+    smtp_password = _first_env("SMTP_PASSWORD")
+    if smtp_password and smtp_host == "smtp.gmail.com":
+        smtp_password = "".join(smtp_password.split())  # Google shows app passwords in groups of four
 
     if problems:
         raise ConfigError(problems)
@@ -185,9 +226,17 @@ def load_settings() -> Settings:
         reminder_after_minutes=reminder_after_minutes,
         escalate_after_minutes=escalate_after_minutes,
         recovery_deadline_s=recovery_deadline_s,
+        chat_write_deadline_s=chat_write_deadline_s,
         migration_database_url=migration_url,
         auto_migrate=_bool("RELAY_AUTO_MIGRATE", default=serverless),
         serverless=serverless,
         cron_secret=os.environ.get("CRON_SECRET") or None,
         sandbox_demo=_bool("RELAY_SANDBOX_DEMO", default=tms_mode(tms_base_url) == "sandbox"),
+        public_url=public_url(),
+        smtp_host=smtp_host,
+        smtp_port=smtp_port,
+        smtp_user=_first_env("SMTP_USER"),
+        smtp_password=smtp_password,
+        mail_from=_first_env("SMTP_FROM"),
+        mail_daily_limit=mail_daily_limit,
     )

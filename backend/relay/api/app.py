@@ -11,13 +11,31 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import sessionmaker
 
-from relay.api.routes import desk, health, maintenance, ops, pages
+from relay.api.routes import alerts, calling_agent, chat, desk, health, maintenance, ops, pages, preview
 from relay.api.routes import eval as eval_routes
 from relay.bootstrap import build_engine
 from relay.core.clock import Clock, SystemClock
 from relay.core.config import Settings, load_settings
 from relay.core.privacy import configure_logging
 from relay.db.session import make_session_factory
+from relay.live.caretaker import Caretaker
+from relay.live.pulse import Pulse
+
+
+class NudgeOnWrite:
+    """After a change made here, open pages on this process look at once."""
+
+    def __init__(self, app, state):
+        self.app, self.state = app, state
+
+    async def __call__(self, scope, receive, send):
+        try:
+            await self.app(scope, receive, send)
+        finally:
+            if scope["type"] == "http" and scope["method"] not in ("GET", "HEAD"):
+                self.state.pulse.nudge()
+                if self.state.caretaker:
+                    self.state.caretaker.nudge()
 
 
 def create_app(
@@ -37,8 +55,10 @@ def create_app(
     app.state.sf = sf
     app.state.engine = build_engine(settings, sf, clock or SystemClock(), transport=tms_transport)
     app.state.tms_transport = tms_transport  # tests inject the fake TMS; None means real HTTP
-    # No resident worker on serverless hosts: the open desk also advances due work.
-    app.state.piggyback = maintenance.Piggyback() if settings.serverless else None
+    app.state.pulse = Pulse(sf)
+    # No resident worker on serverless hosts: open pages also advance due work.
+    app.state.caretaker = Caretaker(app.state.engine) if settings.serverless else None
+    app.add_middleware(NudgeOnWrite, state=app.state)
 
     @app.exception_handler(RequestValidationError)
     async def _invalid(_: Request, exc: RequestValidationError) -> JSONResponse:
@@ -48,17 +68,9 @@ def create_app(
 
     app.state.public_demo = public_demo
     if public_demo:
-        from relay.api.routes.preview import router
-
-        app.include_router(router)
-    app.include_router(health.router)
-    from relay.api.routes import calling_agent
-
-    app.include_router(calling_agent.router)
-    app.include_router(pages.router)
+        app.include_router(preview.router)
+        app.include_router(alerts.practice)
+    for routes in (health, calling_agent, pages, chat, desk, ops, alerts, eval_routes, maintenance):
+        app.include_router(routes.router)
     app.mount("/assets", pages.Assets(directory=pages.WEB), name="assets")
-    app.include_router(desk.router)
-    app.include_router(eval_routes.router)
-    app.include_router(ops.router)
-    app.include_router(maintenance.router)
     return app

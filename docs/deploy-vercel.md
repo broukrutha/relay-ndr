@@ -2,7 +2,7 @@
 
 Relay runs on Vercel as a single Python function backed by a Neon PostgreSQL database. The same function serves the evaluator API, the customer chat and the operations desk, and it uses the same conversation engine as local runs and tests.
 
-`/` is the product page. `/desk` is the public practice desk with made-up shipments. `/ops` is the authenticated desk for sandbox conversations.
+`/` is the product page. `/desk` is the public practice desk: each visitor gets their own test shipments in the TMS sandbox. `/ops` is the authenticated desk.
 
 ## What gets deployed
 
@@ -37,10 +37,11 @@ Open **Settings → Environment Variables**, add the following for Production (a
 | Name | Value | Required |
 | --- | --- | --- |
 | `RELAY_SECRET_KEY` | A random string of at least 32 characters. Generate it locally with `python -c "import secrets; print(secrets.token_urlsafe(48))"`. Keep it stable, because changing it makes stored tenant keys and addresses unreadable. | Yes |
-| `OPS_TOKEN` | Another long random value. Operators enter it in the desk, and it also authorises `/api/cron/tick`. | Private desk only |
+| `OPS_TOKEN` | Another long random value. Operators sign in to the desk with it once every 12 hours, and it also authorises `/api/cron/tick`. | Private desk only |
 | `ENABLE_EVAL_ENDPOINTS` | `true` while the deployment is being evaluated. Leave it unset or `false` afterwards. | For evaluation |
 | `CRON_SECRET` | A long random value. Vercel Cron sends it as a bearer token to `/api/cron/tick`. | Recommended |
 | `RELAY_STOP_ACK` | `silent` (default: STOP gets no reply) or `confirm_once` (one acknowledgement, then nothing). See the note below. | No |
+| `SMTP_USER`, `SMTP_PASSWORD` | Turn on email notifications. See [Notifications](#notifications). | For email |
 | `TMS_BASE_URL` | Leave unset to use the challenge sandbox, `https://d2fx6o52qv8n2b.cloudfront.net`. | No |
 
 Never put these values in the repository, the browser or a chat. The tenant TMS key always arrives per conversation in the evaluator request, so Relay needs no global TMS key.
@@ -65,7 +66,7 @@ Replace the placeholder with your production domain.
 curl -s https://<your-project>.vercel.app/healthz
 ```
 
-Expect `"status":"ok"`, `"database":"ok"`, `"schema_revision":"0006"`, `"tms_mode":"sandbox"`, `"serverless":true`, and `"eval_endpoints":true` while evaluation is enabled. The health check reports modes only, never keys or URLs.
+Expect `"status":"ok"`, `"database":"ok"`, `"schema_revision":"0007"`, `"tms_mode":"sandbox"`, `"serverless":true`, and `"eval_endpoints":true` while evaluation is enabled. The health check reports modes only, never keys or URLs.
 
 Then run the black-box smoke test from your own machine. It creates a fresh sandbox tenant and its own synthetic shipment, holds a short Hinglish conversation through the public evaluator routes, and reads the TMS timeline directly to confirm exactly one re-attempt carrying Relay's reference.
 
@@ -73,15 +74,37 @@ Then run the black-box smoke test from your own machine. It creates a fresh sand
 python tools/smoke_eval.py --relay https://<your-project>.vercel.app --tms https://d2fx6o52qv8n2b.cloudfront.net
 ```
 
-Finally, open `https://<your-project>.vercel.app/ops`, enter `OPS_TOKEN`, and choose **New practice delivery**. Against the sandbox this creates a synthetic shipment through `POST /v1/sandbox/ndr`. It is refused for any other TMS URL.
+Finally, open `https://<your-project>.vercel.app/ops`, enter `OPS_TOKEN`, and choose **New test shipment**. Against the sandbox this creates a synthetic shipment through `POST /v1/sandbox/ndr`. It is refused for any other TMS URL.
+
+## Notifications
+
+**Phone and browser notifications need no settings.** People switch them on in the chat (**Updates**) or on the desk (**Alerts**). On an iPhone the page has to be added to the Home Screen first; the dialog says so.
+
+**Email needs an account to send from.** With Gmail:
+
+1. Use an account made for this, not a personal one: its address is the sender customers see.
+2. In that account open **Security → 2-Step Verification** and switch it on. Then open <https://myaccount.google.com/apppasswords> and create an app password. It has 16 letters. The normal Gmail password does not work.
+3. In Vercel open **Settings → Environment Variables** and add these two for Production. Then redeploy.
+
+| Name | Value |
+| --- | --- |
+| `SMTP_USER` | The full Gmail address |
+| `SMTP_PASSWORD` | The app password |
+
+Optional: `SMTP_FROM` for another sender address, `SMTP_HOST` and `SMTP_PORT` for another provider (465, or 587 with STARTTLS), and `RELAY_MAIL_DAILY_LIMIT` (200 by default; Gmail itself stops a normal account at about 500 a day). `RELAY_PUBLIC_URL` is needed only when links should not point at the project's production domain.
+
+To check it, open the practice desk, choose **Alerts**, enter your address and type in the code that arrives. `/healthz` shows `"email":true` once both settings are present.
+
+Relay sends an email only to an address whose owner typed in the code, only while they want it, and never after STOP. Every email has a link that ends them.
 
 ## How background work runs without a worker
 
-Locally `python -m relay.worker` retries writes, reconciles uncertain ones and sends the single silence reminder. Vercel keeps no process running, so the same work runs from three places, all using the same leased database claims. Concurrent passes therefore cannot send a write twice.
+Locally `python -m relay.worker` retries writes, reconciles uncertain ones and sends the single silence reminder. Vercel keeps no process running, so the same work runs from four places, all using the same leased database claims. Concurrent passes therefore cannot send a write twice.
 
 1. **Start of every customer turn.** Before reading a new message, Relay finishes any earlier write in that conversation that is still unconfirmed, using the same key and payload, with timeline reconciliation first. Whatever that settlement tells the customer leads the reply.
-2. **While the private desk is open.** Desk polling runs a small maintenance pass at most every 20 seconds per instance.
-3. **`/api/cron/tick`.** Vercel Cron calls it once a day (`17 3 * * *` UTC), the most frequent schedule the Hobby plan allows. For timely 30-minute reminders, have an uptime monitor or scheduled job call it every few minutes with `Authorization: Bearer <OPS_TOKEN>` or `Bearer <CRON_SECRET>`.
+2. **While any chat or desk is open.** Open pages hold a request, and a small maintenance pass runs beside it every two seconds per instance.
+3. **When a page closes.** The page says so, and Relay first sends what is due within the next eight seconds. A customer who asks for a person and closes the page still alerts the desk.
+4. **`/api/cron/tick`.** Vercel Cron calls it once a day (`17 3 * * *` UTC), the most frequent schedule the Hobby plan allows. For timely 30-minute reminders while nobody has a page open, have an uptime monitor or scheduled job call it every few minutes with `Authorization: Bearer <OPS_TOKEN>` or `Bearer <CRON_SECRET>`.
 
 The evaluator path does not depend on any of these. Each evaluator request waits for its own write-back, up to 20 seconds, before replying.
 

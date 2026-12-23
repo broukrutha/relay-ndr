@@ -26,7 +26,7 @@ from relay.simulators.faketms.transport import FaultyTransport, fake_tms_transpo
 BACKEND = Path(__file__).resolve().parents[1]
 TEST_DB = os.environ.get("RELAY_TEST_DATABASE_URL", "postgresql+psycopg://postgres@/relay_test?host=/tmp")
 REF = datetime(2027, 1, 8, 10, 30, tzinfo=IST)  # Friday, 10:30 IST
-TABLES = "events, actions, messages, conversations, ndrs, tenants"
+TABLES = "notices, subscriptions, presence, events, actions, messages, conversations, ndrs, tenants"
 
 
 @pytest.fixture(scope="session")

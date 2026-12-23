@@ -4,8 +4,8 @@ import httpx
 import pytest
 from sqlalchemy import select
 
-from relay.api.routes.desk import chat_key
 from relay.api.routes.pages import language_list
+from relay.core.capability import chat_key
 from relay.db.models import Message
 from tests.support.factories import seed_ndr
 
@@ -14,7 +14,7 @@ def test_private_voice_note_is_review_only(client, engine, fake, tenant_key, sf,
     item = seed_ndr(fake, tenant_key)
     cid, _ = engine.start_conversation(tenant_key, item["awb"], channel="chat")
     endpoint = f"/api/chat/{cid}/transcribe?language=hi-IN"
-    headers = {"Authorization": "Bearer " + chat_key(engine, cid), "Content-Type": "audio/webm"}
+    headers = {"Authorization": "Bearer " + chat_key(engine.vault, cid), "Content-Type": "audio/webm"}
     assert client.post(endpoint, headers=headers).status_code == 404
     monkeypatch.setenv("RELAY_VOICE_TOKEN", "x" * 40)
     monkeypatch.setenv("RELAY_CALLING_AGENT_ENABLED", "true")
@@ -60,7 +60,7 @@ def _direct(engine, monkeypatch):
 def test_direct_sarvam_transcribes_with_language_detection(client, engine, fake, tenant_key, monkeypatch):
     item = seed_ndr(fake, tenant_key)
     cid, _ = engine.start_conversation(tenant_key, item["awb"], channel="chat")
-    headers = {"Authorization": "Bearer " + chat_key(engine, cid), "Content-Type": "audio/ogg"}
+    headers = {"Authorization": "Bearer " + chat_key(engine.vault, cid), "Content-Type": "audio/ogg"}
     sarvam = _direct(engine, monkeypatch)
     sarvam.add_transcript(b"ogg-audio", "நாளை மாலை", "ta-IN")
     assert client.get(f"/api/chat/{cid}", headers=headers).json()["calling_agent"] is True
@@ -80,7 +80,7 @@ def test_direct_sarvam_transcribes_with_language_detection(client, engine, fake,
 def test_speak_reads_the_latest_reply_from_the_database(client, engine, fake, tenant_key, monkeypatch):
     item = seed_ndr(fake, tenant_key)
     cid, _ = engine.start_conversation(tenant_key, item["awb"], channel="chat")
-    auth = {"Authorization": "Bearer " + chat_key(engine, cid)}
+    auth = {"Authorization": "Bearer " + chat_key(engine.vault, cid)}
     assert client.post(f"/api/chat/{cid}/speak", headers=auth).status_code == 404  # off by default
     sarvam = _direct(engine, monkeypatch)
     assert client.get(f"/api/chat/{cid}", headers=auth).json()["server_voice"] is True
@@ -136,7 +136,7 @@ def test_a_voice_note_can_be_sent_in_every_language_the_page_offers(
 ):
     item = seed_ndr(fake, tenant_key)
     cid, _ = engine.start_conversation(tenant_key, item["awb"], channel="chat")
-    headers = {"Authorization": "Bearer " + chat_key(engine, cid), "Content-Type": "audio/ogg"}
+    headers = {"Authorization": "Bearer " + chat_key(engine.vault, cid), "Content-Type": "audio/ogg"}
     sarvam = _direct(engine, monkeypatch)
     sarvam.add_transcript(b"ogg-audio", "ok", locale.replace("or-IN", "od-IN"))
     res = client.post(f"/api/chat/{cid}/transcribe?language={locale}", headers=headers, content=b"ogg-audio")
@@ -146,6 +146,6 @@ def test_a_voice_note_can_be_sent_in_every_language_the_page_offers(
 def test_a_language_without_a_server_voice_does_not_offer_one(client, engine, fake, tenant_key, monkeypatch):
     item = seed_ndr(fake, tenant_key, language="ur")
     cid, _ = engine.start_conversation(tenant_key, item["awb"], channel="chat")
-    headers = {"Authorization": "Bearer " + chat_key(engine, cid)}
+    headers = {"Authorization": "Bearer " + chat_key(engine.vault, cid)}
     _direct(engine, monkeypatch)
     assert client.get(f"/api/chat/{cid}", headers=headers).json()["server_voice"] is False

@@ -1,5 +1,5 @@
 """Serverless (Vercel) behaviour: lazy start with safe 503s, migrations under
-an advisory lock, health without secrets, piggyback maintenance and the
+an advisory lock, health without secrets, maintenance by open pages and the
 synthetic demo's guard rails."""
 
 from __future__ import annotations
@@ -12,12 +12,13 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, inspect, make_url, text
 
-from relay.api.routes.maintenance import Piggyback
 from relay.api.serverless import LazyApp
 from relay.bootstrap import build_engine
+from relay.core.capability import chat_key
 from relay.core.config import SANDBOX_TMS_URL
 from relay.db.migrate import alembic_config, head_revision, upgrade_to_head
 from relay.db.session import make_session_factory
+from relay.live.caretaker import Caretaker
 from relay.simulators.faketms.transport import Fault, FaultRule
 from tests.support.factories import say, seed_ndr, start
 
@@ -91,12 +92,13 @@ def test_migrations_downgrade_and_upgrade_cleanly(scratch_db):
 
 
 def _rows(url):
-    """Row count and checksum per table, ignoring the column revision 0006 adds."""
+    """Row count and checksum per table, ignoring what revisions 0006 and 0007 add."""
     engine = create_engine(url)
     try:
         with engine.connect() as conn:
-            tables = sorted(set(inspect(conn).get_table_names()) - {"alembic_version"})
-            row = "(to_jsonb(r) - 'client_ref')::text"
+            added = {"alembic_version", "presence", "subscriptions", "notices"}
+            tables = sorted(set(inspect(conn).get_table_names()) - added)
+            row = "(to_jsonb(r) - '{client_ref,item,practice_tag}'::text[])::text"
             return {
                 table: tuple(conn.execute(text(
                     f"SELECT count(*), md5(coalesce(string_agg({row}, '|' ORDER BY {row}), '')) FROM {table} r"
@@ -223,11 +225,36 @@ def test_an_older_build_serves_the_schema_a_newer_build_applied(vercel_env, scra
 def test_health_reports_modes_only(client, settings):
     body = client.get("/healthz").json()
     assert body["status"] == "ok" and body["tms_mode"] == "simulator" and body["eval_endpoints"] is True
+    assert body["email"] is False
     assert settings.secret_key not in str(body) and settings.ops_token not in str(body)
 
 
-def test_desk_polling_advances_due_work_on_serverless(make_app, settings, fake, transport, tenant_key, sf, clock,
-                                                       ops_headers):
+def test_closing_the_last_page_sends_what_is_due_first(make_app, settings, fake, transport, tenant_key, sf, clock):
+    """The customer's phone goes back in the pocket and nobody else has a page open."""
+    app = make_app(settings, eval_write_deadline_s=0, chat_write_deadline_s=0, serverless=True)
+    waits = []
+
+    async def pause(seconds):
+        waits.append(seconds)
+        clock.advance(seconds=seconds)
+
+    app.state.caretaker.pause = pause
+    c = TestClient(app)
+    cid, _ = start(c, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
+    me = {"Authorization": "Bearer " + chat_key(app.state.engine.vault, cid)}
+    leave = lambda: c.post(f"/api/chat/{cid}/presence", headers=me, json={"left": True})  # noqa: E731
+    assert leave().status_code == 204 and waits == []  # nothing is due: the page closes at once
+    say(c, cid, "tomorrow afternoon")
+    transport.add(FaultRule("POST", "/reattempt", Fault.COMMIT_THEN_TIMEOUT))
+    say(c, cid, "yes")
+    assert leave().status_code == 204 and waits
+    assert len(fake.bookings(tenant_key)) == 1
+    with sf() as session:
+        assert session.scalar(text("SELECT status FROM actions")) == "verified"
+
+
+def test_an_open_desk_advances_due_work_on_serverless(make_app, settings, fake, transport, tenant_key, sf, clock,
+                                                     ops_headers):
     c = TestClient(make_app(settings, eval_write_deadline_s=0, serverless=True))
     ndr = seed_ndr(fake, tenant_key, language="en")
     conv_id, _ = start(c, tenant_key, ndr["awb"])
@@ -235,28 +262,29 @@ def test_desk_polling_advances_due_work_on_serverless(make_app, settings, fake, 
     transport.add(FaultRule("POST", "/reattempt", Fault.COMMIT_THEN_TIMEOUT))
     say(c, conv_id, "yes")
     clock.advance(seconds=5)
-    assert c.get("/api/ops/metrics", headers=ops_headers).status_code == 200
+    # A desk in the background checks in without waiting: that visit does the work.
+    assert c.get("/api/ops/updates", headers=ops_headers).status_code == 200
     detail = c.get(f"/api/ops/conversations/{conv_id}", headers=ops_headers).json()
     assert detail["state"] == "resolved"
     assert len(fake.bookings(tenant_key, ndr["awb"])) == 1
 
 
-def test_piggyback_runs_at_most_once_per_interval():
+def test_a_page_in_the_background_does_not_repeat_maintenance_at_every_visit():
     calls = []
 
     class Stub:
         def maintain(self, **kwargs):
             calls.append(kwargs)
-            raise RuntimeError("tms down")  # a failure never breaks the desk poll
+            raise RuntimeError("tms down")  # a failure never breaks the page
 
-    piggyback = Piggyback(interval_s=60)
-    assert piggyback.maybe_run(Stub()) is True
-    assert piggyback.maybe_run(Stub()) is False
+    caretaker = Caretaker(Stub())
+    caretaker.pass_if_idle()
+    caretaker.pass_if_idle()
     assert len(calls) == 1 and calls[0]["max_actions"] == 5
 
 
-def test_no_piggyback_when_a_worker_exists(app):
-    assert app.state.piggyback is None
+def test_no_page_does_maintenance_when_a_worker_exists(app):
+    assert app.state.caretaker is None
 
 
 def test_demo_runs_against_the_simulator(client, ops_headers, sf):

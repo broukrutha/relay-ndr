@@ -2,13 +2,19 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#ffffff" />
     <title>Relay desk</title>
+    <link rel="manifest" href="/assets/relay.webmanifest?v={{version}}" />
+    <link rel="apple-touch-icon" href="/assets/icon-192.png?v={{version}}" />
+    <link rel="icon" href="/assets/icon-192.png?v={{version}}" />
+    <link rel="preload" href="/assets/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/assets/fonts.css?v={{version}}" />
     <link rel="stylesheet" href="/assets/base.css?v={{version}}" />
     <link rel="stylesheet" href="/assets/desk.css?v={{version}}" />
   </head>
   <body data-practice="{{practice}}">
+    {{icons}}
     <header>
       <a class="brand" href="/">
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -16,10 +22,11 @@
         </svg>
         Relay
       </a>
-      <span id="label">Desk</span>
+      <span id="label"></span>
       <span id="status" aria-live="polite"></span>
-      <button class="button" id="brandsbtn" hidden>Brand settings</button>
-      <button class="button primary" id="demo" hidden>New practice delivery</button>
+      <button class="button" id="bell" aria-label="Alerts" hidden>{{i-bell}}<span class="long">Alerts</span></button>
+      <button class="button" id="brandsbtn" aria-label="Brand settings" hidden>Brand<span class="long">&nbsp;settings</span></button>
+      <button class="button" id="demo" aria-label="New test shipment" hidden>New<span class="long">&nbsp;test shipment</span></button>
       <button class="button" id="exit" hidden>Sign out</button>
     </header>
     <div id="error" role="alert" hidden></div>
@@ -27,10 +34,25 @@
     <section id="login" hidden>
       <h1>Sign in to the desk</h1>
       <form id="auth">
+        <label for="operator">Your name</label>
+        <input type="text" id="operator" autocomplete="name" maxlength="40" required />
         <label for="token">Operations token</label>
         <input type="password" id="token" autocomplete="current-password" required />
-        <button class="button primary">Sign in</button>
+        <p id="loginError" role="alert" hidden></p>
+        <button class="button primary" id="signin">Sign in</button>
       </form>
+    </section>
+
+    <section id="welcome" hidden>
+      <h1>Your practice desk</h1>
+      <p>It works on the TMS sandbox. Every shipment is made up, and every booking is a real write you can check.</p>
+      <ol id="setup">
+        <li>Create two failed deliveries in the TMS sandbox</li>
+        <li>Relay writes to both customers</li>
+        <li>One customer asks for a person</li>
+      </ol>
+      <p id="setupError" role="alert" hidden></p>
+      <button class="button primary" id="again" hidden>Try again</button>
     </section>
 
     <main id="main" hidden>
@@ -43,85 +65,108 @@
         <p id="subtitle"></p>
       </div>
       <div id="grid">
-        <aside id="queue">
+        <aside id="queue" aria-label="Cases">
+          <div id="views" role="group" aria-label="Cases to show">
+            <button type="button" data-view="needs">Needs action <b></b></button>
+            <button type="button" data-view="active">With Relay <b></b></button>
+            <button type="button" data-view="done">Done <b></b></button>
+            <button type="button" data-view="all">All <b></b></button>
+          </div>
           <div id="filters">
-            <input id="awb" type="search" placeholder="Full AWB number" aria-label="AWB number" />
-            <input id="brand" type="search" placeholder="Brand name" aria-label="Brand" />
-            <select id="state" aria-label="Status">
-              <option value="">Any status</option>
-            </select>
+            <input id="q" type="search" placeholder="Search AWB or brand" aria-label="Search AWB or brand" maxlength="100" />
             <select id="language" aria-label="Language">
               <option value="">Any language</option>
             </select>
             <select id="reason" aria-label="Delivery issue">
-              <option value="">Any delivery issue</option>
+              <option value="">Any issue</option>
             </select>
           </div>
           <div id="items"></div>
-          <div class="pager">
+          <p class="empty" id="none" hidden></p>
+          <div class="pager" id="pager" hidden>
             <button class="button" id="prev">Previous</button>
             <span id="page"></span>
             <button class="button" id="next">Next</button>
           </div>
         </aside>
-        <section id="thread">
+        <section id="thread" aria-label="Case">
           <div class="thread-head">
-            <h2 id="title">Select a shipment</h2>
-            <span id="badge"></span>
+            <button class="round" id="back" type="button" aria-label="Back to cases">{{i-back}}</button>
+            <div class="who">
+              <h2 id="title">Select a shipment</h2>
+              <p id="customer" aria-live="polite"></p>
+            </div>
             <div id="controls" hidden>
-              <button class="button" id="take">Take over</button>
-              <button class="button" id="check">Check delivery</button>
-              <button class="button" id="view">Open customer chat</button>
+              <button class="button" type="button" id="take">Take over</button>
+              <button class="button" type="button" id="check">Check in TMS</button>
+              <button class="button" type="button" id="view">Customer's chat</button>
+              <button class="button" type="button" id="record">Shipment record</button>
             </div>
           </div>
-          <div id="stream" role="log"></div>
-          <div class="thread-foot">
-            <div id="speech" hidden>
-              <strong id="reminderVoice" hidden>Prefer to speak? Try a voice reply.</strong>
+          <div id="case" hidden>
+            <div id="why"></div>
+            <div id="solve" role="group" aria-label="Solve this case"></div>
+            <form id="change" hidden>
+              <div id="changeFields"></div>
+              <label class="check"><input type="checkbox" id="agreed" /> <span id="agreedText">The customer agreed to this</span></label>
               <div class="tools">
-                <button class="button" type="button" id="playAudio">Listen</button>
-                <button class="button" type="button" id="record">Speak</button>
-                <select id="speechLang" aria-label="Spoken language"></select>
+                <button class="button primary" id="apply"></button>
+                <button class="button" type="button" id="cancelChange">Cancel</button>
+                <small id="changeNote"></small>
               </div>
-              <div id="voiceNote" class="tools" hidden>
-                <button class="button" type="button" id="transcribe">Record voice note</button>
-                <small>Up to 30 seconds, used for transcription only. Read the text before you send it.</small>
-              </div>
-              <small id="audioStatus" role="status"></small>
-              <small>Speech may be handled by an online service. Leave out personal details.</small>
-            </div>
-            <form id="composer" hidden>
-              <input
-                id="input"
-                placeholder="Write a message"
-                aria-label="Message"
-                dir="auto"
-                required
-                maxlength="4000"
-                autocomplete="off"
-              />
+            </form>
+            <p id="caseError" role="alert" hidden></p>
+          </div>
+          <div id="scroll">
+            <div id="stream" role="log" aria-label="Messages"></div>
+            <div id="typing" hidden><i></i><i></i><i></i><span class="hide">The customer is writing</span></div>
+            <div id="end"></div>
+          </div>
+          <button id="newest" type="button" hidden>{{i-down}}<span>New message</span></button>
+          <div class="thread-foot" id="foot" hidden>
+            <div id="replies" class="tools" role="group" aria-label="Ready replies"></div>
+            <form id="composer">
+              <textarea id="input" rows="1" placeholder="Write to the customer" aria-label="Message" dir="auto" maxlength="4000" enterkeyhint="send" autocomplete="off"></textarea>
               <button class="button primary" id="send">Send</button>
             </form>
             <small id="hint"></small>
           </div>
         </section>
-        <aside id="activity">
-          <h2>Shipment record</h2>
+        <aside id="activity" aria-label="Shipment record">
+          <div class="record-head">
+            <button class="round" id="recordBack" type="button" aria-label="Back to the chat">{{i-back}}</button>
+            <h2>Shipment record</h2>
+          </div>
           <div id="events"></div>
         </aside>
       </div>
     </main>
 
+    <div id="toast" role="status" hidden></div>
+
     <dialog id="dialog" aria-labelledby="dialogTitle">
-      <h2 id="dialogTitle">New practice delivery</h2>
-      <p>Creates one made-up shipment that failed at the door and starts the chat.</p>
-      <label for="issue">Delivery issue</label>
-      <select id="issue"></select>
-      <label for="lang">Customer's language</label>
-      <select id="lang"></select>
+      <form id="create">
+        <h2 id="dialogTitle">New test shipment</h2>
+        <p>Creates a failed delivery in the TMS sandbox. Relay writes to the customer at once, and you can answer from any phone.</p>
+        <label for="issue">What went wrong at the door</label>
+        <select id="issue"></select>
+        <label for="lang">Customer's language</label>
+        <select id="lang"></select>
+        <small id="createNote" role="status"></small>
+        <div class="actions">
+          <button class="button" type="button" data-close>Cancel</button>
+          <button class="button primary" id="createGo">Create shipment</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="invite" aria-labelledby="inviteTitle">
+      <h2 id="inviteTitle">The customer's chat</h2>
+      <p id="inviteText"></p>
+      <div id="qr" role="img" aria-label="QR code that opens the chat"></div>
       <div class="actions">
-        <button class="button" id="cancel">Cancel</button>
-        <button class="button primary" id="create">Start chat</button>
+        <button class="button" type="button" id="copy">Copy link</button>
+        <button class="button primary" type="button" id="openChat">Open here</button>
       </div>
     </dialog>
 
@@ -152,18 +197,22 @@
         <small id="brandnote" aria-live="polite"></small>
         <div class="actions">
           <button class="button" type="button" id="brandreset">Reset to defaults</button>
-          <button class="button" type="button" id="brandclose">Close</button>
+          <button class="button" type="button" id="brandclose" data-close>Close</button>
           <button class="button primary" id="brandsave">Save</button>
         </div>
       </form>
       <div class="actions" id="brandsfoot" hidden>
-        <button class="button" type="button" id="brandsclose2">Close</button>
+        <button class="button" type="button" id="brandsclose2" data-close>Close</button>
       </div>
     </dialog>
 
+    {{alerts}}
+
     <script type="application/json" id="languageList">{{languages}}</script>
-    <script src="/assets/vendor/gsap.min.js?v={{version}}"></script>
-    <script src="/assets/speech.js?v={{version}}"></script>
+    <script src="/assets/common.js?v={{version}}"></script>
+    <script src="/assets/vendor/qrcode.js?v={{version}}"></script>
+    <script src="/assets/words.js?v={{version}}"></script>
     <script src="/assets/desk.js?v={{version}}"></script>
+    <script src="/assets/brands.js?v={{version}}"></script>
   </body>
 </html>

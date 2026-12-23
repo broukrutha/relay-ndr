@@ -2,7 +2,7 @@
 
 Relay is Dellivery's chat for failed deliveries. It messages the customer in their own language, agrees what to change and writes the change to the transport management system (TMS). The operations desk sees every step and can take over at any point.
 
-![Relay operations desk with a synthetic conversation and its shipment record](docs/desk.jpg)
+![Relay desk with a test shipment from the TMS sandbox](docs/desk.jpg)
 
 [Product page](https://relay-ndr.vercel.app/) · [Practice desk](https://relay-ndr.vercel.app/desk) · [Run locally](docs/local-demo.md) · [Deploy on Vercel](docs/deploy-vercel.md) · [Discovery note](docs/discovery.md) · [Architecture](docs/architecture.md) · [Evidence](docs/evidence.md) · [Status](docs/status.md)
 
@@ -13,6 +13,11 @@ Relay is Dellivery's chat for failed deliveries. It messages the customer in the
 - **Settles cash and refusals.** It offers a switch to prepaid, or a return when the customer no longer wants the order.
 - **Writes once.** Every change carries a stored reference. If a reply from the TMS is lost, Relay looks for that reference on the shipment timeline before it sends anything again.
 - **Knows when to stop.** STOP ends messages in every supported language. An operator can take over any chat, and Relay stays quiet until they hand it back.
+- **Shows operators what needs them.** Cases that need a person come first, each with its reason. An operator can book, correct, switch to prepaid or return without leaving the case.
+- **Runs live.** The customer's chat and the desk update as things happen: messages, typing, read marks and the TMS result. Messages written offline are sent, in order, when the connection is back.
+- **Sends notifications.** Customers and operators can ask for a phone or browser notification, or an email, for news that arrives while the page is closed. Nothing is sent about what they have already read, and STOP ends these too.
+
+<img src="docs/chat.jpg" width="320" alt="A customer's chat on a phone after an operator booked the delivery" />
 
 Relay chats in 14 languages: English, Hinglish, Hindi, Tamil, Assamese, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Telugu and Urdu. Native speakers have not yet reviewed the wording.
 
@@ -55,7 +60,7 @@ flowchart TD
 
 **When the connection drops**, the TMS may already have accepted the booking. Relay checks the shipment timeline for its reference before retrying with the same key. This protects the courier from receiving a duplicate assignment.
 
-**When someone needs help**, an operator can read the conversation, take over, reply and return control to the assistant. STOP suppresses further messages and requests a TMS opt-out.
+**When someone needs help**, the case goes to the top of the desk with its reason. An operator can reply, make the change with the customer's agreement, or return control to the assistant. STOP suppresses further messages and requests a TMS opt-out.
 
 ## Targets
 
@@ -92,7 +97,14 @@ Every TMS call for a conversation uses the key supplied with it. The key is stor
 
 ## Try a shipment
 
-The [practice desk](https://relay-ndr.vercel.app/desk) needs no login. Choose **New practice delivery**, pick a reason and a language, then **Open customer chat**. In an English chat, type **tomorrow evening**, then confirm the proposed slot. Return to the desk to inspect the timeline. Use fictional details only. The public desk simulates courier responses. The evaluator API uses the supplied sandbox key.
+The [practice desk](https://relay-ndr.vercel.app/desk) needs no login. It opens with two test shipments that Relay creates in the TMS sandbox, so every booking, address change and return on it is a real sandbox write.
+
+1. One customer is already asking for a person. Reply to them, or choose **Book a delivery**.
+2. Choose **Answer as the customer** and scan the code with your phone. The chat opens there. Write from both sides and watch each one update.
+3. In the chat, open **Updates** and switch on notifications or enter an email address. Close the chat, reply from the desk, and the news arrives.
+4. Choose **New test shipment** for another reason or language.
+
+Each browser has its own practice desk. Use fictional details only.
 
 For local development, copy [.env.example](.env.example) to `.env`, set distinct random values for `RELAY_SECRET_KEY` and `OPS_TOKEN` and run `docker compose up --build`. Open http://localhost:8000/ops and enter your own operations token. The desk is at `/ops` on Vercel too, and it needs a configured token.
 
@@ -100,7 +112,7 @@ For local development, copy [.env.example](.env.example) to `.env`, set distinct
 
 ## Voice replies
 
-Open customer chat and choose **Listen** to hear the latest reply. Select the spoken language and press **Speak**. Review the transcript before sending. Voice replies appear on the desk and use the same confirmation, takeover and STOP handling as typed messages.
+In the customer's chat, choose **Listen** to hear the latest reply. Press the microphone to speak an answer, and change the language there if needed. The words appear in the message box to check before sending. Voice replies appear on the desk and use the same confirmation, takeover and STOP handling as typed messages.
 
 The browser provides recognition and playback. Device support varies and audio may be processed by the browser's speech service. Use fictional details only. Relay receives the submitted transcript. This feature does not place outbound phone calls.
 
@@ -111,4 +123,4 @@ Relay reuses the speech stack of [AI Calling Agent](https://github.com/broukruth
 - **Sarvam directly.** Set `RELAY_SARVAM_SPEECH=true` and a server-side `SARVAM_API_KEY`. Voice notes are transcribed with language auto-detection (WebM or Ogg). **Listen** plays the latest reply through Sarvam, read from the database rather than sent by the browser, so languages play even where the browser has no voice for them. Sarvam has no Assamese or Urdu voice, so those chats use the browser's voice where there is one. Each reply is synthesised once per process and replays come from a small cache.
 - **AI Calling Agent.** Set the same server-only `RELAY_VOICE_TOKEN` on both services, `SARVAM_API_KEY` on the calling agent and `RELAY_CALLING_AGENT_ENABLED=true` on Relay. `RELAY_CALLING_AGENT_URL` overrides the agent address and must use https. The agent accepts WebM in English, Hindi or Tamil, so automatic language uses the chat's language.
 
-In a private chat the customer presses **Record voice note** (up to 30 seconds, 1 MB) and reviews the transcript before pressing Send. Only audio, the reply text and a locale leave Relay; never the AWB, conversation id or phone number. A transcript only fills the draft, so speech cannot trigger a write by itself. Public practice and evaluator conversations cannot use the paid routes. STOP and human takeover disable recording. No automatic calls are placed.
+In a private chat the microphone records a voice note (up to 30 seconds, 1 MB), and the customer reviews the transcript before pressing Send. Only audio, the reply text and a locale leave Relay; never the AWB, conversation id or phone number. A transcript only fills the draft, so speech cannot trigger a write by itself. Practice and evaluator conversations cannot use the paid routes. STOP and human takeover switch voice notes off. No automatic calls are placed.

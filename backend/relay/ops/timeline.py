@@ -7,7 +7,9 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from relay.core.clock import Clock
 from relay.db.models import Action, Conversation, Event, Message, Ndr
+from relay.ops.resolve import options
 
 
 def _ts(value) -> str | None:
@@ -31,6 +33,7 @@ def action_view(a: Action) -> dict[str, Any]:
         "last_http_status": a.last_http_status,
         "evidence": a.evidence,
         "settled_at": _ts(a.settled_at),
+        "created_at": _ts(a.created_at),
     }
 
 
@@ -59,22 +62,35 @@ def conversation_summary(conv: Conversation, ndr: Ndr, actions: list[Action]) ->
             "attempt_no": ndr.attempt_no,
             "attempted_at": _ts(ndr.attempted_at),
             "payment_mode": ndr.payment_mode,
+            "cod_amount": ndr.cod_amount,
+            "item": ndr.item,
             "preferred_language": ndr.preferred_language,
         },
         "actions": [action_view(a) for a in actions],
+        "replied": conv.last_customer_at is not None,
         "created_at": _ts(conv.created_at),
         "updated_at": _ts(conv.updated_at),
     }
 
 
-def conversation_view(session: Session, conv: Conversation, *, with_events: bool = True) -> dict[str, Any]:
+def conversation_view(session: Session, conv: Conversation, clock: Clock, *, with_events: bool = True) -> dict[str, Any]:
     ndr = session.get(Ndr, conv.ndr_pk)
     assert ndr is not None
     messages = session.scalars(select(Message).where(Message.conversation_id == conv.id).order_by(Message.id)).all()
     actions = session.scalars(select(Action).where(Action.ndr_pk == ndr.id).order_by(Action.created_at)).all()
     view = conversation_summary(conv, ndr, list(actions))
+    view["desk"] = options(session, clock, conv, ndr, list(actions))
     view["messages"] = [
-        {"actor": m.actor, "channel": m.channel, "text": m.text, "template": m.template, "language": m.language, "at": _ts(m.created_at)}
+        {
+            "id": m.id,
+            "ref": m.client_ref if m.actor == "agent" else None,
+            "actor": m.actor,
+            "channel": m.channel,
+            "text": m.text,
+            "template": m.template,
+            "language": m.language,
+            "at": _ts(m.created_at),
+        }
         for m in messages
     ]
     if with_events:

@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import tomllib
 
 import pytest
 from fastapi.testclient import TestClient
@@ -51,11 +52,51 @@ def test_the_open_desk_is_only_offered_where_it_is_switched_on(settings, sf, clo
     assert 'data-practice="false"' in client.get("/desk").text
     public = TestClient(create_app(settings, session_factory=sf, clock=clock, public_demo=True))
     assert 'data-practice="true"' in public.get("/desk").text
-    assert 'data-practice="true"' in public.get("/chat?practice").text
-    for private in ("/ops", "/chat"):
-        assert 'data-practice="false"' in public.get(private).text
+    assert 'data-practice="false"' in public.get("/ops").text
 
 
 def test_pages_list_every_language(client):
     for language in languages.supported().values():
         assert language.native_name in client.get("/").text
+
+
+def test_the_desk_has_words_for_everything_it_can_show():
+    """An operator never sees an internal code: every event, reason and status has a sentence."""
+    script = (pages.WEB / "words.js").read_text(encoding="utf-8")
+    source = "\n".join(path.read_text(encoding="utf-8") for path in pages.WEB.parent.rglob("*.py"))
+    events = set(re.findall(r'kind="([a-z_]+\.[a-z_]+)"|\("([a-z]+\.[a-z_]+)", \{', source))
+    events |= {("conversation.takeover", ""), ("conversation.released", "")}
+    missing = [name for pair in events for name in pair if name and f'"{name}":' not in script]
+    reasons = set(re.findall(r'_escalate\([^)]*"([a-z_]+)"\)|reason = "([a-z_]+)"|"(write_[a-z]+)"', source))
+    missing += [name for group in reasons for name in group if name and f"  {name}: [" not in script]
+    assert len(events) > 30 and len(reasons) > 7
+    assert not missing
+
+
+@pytest.mark.parametrize("path", ["/", "/desk", "/ops", "/chat"])
+def test_a_page_is_sent_once_per_release(client, path):
+    first = client.get(path)
+    again = client.get(path, headers={"If-None-Match": first.headers["etag"]})
+    assert again.status_code == 304 and not again.content
+    assert client.get(path, headers={"If-None-Match": '"older"'}).status_code == 200
+    policy = first.headers["content-security-policy"]
+    assert "default-src 'self'" in policy and "unsafe-eval" not in policy and "frame-ancestors 'none'" in policy
+
+
+def test_notifications_and_the_home_screen_app_are_served(client):
+    worker = client.get("/sw.js")
+    assert worker.status_code == 200 and "javascript" in worker.headers["content-type"]
+    assert "immutable" not in worker.headers["cache-control"]  # browsers must notice a new one
+    manifest = client.get("/assets/relay.webmanifest").json()
+    assert manifest["name"] and manifest["display"] == "standalone"
+    for icon in manifest["icons"]:
+        assert client.get("/assets/" + icon["src"]).headers["content-type"] == "image/png"
+
+
+def test_every_file_the_pages_need_is_in_the_installed_package():
+    """An image installs the package; a folder missing here breaks only there."""
+    root = pages.WEB.parent
+    listed = tomllib.loads((root.parent / "pyproject.toml").read_text())["tool"]["setuptools"]["package-data"]["relay"]
+    packed = {file for pattern in listed for file in root.glob(pattern)}
+    needed = {f for f in root.rglob("*") if f.is_file() and f.suffix not in (".py", ".pyc", ".mako") and "__pycache__" not in f.parts}
+    assert needed <= packed, sorted(str(f.relative_to(root)) for f in needed - packed)

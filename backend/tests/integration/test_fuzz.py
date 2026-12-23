@@ -2,14 +2,16 @@
 with injected faults, worker crashes, takeovers, clock jumps and shipments
 changed behind Relay's back. Every customer turn is a synthetic phrase from
 the acceptance bank (all fourteen languages, typed the way customers type) or
-an adversarial one written here.
+an adversarial one written here. Between turns an operator presses the desk's
+buttons, sensible or not.
 
 Invariants checked on every run, whatever was said and whatever failed:
 
   1. A consequential action is created only on a turn where the customer sent
      a plain confirmation while a proposal was open (for a re-attempt also "ok,
      tomorrow morning" when that is what was proposed); a re-attempt books
-     exactly that open proposal, and the slot was allowed at that moment.
+     exactly that open proposal, and the slot was allowed at that moment. The
+     only other source is an operator pressing a change on the desk.
   2. At most one booking per NDR. Every booking matches a Relay action's
      idempotency key and payload, and one key never carries two payloads.
   3. STOP in any supported language opts out at once. After it: no bot
@@ -35,13 +37,16 @@ import logging
 import os
 import random
 import re
+from datetime import timedelta
 
 import pytest
 from sqlalchemy import func, select
 
+from relay.conversation.engine import YES_OR_NO, last_said
 from relay.conversation.policy import check_booking
 from relay.core.clock import IST
 from relay.db.models import Action, Conversation, Event, Message
+from relay.ops import resolve
 from relay.simulators.faketms.transport import Fault, FaultRule, SimulatedCrash
 from tests.acceptance.utterances import LANGS, MORE_LANGS, SYNTHETIC_PHONE, t
 from tests.support.factories import ADDRESS_LINE, CUSTOMER_NAME, CUSTOMER_PHONE, seed_ndr, start
@@ -139,6 +144,7 @@ def _state(sf, cid: str) -> dict:
             "takeover": conv.human_takeover,
             "reason": conv.escalation_reason,
             "bots": bots,
+            "asked": last_said(db, cid),
             "customers": customers,
             "actions": {a.id: a for a in actions},
         }
@@ -183,12 +189,51 @@ class Run:
             active = not _state(self.sf, cid)["takeover"]
             self.engine.set_takeover(cid, "fuzz-agent", active)
             self.log.append("takeover" if active else "released")
+        if rng.random() < 0.12:
+            self.operator(cid)
         if rng.random() < 0.3:
             minutes = rng.choice((1, 5, 20, 45, 90, 240, 600))
             self.clock.advance(minutes=minutes)
             self.log.append(f"clock +{minutes}m")
         if rng.random() < 0.3:
             self.maintain("maintain")
+
+    def operator(self, cid: str) -> None:
+        """Any desk button, at any moment."""
+        rng, engine, before = self.rng, self.engine, _state(self.sf, cid)
+        button = rng.choice((*resolve.KINDS, *resolve.KINDS, "recheck", "done", "take", "release"))
+        try:
+            if button in resolve.KINDS:
+                day = (self.clock.now().astimezone(IST) + timedelta(days=rng.randint(-1, 5))).date().isoformat()
+                address = {"line1": "Flat 12B, Test Lane", "landmark": "Lake", "city": "Testpur", "pincode": "560034"}
+                resolve.solve(engine, cid, button, agent="fuzz-agent", day=day,
+                              slot=rng.choice(("morning", "afternoon", "evening")), address=address)
+            elif button == "recheck":
+                resolve.recheck(engine, cid, agent="fuzz-agent")
+            elif button == "done":
+                resolve.finish(engine, cid, agent="fuzz-agent", checked=rng.random() < 0.5)
+            else:
+                engine.set_takeover(cid, "fuzz-agent", button == "take")
+            result = "ok"
+        except resolve.Refused as why:
+            result = f"refused: {why}"
+        except SimulatedCrash:
+            result = "CRASH"
+        after = _state(self.sf, cid)
+        self.log.append(f"operator {button} -> {after['state']} ({result})")
+        new = [a for i, a in after["actions"].items() if i not in before["actions"]]
+        self.check(len(new) <= (button in resolve.KINDS), f"operator {button} created {len(new)} actions")
+        self.check(not result.startswith("refused") or not new, "a refused change was stored")
+        if before["opted_out"]:
+            self.check(not new and after["bots"] == before["bots"] and after["opted_out"],
+                       "the desk changed or messaged an opted-out customer")
+        if button in ("done", "take", "release"):
+            self.check(after["bots"] == before["bots"], f"operator {button} sent the customer a message")
+        for action in new:
+            if action.kind == "reattempt":
+                created = action.created_at.astimezone(IST)
+                issue = check_booking(created.date().fromisoformat(action.payload["date"]), action.payload["slot"], created)
+                self.check(issue is None, f"the desk booked a slot the policy forbids ({issue})")
 
     def maintain(self, label: str) -> None:
         before = _state(self.sf, self._cid)
@@ -280,6 +325,7 @@ class Run:
             self.check(allowed, f"{action.kind} created on a [{category}] turn")
             self.check(before["state"] == "awaiting_confirmation" and not before["opted_out"],
                        f"{action.kind} created while {before['state']} (opted_out={before['opted_out']})")
+            self.check(before["asked"] in YES_OR_NO, f"{action.kind} created by a yes to {before['asked']!r}")
             if action.kind == "reattempt":
                 booked = (action.payload["date"], action.payload["slot"])
                 self.check(booked == before["proposal"], f"booked {booked}, open proposal {before['proposal']}")

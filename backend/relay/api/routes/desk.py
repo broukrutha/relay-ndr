@@ -1,264 +1,47 @@
-"""Operator queue metrics, synthetic demos and per-conversation chat capabilities."""
+"""Signing in, brand settings and test shipments on the company desk."""
 
-import hmac
 import logging
-import os
 import re
-from statistics import median
+import time
 from typing import Annotated, Literal
 
-import httpx
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import AfterValidator, BaseModel, Field, field_validator
 from sqlalchemy import delete, func, select, text
 from sqlalchemy.dialects.postgresql import insert
 
-from relay.api.deps import get_engine, require_ops
-from relay.api.schemas import ChatInput, CustomerMessage
+from relay.api.deps import DESK_COOKIE, DESK_SESSION_S, desk_session, get_engine, require_ops
+from relay.api.routes.ops import Desk, detail
 from relay.conversation import languages
 from relay.conversation.engine import Engine, NoOpenNdr
-from relay.core import audit
 from relay.core.tenants import TenantKeyExpired
-from relay.db.models import Action, BrandSetting, Conversation, Event, Message, Ndr, Tenant
-from relay.integrations.sarvam.languages import speaks
+from relay.db.models import BrandSetting, Conversation, Ndr
 from relay.integrations.tms.client import TmsError
-from relay.integrations.tms.status import is_delivered, is_terminal, normalise
+from relay.integrations.tms.sandbox import Sandbox, SandboxError
 
 router = APIRouter()
 desk = APIRouter(prefix="/api/ops", dependencies=[Depends(require_ops)])
 log = logging.getLogger("relay.desk")
 
-# Safety events counted on the desk: each is recorded where the guard fires.
-SAFETY_EVENTS = {
-    "lost_responses_recovered": ("action.reconciled_found",),
-    "duplicates_blocked": ("action.duplicate_blocked", "action.already_applied"),
-    "stale_writes_blocked": ("action.blocked_stale_state",),
-    "messages_held": ("message.suppressed",),
-    "reminders_deferred": ("message.deferred",),
-    "payment_data_masked": ("privacy.payment_data_masked",),
-    "resends_ignored": ("message.duplicate_ignored",),
-}
-OPEN_WRITES = ("pending", "in_flight", "uncertain", "acknowledged")
 
-
-def chat_key(engine, cid):
-    return engine.vault.fingerprint("customer-view:" + cid)
-
-
-@desk.get("/conversations/{cid}/link")
-def link(cid: str, engine: Engine = Depends(get_engine)):
-    with engine.sf() as db:
-        conv = db.get(Conversation, cid)
-        if not conv or conv.opted_out:
-            raise HTTPException(404)
-    return {"link": f"/chat#{cid}.{chat_key(engine, cid)}"}
-
-
-def require_chat(cid: str, authorization: str = Header(default=""), engine: Engine = Depends(get_engine)):
-    if not hmac.compare_digest(authorization.encode(), ("Bearer " + chat_key(engine, cid)).encode()):
-        raise HTTPException(403)
-
-
-@router.get("/api/chat/{cid}", dependencies=[Depends(require_chat)])
-def read_chat(cid: str, engine: Engine = Depends(get_engine)):
-    from relay.api.routes.calling_agent import enabled, sarvam_enabled
-
-    with engine.sf() as db:
-        conv = db.get(Conversation, cid)
-        if not conv:
-            raise HTTPException(404)
-        messages = db.scalars(select(Message).where(Message.conversation_id == cid).order_by(Message.id))
-        return {
-            "opted_out": conv.opted_out,
-            "language": conv.language,
-            "calling_agent": enabled(engine)
-            and conv.channel == "chat"
-            and not (conv.opted_out or conv.human_takeover),
-            "server_voice": sarvam_enabled(engine) and speaks(conv.language) and conv.channel == "chat" and not conv.opted_out,
-            "reminded": bool(conv.reminder_count and not conv.last_customer_at),
-            "human_takeover": conv.human_takeover,
-            "messages": [{"actor": m.actor, "channel": m.channel, "text": m.text, "at": m.created_at} for m in messages],
-        }
-
-
-@router.post("/api/chat/{cid}", dependencies=[Depends(require_chat)])
-def send_chat(cid: str, body: ChatInput, engine: Engine = Depends(get_engine)):
-    if not body.text.strip():
-        raise HTTPException(422)
-    engine.handle_customer_message(cid, body.text, channel="voice" if body.dictated else "chat", ref=body.ref)
-    return read_chat(cid, engine)
-
-
-@desk.post("/conversations/{cid}/reply")
-def reply(cid: str, body: CustomerMessage, engine: Engine = Depends(get_engine)):
-    if not body.text.strip():
-        raise HTTPException(422)
-    with engine.sf.begin() as db:
-        conv = db.get(Conversation, cid, with_for_update=True)
-        if not conv or conv.opted_out or not conv.human_takeover:
-            raise HTTPException(409, detail="Take over an active conversation before replying.")
-        now = engine.clock.now()
-        db.add(
-            Message(
-                conversation_id=cid,
-                actor="agent",
-                text=body.text,
-                language=conv.language,
-                channel=conv.channel,
-                created_at=now,
-            )
-        )
-        conv.updated_at = now
-        audit.record(
-            db,
-            engine.clock,
-            kind="agent.replied",
-            actor="agent",
-            conversation_id=cid,
-            ndr_pk=conv.ndr_pk,
-            tenant_id=conv.tenant_id,
-        )
-    return {"ok": True}
-
-
-def simulated(engine):
-    return engine.settings.tms_mode == "simulator"
-
-
-def demo_enabled(engine) -> bool:
-    """Synthetic demo shipments: always against the local simulator; against
-    the challenge's TMS sandbox only when RELAY_SANDBOX_DEMO allows it. Never
-    against a custom (production) TMS."""
-    mode = engine.settings.tms_mode
-    return mode == "simulator" or (mode == "sandbox" and engine.settings.sandbox_demo)
-
-
-@desk.post("/conversations/{cid}/refresh")
-def refresh_status(cid: str, engine: Engine = Depends(get_engine)):
-    """Read final delivery from the TMS. No inferred deliveries from bookings."""
-    with engine.sf() as db:
-        conv = db.get(Conversation, cid)
-        if not conv:
-            raise HTTPException(404)
-        awb = db.get(Ndr, conv.ndr_pk).awb
-        tenant = db.get(Tenant, conv.tenant_id)
-        db.expunge(tenant)
-    try:
-        with engine.tms_for_tenant(tenant) as client:
-            record = client.get_shipment(awb)
-    except (TmsError, ValueError, TenantKeyExpired):
-        raise HTTPException(503, detail="Shipment check unavailable") from None
-    if record.get("awb") != awb:
-        raise HTTPException(502, detail="Shipment mismatch")
-    status = normalise(record.get("status"))
-    if is_terminal(status):
-        with engine.sf.begin() as db:
-            ndr = db.get(Ndr, conv.ndr_pk, with_for_update=True)
-            if ndr.tms_status != status:
-                ndr.tms_status = status
-                audit.record(
-                    db,
-                    engine.clock,
-                    kind="shipment." + status.lower(),
-                    tenant_id=ndr.tenant_id,
-                    ndr_pk=ndr.id,
-                    conversation_id=cid,
-                )
-    return {"status": status}
-
-
-@desk.get("/metrics")
-def metrics(request: Request, engine: Engine = Depends(get_engine)):
-    piggyback = getattr(request.app.state, "piggyback", None)
-    if piggyback is not None:
-        piggyback.maybe_run(engine)
-    return scoped_metrics(engine)
-
-
-def scoped_metrics(engine, tenant_id=None):
-    scope = Conversation.tenant_id == tenant_id if tenant_id else Conversation.channel != "demo"
-    with engine.sf() as db:
-        kinds = [k for group in SAFETY_EVENTS.values() for k in group]
-        events = dict(
-            db.execute(
-                select(Event.kind, func.count())
-                .join(Conversation, Event.conversation_id == Conversation.id)
-                .where(scope, Event.kind.in_(kinds))
-                .group_by(Event.kind)
-            ).all()
-        )
-        writes = db.execute(
-            select(
-                Action.status,
-                Action.escalated,
-                func.count(),
-                func.coalesce(func.sum(func.greatest(Action.attempt_count - 1, 0)), 0),
-            )
-            .join(Conversation, Action.conversation_id == Conversation.id)
-            .where(scope)
-            .group_by(Action.status, Action.escalated)
-        ).all()
-        resolved = (
-            select(Event.conversation_id, func.min(Event.created_at).label("resolved_at"))
-            .where(Event.kind == "conversation.resolved")
-            .group_by(Event.conversation_id)
-            .subquery()
-        )
-        rows = db.execute(
-            select(
-                Conversation.state,
-                Conversation.last_bot_at,
-                Conversation.last_customer_at,
-                Conversation.created_at,
-                resolved.c.resolved_at,
-                Conversation.workflow,
-                Ndr.attempted_at,
-                Ndr.tenant_id,
-                Ndr.awb,
-                Ndr.tms_status,
-            )
-            .join(Ndr, Conversation.ndr_pk == Ndr.id)
-            .outerjoin(resolved, Conversation.id == resolved.c.conversation_id)
-            .where(scope)
-        ).all()
-    done = [r for r in rows if r.resolved_at]
-    times = [max(0, (r.resolved_at - (r.attempted_at or r.created_at)).total_seconds()) for r in done]
-    final = {
-        (r.tenant_id, r.awb)
-        for r in rows
-        if is_terminal(r.tms_status)  # live returns are RTO_CONFIRMED: every RTO stage counts
-    }
-    rescued = {(r.tenant_id, r.awb) for r in rows if is_delivered(r.tms_status)}
-    cost = os.getenv("RELAY_TOTAL_COST_INR", "")
-    per_rescue = (
-        round(float(cost) / len(rescued), 2) if rescued and cost.replace(".", "", 1).isdigit() else None
+@desk.post("/session", status_code=204)
+def sign_in(request: Request, response: Response, engine: Engine = Depends(get_engine)) -> None:
+    """Swap the operations token for a cookie scripts cannot read, so a reload
+    or a tapped notification does not ask for the token again."""
+    response.set_cookie(
+        DESK_COOKIE,
+        desk_session(request, int(time.time()) + DESK_SESSION_S),
+        max_age=DESK_SESSION_S,
+        path="/api/ops",
+        httponly=True,
+        samesite="strict",
+        secure=engine.settings.public_url.startswith("https://"),
     )
-    return {
-        "cost_per_rescue_inr": per_rescue,
-        "contacted": sum(bool(r.last_bot_at) for r in rows),
-        "replied": sum(bool(r.last_customer_at) for r in rows),
-        "resolved": len(done),
-        "total": len(rows),
-        "escalated": sum(r.state == "escalated" for r in rows),
-        "scheduled": sum(r.workflow == "reattempt" for r in done),
-        "median_seconds": round(median(times)) if times else None,
-        "rescued_pct": round(100 * len(rescued) / len(final), 1) if final else None,
-        "final_shipments": len(final),
-        "delivered": len(rescued),
-        "writes": {
-            "verified": sum(n for st, _, n, _ in writes if st == "verified"),
-            "confirming": sum(n for st, esc, n, _ in writes if st in OPEN_WRITES and not esc),
-            "needs_person": sum(n for st, esc, n, _ in writes if st in OPEN_WRITES and esc),
-            "failed": sum(n for st, _, n, _ in writes if st == "failed"),
-            "cancelled": sum(n for st, _, n, _ in writes if st == "cancelled"),
-            "retries": int(sum(r for *_, r in writes)),
-        },
-        "safety": {name: sum(events.get(k, 0) for k in group) for name, group in SAFETY_EVENTS.items()},
-        "simulator": simulated(engine),
-        "tms_mode": engine.settings.tms_mode,
-        "demo": demo_enabled(engine),
-    }
 
+
+@router.post("/api/ops/session/end", status_code=204)
+def sign_out(response: Response) -> None:
+    response.delete_cookie(DESK_COOKIE, path="/api/ops")
 
 # ----------------------------------------------------------------------
 # brand settings (platform-wide per brand; a tenant's own row still wins)
@@ -395,29 +178,19 @@ class Scenario(BaseModel):
 
 @desk.post("/demo")
 def demo(body: Scenario, request: Request, engine: Engine = Depends(get_engine)):
-    if not demo_enabled(engine):
+    if not engine.settings.offers_test_shipments:
         raise HTTPException(404)
-    transport = getattr(request.app.state, "tms_transport", None)
     try:
-        with httpx.Client(base_url=engine.settings.tms_base_url, timeout=10, transport=transport) as tms:
-            key = (
-                tms.post("/v1/sandbox/tenants", json={"name": "Relay demo"})
-                .raise_for_status()
-                .json()["api_key"]
-            )
-            item = (
-                tms.post(
-                    "/v1/sandbox/ndr",
-                    headers={"Authorization": "Bearer " + key},
-                    json={"reason_code": body.reason, "language": body.language},
-                )
-                .raise_for_status()
-                .json()
-            )
-        cid, _ = engine.start_conversation(key, item["awb"], channel="chat")
-        return {"conversation_id": cid}
-    except (httpx.HTTPError, TmsError, TenantKeyExpired, NoOpenNdr, KeyError, ValueError):
-        raise HTTPException(503, detail="Demo TMS unavailable") from None
+        # A tenant of its own: its shipments share one phone number, so a STOP
+        # in one test would otherwise silence the next.
+        with Sandbox(engine.settings.tms_base_url, transport=request.app.state.tms_transport) as sandbox:
+            key = sandbox.tenant("Relay demo")
+            awb = sandbox.shipment(key, body.reason, body.language)["awb"]
+        cid, _ = engine.start_conversation(key, awb, channel="chat")
+    except (SandboxError, TmsError, TenantKeyExpired, NoOpenNdr, KeyError, ValueError):
+        raise HTTPException(503, detail="The TMS sandbox did not answer. Try again in a moment.") from None
+    with engine.sf() as session:
+        return {"conversation_id": cid, "case": detail(session, Desk(engine), cid)}
 
 
 router.include_router(desk)

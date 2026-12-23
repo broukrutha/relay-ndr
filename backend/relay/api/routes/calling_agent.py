@@ -30,7 +30,7 @@ from fastapi.responses import JSONResponse, Response
 from sqlalchemy import select
 
 from relay.api.deps import get_engine
-from relay.api.routes.desk import require_chat
+from relay.api.routes.chat import require_chat
 from relay.conversation.engine import Engine
 from relay.db.models import Conversation, Message
 from relay.integrations.sarvam.client import SarvamClient, SarvamError
@@ -73,6 +73,15 @@ def sarvam_enabled(engine: Engine) -> bool:
 def enabled(engine: Engine | None = None) -> bool:
     """Voice-note transcription is available through at least one provider."""
     return agent_enabled() or (engine is not None and sarvam_enabled(engine))
+
+
+def voice_options(engine: Engine, conv: Conversation) -> dict[str, bool]:
+    """Which voice buttons this chat offers. Practice chats use the browser's own speech."""
+    real = conv.channel == "chat" and not conv.opted_out
+    return {
+        "calling_agent": real and enabled(engine) and not conv.human_takeover,
+        "server_voice": real and sarvam_enabled(engine) and speaks(conv.language),
+    }
 
 
 def _sarvam(engine: Engine) -> SarvamClient:

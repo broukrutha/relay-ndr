@@ -98,3 +98,31 @@ def test_wanting_the_parcel_is_never_read_as_a_return(text):
 @pytest.mark.parametrize("text", ["weather kaisa hai", "वैसे आज मौसम कैसा रहेगा?", "இன்னைக்கு மழை வருமா?"])
 def test_weather_talk_is_off_topic(text):
     assert classify(text) == "redirect"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Can a person help me?", "I'm travelling. Can a person help me?", "can someone help me please",
+        "are you a bot? I want a person", "is anyone there who can help", "can I talk to your team",
+        "someone from your side should talk to me", "mujhe agent chahiye", "koi madad karega?",
+        "koi aadmi hai kya baat karne ke liye", "मुझे एजेंट चाहिए", "कोई व्यक्ति मदद कर सकता है?",
+        "ஒரு நபர் உதவ முடியுமா?", "மனிதரிடம் பேச வேண்டும்",
+    ],
+)
+def test_asking_for_a_person_is_heard(text):
+    assert classify(text) == "handoff"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "someone will be home tomorrow", "give it to the person at the desk", "leave it with the security person",
+        "can someone else receive it tomorrow evening", "any person at home can take it", "I will be there in person",
+        "the delivery person did not call me", "the delivery person was rude, send someone else tomorrow",
+        "the person who came was not helpful, tomorrow morning", "can you help me with the address",
+        "koi ghar pe hoga kal shaam", "कल शाम कोई घर पर होगा",
+    ],
+)
+def test_mentioning_a_person_is_not_asking_for_one(text):
+    assert classify(text) != "handoff"

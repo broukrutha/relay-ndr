@@ -1,0 +1,541 @@
+/* What the desk and the customer's chat share: the live connection, drawing
+   without flicker, sound, notifications and small dialogs. */
+"use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (x) => String(x ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+const languages = JSON.parse($("languageList").textContent);
+const byCode = Object.fromEntries(languages.map((l) => [l.code, l]));
+
+/* ---- Motion: transform and opacity only, run by the compositor ---- */
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
+function enter(el, from, options) {
+  if (calm.matches || document.hidden || !el.animate) return;
+  el.animate([{ opacity: 0, transform: "translateY(12px)", ...from }, { opacity: 1, transform: "none" }], {
+    duration: 340,
+    easing: EASE,
+    fill: "backwards",
+    ...options,
+  });
+}
+function openDialog(dialog) {
+  if (dialog.open) return;
+  dialog.showModal();
+  enter(dialog, { transform: "translateY(18px) scale(0.985)" });
+}
+for (const dialog of document.querySelectorAll("dialog"))
+  dialog.addEventListener("click", (e) => {
+    const box = dialog.getBoundingClientRect(); // a click on the backdrop closes
+    const inside = e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
+    if (e.target.closest("[data-close]") || (e.target === dialog && !inside)) dialog.close();
+  });
+
+/* ---- Drawing: an update that changes nothing touches nothing ---- */
+const drawn = new WeakMap();
+function draw(el, html) {
+  if (drawn.get(el) === html) return false;
+  drawn.set(el, html);
+  el.innerHTML = html;
+  return true;
+}
+/* A list of [key, html]. Rows keep their element, so focus, scrolling and
+   selection survive. New rows slide in and moved rows travel to their place. */
+function patch(list, rows, { animate = true, moves = false } = {}) {
+  const old = list.rows || new Map();
+  const first = list.rows === undefined || !old.size;
+  const tops = new Map();
+  if (moves && !first && !calm.matches)
+    for (const [key, row] of old) tops.set(key, row.el.offsetTop);
+  const next = new Map();
+  const added = [];
+  let spot = list.firstElementChild;
+  for (const [key, html] of rows) {
+    let row = old.get(key);
+    if (!row) {
+      const box = document.createElement("template");
+      box.innerHTML = html;
+      row = { el: box.content.firstElementChild, html };
+      added.push(row.el);
+    } else if (row.html !== html) {
+      const box = document.createElement("template");
+      box.innerHTML = html;
+      const fresh = box.content.firstElementChild;
+      const focused = row.el === document.activeElement;
+      if (row.el === spot) spot = fresh;
+      row.el.replaceWith(fresh);
+      row = { el: fresh, html };
+      if (focused) fresh.focus({ preventScroll: true });
+    }
+    next.set(key, row);
+    if (row.el === spot) spot = spot.nextElementSibling;
+    else list.insertBefore(row.el, spot);
+  }
+  for (const [key, row] of old) if (!next.has(key)) row.el.remove();
+  list.rows = next;
+  if (!animate || first) return added;
+  added.slice(-8).forEach((el, i) => enter(el, {}, { delay: i * 45 }));
+  for (const [key, top] of tops) {
+    const row = next.get(key);
+    const by = row ? top - row.el.offsetTop : 0;
+    if (by && Math.abs(by) < 1500)
+      row.el.animate([{ transform: "translateY(" + by + "px)" }, { transform: "none" }], { duration: 420, easing: EASE });
+  }
+  return added;
+}
+const icon = (name) => '<svg class="icon" aria-hidden="true"><use href="#' + name + '"></use></svg>';
+
+/* ---- Time, always the courier's: IST ---- */
+const IST = { timeZone: "Asia/Kolkata" };
+const clock = (x) => new Date(x).toLocaleTimeString("en-IN", { ...IST, hour: "2-digit", minute: "2-digit", hour12: false });
+const dateOf = (x) => new Date(x).toLocaleDateString("en-CA", IST); // 2027-01-09
+const longDay = (iso) =>
+  new Date(iso + "T00:00:00Z").toLocaleDateString("en-IN", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
+function dayName(iso) {
+  const today = dateOf(Date.now());
+  const yesterday = dateOf(Date.now() - 864e5);
+  return iso === today ? "Today" : iso === yesterday ? "Yesterday" : longDay(iso);
+}
+
+/* ---- Requests ---- */
+class Problem extends Error {
+  constructor(text, status) {
+    super(text);
+    this.status = status;
+  }
+}
+let auth = {}; // set by the page
+async function request(url, { body, method, signal, keepalive, timeout = 30000 } = {}) {
+  const limit = AbortSignal.timeout ? AbortSignal.timeout(timeout) : undefined;
+  let res;
+  try {
+    res = await fetch(url, {
+      method: method || (body === undefined ? "GET" : "POST"),
+      headers: { ...auth, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: "no-store",
+      keepalive,
+      signal: signal || limit,
+    });
+  } catch (e) {
+    if (signal?.aborted) throw e;
+    throw new Problem(navigator.onLine ? "Relay did not answer. Try again." : "You are offline.", 0);
+  }
+  if (res.status === 204) return null;
+  const data = await res.json().catch(() => null);
+  if (res.ok && data) return data;
+  const why = data?.detail;
+  throw new Problem(typeof why === "string" && why.includes(" ") ? why : "Something went wrong (" + res.status + "). Try again.", res.status);
+}
+const newRef = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+
+/* ---- The live connection ----
+   One request at a time. The server holds it until something on this page
+   changes, then answers with the parts that did. A page in the background, or
+   one nobody has touched for a while, checks in now and then instead. */
+const HOLD_S = 25;
+const IDLE_MS = 5 * 60 * 1000;
+function follow({ url, query, apply, state }) {
+  let since = "", turn = 0, timer = 0, failures = 0, held = null, touched = Date.now(), stopped = true;
+  const resting = () => document.hidden || Date.now() - touched > IDLE_MS;
+  async function look() {
+    clearTimeout(timer);
+    held?.abort();
+    if (stopped) return;
+    const mine = ++turn;
+    const control = (held = new AbortController());
+    const wait = since && !resting() && !failures ? HOLD_S : 0; // after trouble, a quick look first
+    const guard = setTimeout(() => control.abort(), (wait + 20) * 1000); // a line that died without a word
+    const asked = performance.now();
+    let pause = 0;
+    try {
+      const q = new URLSearchParams({ ...query(), since, wait });
+      const news = await request(url + "?" + q, { signal: control.signal });
+      if (mine !== turn) return;
+      failures = 0;
+      if (news) {
+        since = news.version;
+        apply(news, q);
+      }
+      if (mine !== turn) return; // apply asked for something else
+      state(resting() ? "resting" : "live");
+      if (resting()) pause = document.hidden ? 20000 : 10000;
+      else pause = Math.max(0, 250 - (performance.now() - asked));
+    } catch (e) {
+      if (mine !== turn) return;
+      if ([401, 403, 404].includes(e.status)) {
+        stopped = true;
+        return state("refused", e);
+      }
+      failures += 1;
+      pause = Math.min(15000, 400 * 2 ** failures) * (0.7 + Math.random() * 0.6);
+      if (failures > 1 || !navigator.onLine) state("lost", e);
+    } finally {
+      clearTimeout(guard);
+      if (mine === turn && !stopped) timer = setTimeout(look, pause);
+    }
+  }
+  const awake = () => {
+    const rested = resting();
+    touched = Date.now();
+    if (rested && !document.hidden) look();
+  };
+  for (const kind of ["pointerdown", "keydown", "focus"]) addEventListener(kind, awake, { passive: true });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) touched = Date.now();
+    look();
+  });
+  addEventListener("online", look);
+  addEventListener("offline", () => {
+    failures ||= 1;
+    state("lost");
+  });
+  addEventListener("pageshow", (e) => e.persisted && look());
+  return {
+    start() {
+      stopped = false;
+      since = ""; // everything again, also after signing in anew
+      look();
+    },
+    stop() {
+      stopped = true;
+      turn += 1;
+      clearTimeout(timer);
+      held?.abort();
+    },
+    look, // ask again now, for example with another filter
+    get running() {
+      return !stopped;
+    },
+  };
+}
+/* Tell the other side that somebody is writing, at most every three seconds. */
+function typist(send) {
+  let last = 0;
+  const typed = () => {
+    if (Date.now() - last < 3000) return;
+    last = Date.now();
+    send();
+  };
+  typed.again = () => (last = 0); // that message is stored: the next key begins a new one
+  return typed;
+}
+
+/* ---- Sound: two soft notes, made here ---- */
+let speaker = null;
+addEventListener("pointerdown", () => {
+  try {
+    speaker ||= new AudioContext();
+    if (speaker.state === "suspended") speaker.resume();
+  } catch {}
+}, { passive: true });
+const soundOn = () => localStorage.getItem("relay.sound") !== "off";
+function chime() {
+  if (!soundOn() || !speaker || speaker.state !== "running") return;
+  [[660, 0], [880, 0.09]].forEach(([pitch, at]) => {
+    const start = speaker.currentTime + at;
+    const tone = speaker.createOscillator();
+    const volume = speaker.createGain();
+    tone.frequency.value = pitch;
+    volume.gain.setValueAtTime(0.0001, start);
+    volume.gain.exponentialRampToValueAtTime(0.09, start + 0.015);
+    volume.gain.exponentialRampToValueAtTime(0.0001, start + 0.28);
+    tone.connect(volume).connect(speaker.destination);
+    tone.start(start);
+    tone.stop(start + 0.3);
+  });
+}
+
+/* ---- Notifications: this device, and email ---- */
+const pushWorks = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const onIphone = /iPhone|iPad/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+const bytes = (text) => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+function notifications({ base, scope, button }) {
+  const flag = () => "relay.push." + scope();
+  const sheet = $("alerts");
+  let known = null;
+  const current = async () => (await (await navigator.serviceWorker.getRegistration("/"))?.pushManager.getSubscription()) || null;
+  const plain = (sub) => {
+    const { endpoint, keys } = sub.toJSON();
+    return { endpoint, p256dh: keys.p256dh, auth: keys.auth };
+  };
+  async function hereOn() {
+    return pushWorks && Notification.permission === "granted" && localStorage.getItem(flag()) === "on" && !!(await current());
+  }
+  async function show() {
+    const on = await hereOn().catch(() => false);
+    const blocked = pushWorks && Notification.permission === "denied";
+    $("pushSwitch").checked = on;
+    $("pushSwitch").disabled = !pushWorks || (blocked && !on);
+    $("pushNote").textContent = on
+      ? "On. You get a notification when you are not looking at this page."
+      : !pushWorks
+        ? onIphone
+          ? "On an iPhone, first add this page to your Home Screen from the Share menu, then open it from there."
+          : "This browser cannot show notifications."
+        : blocked
+          ? "Notifications are blocked for this site. Allow them in your browser's site settings, then reload."
+          : "Shown by your phone or computer, even when this page is closed.";
+    $("soundSwitch").checked = soundOn();
+    const email = known;
+    $("emailPart").hidden = !email;
+    if (email) {
+      $("emailOff").hidden = email.email_offered;
+      $("emailOn").hidden = !email.email_on;
+      $("emailTo").textContent = email.email_on ? email.email : "";
+      const pending = email.email_offered && !email.email_on && $("codeForm").dataset.sent === "yes";
+      $("codeForm").hidden = !pending;
+      $("emailForm").hidden = !email.email_offered || email.email_on || pending;
+    }
+    button?.classList.toggle("on", on || !!email?.email_on);
+  }
+  const say = (id, text, bad) => {
+    $(id).textContent = text || "";
+    $(id).classList.toggle("bad", !!bad);
+  };
+  async function load() {
+    known = await request(base() + "/alerts");
+    await show();
+  }
+  async function turnOn() {
+    if ((await Notification.requestPermission()) !== "granted") throw new Problem("Your browser did not allow notifications.");
+    known ||= await request(base() + "/alerts");
+    await navigator.serviceWorker.register("/sw.js");
+    const worker = await navigator.serviceWorker.ready;
+    const key = bytes(known.push_key);
+    let sub = await worker.pushManager.getSubscription();
+    const its = sub?.options?.applicationServerKey;
+    if (sub && its && String(new Uint8Array(its)) !== String(key)) {
+      await sub.unsubscribe(); // made for another server key
+      sub = null;
+    }
+    try {
+      sub ||= await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    } catch {
+      throw new Problem("This browser could not reach its notification service. Try again, or use email.");
+    }
+    known = await request(base() + "/alerts/push", { body: plain(sub) });
+    localStorage.setItem(flag(), "on");
+  }
+  async function turnOff() {
+    const sub = await current();
+    localStorage.removeItem(flag());
+    if (sub) known = await request(base() + "/alerts/push/off", { body: plain(sub) });
+  }
+  const during = async (control, note, job) => {
+    control.disabled = true;
+    say(note);
+    try {
+      await job();
+    } catch (e) {
+      say(note, e.message, true);
+    } finally {
+      control.disabled = false;
+      const text = $(note).textContent, bad = $(note).classList.contains("bad");
+      await show();
+      if (bad) say(note, text, true);
+    }
+  };
+  $("pushSwitch").onchange = (e) => during(e.target, "pushNote", e.target.checked ? turnOn : turnOff);
+  $("soundSwitch").onchange = (e) => {
+    localStorage.setItem("relay.sound", e.target.checked ? "on" : "off");
+    chime();
+  };
+  $("emailForm").onsubmit = (e) => {
+    e.preventDefault();
+    during(e.submitter || $("sendCode"), "emailNote", async () => {
+      known = await request(base() + "/alerts/email", { body: { address: $("address").value.trim() } });
+      $("codeForm").dataset.sent = "yes";
+      say("emailNote", "Code sent to " + known.sent_to + ". It works for 10 minutes.");
+    }).then(() => $("codeForm").hidden || $("code").focus());
+  };
+  $("codeForm").onsubmit = (e) => {
+    e.preventDefault();
+    during(e.submitter || $("useCode"), "emailNote", async () => {
+      known = await request(base() + "/alerts/email/confirm", { body: { code: $("code").value.trim() } });
+      $("codeForm").dataset.sent = "";
+      $("code").value = $("address").value = "";
+    });
+  };
+  $("otherAddress").onclick = () => {
+    $("codeForm").dataset.sent = "";
+    say("emailNote");
+    show().then(() => $("address").focus());
+  };
+  $("emailStop").onclick = (e) =>
+    during(e.target, "emailNote", async () => {
+      known = await request(base() + "/alerts/email/off", { body: {} });
+    });
+  return {
+    async open() {
+      openDialog(sheet);
+      say("emailNote");
+      await show();
+      try {
+        await load();
+      } catch (e) {
+        say("emailNote", e.message, true);
+      }
+    },
+    /* A browser may renew its address for notifications: register it again. */
+    async renew() {
+      try {
+        if (!(await hereOn())) return;
+        await request(base() + "/alerts/push", { body: plain(await current()) });
+        button?.classList.add("on");
+      } catch {}
+    },
+    get on() {
+      return !!button?.classList.contains("on");
+    },
+  };
+}
+
+/* A phone's keyboard takes space from the page: the chat gives way, not the newest message. */
+const fitRoom = () => document.documentElement.style.setProperty("--room", Math.round(window.visualViewport?.height || innerHeight) + "px");
+(window.visualViewport || window).addEventListener("resize", fitRoom);
+
+/* ---- Messages, the same on both sides ---- */
+/* Rows for patch(). `mine` says which side wrote a message, `read` up to where
+   the other side has read, `more` adds to a row. */
+function lines(messages, { mine, read, name, lang, more = () => "" }) {
+  const rows = [];
+  let day = "", last = null;
+  for (const m of messages) {
+    const its = dateOf(m.at);
+    if (its !== day) {
+      rows.push(["day " + its, '<p class="day">' + dayName(its) + "</p>"]);
+      last = null;
+    }
+    day = its;
+    const own = mine(m);
+    const follows = last && last.actor === m.actor && new Date(m.at) - new Date(last.at) < 3e5;
+    const [mark, word] =
+      !own || m.state === "failed" ? [] : m.state === "sending" ? ["i-wait", "Sending"] : m.id <= read ? ["i-read", "Read"] : ["i-sent", "Sent"];
+    const from = follows ? "" : name(m);
+    rows.push([
+      m.ref || m.id,
+      '<div class="line ' + m.actor + (own ? " mine" : "") + (follows ? " follows" : "") + '"><div class="bubble">' +
+        (from ? "<b>" + esc(from) + "</b>" : "") +
+        '<p dir="auto"' + (m.actor === "bot" ? ' lang="' + esc(lang) + '"' : "") + ">" + esc(m.text) + "</p>" +
+        '<span class="meta">' + (m.voice || m.channel === "voice" ? icon("i-mic") + '<span class="hide">By voice,</span>' : "") + clock(m.at) +
+        (mark ? '<span title="' + word + '">' + icon(mark) + '<span class="hide">' + word + "</span></span>" : "") + "</span></div>" +
+        (m.state === "failed" ? '<button class="again" type="button" data-again="' + m.ref + '">' + esc(m.why) + " <u>Send again</u></button>" : "") +
+        more(m) +
+        "</div>",
+    ]);
+    last = m;
+  }
+  return rows;
+}
+/* Stay at the newest message, unless the reader scrolled up. */
+function atTheEnd(box, end, button) {
+  let there = true;
+  const go = () => {
+    box.scrollTop = box.scrollHeight;
+    there = true;
+    button.hidden = true;
+  };
+  new IntersectionObserver(
+    ([seen]) => {
+      there = seen.isIntersecting;
+      if (there) button.hidden = true;
+    },
+    { root: box, rootMargin: "0px 0px 120px 0px" },
+  ).observe(end);
+  new ResizeObserver(() => there && go()).observe(box);
+  button.onclick = go;
+  return {
+    go,
+    /* After patch(): follow what was added, or offer to. */
+    after(added, own) {
+      if (there || added.some((el) => el.classList.contains(own))) go();
+      else if (added.some((el) => el.classList.contains("line"))) {
+        button.hidden = false;
+        enter(button);
+      }
+    },
+    get there() {
+      return there;
+    },
+  };
+}
+/* Shown at once, sent in order, stored once: a resend carries the same ref. */
+function outbox({ deliver, changed }) {
+  let items = [], busy = false;
+  async function work() {
+    if (busy) return;
+    busy = true;
+    for (let next; (next = items.find((m) => m.state === "sending")); ) {
+      try {
+        await deliver(next);
+        items = items.filter((m) => m !== next);
+      } catch (e) {
+        next.tries += 1;
+        if ((e.status === 0 || e.status >= 500) && next.tries < 4) {
+          await new Promise((go) => setTimeout(go, 900 * next.tries));
+          continue;
+        }
+        // What was written after it waits too, so nothing arrives out of order.
+        const lost = e.status === 0 || e.status >= 500;
+        for (const m of items)
+          if (m.state === "sending" && m.to === next.to) Object.assign(m, { state: "failed", lost, why: lost ? "Not sent." : e.message });
+      }
+      changed();
+    }
+    busy = false;
+  }
+  return {
+    of: (to) => items.filter((m) => m.to === to),
+    get sending() {
+      return items.some((m) => m.state === "sending");
+    },
+    add(to, text, extra) {
+      items.push({ to, text, ref: newRef(), at: new Date().toISOString(), state: "sending", tries: 0, ...extra });
+      changed();
+      work();
+    },
+    stored(refs) {
+      items = items.filter((m) => !refs.has(m.ref));
+    },
+    /* One message by its ref, or everything a lost connection held back. */
+    retry(ref) {
+      const again = items.filter((m) => m.state === "failed" && (ref ? m.ref === ref : m.lost));
+      if (!again.length) return;
+      for (const m of again) Object.assign(m, { state: "sending", tries: 0 });
+      changed();
+      work();
+    },
+  };
+}
+
+/* ---- A line at the bottom that goes away by itself ---- */
+let toastTimer = 0;
+function toast(text, { strong, action, press } = {}) {
+  const box = $("toast");
+  clearTimeout(toastTimer);
+  box.innerHTML = "<span>" + (strong ? "<b>" + esc(strong) + "</b> " : "") + esc(text) + "</span>" + (action ? '<button class="button" type="button">' + esc(action) + "</button>" : "");
+  box.hidden = false;
+  enter(box, { transform: "translateY(20px)" });
+  if (action)
+    box.querySelector("button").onclick = () => {
+      box.hidden = true;
+      press();
+    };
+  toastTimer = setTimeout(() => (box.hidden = true), 7000);
+}
+
+/* ---- A text box that grows with its text ---- */
+function growing(box, form) {
+  const fit = () => {
+    box.style.height = "auto";
+    box.style.height = Math.min(box.scrollHeight + 2, 140) + "px";
+  };
+  box.addEventListener("input", fit);
+  box.addEventListener("keydown", (e) => {
+    // Enter sends with a keyboard; on a phone it starts a new line, as people expect.
+    if (e.key !== "Enter" || e.shiftKey || e.isComposing || matchMedia("(pointer: coarse)").matches) return;
+    e.preventDefault();
+    form.requestSubmit();
+  });
+  return fit;
+}

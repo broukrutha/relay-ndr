@@ -25,6 +25,7 @@ def healthz(settings: Settings = Depends(get_settings), sf: sessionmaker = Depen
         "eval_endpoints": settings.enable_eval_endpoints,
         "stop_acknowledgement": settings.stop_acknowledgement,
         "serverless": settings.serverless,
+        "email": bool(settings.smtp_user and settings.smtp_password),
     }
     try:
         with sf() as session:

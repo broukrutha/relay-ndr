@@ -104,18 +104,18 @@ def test_unknown_write_found_after_stop_is_recorded_but_not_announced(
 
 
 def test_stop_in_one_conversation_cancels_unsent_writes_of_the_same_contact(
-    client, engine, fake, transport, tenant_key, sf, clock
+    engine, fake, transport, tenant_key, sf, clock
 ):
     first = seed_ndr(fake, tenant_key, language="en")
     second = seed_ndr(fake, tenant_key, language="en")  # same synthetic phone: same contact
-    cid_a, _ = start(client, tenant_key, first["awb"])
-    cid_b, _ = start(client, tenant_key, second["awb"])
-    say(client, cid_b, "tomorrow morning")
+    cid_a, _ = engine.start_conversation(tenant_key, first["awb"], channel="chat")
+    cid_b, _ = engine.start_conversation(tenant_key, second["awb"], channel="chat")
+    engine.handle_customer_message(cid_b, "tomorrow morning")
     transport.add(FaultRule("POST", "/reattempt", Fault.NOT_SENT, times=1_000))
-    say(client, cid_b, "yes")
+    engine.handle_customer_message(cid_b, "yes")
     assert _reattempt(sf, cid_b).status == "pending"
 
-    say(client, cid_a, "STOP")
+    engine.handle_customer_message(cid_a, "STOP")
     transport.rules.clear()
     _drain(engine, clock)
 

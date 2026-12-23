@@ -696,9 +696,32 @@ CORE |= {
         "பேச வேண்டும்*", "பேச வேணும்*", "பேச விரும்பு*", "பேச முடியுமா", "கால் பண்ணுங்க*", "கால் பண்ண சொல்லுங்க*", "போன் பண்ணுங்க*",
         "ஃபோன் பண்ணுங்க*", "அழைக்கவும்", "அழையுங்கள்", "கூப்பிடுங்க*", "pesanum",
         "call me", "ring me", "मुझे फोन", "எனக்கு கால்*", "எனக்கு போன்*", "எனக்கு ஃபோன்*",
+        # "can a person help me?", "I want a person"
+        "can a person ~ help", "can a real person ~ help", "can someone ~ help", "can somebody ~ help", "can anyone ~ help",
+        "can anybody ~ help", "could someone ~ help", "someone help me", "somebody help me", "someone to help me", "who can help",
+        "who can help me", "want a person", "need a person", "want an agent", "need an agent", "need someone to call",
+        "talk to ~ team", "speak to ~ team", "talk with ~ team", "speak with ~ team", "talk to me", "speak to me",
+        "agent chahiye", "insaan chahiye", "koi madad kar*", "koi help kar*", "koi aadmi ~ baat", "koi insaan ~ baat",
+        "get me a person", "get me a human", "give me a person", "a person please", "anyone ~ talk to", "someone ~ talk to",
+        "anybody ~ talk to", "somebody ~ talk to", "want to talk", "need to talk", "wanna talk", "want to speak", "need to speak",
+        # they want a number to call: a person can help, Relay cannot call or be called
+        "your number", "your phone number", "your contact number", "contact number", "helpline*", "toll free", "rider ~ number",
+        "driver ~ number", "courier ~ number", "boy ~ number", "aapka number", "apna number", "number do", "number dijiye",
+        "नंबर दो", "नंबर दीजिए", "आपका नंबर", "हेल्पलाइन*", "நம்பர் குடு*", "நம்பர் கொடு*", "உங்க நம்பர்*", "உங்கள் எண்*",
+        "एजेंट चाहिए", "कोई ~ मदद कर*", "कोई व्यक्ति ~ बात*", "நபர் ~ உதவ*", "யாராவது ~ உதவ*", "நபரிடம்*", "ஏஜென்ட் வேண்டும்*",
     ],
-    # "call before coming" is an instruction for the rider
+    # "help", "I need help": a person, unless the message says what they need
+    "help": [
+        "help", "madad", "sahayata", "मदद*", "सहायता*", "हेल्प*", "உதவி*", "உதவு*", "ஹெல்ப்*", "udhavi", "uthavi",
+    ],
+    "thanks": [
+        "thanks", "thank you", "thank u", "thankyou", "thanku", "thanx", "thnx", "thx", "tysm", "dhanyavad*", "dhanyavaad*",
+        "dhanyawad*", "dhanyawaad*", "shukriya", "shukria", "meherbani", "धन्यवाद*", "शुक्रिया", "आभार*", "मेहरबानी", "थैंक*", "நன்றி*",
+        "தேங்க்ஸ்*", "தாங்க்ஸ்*", "nandri", "nanri",
+    ],
+    # "call before coming" is an instruction for the rider, "he did not call me" a complaint about one
     "call_ahead": [
+        "didn't call me", "did not call me", "not called me", "never call* me",
         "call ~ before", "call ~ first", "call ~ ahead", "call ~ on arrival", "call ~ once you", "call ~ once he", "call ~ when",
         "call ~ after reaching", "before ~ call", "first call", "aane se pehle", "aate waqt", "aate time", "pahunch* ~ call",
         "pahuch* ~ call", "call karke", "call kar ke", "phone karke", "phone kar ke", "pehle call", "pehle phone",

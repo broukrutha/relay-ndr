@@ -49,7 +49,11 @@ def intent(parsed: Parsed) -> str | None:
         if m.has("no_online"):
             return None if dated else "redirect"
         return "prepaid"
-    return "address" if about_address else None
+    if about_address:
+        return "address"
+    if m.has("help") and not (dated or parsed.yes or parsed.no or m.has("thanks")):
+        return "handoff"
+    return None
 
 
 def _ordered_by_family(m: Message) -> bool:
