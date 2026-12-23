@@ -26,7 +26,15 @@ from functools import cached_property, lru_cache
 from typing import Any
 
 from relay.conversation import languages, optout
-from relay.conversation.lexicon import CORE, ENGLISH_COMMON, ENGLISH_STRONG, HINGLISH_MARKERS, ROMAN
+from relay.conversation.lexicon import (
+    CORE,
+    ENGLISH_COMMON,
+    ENGLISH_STRONG,
+    HINGLISH_MARKERS,
+    ROMAN,
+    SAID_EVERYWHERE,
+    SHARED_WITH_HINDI,
+)
 from relay.conversation.policy import MAX_DAYS_AHEAD
 from relay.conversation.scripts import normalise
 from relay.conversation.stop_words import STOP_WORDS
@@ -67,6 +75,7 @@ class Parsed:
     past_day: bool = False  # asks for a day that is gone ("book it for yesterday")
     slot: str | None = None
     slot_any: bool = False
+    day_any: bool = False  # "any day", "whenever you can"
     slot_unavailable: bool = False
     hour_ambiguous: bool = False
     excludes: tuple[Any, ...] = ()  # days and slots that were ruled out
@@ -459,6 +468,8 @@ class Message:
             if first is None:
                 continue
             after, before = self._relation(start, end)
+            if not any(m.kind == "date" for m in days) and any(self.is_(j, "leaves_home") for j in self.clause(start)):
+                continue  # "I leave for work at 9" is no wish for 9
             if before[0] and (self._busy_until(start, before[1]) or self._home_by(start, before[1])):
                 after, before = (True, before[1], before[2]), (False, end, start)
             end = max(end, after[1], before[1])
@@ -472,6 +483,8 @@ class Message:
                 i = end
                 continue
             placed = after[0] or before[0] or self._before(start, "hour_at") or last is not None
+            if end >= len(self) and 1 <= first[0] <= 12:  # "tomorrow 11", but not "friday 25"
+                placed = placed or any(m.kind == "date" and m.end == start and m.value and m.value.day != first[0] for m in days)
             if not (sure or (placed and self._closes(end, starts))):
                 continue
             slot, opposite, label = _slot_for(first, last, relation)
@@ -480,6 +493,11 @@ class Message:
             out.append(Mention(begin, end, "slot", label, slot, opposite))
             i = end
         return out
+
+    def only(self, name: str) -> bool:
+        """The message is one entry of a list and nothing else."""
+        words = [i for i, word in enumerate(self.words) if word != "," and not self.is_(i, "vocatives", "filler")]
+        return bool(words) and self.at(name).issuperset(words)
 
     def _between(self, start: int) -> bool:
         return self.word(start - 1) == "between"
@@ -951,12 +969,13 @@ def _read_fields(message: Message, now: datetime, parsed: Parsed) -> None:
             m.label == "yesterday" and not any(message.is_(i, "past", "not_past") for i in message.clause(m.start))
             for m in days  # "I was out yesterday" only explains
         )
+        parsed.day_any = message.has("any_day") and not parsed.date_negated and not parsed.past_day
     named = [m for m in slots if m.value]
     if named:
         parsed.slot = named[-1].value
     else:
         labels = {m.label for m in slots}
-        parsed.slot_any = "any_slot" in labels
+        parsed.slot_any = "any_slot" in labels or message.only("any_alone")
         parsed.slot_unavailable = bool(labels & {"night", "unavailable"})
         parsed.hour_ambiguous = "ambiguous" in labels
     ruled_out = [
@@ -1010,8 +1029,15 @@ def _latin_language(text: str, words: list[str], hint: str | None) -> tuple[str 
     hindi = [t for t in tokens if t in HINGLISH_MARKERS]
     if "hai" in hindi and re.search(r"\bhe\b", text.lower()):
         hindi.remove("hai")  # "what time will he come" is English
+    if hindi and hint in languages.REGIONAL:  # a Gujarati customer also says "haan ji" and "kal"
+        own = SHARED_WITH_HINDI if hint in languages.NORTHERN else SAID_EVERYWHERE
+        clear = {t for t in hindi if t not in own}
+        if len(clear) < (2 if hint in languages.NORTHERN else 1):
+            return None, None
     if hindi:
         return "hinglish", None
+    if len(tokens) == 1 and hint in languages.REGIONAL:
+        return None, None  # "evening", "please" and "delivery" are said in every language
     if any(t in ENGLISH_STRONG for t in tokens) or (len(tokens) >= 3 and any(t in ENGLISH_COMMON for t in tokens)):
         return "en", None
     return None, None

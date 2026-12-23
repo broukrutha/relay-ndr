@@ -33,25 +33,36 @@ WHY = {
 }
 # Topics that need no second thought when they come up again.
 SMALL_TALK = ("greeting", "thanks")
+# Not questions, so nothing to answer twice: "my phone was on silent", "third time this happens".
+REMARKS = ("missed_it", "unhappy")
 # Asked beside a day, these still want an answer. "When" and "where" then get the day itself.
 WITH_A_DAY = ("courier", "amount", "what", "note")
 
 
 def topic(parsed: Parsed) -> str | None:
-    """greeting, thanks, confused, courier, one of _TOPICS, "note" for the delivery person,
+    """greeting, thanks, confused, courier, days, a remark, one of _TOPICS, "note" for the delivery person,
     "other" for a question Relay has no answer to, or None when nothing is asked."""
     m = parsed.message
     spoken = [i for i, word in enumerate(m.words) if word != ","]
     asked = "?" in m.text or "؟" in m.text or m.has("questions") or asks(m)
     if m.has("nobody_came"):
         return "why"  # "I was at home, nobody came"
-    if is_note(m):
-        return "note"
+    if is_note(m) and not (asked and m.has("ask_why")):
+        return "note"  # but not "why didn't he ring the bell"
+    if m.has("which_days"):
+        return "days"
+    remark = next((name for name in REMARKS if m.has(name)), None) or ("missed_it" if m.has("leaves_home") else None)
+    if remark and not (remark == "missed_it" and asked):
+        return remark
+    if m.has("at_fault"):
+        return "why"  # "what is wrong with my address"
+    if spoken and all(m.is_(i, "who", "greeting", "vocatives") for i in spoken) and m.has("who"):
+        return "about"  # "kaun?"
     if m.has("ask_courier") or _names_courier(m, spoken):
         return "courier"
     if m.has("ask_about"):
         return "about"
-    if m.has("confused") or (asked and spoken and len(spoken) <= 2 and all(m.is_(i, "questions") for i in spoken)):
+    if m.has("confused") or (asked and len(spoken) <= 2 and all(m.is_(i, "questions") for i in spoken)):
         return "confused"  # "what do you mean?", "what?"
     if len(spoken) <= _SHORT or any(m.has(name) for name in _ABOUT_US):
         found = next((name for name in _TOPICS if m.has("ask_" + name)), None)
@@ -65,12 +76,12 @@ def topic(parsed: Parsed) -> str | None:
         rest = [i for i in spoken if not m.is_(i, "greeting", "vocatives", "filler")]
         if len(rest) <= (0 if asked else 2):
             return "greeting"
-    return "other" if asked else None
+    return "other" if asked or m.has("pay_at_door") else None
 
 
 def asks(m: Message) -> bool:
     """A question, with or without its "?": "is it fragile", "card machine hai kya"."""
-    if m.text.rstrip().endswith(("?", "؟")):
+    if m.text.rstrip().endswith(("?", "؟")) or m.has("pay_at_door"):
         return True
     said = [i for i in range(len(m)) if m.words[i] != "," and not m.is_(i, "greeting", "vocatives")]
     if said and _ASKING.match(" ".join(m.words[said[0]:])):
@@ -114,6 +125,8 @@ def answer(name: str, ndr: Ndr, courier: dict[str, Any] | None) -> tuple[str, di
         return "welcome", {}
     if name == "note":
         return "noted", {}
+    if name in REMARKS:
+        return ("no_problem" if name == "missed_it" else "sorry"), {}
     if name == "about":
         return "about", {}
     if name == "time":

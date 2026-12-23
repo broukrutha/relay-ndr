@@ -28,6 +28,8 @@
     "what_time": "দিন আর সময় আপনি বেছে নিতে পারেন। ঠিক কটায়, তা আমি বলতে পারছি না।",
     "cant_answer": "এর উত্তর আমি এখানে দিতে পারছি না, তবে আমাদের ডেলিভারি টিম পারবে।",
     "noted": "নোট করেছি। আমাদের ডেলিভারি টিম এটি আপনার অর্ডারের সঙ্গে দেখতে পাবে।",
+    "sorry": "এর জন্য আমরা দুঃখিত।",
+    "no_problem": "কোনো সমস্যা নেই।",
     "why_unreachable": "আপনার সঙ্গে যোগাযোগ করা যায়নি বলে কুরিয়ার লিখেছেন।",
     "why_address": "ঠিকানায় সমস্যা ছিল।",
     "why_payment": "নগদ টাকা নেওয়া যায়নি।",
@@ -68,8 +70,8 @@
     "address": "বাড়ির নম্বর, রাস্তা, কাছের চেনা জায়গা, শহর আর 6 সংখ্যার পিন পাঠান।",
     "prepaid": "অনলাইনে পেমেন্ট করবেন, নাকি ডেলিভারির অন্য সময় বেছে নেবেন?",
     "refusal": "এটি কি আপনার অর্ডার? আবার ডেলিভারি চান, নাকি ফেরত পাঠাব?",
-    "confirm_prepaid": "প্রিপেইডে বদলাব? ডেলিভারি পরিষেবা পেমেন্ট লিংক পাঠাবে। অনুগ্রহ করে নিশ্চিত করুন।",
-    "confirm_rto": "পার্সেলটি প্রেরকের কাছে ফেরত পাঠাব? অনুগ্রহ করে নিশ্চিত করুন।",
+    "confirm_prepaid": "প্রিপেইডে বদলাব? ডেলিভারি পরিষেবা পেমেন্ট লিংক পাঠাবে। ঠিক থাকলে 'হ্যাঁ' লিখুন।",
+    "confirm_rto": "পার্সেলটি প্রেরকের কাছে ফেরত পাঠাব? ঠিক থাকলে 'হ্যাঁ' লিখুন।",
     "confirm_address": "এই ঠিকানা কি ঠিক আছে? {summary}",
     "pin": "এই পিনটি ভুল, অথবা এখানে ডেলিভারি হয় না। অন্য 6 সংখ্যার পিন পাঠান।",
     "house": "ধন্যবাদ। বাড়ি বা ফ্ল্যাট নম্বর কত?",
@@ -99,13 +101,34 @@
     "refused_other": "ডেলিভারির সময় নিতে অস্বীকার করা হয়েছে"
   },
   "understand": {
+    "any_day": ["যেকোনো দিন", "যে কোনো দিন", "যে কোনও দিন", "যখন খুশি", "এই সপ্তাহে"],
+    "any_alone": ["যেকোনো", "যে কোনো", "যখন খুশি"],
+    "at_fault": ["কী ভুল*", "কি ভুল*"],
+    "wants_it": ["পার্সেল চাই*", "অর্ডার চাই*", "পার্সেলটা চাই*"],
+    "unhappy": [
+      "কতবার*", "কত বার*", "বারবার*", "বার বার*", "প্রতিবার*", "তৃতীয়বার*", "কতদিন ধরে*", "কত দিন ধরে*",
+      "অনেক দেরি*"
+    ],
+    "missed_it": [
+      "বাইরে ছিলাম*", "বাইরে গিয়েছিলাম*", "সাইলেন্ট*", "মিটিংয়ে*", "মিটিং এ*", "মিটিংএ*", "ঘুমাচ্ছিলাম*",
+      "ঘুমিয়ে*", "বাড়ি ছিলাম না*", "বাড়িতে ছিলাম না*", "বাসায় ছিলাম না*", "অফিসে ছিলাম*", "ফোন ধরতে পারিনি*",
+      "ফোন বন্ধ ছিল*",
+      "মিস হয়ে গেছে*", "মিস হয়ে গেল*", "মিস করেছি*"
+    ],
+    "complaint": [
+      "অভিযোগ*", "খারাপ ব্যবহার*", "দুর্ব্যবহার*", "অভদ্র*", "কমপ্লেইন*", "ভাঙা*", "ভেঙে*", "ভাঙ্গা*", "ছেঁড়া*",
+      "ড্যামেজ*", "বদলে দিন*", "এক্সচেঞ্জ*"
+    ],
+    "which_days": ["কোন কোন দিন*", "কোন দিনগুলো*", "কী কী দিন*"],
+    "who": ["কে", "কে আপনি", "আপনি কে"],
     "sooner_later": ["একটু আগে*", "একটু দেরি*", "একটু পরে*", "একটু লেট*"],
     "waiting": ["অপেক্ষা*", "ওয়েট"],
     "until_day": ["পর্যন্ত", "অবধি"],
     "from_day": ["থেকে"],
     "note": [
       "গেটে রেখে*", "গেটে রাখ*", "গেটের কাছে রেখে*", "গেটের কাছে রাখ*", "বাইরে রেখে*", "বাইরে রাখ*", "দরজায় রেখে*",
-      "বেল বাজা*", "বেল টিপ*", "খুচরো*", "খুচরা*"
+      "বেল বাজা*", "বেল টিপ*", "খুচরো*", "খুচরা*",
+      "ডেলিভারি বয়কে বল*", "ওনাকে বল*", "তাকে বল*"
     ],
     "school": ["স্কুল*"],
     "before_doing": ["যাওয়ার আগে*", "যাবার আগে*", "বেরোনোর আগে*", "বেরোবার আগে*", "আগে*"],
@@ -115,7 +138,10 @@
     "breakfast": ["নাস্তা*", "জলখাবার*", "ব্রেকফাস্ট*"],
     "meal": ["খাবার*", "খাওয়ার*", "খাওয়া", "লাঞ্চ*", "ভাত"],
     "work": ["অফিস*", "কাজ*", "ডিউটি*"],
-    "nobody_came": ["কেউ আসেনি*", "কেউ আসে নি*", "কেউই আসেনি*"],
+    "nobody_came": [
+      "কেউ আসেনি*", "কেউ আসে নি*", "কেউই আসেনি*", "বাড়িতেই ছিলাম*", "বাড়িতে ছিলাম*", "ঘরেই ছিলাম*",
+      "বাসায় ছিলাম*", "বাসাতেই ছিলাম*"
+],
     "not_received": ["এখনও আসেনি*", "এখনো আসেনি*", "এখনও পাইনি*", "এখনো পাইনি*", "পাইনি*"],
     "confused": ["বুঝলাম না*", "বুঝতে পারি*", "বুঝতে পারছি না*", "বুঝিনি*"],
     "resend": [
@@ -349,7 +375,8 @@
     "address": [
       "ঠিকানা*", "অ্যাড্রেস*", "এড্রেস*", "এ্যাড্রেস*", "পিন", "পিন কোড*", "পিনকোড*", "ল্যান্ডমার্ক*", "লোকেশন*",
       "বাড়ির নম্বর*", "বাড়ির নাম্বার*", "ফ্ল্যাট নম্বর*", "ফ্ল্যাট নাম্বার*", "বাড়ি বদল*", "বাসা বদল*",
-      "বাড়ি পাল্ট*", "নতুন বাড়ি*", "নতুন বাসা*"
+      "বাড়ি পাল্ট*", "নতুন বাড়ি*", "নতুন বাসা*",
+      "অফিসে পাঠা*", "অফিসে দিয়ে*", "অন্য ঠিকানা*"
     ],
     "address_same": [
       "একই ঠিকানা*", "ঠিকানা ~ ঠিক", "ঠিকানা ~ ঠিকই", "ঠিকানা ~ একই", "ওই ঠিকানা*", "আগের ঠিকানা*", "এই ঠিকানা*",
@@ -383,7 +410,8 @@
     "rto_weak": [
       "বাতিল*", "ক্যানসেল*", "ক্যান্সেল*", "ফেরত", "রিটার্ন", "চাই না", "লাগবে না", "দরকার নেই", "দরকার নাই",
       "প্রয়োজন নেই", "প্রয়োজন নাই", "কিনে নিয়েছি", "কিনে ফেলেছি", "কিনে নিলাম", "দোকান থেকে কিনে*",
-      "মন বদলে*", "মত বদলে*", "পছন্দ হয়নি*"
+      "মন বদলে*", "মত বদলে*", "পছন্দ হয়নি*",
+      "ভুল অর্ডার*", "ভুল পার্সেল*"
     ],
     "booking": ["বুক", "বুকিং*", "শিডিউল*"],
     "come_back": ["ফিরে আস*", "ফিরব*", "ফিরে এসে", "বাড়ি ফিরে*", "ফিরি", "ফিরতে"],
@@ -449,12 +477,28 @@
     "delivery_talk": ["টাকা*", "ক্যাশ*", "পেমেন্ট*", "চার্জ*", "সময়*", "সময়", "টাইম*", "কুরিয়ার*"]
   },
   "roman": {
+    "any_day": ["jekono din", "je kono din", "jokhon khushi"],
+    "thanks": ["dhonnobad", "dhonyobad", "dhonnobaad"],
+    "wants_it": ["parcel chai", "order chai", "parcel ta chai"],
+    "unhappy": ["kotobar*", "koto bar*", "barbar", "bar bar"],
+    "missed_it": [
+      "bari chilam na", "barite chilam na", "basay chilam na", "bashay chilam na", "baire chilam", "office e chilam",
+      "ghumacchilam", "ghumiye*", "meeting e*",
+      "miss hoye geche*", "miss hoye gelo*"
+    ],
+    "complaint": [
+      "obhijog*", "ovijog*", "kharap byabohar*", "kharap bebohar*", "bhanga*", "venge*", "bhenge*", "chera*"
+    ],
+    "which_days": ["kon kon din*"],
+    "who": ["ke apni", "apni ke", "ke bolchen", "ke bolchhen"],
     "sooner_later": ["ektu age*", "ektu deri*", "ektu pore*", "ektu late*"],
     "waiting": ["opekkha*", "apekkha*"],
     "until_day": ["porjonto", "obdhi"],
     "from_day": ["theke"],
-    "note": ["gate e rekhe*", "gete rekhe*", "baire rekhe*", "bell baja*", "khuchro", "khuchra"],
-    "rto_weak": ["mon bodle*", "mon badle*", "mot bodle*"],
+    "note": [
+      "gate e rekhe*", "gete rekhe*", "baire rekhe*", "bell baja*", "khuchro", "khuchra", "delivery boy ke bol*"
+    ],
+    "rto_weak": ["mon bodle*", "mon badle*", "mot bodle*", "bhul order*", "vul order*"],
     "before_doing": ["jawar age", "jabar age", "jaowar age", "berobar age", "beronor age", "er age", "age"],
     "after_doing": [
       "theke fire", "theke phire", "theke ese", "theke eshe", "ferar por", "sesh hole", "shesh hole", "sesh kore",
@@ -463,7 +507,10 @@
     ],
     "meal": ["khabar", "khabarer", "khawar", "khaoar", "bhat"],
     "work": ["kaj", "kaaj", "kajer", "ofis", "officer"],
-    "nobody_came": ["keu aseni", "keu ase ni", "keu asheni", "keui aseni"],
+    "nobody_came": [
+      "keu aseni", "keu ase ni", "keu asheni", "keui aseni", "baritei chilam", "barite chilam", "basay chilam",
+      "bashay chilam"
+],
     "not_received": ["ekhono aseni", "ekhono paini", "akhono aseni", "akhono paini", "paini"],
     "confused": ["bujhlam na", "bujhte par*", "bujhini"],
     "resend": [
@@ -551,7 +598,7 @@
       "order korini", "order kori ni", "ferot pathan", "ferot pathiye*", "ferot niye*", "cancel kore*",
       "cancel korun", "lagbe na", "nebo na", "chai na", "order chai na"
     ],
-    "address": ["thikana*", "tikana*"],
+    "address": ["thikana*", "tikana*", "office e patha*", "officee patha*", "onno thikana*"],
     "questions": ["ki", "kobe", "kokhon", "keno", "kothay", "koto", "kon"],
     "handoff": ["kotha bolte chai", "kotha bolbo", "phone korun", "call korun", "call koren", "phone koren"],
     "delivery_talk": ["taka", "cash", "somoy", "shomoy"]

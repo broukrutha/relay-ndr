@@ -20,11 +20,13 @@ def intent(parsed: Parsed) -> str | None:
     m = parsed.message
     dated = parsed.has_fields
     actionable = dated or any(any(c.isdigit() for c in word) for word in m.words)
+    if m.has("complaint") and not dated:
+        return "handoff"  # "your delivery boy was rude": about someone else, so not abuse
     if m.has("abuse") or (m.has("frustration") and not actionable):
         return "close_politely"
     if m.has("no_promise"):
         return "no_promise"
-    about_address = m.has("address") and not m.has("address_same")
+    about_address = m.has("address") and not m.has("address_same") and not (m.has("at_fault") and not actionable)
     if (
         any(not _names_place(m, *span) for span in m.spans("off_topic"))
         or (m.has("weather") and not dated and not m.at("deliver_verbs") - m.at("weather"))
@@ -33,11 +35,14 @@ def intent(parsed: Parsed) -> str | None:
     ):
         return "redirect"
     curious = {i for start, _ in m.spans("ask_about") for i in m.clause(start)}  # "am I talking to a person?"
-    if m.at("handoff") - curious and not m.has("call_ahead") and not m.has("dont_call"):
+    noted = {i for start, _ in m.spans("note") for i in m.clause(start)}  # "tell him to call me from the gate"
+    if m.at("handoff") - curious - noted and not m.has("call_ahead") and not m.has("dont_call"):
         return "handoff"
     if m.has("keep_order"):
         return "recognised"  # "don't cancel": the parcel is wanted
     if (m.has("recognised") and not m.has("not_wanted")) or _ordered_by_family(m):
+        return "recognised"
+    if m.has("wants_it") and not (parsed.no or parsed.refuses or m.has("rto_weak") or m.has("not_wanted")):
         return "recognised"
     if m.has("resend") and not (parsed.no or parsed.refuses or m.has("prohibit") or m.has("prepaid") or m.has("messages")):
         return "recognised"  # "send it again": the parcel is wanted
@@ -49,7 +54,7 @@ def intent(parsed: Parsed) -> str | None:
         weak = weak - m.at("leave_it")  # "leave it for now" is no return
     if weak and not dated and not m.has("come_back") and not m.has("booking"):
         return "rto"
-    if m.has("prepaid") and not m.has("other_links"):
+    if m.has("prepaid") and not m.has("other_links") and not m.has("pay_at_door"):
         if m.has("no_online"):
             return None if dated else "redirect"
         return "prepaid"

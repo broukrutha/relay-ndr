@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 import pytest
 
 from relay.conversation.engine import last_said
+from relay.conversation.nlu import parse
+from relay.core.clock import IST
 from relay.db.models import Conversation
 from tests.support.factories import seed_ndr
 
@@ -95,3 +99,8 @@ def test_a_day_ruled_out_is_not_offered_again(chat):
 def test_away_every_day_relay_can_book(chat):
     conv, asked, _ = chat()("I am away from today")
     assert asked == "too_far" and conv.state == "collecting"
+
+
+@pytest.mark.parametrize(("text", "slot"), [("tomorrow 11", "morning"), ("kal 5", "evening"), ("saturday 2", "afternoon"), ("friday 25", None), ("friday", None)])
+def test_a_bare_number_after_a_day_is_the_hour(clock, text, slot):
+    assert parse(text, datetime(2026, 12, 23, 7, 30, tzinfo=IST), "en").slot == slot

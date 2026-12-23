@@ -23,7 +23,7 @@ REPLIES = {
 }
 ANSWERS = {
     "hello": "greeting", "welcome": "thanks", "what_time": "time", "pay_cod": "amount", "courier_unknown": "courier",
-    "cant_answer": "other", "why_unreachable": "why",
+    "cant_answer": "other", "why_unreachable": "why", "no_problem": "explain",
 }
 
 

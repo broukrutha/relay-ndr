@@ -11,7 +11,7 @@ from datetime import datetime
 import pytest
 from sqlalchemy import select
 
-from relay.conversation import intents, model, questions
+from relay.conversation import intents, model, ordinary, questions
 from relay.conversation.address import CITIES
 from relay.conversation.nlu import parse
 from relay.db.models import Event
@@ -244,7 +244,7 @@ def test_a_name_relay_knows_is_hidden_even_if_it_is_a_common_word():
 
 
 def test_only_listed_words_leave_whatever_the_customer_writes(chat, sarvam):
-    whole, begins = model._vocabulary()
+    whole, begins = ordinary.vocabulary()
     for i, text in enumerate(("Zorblax konchem late ga rammani cheppandi", "xqzt uncle ki de dena please bhaiya")):
         chat(phone=f"900000007{i}")(text)
     assert sarvam.calls

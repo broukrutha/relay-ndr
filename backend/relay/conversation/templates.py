@@ -235,16 +235,16 @@ _T: dict[str, dict[str, str]] = {
         "ta": "இந்த ஆர்டரை அறிவீர்களா? மீண்டும் டெலிவரி வேண்டுமா அல்லது திருப்பி அனுப்பவா?",
     },
     "confirm_prepaid": {
-        "en": "Switch to prepaid? The delivery service will send a payment link. Please confirm.",
-        "hinglish": "Prepaid mein badlein? Payment link aayega. Confirm karein.",
-        "hi": "प्रीपेड में बदलें? भुगतान का लिंक आएगा। कृपया पुष्टि करें।",
-        "ta": "முன்பணம் செலுத்தும் முறைக்கு மாற்றவா? கட்டண இணைப்பு வரும். உறுதிப்படுத்தவும்.",
+        "en": "Switch to prepaid? The delivery service will send a payment link. Reply YES to confirm.",
+        "hinglish": "Prepaid mein badlein? Payment link aayega. Theek hai to HAAN likhiye.",
+        "hi": "प्रीपेड में बदलें? भुगतान का लिंक आएगा। ठीक है तो 'हाँ' लिखें।",
+        "ta": "முன்பணம் செலுத்தும் முறைக்கு மாற்றவா? கட்டண இணைப்பு வரும். சரி என்றால் 'ஆம்' என்று பதில் அனுப்புங்கள்.",
     },
     "confirm_rto": {
-        "en": "Return this parcel to the sender? Please confirm.",
-        "hinglish": "Parcel wapas bhej dein? Confirm karein.",
-        "hi": "पार्सल वापस भेज दें? पुष्टि करें।",
-        "ta": "பார்சலை அனுப்பியவருக்குத் திருப்பி அனுப்பவா? உறுதிப்படுத்தவும்.",
+        "en": "Return this parcel to the sender? Reply YES to confirm.",
+        "hinglish": "Parcel wapas bhej dein? Theek hai to HAAN likhiye.",
+        "hi": "पार्सल वापस भेज दें? ठीक है तो 'हाँ' लिखें।",
+        "ta": "பார்சலை அனுப்பியவருக்குத் திருப்பி அனுப்பவா? சரி என்றால் 'ஆம்' என்று பதில் அனுப்புங்கள்.",
     },
     "confirm_address": {
         "en": "Use this corrected address? {summary}",
@@ -438,6 +438,18 @@ _T: dict[str, dict[str, str]] = {
         "hinglish": "Note kar liya. Hamari delivery team yeh aapke order ke saath dekh sakti hai.",
         "hi": "नोट कर लिया। हमारी डिलीवरी टीम इसे आपके ऑर्डर के साथ देख सकती है।",
         "ta": "குறித்துக்கொண்டேன். எங்கள் டெலிவரி குழு இதை உங்கள் ஆர்டருடன் பார்க்க முடியும்.",
+    },
+    "sorry": {
+        "en": "I'm sorry about that.",
+        "hinglish": "Iske liye maafi chahte hain.",
+        "hi": "इसके लिए हम माफ़ी चाहते हैं।",
+        "ta": "இதற்காக வருந்துகிறோம்.",
+    },
+    "no_problem": {
+        "en": "No problem.",
+        "hinglish": "Koi baat nahi.",
+        "hi": "कोई बात नहीं।",
+        "ta": "பரவாயில்லை.",
     },
     "why_unreachable": {
         "en": "The courier noted that you could not be reached.",

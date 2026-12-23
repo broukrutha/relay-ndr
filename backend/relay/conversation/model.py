@@ -19,15 +19,10 @@ import re
 import time
 from collections.abc import Iterable
 from dataclasses import dataclass
-from functools import lru_cache
 
 import httpx
 
-from relay.conversation import templates
-from relay.conversation.address import CITIES
-from relay.conversation.everyday import COMMON
-from relay.conversation.languages import packs
-from relay.conversation.lexicon import CORE, ENGLISH_COMMON, ROMAN
+from relay.conversation.ordinary import ALSO_NAMES, WORD, ordinary
 from relay.conversation.spelling import respell
 from relay.core.config import Settings
 from relay.core.text import canonical
@@ -129,7 +124,6 @@ QUICK_S = 1.5  # a failure this early leaves time for a second try
 # outage does not make every customer wait.
 FAILURES = 3
 REST_S = 90
-_WORD = re.compile(r"[^\s,.;:!?؟।()\"“”‘’*_~|/\\<>\[\]{}@#+=]+")
 _STAYS_HERE = re.compile(r"\d|@|://|www\.|\.(?:com|in|net|org)\b", re.I)
 # Words that introduce a name or belong to an address.
 _CUES = frozenset(
@@ -141,59 +135,17 @@ _PLACE = re.compile(
     r".{2,}(?:nagar|nagara|puram|pur|pura|pally|palli|palle|halli|guda|gudem|abad|wadi|ganj|garh|pakkam|kuppam|colony|नगर|पुर|पुरम|बाद|गंज|वाडी|"
     r"நகர்|புரம்|பாக்கம்|பேட்டை|నగర్|పురం|గూడ|పల్లి|పేట|బాద్|ನಗರ|ಪುರ|ಹಳ್ಳಿ|നഗർ|പുരം|নগর|পুর|નગર|પુર|ਨਗਰ|ਪੁਰ|ନଗର|ପୁର|نگر|پور|آباد)$"
 )
-# Words of the lists that are also people's or cities' names.
-_ALSO_NAMES = frozenset("karan nisha pooja ram sudha manish manikandan mani subhash dadar kondapur biju indu karuna manisha sandhya alagappan khushi anna anya avi reva bedi bhat das "
-    "isha janya karnik karaikudi pathak sai sara veer andre ben jane karen kara shari sheri पूजा राम दिलीप मित्रा পূজা রবি পુજા પૂજા મણિ ବାବୁ ମାର୍କଣ୍ଡ ମଙ୍ଗଳ".split()) | CITIES
-
-
-@lru_cache(maxsize=1)
-def _vocabulary() -> tuple[frozenset[str], frozenset[str]]:
-    """Every word that may leave the process, and the beginnings the lists name."""
-    whole: set[str] = set(ENGLISH_COMMON) | COMMON
-    begins: set[str] = set()
-
-    def collect(entries: Iterable) -> None:
-        for entry in entries:
-            if not isinstance(entry, str):
-                collect(entry)
-                continue
-            for word in entry.casefold().split():
-                if word.endswith("*"):
-                    begins.add(word[:-1])
-                elif word.strip("*~"):
-                    whole.add(word.strip("*~"))
-
-    for source in [CORE, ROMAN, *(part for pack in packs().values() for part in (pack.understand, pack.roman))]:
-        for name, entries in source.items():
-            if not name.startswith("place"):
-                collect(entries)
-    for texts in [*templates._T.values(), *(pack.templates for pack in packs().values())]:
-        for said in texts.values():
-            whole.update(_WORD.findall(re.sub(r"\{.*?\}", " ", said).casefold()))
-    return frozenset(whole - _ALSO_NAMES), frozenset(begins)
-
-
 def shareable(text: str, private: Iterable[str] = ()) -> str | None:
     """The message as the model may see it, or None when it has to stay here."""
     text = canonical(text).casefold()
-    words = _WORD.findall(text)
+    words = WORD.findall(text)
     if not words or len(words) > MAX_WORDS or _STAYS_HERE.search(text) or not _CUES.isdisjoint(words):
         return None
-    whole, begins = _vocabulary()
-
-    def listed(word: str) -> bool:
-        """On a list as it is, or as a long enough beginning with a short ending:
-        "deliver" + "ing", but not "kora" + "mangala"."""
-        if word in whole:
-            return True
-        shortest = 5 if word.isascii() else 4
-        return any(word[:n] in begins for n in range(max(shortest, len(word) - 4), len(word) + 1))
-
-    known = {part for value in private for part in _WORD.findall(canonical(str(value)).casefold()) if len(part) > 2}
+    known = {part for value in private for part in WORD.findall(canonical(str(value)).casefold()) if len(part) > 2}
     out, clear = [], 0
     for word in words:
         plain = respell(word)
-        allowed = word not in known and word not in _ALSO_NAMES and not _PLACE.match(word) and listed(plain)
+        allowed = word not in known and word not in ALSO_NAMES and not _PLACE.match(word) and ordinary(plain)
         out.append(plain if allowed else "[x]")
         clear += allowed
     if clear * 2 < len(words):  # mostly hidden: nothing left to understand

@@ -25,8 +25,8 @@ def test_resolution_after_dropped_response(
     assert say(client, cid, turn)
     assert not fake.writes("/" + path)
     transport.add(FaultRule("POST", "/" + path, Fault.COMMIT_THEN_TIMEOUT))
-    assert say(client, cid, confirm)
-    assert not say(client, cid, confirm)
+    done = say(client, cid, confirm)
+    assert done and say(client, cid, confirm) == done  # a second yes hears the outcome again and writes nothing
     calls = fake.writes("/" + path)
     assert len(calls) == 2 and calls[0].idempotency_key == calls[1].idempotency_key
     with sf() as db:

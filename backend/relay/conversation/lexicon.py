@@ -25,6 +25,13 @@ HINGLISH_MARKERS = {
     "mila", "mili", "milega", "milegi", "aaya", "aayi", "aayega", "aayegi", "gaya", "gayi", "dunga", "lunga", "namaste", "shukriya",
     "dhanyavad", "dhanyawad", "saman", "cheez", "thoda", "thodi", "bhaiya", "isme", "andar", "kam",
 }
+# Words of that list that the other languages use too. They say nothing about
+# the language of a chat that is already in one of them.
+SAID_EVERYWHERE = frozenset("haan hoon ji bhai bhaiya yaar namaste dhanyavad dhanyawad".split())
+SHARED_WITH_HINDI = SAID_EVERYWHERE | frozenset(
+    "kal aaj parso nahi ghar theek hai din paas bahar paise paisa ki ka koi baje mera meri baad kam jaldi sahi shaam aao saman bilkul "
+    "galat hum tak shukriya kar karo kab andar aana".split()
+)
 ENGLISH_STRONG = {
     "tomorrow", "today", "morning", "afternoon", "evening", "please", "deliver", "delivery", "monday",
     "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "slot", "the", "can", "will",
@@ -124,33 +131,137 @@ ROMAN_MARKERS: dict[str, frozenset[str]] = {
         "pachi pachhi jamya pahela patya "
         "aaje kaale kale aavtikale parmdivse savare savaare bapore sanje saanje nathi naa mokli moklo moklavo "
         "moklajo joie joiye chhe che hu maru amne vagye vage karjo aavjo barabar chalse ghare kyare ketla kyan tame "
-        "mane avyu aavyu mari maro ketlu shu nathi moklo sanje savare bapore".split()
+        "mane avyu aavyu mari maro ketlu shu nathi moklo sanje savare bapore hato hati hata aavse aavshe avse kem".split()
     ),
     "bn": frozenset(
         "theke phire sesh jawar jabar kheye khawar kaj kaaj ferot lagbena "
         "aajke aagamikal agamikal kalke porshu porsu sokale shokale sokal dupure bikele bikale sondhay sondhe "
         "sondhyay pathan pathiye pathaben paathan thakbo thakbona bari barite korun korben hobe hobena naa ami "
-        "amar amake lagbe lagbena darkar asun asben ashun tay thik ache kothay kokhon koto keno apni taka dite hobe niye pathan bikele sondhay sokale asbe aseni".split()
+        "amar amake lagbe lagbena darkar asun asben ashun tay thik ache kothay kokhon koto keno apni taka dite hobe niye pathan bikele sondhay sokale asbe aseni chilam dhonnobad dhonyobad".split()
     ),
     "as": frozenset(
         "kaile pisot juwar agote "
-        "kailoi kaliloi aajiloi porhiloi ratipua puwa duporiya godhuli sandhiya abeli pothiyaok pathiyabo nalage "
+        "apuni aapuni apunar kailoi kaliloi aajiloi porhiloi ratipua puwa duporiya godhuli sandhiya abeli pothiyaok pathiyabo nalage "
         "nelage moi mok mur ghorot thakim lagibo korok aahok bojat dibo kot kiman ketiya ahibo".split()
     ),
     "or": frozenset(
         "sariba khaiba agaru "
         "aaji kali aasantakali paradina sakale sakala dipahare dwiprahare sandhyare sandhya pathantu pathaantu "
-        "pathaibe darkar nahin nahi haba asantu mo ghare rahibi achhi karantu tharu baje kouthi keunthi kebe kete achi asiba mora".split()
+        "pathaibe darkar nahin nahi haba asantu mo ghare rahibi achhi karantu tharu baje kouthi keunthi kebe kete achi asiba mora dhanyabad gharare thili nathili".split()
     ) - {"nahi", "baje", "kali", "sandhya", "mo"},
     "pa": frozenset(
         "ton magron pehlan "
         "ajj kallh bhalke parson savere sawere dupehre dupehar shaami shami bhejo bhejdo ghalo karo nahin haanji "
-        "tusi tuhada mainu sanu saanu vajje chahida chahidi hove aayo leke hega haiga nu deo kithe kithey kitthe ghallo kadon kinne aauga".split()
+        "tusi tuhada mainu sanu saanu vajje chahida chahidi hove aayo leke hega haiga nu si san deo kithe kithey kitthe ghallo kadon kinne aauga".split()
     ) - {"parson", "savere", "sawere", "dupehar", "bhejo", "bhejdo", "karo", "nahin", "haanji"},
     "ur": frozenset(),
 }
 
 CORE: dict = {
+    "leaves_home": [
+      "leave for ~ work", "leave for ~ office", "leave for ~ college", "leave home", "leave the house", "leave at",
+      "go to work", "go to office", "go to college", "office jata", "office jaata", "office jaati", "office jati",
+      "office ja", "nikal jata", "nikal jaata", "nikal jati", "nikal jaati", "nikalta hu*", "nikalti hu*",
+      "nikal jaunga", "nikal jaungi", "ऑफिस जाता", "ऑफिस जाती", "निकल जाता", "निकल जाती", "निकलता हूँ", "निकलती हूँ",
+      "ஆபீஸ் போவேன்*", "ஆபீஸ் கிளம்பி*", "கிளம்பிடுவேன்*", "வேலைக்கு போ*"
+    ],
+    "any_day": [
+      "any day", "any of the days", "any of these days", "whichever day", "whatever day", "sometime this week",
+      "some time this week", "this week sometime", "this week", "whenever", "when ever", "any date", "no preference",
+      "you decide", "your choice", "as you like", "up to you", "kisi bhi din", "koi bhi din", "kisi din bhi",
+      "jab bhi", "jab marzi", "jis din", "is hafte", "iss hafte", "किसी भी दिन", "कोई भी दिन", "जब भी", "जब मर्जी",
+      "जब मर्ज़ी", "इस हफ्ते", "इस हफ़्ते", "எந்த நாளும்", "எந்த நாளா இருந்தாலும்*", "எந்த நாளானாலும்",
+      "என்னைக்கு வேணும்னாலும்*", "எப்ப வேணா", "எப்போ வேணா", "இந்த வாரம்", "endha naalum", "entha naalum",
+      "eppo vena", "eppa vena", "eppo venaalum", "eppo venumnalum",
+      "any other day", "another day is fine", "kisi aur din", "kisi dusre din", "किसी और दिन", "வேற எந்த நாளும்*",
+    ],
+    "any_alone": [
+      "any", "anything", "whichever", "whatever", "koi bhi", "kuch bhi", "कोई भी", "कुछ भी", "ஏதாவது", "எதுனாலும்",
+      "எதுவா இருந்தாலும்"
+    ],
+    "at_fault": [
+      "what is wrong with", "what's wrong with", "whats wrong with", "what is wrong in", "what is the mistake",
+      "what mistake", "kya galat hai", "kya galti*", "kya gadbad*", "kya kami*", "क्या गलत*", "क्या गलती*",
+      "क्या गड़बड़*", "என்ன தப்பு*", "என்ன தவறு*", "enna thappu"
+    ],
+    "wants_it": [
+      "parcel chahiye", "order chahiye", "saman chahiye", "chahiye mujhe", "पार्सल चाहिए", "ऑर्डर चाहिए",
+      "सामान चाहिए", "चाहिए मुझे", "பார்சல் வேணும்*", "பார்சல் வேண்டும்*", "ஆர்டர் வேணும்*", "ஆர்டர் வேண்டும்*",
+      "parcel venum", "order venum"
+    ],
+    "unhappy": [
+      "third time", "second time", "fourth time", "again and again", "every time", "everytime", "so many times",
+      "how many times", "many times", "not happy", "bad service", "poor service", "worst service", "disappointed",
+      "fed up", "days late", "very late", "too late already", "so late", "waiting since", "waiting for so long",
+      "waiting for days", "been waiting", "keep failing", "always late", "baar baar", "bar bar", "har baar",
+      "kitni baar", "teesri baar", "dusri baar", "itni baar", "kab se wait", "kitne din se", "itne din se",
+      "bahut late", "बार बार", "बार-बार", "हर बार", "कितनी बार", "तीसरी बार", "इतनी बार", "कब से इंतज़ार*",
+      "कब से इंतजार*", "इतने दिन से", "कितने दिन से", "बहुत लेट*", "எத்தனை தடவை*", "எத்தனை முறை*", "எத்தன தடவ*",
+      "திரும்ப திரும்ப*", "ஒவ்வொரு தடவையும்*", "எவ்ளோ நாளா*", "எத்தனை நாளா*", "ethana thadava", "ethanai thadavai",
+      "evlo naala"
+    ],
+    "missed_it": [
+      "in a meeting", "in meeting", "was out", "was outside", "were out", "wasn't home", "was not home",
+      "wasn't at home", "was not at home", "were not at home", "weren't at home", "was sleeping", "was asleep",
+      "was busy", "was driving", "was travelling", "was traveling", "was at work", "was in office", "was at office",
+      "was at the office", "on silent", "phone was silent", "phone was off", "switched off", "couldn't pick",
+      "could not pick", "couldn't attend", "could not attend", "didn't see the call", "didn't see your call",
+      "did not see your call", "didn't hear", "did not hear", "missed the call", "missed your call",
+      "missed his call", "couldn't answer", "could not answer", "battery was dead", "no network", "was bathing",
+      "was in the shower", "was unwell", "was not well", "silent pe tha", "silent pe thi", "silent par tha",
+      "silent mode", "phone silent", "phone band tha", "phone off tha", "bahar tha", "bahar thi", "bahar the",
+      "bahar gaya tha", "bahar gayi thi", "office me tha", "office mein tha", "office me thi", "office mein thi",
+      "office me hu", "office mein hoon", "office me hoon", "meeting me tha", "meeting mein tha", "meeting me thi",
+      "meeting mein thi", "so raha tha", "so rahi thi", "so gaya tha", "so gayi thi", "ghar pe nahi tha",
+      "ghar pe nahi thi", "ghar par nahi tha", "ghar par nahi thi", "ghar nahi tha", "ghar pe nahi the",
+      "utha nahi paya", "utha nahi payi", "nahi utha paya", "nahi utha payi", "nahi utha saka", "dekha nahi call",
+      "call nahi dekha", "call miss", "बाहर था", "बाहर थी", "बाहर थे", "बाहर गया था", "बाहर गई थी", "साइलेंट*",
+      "मीटिंग में*", "सो रहा था", "सो रही थी", "सो गया था", "सो गई थी", "घर पर नहीं था", "घर पर नहीं थी",
+      "घर पर नहीं थे", "घर पे नहीं था", "ऑफिस में था", "ऑफिस में थी", "नहीं उठा पाया*", "नहीं उठा पाई*",
+      "उठा नहीं पाया*", "उठा नहीं पाई*", "फोन बंद था", "कॉल नहीं देखा*", "வெளியே இருந்தேன்*", "வெளியில இருந்தேன்*",
+      "வெளியில் இருந்தேன்*", "வெளில இருந்தேன்*", "வீட்ல இல்ல அப்போ*", "சைலண்ட்*", "சைலன்ட்*", "மீட்டிங்ல*",
+      "மீட்டிங்கில்*", "தூங்கிட்டு இருந்தேன்*", "தூங்கிட்டேன்*", "ஆபீஸ்ல இருந்தேன்*", "எடுக்க முடியல*",
+      "எடுக்க முடியவில்லை*", "veliya irundhen", "veliye irundhen", "veliya irunthen", "eduka mudiyala",
+      "edukka mudiyala", "edukka mudiyalai", "thoongitu irundhen", "office la irundhen", "meeting la irundhen",
+      "missed it", "missed him", "missed the delivery", "miss ho gaya", "miss ho gayi", "मिस हो गया", "मिस हो गई",
+      "மிஸ் ஆயிடுச்சு*", "மிஸ் ஆகிடுச்சு*", "miss aagiduchu", "miss aayiduchu", "miss panniten",
+    ],
+    "pay_at_door": [
+      "card to the delivery", "card machine", "swipe machine", "swiping machine", "pos machine",
+      "pay the delivery boy by", "upi to the delivery", "upi to delivery", "pay him by", "scan and pay",
+      "card at delivery", "card at the door", "card on delivery", "upi at delivery", "upi at the door",
+      "upi on delivery", "card se de*", "swipe kar*", "कार्ड मशीन*", "स्वाइप मशीन*", "कार्ड से दे*",
+      "கார்டு மெஷின்*", "கார்ட் மெஷின்*", "ஸ்வைப் மெஷின்*"
+    ],
+    "complaint": [
+      "complain*", "complaint*", "rude", "rudely", "misbehav*", "bad behaviour", "bad behavior", "shouted at",
+      "shouting at", "unprofessional", "extra money", "demanded money", "bribe", "shikayat*", "shikaayat*",
+      "shikait*", "bura bartav", "gaali di", "gali di",
+      "शिकायत*", "बुरा बर्ताव*", "गाली दी*", "दुर्व्यवहार*", "कंप्लेंट*", "புகார்*",
+      "கம்ப்ளைண்ட்*", "கம்ப்ளெயின்ட்*", "மரியாதை இல்லாம*", "மரியாதையா பேசல*", "pugar", "pukar",
+      "badtameezi*", "badtamizi*", "batameezi*", "delivery ~ badtameez*", "delivery ~ badtamiz*", "बदतमीज़ी*",
+      "बदतमीजी*", "डिलीवरी ~ बदतमीज़*", "डिलीवरी ~ बदतमीज*",
+      "damaged", "damage", "broken", "torn", "tampered", "already open", "already opened", "box was open",
+      "replacement", "replace it", "replace", "exchange", "exchange it", "toota*", "tuta hua", "tooti*", "phata hua",
+      "fata hua", "khula hua tha", "badal ke", "badal do", "badal dijiye", "badalna hai ~ saman", "टूटा*", "टूटी*",
+      "फटा हुआ*", "खुला हुआ था*", "बदल के*", "एक्सचेंज*", "डैमेज*", "உடைஞ்ச*", "உடைஞ்சி*", "உடைந்த*", "கிழிஞ்ச*",
+      "கிழிந்த*", "டேமேஜ்*", "எக்ஸ்சேஞ்ச்*", "udanji*", "udainj*",
+],
+    "which_days": [
+      "what days", "which days", "what dates", "which dates", "what day is", "which day is", "days available",
+      "dates available", "days are available", "dates are available", "available days", "available dates",
+      "days do you have", "when are you available", "what are the options", "what options", "kaunse din",
+      "kaun se din", "konse din", "kon se din", "kaunsi date", "kaun si date", "कौन से दिन", "कौनसे दिन",
+      "कौन सी तारीख*", "किन दिनों", "எந்த நாள் எல்லாம்*", "எந்தெந்த நாள்*", "என்னென்ன நாள்*", "எந்த நாட்கள்*",
+      "endha naal ellam", "entha naal ellam"
+    ],
+    "who": [
+      "who", "who's this", "whos this", "who this", "who dis", "kaun", "kaun hai", "kaun ho", "kaun ho aap",
+      "aap kaun", "कौन", "कौन है", "कौन हो", "कौन हो आप", "आप कौन", "யாரு", "யார்", "யாருங்க", "யாரு நீங்க",
+      "நீங்க யாரு", "yaaru", "yaru",
+      "yaaru neenga", "yaar neenga", "yaru neenga", "neenga yaaru", "neenga yaar", "yaaru idhu", "யார் நீங்க",
+      "யார் நீங்கள்", "நீங்க யார்", "யார் பேசுறது*",
+    ],
     "sooner_later": [
       "earlier", "bit early", "little early", "bit late", "little late", "bit later", "little later",
       "later than that", "after that time", "before that time", "thoda late", "thoda jaldi", "thoda pehle",
@@ -180,7 +291,14 @@ CORE: dict = {
       "के पास रख*", "के पास छोड़*", "கேட்ல வை*", "கேட்ல வச்*", "கேட்ல வெச்*", "கேட் கிட்ட வை*", "கேட் கிட்ட வச்*",
       "வாசல்ல வை*", "வாசல்ல வச்*", "வெளியே வை*", "வெளியே வச்*", "வெளிய வை*", "வெளிய வச்*", "வெளில வை*", "வெளில வச்*",
       "பெல் அடி*", "காலிங் பெல்*", "சில்லறை*", "சில்லரை*", "gate la vachu*", "gate la vai*", "veliya vachu*",
-      "veliya vai*", "bell adi*", "chillarai", "chillara"
+      "veliya vai*", "bell adi*", "chillarai", "chillara",
+      "tell him to", "tell the delivery", "tell the rider", "tell the courier", "tell the driver", "ask him to",
+      "ask the delivery", "bhaiya ko bol*", "bhaiya ko keh*", "delivery boy ko bol*", "delivery boy ko keh*",
+      "delivery wale ko bol*", "delivery wale ko keh*", "rider ko bol*", "driver ko bol*", "usko bol*", "usko keh*",
+      "unko bol*", "unko keh*", "भैया को बोल*", "भैया को कह*", "डिलीवरी बॉय को बोल*", "डिलीवरी बॉय को कह*",
+      "डिलीवरी वाले को बोल*", "डिलीवरी वाले को कह*", "उसको बोल*", "उनको बोल*", "उन्हें बोल*", "उन्हें कह*",
+      "उनसे कह*", "டெலிவரி பாய் ~ சொல்லுங்க*", "அவர்கிட்ட ~ சொல்லுங்க*", "அவங்க கிட்ட ~ சொல்லுங்க*",
+      "delivery boy kitta ~ sollunga",
     ],
     "school": ["school", "schools", "skool", "स्कूल*", "ஸ்கூல்*", "பள்ளி*"],
     "routine_morning": ["first thing in the day", "early in the day", "before school"],
@@ -251,7 +369,17 @@ CORE: dict = {
       "no one called", "didn't even call", "without calling", "koi call nahi", "call nahi aaya*", "phone nahi aaya*",
       "call bhi nahi*", "phone bhi nahi*", "कॉल नहीं आया*", "फोन नहीं आया*", "कॉल भी नहीं*", "फोन भी नहीं*",
       "போன் வரல*", "கால் வரல*", "phone varala*", "call varala*",
-    ],
+      "was at home", "was home", "were at home", "were home", "been home", "been at home",
+      "ghar pe tha", "ghar pe thi", "ghar pe the",
+      "ghar par tha", "ghar par thi", "ghar pe hi tha", "ghar pe hi thi", "ghar par hi tha", "ghar par hi thi",
+      "घर पर था", "घर पर थी", "घर पर थे",
+      "घर पर ही था", "घर पर ही थी", "घर पर ही थे", "घर पे था", "घर पे थी", "வீட்ல தான் இருந்தேன்*",
+      "வீட்லதான் இருந்தேன்*", "வீட்ல இருந்தேன்*", "வீட்டில் இருந்தேன்*", "வீட்டில் தான் இருந்தேன்*",
+      "வீட்டில்தான் இருந்தேன்*", "வீட்டுல தான் இருந்தேன்*", "veetla dhan irundhen", "veetla than irunthen",
+      "veetla irundhen", "veetla irunthen",
+      "pura din ghar ~ tha", "pura din ghar ~ thi", "din bhar ghar ~ tha", "din bhar ghar ~ thi", "पूरा दिन घर ~ था",
+      "पूरा दिन घर ~ थी", "दिन भर घर ~ था", "दिन भर घर ~ थी",
+],
     "not_received": [
       "didn't get ~ order", "didn't get ~ parcel", "didn't get ~ package", "didn't get ~ item",
       "didn't get ~ product", "didn't get it", "didn't receive*", "did not receive*", "not received",
@@ -540,6 +668,9 @@ CORE: dict = {
         "எப்ப வேணும்னாலும்", "எப்போ வேணும்னாலும்", "எப்ப வேணாலும்", "எப்போ வேணாலும்", "எப்போது வேண்டுமானாலும்",
         "எப்ப வேண்டுமானாலும்", "எப்பனாலும்", "எந்த நேரமும்", "எந்த நேரத்திலும்", "நாள் முழுக்க", "நாள் முழுவதும்",
         "நாள் பூரா*", "முழு நாளும்", "eppo venalum",
+        "whenever", "when ever", "no preference", "you decide", "your choice", "as you like", "up to you", "jab bhi",
+        "jab marzi", "जब भी", "जब मर्जी", "जब मर्ज़ी", "எப்ப வேணா", "எப்போ வேணா", "eppo vena", "eppa vena",
+        "eppo venumnalum",
     ],
     # words that contain a day or slot but ask for neither
     "decoys": [
@@ -997,7 +1128,18 @@ CORE |= {
         "don't live there", "no longer live", "don't stay there", "kahin aur rehta*", "kahin aur rehti*",
         "dusri jagah reh*", "दूसरी जगह रह*", "वहाँ नहीं रहत*", "वहां नहीं रहत*", "வேற இடத்துக்கு மாறி*",
         "veedu maari*", "veedu maathi*",
-    ],
+        "deliver at my office", "deliver at office", "deliver in office",
+        "to my workplace", "office address", "another address", "different address", "other address",
+        "different location", "another location", "office pe bhej*", "office par bhej*", "office me bhej*",
+        "office mein bhej*", "office pe de do", "office me de do", "office mein de do", "dusre address*",
+        "doosre address*", "dukaan pe bhej*", "dukan pe bhej*", "ऑफिस पर भेज*", "ऑफिस पे भेज*", "ऑफिस में भेज*",
+        "ऑफिस भेज*", "दूसरे पते*", "दुकान पर भेज*", "ஆபீஸ்க்கு அனுப்பு*", "ஆபீசுக்கு அனுப்பு*", "ஆபிஸ்க்கு அனுப்பு*",
+        "ஆஃபீஸுக்கு அனுப்பு*", "அலுவலகத்துக்கு அனுப்பு*", "வேற அட்ரஸ்*", "வேறு முகவரி*", "office ku anup*",
+        "officeku anup*",
+        "deliver ~ to my office", "deliver ~ to office", "send ~ to my office", "send ~ to office",
+        "bring ~ to my office", "ship ~ to my office", "deliver ~ to my shop", "send ~ to my shop",
+        "to my office instead",
+],
     # mentions an address without changing it
     "address_same": [
         "same address", "address ~ same", "address ~ correct", "address ~ right", "address ~ fine", "address ~ ok", "address ~ sahi",
@@ -1054,6 +1196,7 @@ CORE |= {
         "dhanyawad*", "dhanyawaad*", "shukriya", "shukria", "meherbani", "धन्यवाद*", "शुक्रिया", "आभार*", "मेहरबानी", "थैंक*", "நன்றி*",
         "தேங்க்ஸ்*", "தாங்க்ஸ்*", "nandri", "nanri",
         "ty", "tq", "thanku so much", "many thanks", "thnks", "thks", "thank uh",
+        "🙏",
     ],
     # "call before coming" is an instruction for the rider, "he did not call me" a complaint about one
     "call_ahead": [
@@ -1066,6 +1209,8 @@ CORE |= {
         "வரும் முன்*", "வர முன்*", "வரும்போது*", "கால் பண்ணிட்டு*", "போன் பண்ணிட்டு*", "ஃபோன் பண்ணிட்டு*", "கால் பண்ணி விட்டு*",
         "முன்னாடி ~ கால்*", "முன்னாடி ~ போன்*",
         "ring ~ before", "ring ~ when", "ring ~ once",
+        "call pannitu*", "call pannittu*", "phone pannitu*", "phone pannittu*", "call panni vaanga",
+        "phone panni vaanga",
     ],
     # the customer rejects the parcel itself
     "rto": [
@@ -1117,6 +1262,9 @@ CORE |= {
         "don't need the parcel", "don't need the order", "don't need the product", "don't need the item",
         "don't need this parcel", "don't need this order", "don't need my order", "don't need that parcel",
         "don't need this product", "don't need the package",
+        "wrong order", "wrong item", "wrong product", "wrong parcel", "someone else's order", "galat order",
+        "galat parcel", "galat saman", "galat product", "galat item", "गलत ऑर्डर*", "गलत सामान*", "गलत पार्सल*",
+        "தப்பான ஆர்டர்*", "தவறான ஆர்டர்*", "தப்பு ஆர்டர்*",
     ],
     # "don't book it" declines the proposal, not the parcel
     # Other words a question about this delivery has ("yes, how much do I pay?").

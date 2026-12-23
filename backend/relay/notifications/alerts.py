@@ -58,6 +58,7 @@ _ADDRESS = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9._%+'-]{0,62}[A-Za-z0-9_%+-])?@(
 # Why a case is with the team, for a notification an operator reads on a phone.
 NEEDS = {
     "requested_agent": "The customer asked for a person.",
+    "complaint": "The customer has a complaint.",
     "not_understood": "Relay could not understand the customer.",
     "no_reply": "No reply after one reminder.",
     "brand_policy": "Brand settings send this change to your team.",

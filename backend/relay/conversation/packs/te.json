@@ -28,6 +28,8 @@
     "what_time": "రోజు, సమయం మీరు ఎంచుకోవచ్చు. కచ్చితమైన గంట నేను చెప్పలేను.",
     "cant_answer": "దీనికి నేను ఇక్కడ సమాధానం చెప్పలేను, కానీ మా డెలివరీ టీమ్ చెప్పగలదు.",
     "noted": "గమనించాను. మా డెలివరీ టీమ్ దీన్ని మీ ఆర్డర్‌తో పాటు చూడగలదు.",
+    "sorry": "దీనికి క్షమించండి.",
+    "no_problem": "పర్వాలేదు.",
     "why_unreachable": "మిమ్మల్ని సంప్రదించలేకపోయామని కొరియర్ నమోదు చేశారు.",
     "why_address": "చిరునామాలో సమస్య ఉంది.",
     "why_payment": "నగదు తీసుకోవడం కుదరలేదు.",
@@ -68,8 +70,8 @@
     "address": "ఇంటి నంబర్, వీధి, దగ్గరలోని ల్యాండ్‌మార్క్, నగరం మరియు 6 అంకెల పిన్ పంపండి.",
     "prepaid": "ఆన్‌లైన్‌లో చెల్లిస్తారా, లేదా డెలివరీకి వేరే సమయం ఎంచుకుంటారా?",
     "refusal": "ఇది మీ ఆర్డరేనా? మళ్ళీ డెలివరీ కావాలా, లేదా తిరిగి పంపమంటారా?",
-    "confirm_prepaid": "ప్రీపెయిడ్‌కు మార్చమంటారా? డెలివరీ సర్వీస్ పేమెంట్ లింక్ పంపుతుంది. దయచేసి నిర్ధారించండి.",
-    "confirm_rto": "పార్సిల్‌ను పంపిన వారికి తిరిగి పంపమంటారా? దయచేసి నిర్ధారించండి.",
+    "confirm_prepaid": "ప్రీపెయిడ్‌కు మార్చమంటారా? డెలివరీ సర్వీస్ పేమెంట్ లింక్ పంపుతుంది. సరే అయితే 'అవును' అని పంపండి.",
+    "confirm_rto": "పార్సిల్‌ను పంపిన వారికి తిరిగి పంపమంటారా? సరే అయితే 'అవును' అని పంపండి.",
     "confirm_address": "ఈ చిరునామా సరైనదేనా? {summary}",
     "pin": "ఈ పిన్ తప్పు, లేదా ఇక్కడ డెలివరీ లేదు. వేరే 6 అంకెల పిన్ పంపండి.",
     "house": "ధన్యవాదాలు. ఇంటి లేదా ఫ్లాట్ నంబర్ ఎంత?",
@@ -99,6 +101,26 @@
     "refused_other": "డెలివరీ సమయంలో తిరస్కరించబడింది"
   },
   "understand": {
+    "leaves_home": ["ఆఫీసుకి వెళ్*", "ఆఫీస్‌కి వెళ్*", "ఆఫీసుకు వెళ్*", "బయలుదేర*"],
+    "any_day": ["ఏ రోజైనా*", "ఏ రోజు అయినా*", "ఏదో ఒక రోజు*", "ఎప్పుడైనా*", "ఈ వారం*"],
+    "any_alone": ["ఏదైనా", "ఎప్పుడైనా"],
+    "at_fault": ["ఏం తప్పు*", "ఏమి తప్పు*", "తప్పు ఏంటి*"],
+    "wants_it": ["పార్సిల్ కావాలి*", "పార్సెల్ కావాలి*", "ఆర్డర్ కావాలి*"],
+    "unhappy": [
+      "ఎన్నిసార్లు*", "ఎన్ని సార్లు*", "ప్రతిసారీ*", "ప్రతి సారి*", "మళ్ళీ మళ్ళీ*", "మళ్లీ మళ్లీ*", "మూడోసారి*",
+      "ఎన్ని రోజుల నుంచి*", "చాలా లేట్*"
+    ],
+    "missed_it": [
+      "బయట ఉన్నా*", "బయటకి వెళ్*", "బయటకు వెళ్*", "సైలెంట్*", "మీటింగ్*", "నిద్ర*", "ఇంట్లో లేను", "ఆఫీస్‌లో ఉన్నా*",
+      "ఆఫీస్ లో ఉన్నా*", "ఆఫీసులో ఉన్నా*", "ఫోన్ ఎత్తలేదు*", "ఫోన్ ఎత్తలేక*", "ఫోన్ తీయలేక*", "కాల్ చూడలేదు*",
+      "మిస్ అయ్యింది*", "మిస్ అయింది*", "మిస్సయ్యింది*", "మిస్సయింది*", "మిస్ అయ్యాను*"
+    ],
+    "complaint": [
+      "ఫిర్యాదు*", "కంప్లైంట్*", "కంప్లయింట్*", "అసభ్యంగా*", "దురుసుగా*", "మర్యాద లేకుండా*", "పగిలి*", "పగిలిపో*",
+      "విరిగి*", "చిరిగి*", "డామేజ్*", "డ్యామేజ్*", "మార్చి ఇవ్వండి*", "రీప్లేస్*", "ఎక్స్‌చేంజ్*"
+    ],
+    "which_days": ["ఏ రోజులు*", "ఏయే రోజు*", "ఏ తేదీలు*", "ఏ ఏ రోజు*"],
+    "who": ["ఎవరు", "ఎవరండి", "ఎవరు మీరు", "మీరు ఎవరు"],
     "sooner_later": [
       "కొంచెం లేట్*", "కొంచెం త్వరగా*", "కొంచెం ముందు*", "కొంచెం ఆలస్యం*", "కాస్త లేట్*", "కాస్త ముందు*",
       "కాస్త ఆలస్యం*"
@@ -107,7 +129,8 @@
     "from_day": ["నుండి", "నుంచి", "*నుండి", "*నుంచి"],
     "note": [
       "గేట్ దగ్గర పెట్ట*", "గేటు దగ్గర పెట్ట*", "గేట్ దగ్గర వద*", "బయట పెట్ట*", "తలుపు దగ్గర పెట్ట*", "బెల్ కొట్ట*",
-      "బెల్లు కొట్ట*", "కాలింగ్ బెల్*", "చిల్లర*"
+      "బెల్లు కొట్ట*", "కాలింగ్ బెల్*", "చిల్లర*",
+      "డెలివరీ బాయ్‌కి ~ చెప్పండి*", "డెలివరీ బాయ్ కి ~ చెప్పండి*", "అతనికి ~ చెప్పండి*", "ఆయనకి ~ చెప్పండి*"
     ],
     "school": ["స్కూల్*", "బడి*"],
     "still_doing": ["ఉంది", "ఉన్న*", "ఉంట*", "పనిలో"],
@@ -123,7 +146,9 @@
     "breakfast": ["టిఫిన్*", "అల్పాహార*"],
     "meal": ["భోజన*", "అన్నం", "లంచ్*"],
     "work": ["ఆఫీస్*", "ఆఫీసు*", "పని", "పనికి", "పనిలో", "డ్యూటీ*", "ఉద్యోగ*", "జాబ్*"],
-    "nobody_came": ["ఎవరూ రాలేదు*", "ఎవరు రాలేదు*", "ఎవ్వరూ రాలేదు*"],
+    "nobody_came": [
+      "ఎవరూ రాలేదు*", "ఎవరు రాలేదు*", "ఎవ్వరూ రాలేదు*", "రోజంతా ఇంట్లో* ఉన్నా*", "రోజు మొత్తం ఇంట్లో* ఉన్నా*"
+    ],
     "not_received": ["ఇంకా రాలేదు*", "ఇంకా అందలేదు*", "నాకు అందలేదు*", "ఇప్పటి వరకు రాలేదు*"],
     "confused": ["అర్థం కాలేదు*", "అర్థం కావ*", "అర్ధం కాలేదు*", "ఏం చెప్తున్నారు*"],
     "resend": [
@@ -267,12 +292,13 @@
     "any_slot": [
       "ఎప్పుడైనా", "ఎప్పుడన్నా", "ఏ టైమ్ అయినా", "ఏ టైం అయినా", "ఏ టైమైనా", "ఏ టైమ్‌లో అయినా", "ఏ టైంలో అయినా",
       "ఏ టైమ్‌లోనైనా", "ఏ టైంలోనైనా", "ఏ సమయమైనా", "ఏ సమయం అయినా", "ఏ సమయంలో అయినా", "ఏ సమయంలోనైనా", "ఏ టైమ్ ఐనా",
-      "రోజంతా", "రోజు మొత్తం", "ఏ టైమ్ కి అయినా", "ఎప్పుడు వచ్చినా"
+      "రోజంతా", "రోజు మొత్తం", "ఏ టైమ్ కి అయినా", "ఎప్పుడు వచ్చినా",
+      "పగలు", "పగటిపూట"
     ],
     "decoys": [
       "శుభోదయం", "శుభ సాయంత్రం", "శుభ రాత్రి", "శుభరాత్రి", "గుడ్ మార్నింగ్", "గుడ్ ఈవినింగ్", "గుడ్ నైట్",
       "ఈ రోజుల్లో", "ఈమధ్య", "రోజూ ఉదయం", "ప్రతిరోజు", "ప్రతి రోజు", "ఒకరోజు", "ఒక రోజు", "ఇప్పుడిప్పుడే"
-    ],
+],
     "hour_words": ["గంట*", "గంటలకు", "గంటలకి", "గంటల", "గంటకు", "గంటకి", "గం", "గంటలు", "ఇంటికి", "కి", "కు"],
     "hour_to": ["నుండి", "నుంచి", "లేదా", "మరియు", "to"],
     "hour_at": ["సుమారు", "దాదాపు", "సరిగ్గా"],
@@ -365,7 +391,8 @@
     "past": [
       "వచ్చారు", "వచ్చాడు", "వచ్చింది", "వచ్చినప్పుడు", "వెళ్లాడు", "వెళ్లారు", "వెళ్ళారు", "వెళ్ళాడు",
       "వెళ్లిపోయా*", "వెళ్ళిపోయా*", "చేశాను", "చేసాను", "చేశారు", "చేసారు", "చేశాడు", "అయింది", "అయ్యింది",
-      "పోయింది"
+      "పోయింది",
+      "రోజంతా ఇంట్లో* ఉన్నా*", "రోజు మొత్తం ఇంట్లో* ఉన్నా*"
     ],
     "said": [
       "అన్నాను", "చెప్పాను", "చెప్పా", "చెప్పానుగా", "అంటున్నా", "అంటున్నాను", "అంటే", "రాశాను", "అన్నది",
@@ -423,7 +450,8 @@
     "address": [
       "చిరునామా*", "అడ్రస్*", "అడ్రెస్*", "అడ్రస్సు*", "పిన్", "పిన్ కోడ్*", "పిన్‌కోడ్*", "పిన్‌ కోడ్*",
       "ల్యాండ్‌మార్క్*", "ల్యాండ్ మార్క్*", "లొకేషన్*", "ఇంటి నంబర్*", "ఇంటి నెంబర్*", "ఇంటి నెం*", "డోర్ నంబర్*",
-      "డోర్ నెంబర్*", "డోర్ నెం*", "ఫ్లాట్ నంబర్*", "ఫ్లాట్ నెంబర్*", "ఇల్లు మార*", "కొత్త ఇల్లు*", "కొత్త ఇంటి*"
+      "డోర్ నెంబర్*", "డోర్ నెం*", "ఫ్లాట్ నంబర్*", "ఫ్లాట్ నెంబర్*", "ఇల్లు మార*", "కొత్త ఇల్లు*", "కొత్త ఇంటి*",
+      "ఆఫీస్‌కి పంప*", "ఆఫీస్ కి పంప*", "ఆఫీసుకి పంప*", "ఆఫీసుకు పంప*", "వేరే అడ్రస్*", "వేరే చిరునామా*"
     ],
     "address_same": [
       "అదే అడ్రస్*", "అదే అడ్రెస్*", "అదే చిరునామా*", "అడ్రస్ ~ సరైనదే", "అడ్రస్ ~ కరెక్టే",
@@ -459,7 +487,8 @@
       "వాపస్", "వాపసు", "వెనక్కి", "రిటర్న్*", "రద్దు*", "క్యాన్సిల్*", "క్యాన్సల్*", "కాన్సిల్*", "తిరిగి పంప*",
       "తిరిగి ~ పంప*", "అక్కర్లేదు", "అక్కరలేదు", "అవసరం లేదు", "నాకు వద్దు", "నాకొద్దు", "నాకు ఇది వద్దు",
       "ఇది వద్దు", "ఇక వద్దు", "కొనేశా*", "కొనేసా*", "కొనుక్కున్నా*",
-      "నచ్చలేదు*", "మనసు మార*", "మనసు మారింది"
+      "నచ్చలేదు*", "మనసు మార*", "మనసు మారింది",
+      "తప్పు ఆర్డర్*", "తప్పుడు ఆర్డర్*", "తప్పు పార్సిల్*"
     ],
     "booking": ["బుక్", "బుకింగ్*"],
     "come_back": ["తిరిగి వచ్చ*", "తిరిగి వస్త*", "తిరిగి రండి", "తిరిగొచ్చ*", "ఇంటికి వస్తా*"],
@@ -536,6 +565,21 @@
     "delivery_talk": ["డబ్బు*", "క్యాష్*", "పేమెంట్*", "చార్జ్*", "ఛార్జ్*", "సమయ*", "టైమ్*", "టైం*", "కొరియర్*"]
   },
   "roman": {
+    "leaves_home": ["office ki vell*", "office ki vel*", "bayaluder*"],
+    "any_day": ["e roju aina*", "ye roju aina*", "e roju ayina*", "eppudaina*", "yeppudaina*", "ee varam"],
+    "wants_it": ["parcel kavali*", "order kavali*"],
+    "unhappy": ["enni sarlu*", "ennisarlu*", "prathi sari*", "malli malli*", "enni rojula nunchi*"],
+    "missed_it": [
+      "bayata unna*", "bayataki vell*", "silent lo*", "meeting lo*", "nidra*", "intlo lenu", "office lo unna*",
+      "ettaledu*", "ettaleka*", "phone ettale*", "call chudaledu*",
+      "miss ayindi*", "miss ayyindi*", "miss ayyanu*", "miss ayipoyindi*"
+    ],
+    "complaint": [
+      "firyadu*", "phiryadu*", "durusuga*", "maryada lekunda*", "asabhyanga*", "pagilipo*", "pagili*", "virigi*",
+      "chirigi*"
+    ],
+    "which_days": ["ye rojulu*", "e rojulu*", "ye dates*", "e dates*"],
+    "who": ["evaru", "evarandi", "evaru meeru", "meeru evaru"],
     "decoys": [
       "cash ivvala", "dabbulu ivvala", "money ivvala", "amount ivvala", "paisalu ivvala", "otp ivvala", "ki ivvala"
     ],
@@ -547,7 +591,8 @@
     "from_day": ["nundi", "nunchi", "nundhi"],
     "note": [
       "gate daggara petta*", "bayata petta*", "door daggara petta*", "bell kotta*", "bell kottu*", "chillara",
-      "daggara petta*"
+      "daggara petta*",
+      "delivery boy ki ~ cheppandi", "athaniki ~ cheppandi", "vaadiki ~ cheppandi"
     ],
     "before_doing": [
       "velle mundu", "velle mundhu", "velley mundu", "vellaka mundu", "vellakamundu", "velle munde",
@@ -561,7 +606,10 @@
     ],
     "meal": ["bhojanam", "bhojnam", "annam"],
     "work": ["pani", "panulu", "udyogam", "paniki", "officeki", "dutyki"],
-    "nobody_came": ["evaru raledu", "evaru raaledu", "evvaru raledu", "evaroo raledu"],
+    "nobody_came": [
+      "evaru raledu", "evaru raaledu", "evvaru raledu", "evaroo raledu",
+      "roju motham intlo* unna*", "rojantha intlo* unna*", "roju antha intlo* unna*"
+],
     "not_received": ["inka raledu", "inka raaledu", "inka andaledu", "naaku andaledu", "ippati varaku raledu"],
     "confused": ["artham kaledu", "ardham kaledu", "artham kavatledu", "artham kale", "ardam kaledu", "em cheptunna*"],
     "resend": [
@@ -621,7 +669,7 @@
       "chikati pad*", "cheekati ayyaka", "chikati ayyaka"
     ],
     "night": ["ratri", "raatri"],
-    "any_slot": ["eppudaina", "yeppudaina", "e time aina", "ye time aina", "e time ayina", "rojantha"],
+    "any_slot": ["eppudaina", "yeppudaina", "e time aina", "ye time aina", "e time ayina", "rojantha", "pagalu"],
     "weekdays": [
       ["somavaram*", "somavaaram*"],
       ["mangalavaram*", "mangalavaaram*"],
@@ -647,13 +695,15 @@
     ],
     "no": [
       "kaadu", "kadu", "vaddu", "vadhu", "vaddhu", "ledu", "ledhu", "kudaradu", "kudharadhu", "oddu", "odhu",
-      "akkarledu"
+      "akkarledu",
+      "oorilo lenu", "oorlo lenu", "intlo lenu"
     ],
     "change": ["marchandi", "vere", "inko"],
     "not_after": [
       "kaadu", "kadu", "vaddu", "vadhu", "vaddhu", "ledu", "kudaradu", "kudaradhu", "undanu", "undam", "lenu",
       "*akandi", "*oddu", "*avaddu", "busy",
-      "ooriki vel*", "uriki vel*", "ooriki vell*", "uuriki vel*", "oorlo unda*", "oorlo lenu*"
+      "ooriki vel*", "uriki vel*", "ooriki vell*", "uuriki vel*", "oorlo unda*", "oorlo lenu*",
+      "oorilo lenu*", "oorilo unda*"
     ],
     "not_past": ["raledu", "raaledu", "cheyaledu", "cheyyaledu", "ettaledu", "ettalekapoya*"],
     "ask": [
@@ -663,7 +713,10 @@
       "kudurutundi", "kudurutunda", "baguntundi", "bavuntundi", "better", "parledu", "parvaledu", "rammanandi"
     ],
     "deliver_verbs": ["randi", "raandi", "pampandi", "pampinchandi", "ivvandi", "teesukurandi", "tisukurandi"],
-    "past": ["vacharu", "vachadu", "vachindi", "vellaru", "velladu", "vachharu"],
+    "past": [
+      "vacharu", "vachadu", "vachindi", "vellaru", "velladu", "vachharu", "roju motham intlo* unna*",
+      "rojantha intlo* unna*"
+    ],
     "said": ["annanu", "cheppanu", "ante", "cheppa"],
     "neutral": ["parledu", "parvaledu", "ibbandi ledu", "problem ledu", "lekapothe", "ledante"],
     "but": ["kani", "kaani", "kabatti", "endukante", "lekapothe", "ledante", "anduke"],
@@ -690,9 +743,10 @@
     ],
     "rto_weak": [
       "akkarledu", "avasaram ledu", "naaku vaddu", "naku vaddu", "tirigi pamp*", "thirigi pamp*", "nachaledu",
-      "nachchaledu", "nacchaledu", "nachhaledu", "manasu mar*", "manasu maar*", "mind marindi"
+      "nachchaledu", "nacchaledu", "nachhaledu", "manasu mar*", "manasu maar*", "mind marindi",
+      "thappu order*", "tappu order*"
     ],
-    "address": ["chirunama*"],
+    "address": ["chirunama*", "office ki pamp*", "officeki pamp*", "vere address*"],
     "handoff": [
       "call cheyandi", "phone cheyandi", "call cheyyandi", "phone cheyyandi", "matladali*", "maatladali*",
       "manishi tho", "manishitho", "matladalani"

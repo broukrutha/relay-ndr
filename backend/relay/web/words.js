@@ -53,6 +53,7 @@ const events = {
   "conversation.escalated": "Passed to the team",
   "conversation.takeover": "Operator took over",
   "conversation.released": "Handed back to Relay",
+  "conversation.taken_back": "The customer named a day, so Relay went on",
   "conversation.closed": "Marked done by an operator",
   "conversation.opted_out": "Customer opted out",
   "agent.replied": "Operator replied",
@@ -95,6 +96,7 @@ const tag = (s) =>
 const askAgain = "Ask the TMS again. Relay uses the same reference, so nothing is sent twice.";
 const whys = {
   requested_agent: ["The customer asked for a person", "Reply below, or make the change for them."],
+  complaint: ["The customer has a complaint", "Read what happened and reply below."],
   not_understood: ["Relay could not understand the customer", "Read the last message, then reply or make the change."],
   no_reply: ["No reply after one reminder", "Relay will not write again. Reach the customer another way, or mark this done."],
   brand_policy: ["Brand settings send this change to your team", "If the request is fine, make the change here."],

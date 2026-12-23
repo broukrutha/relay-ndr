@@ -16,6 +16,7 @@ from functools import lru_cache
 
 from relay.conversation.languages import packs
 from relay.conversation.lexicon import CORE
+from relay.conversation.ordinary import CITIES, WORD, ordinary
 from relay.core.text import canonical
 
 PIN = re.compile(r"(?<!\d)[1-9][0-9]{5}(?!\d)")
@@ -61,6 +62,7 @@ class _Patterns:
         self.aside = compiled(rf"^(?:(?:{_any('place_aside')})\s*)+$")
         self.trailing_is = compiled(rf"\s+(?:{_any('place_is')})$")
         self.wrong = compiled(rf"{_IN}(?:{_any('place_wrong')})")
+        self.none = compiled(rf"{_IN}(?:{_any('no')}){_OUT}")
         self.pin_word = compiled(rf"{_IN}(?:{pin})")
         self.pin_number = compiled(rf"{_IN}(?:{pin})\D*\d+|(?:^|[, ])\d{{5,}}\s*[.]?$")
         self.pin_and_word = compiled(rf"(?:{_IN}(?:{pin})\s*[:=-]?\s*)?(?<!\d)[1-9][0-9]{{5}}(?!\d)")
@@ -74,6 +76,13 @@ class _Patterns:
         )
 
 
+# "my new address: flat 9", "flat 3, it's in Baner": only what follows is the place.
+_SAYS_SO = re.compile(r"^(?:[^\d,;\n]*?address:|(?:[^\d,;\n]*?\s)?(?:it is|it's|its)\s+(?:in\s|at\s)?)\s*", re.I)
+
+# Ordinary words that name a landmark, beside the words for a place in the lists.
+_LANDMARKS = frozenset("stop office bank station gate hotel shop tower police petrol hall".split())
+
+
 @lru_cache(maxsize=1)
 def _patterns() -> _Patterns:
     return _Patterns()
@@ -82,6 +91,18 @@ def _patterns() -> _Patterns:
 def _not_address(clause: str) -> bool:
     p = _patterns()
     return bool((p.other_talk.search(clause) or clause.rstrip().endswith("?")) and not p.place.search(clause))
+
+
+def _only_talk(line: str) -> bool:
+    """"My address is wrong", "one minute": ordinary words that name no place.
+    A line with a number is always kept."""
+    p = _patterns()
+    words = WORD.findall(line.casefold())
+    if not words or any(c.isdigit() for c in line) or not all(ordinary(w) for w in words):
+        return False
+    if p.wrong.search(line) or p.none.search(line) or not {"wrong", "incorrect"}.isdisjoint(words):
+        return True  # "the address is wrong", "there is no landmark"
+    return not (p.place.search(line) or p.home.search(line) or not _LANDMARKS.isdisjoint(words))
 
 
 def _address_only(text: str, city: str | None) -> str:
@@ -109,18 +130,6 @@ def _address_only(text: str, city: str | None) -> str:
     return text if len(kept) == len(clauses) else ",".join(kept).strip(" ,")
 
 
-# Cities whose name on its own, between commas, can only be the city.
-CITIES = frozenset(
-    "agra|ahmedabad|aurangabad|bangalore|bengaluru|bhopal|bhubaneswar|chandigarh|chennai|coimbatore|cuttack|dehradun|delhi|new delhi|"
-    "faridabad|ghaziabad|gurgaon|gurugram|guwahati|hubli|hyderabad|indore|jaipur|jammu|jamshedpur|jodhpur|kanpur|kochi|kolkata|"
-    "kozhikode|lucknow|ludhiana|madurai|mangalore|mangaluru|mumbai|mysore|mysuru|nagpur|nashik|navi mumbai|noida|patna|pondicherry|"
-    "puducherry|pune|raipur|rajkot|ranchi|salem|secunderabad|srinagar|surat|thane|thiruvananthapuram|tiruchirappalli|trivandrum|"
-    "udaipur|vadodara|varanasi|vijayawada|visakhapatnam|vizag|warangal|"
-    "दिल्ली|नई दिल्ली|मुंबई|पुणे|बेंगलुरु|हैदराबाद|चेन्नई|कोलकाता|जयपुर|लखनऊ|சென்னை|கோயம்புத்தூர்|மதுரை|பெங்களூரு|మైసూరు|హైదరాబాద్|విజయవాడ|"
-    "విశాఖపట్నం|బెంగళూరు|ಬೆಂಗಳೂರು|ಮೈಸೂರು|കൊച്ചി|തിരുവനന്തപുരം|मुंबई|નાગપુર|અમદાવાદ|સુરત|কলকাতা|গুৱাহাটী|ଭୁବନେଶ୍ୱର|ਲੁਧਿਆਣਾ|دہلی|ممبئی|حیدرآباد".split("|")
-)
-
-
 def address_fields(text: str, previous: dict, city: str | None) -> tuple[dict, str | None]:
     """Merge a partial correction into `previous`. Returns the fields and the
     template key of what is still missing (None when the address is complete)."""
@@ -133,7 +142,7 @@ def address_fields(text: str, previous: dict, city: str | None) -> tuple[dict, s
         text = re.sub(r"^.*?(?:[।.]\s+(?:it is |it's |its )?|address:\s*)", "", text, count=1, flags=re.I)
     pin = PIN.search(text)
     invalid = False
-    text = re.sub(r"(?i)^.*?(?:address:|it is )\s*", "", text)
+    text = _SAYS_SO.sub("", text)
     if pin:
         data["pincode"] = pin.group()
     elif p.pin_number.search(text):
@@ -146,7 +155,7 @@ def address_fields(text: str, previous: dict, city: str | None) -> tuple[dict, s
     cleaned = p.lead_in.sub("", cleaned.strip()).strip(" ,.-")
     parts = []
     for part in re.split("[,;\n]", cleaned):
-        part = part.strip(" :.-")
+        part = _SAYS_SO.sub("", part.strip(" :.-"))
         if not part or (invalid and p.pin_word.match(part)):
             continue
         # A labelled city is unambiguous. Never infer it from a bare locality
@@ -170,6 +179,8 @@ def address_fields(text: str, previous: dict, city: str | None) -> tuple[dict, s
         if part and not p.aside.match(part) and part.casefold() != data.get("city", "").casefold():
             parts.append(part)
     line = ", ".join(parts)
+    if _only_talk(line):
+        line = ""  # "wrong address", "sure, one minute"
     if pin and previous.get("line1") and not re.search(r"\d", line):
         line = ""
     if not data.get("city") and data.get("line1") and line and not pin and not re.search(r"\d", line):
