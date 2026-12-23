@@ -66,6 +66,39 @@ def test_local(client, ops_headers, question, topic):
     )
 
 
+# Asked in the desk's own words, with no model to help. "select" is a question about one case.
+ASKED = {
+    "priority": [
+        "Which cases require a human?", "which ones need an agent", "who should I call first", "any escalated cases?", "what is stuck",
+        "kisko insaan chahiye", "which customers are waiting", "what needs my attention", "who is waiting for a reply from us",
+    ],
+    "silent": [
+        "Who hasn't replied?", "Who hasn\u2019t replied?", "who has not responded yet", "customers with no reply", "kisne reply nahi kiya",
+        "who didn't answer", "who never replied",
+    ],
+    "cost": ["How much did we save?", "what are the savings", "how much money have we saved", "kitna paisa bacha"],
+    "performance": [
+        "Total bookings?", "total deliveries", "how many are resolved", "how are we doing", "number of returns", "kitne deliver hue",
+        "how many bookings did we make",
+    ],
+    "select": [
+        "What went wrong?", "What did the customer say?", "what happened here", "what is the reason", "what should I do next", "what did they reply",
+        "what is the customer asking", "kya problem hai", "customer ne kya kaha",
+    ],
+}
+
+
+def test_the_desks_own_questions_are_answered_without_a_model(client, ops_headers, monkeypatch):
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    wrong = []
+    for topic, questions in ASKED.items():
+        for question in questions:
+            answer = client.post("/api/ops/copilot", json={"question": question}, headers=ops_headers).json()
+            if (answer["topic"], answer["model"]) != (topic, None):
+                wrong.append((question, answer["topic"], topic))
+    assert wrong == []
+
+
 @pytest.mark.parametrize(
     "question",
     ["delivery kyun nahi hui", "is it booked", "customer kya bol raha hai", "what does the customer want",

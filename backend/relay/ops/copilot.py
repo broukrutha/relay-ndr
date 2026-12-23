@@ -30,19 +30,25 @@ financial expensive use demo try walkthrough test product works guide create whe
 """.split()
 )
 RULES = {
-    "cost": r"sav(ed|ings?)|cost|money|rupee|₹|paisa|paise|bach|kharch|खर्च|बचत|செலவு|சேமி",
+    "cost": r"\bsav(e|ed|ing|ings)\b|cost|money|rupee|₹|paisa|paise|bach|kharch|खर्च|बचत|செலவு|சேமி",
     "silent": (
         r"silent|no (repl|response|answer)|unanswer|haven.t|(not|n.t|never) (yet )?(repl|respond|answer)"
         r"|(reply|jawab|jawaab|response) nah|nahi .*(reply|jawab|jawaab|response)|जवाब नहीं|பதில் இல்லை|பதிலளிக்க"
     ),
-    "priority": r"urgent|priorit|attention|queue|first|needs|need (me|us|help)|wait|pehle|पहले|ज़रूरत|इंतज़ार|इंतजार|முதலில்|அவசர",
+    "priority": (
+        r"urgent|priorit|attention|queue|first|needs|need (me|us|help|an?)|requir\w* (an? )?(human|person|agent|someone|help)|escalat|stuck"
+        r"|hand(ed)? ?over|wait|pehle|insaan|इंसान|पहले|ज़रूरत|इंतज़ार|इंतजार|முதலில்|அவசர"
+    ),
     "message": (
-        r"translat|message|meaning|said|wants|(customer|they|he|she) (want|say)|(bol|keh|kah) rah|kya (bola|kaha|chah)"
+        r"translat|message|meaning|said|wants|(customer|they|he|she) (want|say|mean|ask|repl|respond|tell)|(bol|keh|kah) rah|kya (bola|kaha|chah)"
         r"|संदेश|ग्राहक ने|कह रह|बोल रह|चाहत|செய்தி|சொன்ன|சொல்ற"
     ),
-    "performance": r"stats|metric|rate|dashboard|resolved|summary|performance|many|rto|kitne|कितने|எத்தனை",
+    "performance": (
+        r"stats|metric|rate|dashboard|resolved|summary|performance|many|total|number of|count|bookings|deliveries|rescued|rto|report"
+        r"|how (are|is) (we|things|it|the (day|desk|team)) (doing|going)|kitne|kitni|kul|कितने|कितनी|कुल|எத்தனை|மொத்த"
+    ),
     "guide": r"demo|guide|how to use|walkthrough|test|डेमो|டெமோ",
-    "case": r"case|shipment|why|fail|next|status|problem|delivery|booked|kya|kyun|क्यों|अगला|क्या|ஏன்|அடுத்து|நிலை",
+    "case": r"case|shipment|why|fail|next|status|problem|(went|goes|going|is|was) wrong|what happened|reason|deliver(y|ed)|booked|kya|kyun|क्यों|अगला|क्या|ஏன்|அடுத்து|நிலை",
 }
 
 
