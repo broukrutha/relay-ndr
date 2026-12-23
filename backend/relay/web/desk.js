@@ -1,6 +1,10 @@
 /* The delivery desk, for operators (/ops) and as a practice desk (/desk). */
 "use strict";
 const practice = document.body.dataset.practice === "true";
+const demoAvailable = document.body.dataset.public === "true";
+const staffEntry = new URLSearchParams(location.search).get("staff") === "1" || !!location.hash;
+$("guestDesk").hidden = !demoAvailable;
+$("brandScope").hidden = !practice;
 const ops = practice ? "/api/preview/" : "/api/ops/";
 const LIMIT = 20;
 let cid = ""; // the open case
@@ -71,7 +75,7 @@ function apply(news, asked) {
   $("main").hidden = false;
   $("bell").hidden = false;
   $("exit").hidden = practice;
-  $("brandsbtn").hidden = practice;
+  $("brandsbtn").hidden = false;
   follows = false;
 }
 const filtered = () => ["q", "language", "reason"].some((id) => $(id).value.trim());
@@ -94,7 +98,7 @@ function renderQueue() {
     button.setAttribute("aria-pressed", button.dataset.view === tab);
     button.querySelector("b").textContent = queue.counts[button.dataset.view];
   }
-  document.title = (queue.counts.needs ? "(" + queue.counts.needs + ") " : "") + (practice ? "Practice desk" : "Relay desk");
+  document.title = (queue.counts.needs ? "(" + queue.counts.needs + ") " : "") + (practice ? "Demo desk" : "Relay desk");
   const rows = queue.items.slice(0, LIMIT);
   // The open case stays open, whatever the list does, until the operator moves on.
   const gone = !rows.some((r) => r.conversation_id === cid);
@@ -693,6 +697,19 @@ $("again").onclick = setup.begin;
 function signIn(problem) {
   live.stop();
   const first = !queue;
+  if (practice) {
+    $("main").hidden = true;
+    $("welcome").hidden = false;
+    $("setupError").textContent = "Your demo session ended. Reload to reconnect.";
+    $("setupError").hidden = false;
+    $("again").hidden = false;
+    $("again").onclick = () => location.reload();
+    return;
+  }
+  if (demoAvailable && first && !staffEntry && problem?.status === 401) {
+    location.replace("/desk");
+    return;
+  }
   $("main").hidden = $("exit").hidden = $("bell").hidden = $("brandsbtn").hidden = $("demo").hidden = true;
   $("status").textContent = "";
   $("login").hidden = false;
@@ -725,12 +742,12 @@ $("auth").onsubmit = async (e) => {
 };
 $("exit").onclick = async () => {
   await request("/api/ops/session/end", { body: {} }).catch(() => {});
-  location.replace("/ops");
+  location.replace("/ops?staff=1");
 };
 $("bell").onclick = () => alerts.open();
 
 /* ---- Start ---- */
-$("label").textContent = practice ? "Practice desk" : "Delivery desk";
+$("label").textContent = practice ? "Demo desk" : "Delivery desk";
 if (practice) {
   let key = localStorage.getItem("relay.practice");
   if (!/^demo_[a-f0-9]{32}$/.test(key || "")) {
