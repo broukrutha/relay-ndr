@@ -2,6 +2,25 @@
 
 Updated 23 December 2026. [Product page](https://relay-ndr.vercel.app/) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## Only a plain yes changes a shipment, 23 December
+
+Relay asks before every change: a new delivery slot, an address, a switch to prepaid, a return. Until now a "yes" with something else beside it could still count. "Yes, I know" or "ok, tell me more" to "Return this parcel?" returned it. The old rule looked for signs of doubt, and no list of those is ever complete.
+
+The rule is now the other way round (`relay/conversation/consent.py`). A change is made only when every word of the reply belongs to a yes: the yes itself, politeness, or the change Relay has just named. One word that does not, in any of the 14 languages, and nothing is written. Relay names the change again and asks. After three such replies a person takes over. Someone who asks for time gets it.
+
+The same 927 replies in 14 languages, each scored for every change it can be an answer to:
+
+| | Before | Now |
+| --- | --- | --- |
+| An unclear reply changes nothing | 630 of 1,472 | 1,472 of 1,472 |
+| A natural yes is accepted at once | 1,291 of 1,417 | 1,417 of 1,417 |
+
+- **These replies shaped the rule, so 100 % says nothing about new ones.** Four sets were written before they were run and scored once before any fix. 766 of 774 unclear readings changed nothing; the eight misses are fixed, and the last two sets had none. 802 of 915 natural yeses were accepted at once: 95 %, 77 %, 89 % and 97 % in the order the sets were written. The others were asked for a plain "yes" again.
+- **Permanent tests:** the 927 replies are in `tests/data/confirmations.txt` and run through the reading rules for all four changes, and through the engine and the write-back. Another test puts a yes in front of each of the 1,357 everyday messages, and one puts an unknown word beside the yes in every language.
+- **Relay Copilot** answers the desk's own questions without a model: "Which cases require a human?", "Who hasn't replied?", "What went wrong?", "How much did we save?", "What did the customer say?", "Total bookings?" and 30 more wordings.
+
+Checked: **3,139** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). **Live TMS sandbox 13 / 13.** Random conversations with faults and crashes: 300 / 300. Native speakers have not reviewed the replies in the Indian languages.
+
 ## Whole chats, every page in the customer's language, and the Copilot, 23 December
 
 Single messages were read well, but whole chats still went wrong. So 90 complete chats were written in three sets of 30, in all 14 languages, and each reply was read as an outside judge would read it. Each set was written before it was run. In the second and third set every booking was the one the customer asked for. The faults were in the talk around it, and they are fixed:

@@ -73,7 +73,7 @@ pending + STOP --> cancelled
 
 ## Conversation lifecycle
 
-`opened → collecting → awaiting_confirmation → booking → resolved`, plus `escalated` (desk owns it) and `opted_out` (STOP: suppress, cancel unsent writes, record the opt-out in the TMS, never message again). Any change of date or slot creates proposal version n+1 and needs a fresh "yes". A yes counts only when Relay's last message named that exact change. Changes after a booking go to the desk, not to a second automatic write.
+`opened → collecting → awaiting_confirmation → booking → resolved`, plus `escalated` (desk owns it) and `opted_out` (STOP: suppress, cancel unsent writes, record the opt-out in the TMS, never message again). Any change of date or slot creates proposal version n+1 and needs a fresh "yes". A yes counts only when Relay's last message named that exact change, and only when the whole reply is a yes (`relay/conversation/consent.py`): every word must be agreement, politeness or the change itself. Any other word, known or not, means nothing is written and Relay asks again. Changes after a booking go to the desk, not to a second automatic write.
 
 An escalated case ends in one of three ways: the operator makes the change (`booking → resolved`), marks it done, or hands it back (`collecting`, with the old proposal withdrawn). A finished case comes back to the desk if the customer asks for something new. Thanks or "ok" gets the same outcome again, only when its write is settled.
 
