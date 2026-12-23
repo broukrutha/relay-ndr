@@ -2,6 +2,19 @@
 
 Status values: **PASS** means executed here and the result was observed. **FAIL** means executed and did not meet the requirement. **BLOCKED** means it needs an external dependency or permission this environment does not have. **UNTESTED** means not built or not run. Offline rows use the fake TMS behind real HTTP semantics and a frozen IST clock. A green offline row says nothing about live behaviour unless a live row says so.
 
+## New design for every page (run on 2026-12-24 IST)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **3,141 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
+| The product page tells the truth | `pytest tests/integration/test_pages.py` | The four example replies do what the page says, and the words at the door are those of the recorded conversation. Every font and picture named in a style sheet loads |
+| Every button and flow, simulated TMS | Playwright Chromium, computer and phone | Two windows **19**, finished cases **15**, order card **19** and **6**, buttons **37** and **40** (phone), alerts **15**, Copilot **11** and **11** (phone), all passed |
+| The customer's page in 14 languages at 360 px, Urdu from right to left | Playwright Chromium | **78 / 78** |
+| Product page at nine widths, 320 to 2,560 px | Playwright Chromium | No sideways scrolling, nothing overlaps. It also shows the finished scene when the device asks for less motion |
+| Work per frame | Chromium trace on a machine without a graphics card | Page standing still: no repaint and no layout in 2 seconds. Main thread 0.7 to 2.2 ms per frame, against 8.3 ms available at 120 frames per second. **Not measured on a real 120 Hz screen** |
+| Contrast of 34 text and background pairs, at the darkest point of each wall | Script with the WCAG formula | 4.6 : 1 or better. Steps of the booking diagram that are not yet reached are dimmed on purpose |
+| Product page, first visit | Sum of compressed files | About 160 KB with fonts, before Indian scripts, which load when they are shown |
+
 ## Only a plain yes changes a shipment (run on 2026-12-23)
 
 | Check | Command | Observed |
