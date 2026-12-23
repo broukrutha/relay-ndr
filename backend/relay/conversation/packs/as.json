@@ -101,6 +101,20 @@
     "refused_other": "ডেলিভাৰীৰ সময়ত ল'বলৈ অস্বীকাৰ কৰা হৈছিল"
   },
   "understand": {
+    "send_back": ["পঠিয়াই দিয়ক"],
+    "beside_return": ["ঘূৰাই", "ঘূৰাই পঠিয়াওক", "ঘূৰাই লৈ যাওক", "লৈ যাওক"],
+    "beside_payment": ["দিম", "কৰিম", "কৰি দিম", "পঠাওক", "পঠিয়াওক", "পঠিয়াই দিয়ক", "সলনি কৰক", "মই"],
+    "beside_address": [
+      "এই ঠিকনা", "একেটা ঠিকনা", "ঠিকনা ঠিক আছে", "ঠিকনাটো ঠিক আছে", "ঠিকনা শুদ্ধ আছে", "পঠিয়াই দিয়ক"
+    ],
+    "beside_booking": [
+      "মই ঘৰত থাকিম", "মই ঘৰতে থাকিম", "ঘৰত থাকিম", "ঘৰতে থাকিম", "সেইদিনা", "সেই দিনা", "সেই সময়ত", "লৈ আহক",
+      "লৈ আহিব", "লৈ ল'ম"
+    ],
+    "beside_yes": [
+      "শুদ্ধ", "শুদ্ধ আছে", "সেইটো", "সেইটোৱেই", "এইটো", "এইটোৱেই", "ভাল", "ভালেই", "পক্কা", "মোৰ ফালৰ পৰা", "আছে",
+      "আগবাঢ়ক"
+    ],
     "any_day": ["যিকোনো দিন*", "যি কোনো দিন*", "যেতিয়াই*", "এই সপ্তাহত"],
     "any_alone": ["যিকোনো", "যিকোনো এটা"],
     "at_fault": ["কি ভুল*"],
@@ -434,6 +448,10 @@
     "delivery_talk": ["টকা*", "কেচ*", "পেমেণ্ট*", "চাৰ্জ*", "সময়*", "টাইম*", "কুৰিয়াৰ*"]
   },
   "roman": {
+    "beside_return": ["ghurai", "ghurai pothiyaok", "loi jaok"],
+    "beside_payment": ["link", "pothaok", "pothiyaok", "online dim", "online korim", "moi"],
+    "beside_booking": ["moi ghorot thakim", "ghorot thakim", "loi ahok", "loi aahok", "seidina", "xeidina"],
+    "beside_yes": ["korok", "kori diyok", "koribo", "xeito", "seito", "eito", "bhal", "ase", "ache", "pokka"],
     "thanks": ["dhonyobad*", "dhanyabad*"],
     "any_day": ["jikono din*", "jetiyai*"],
     "wants_it": ["parcel lage", "order lage"],

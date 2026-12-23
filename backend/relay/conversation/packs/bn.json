@@ -101,6 +101,19 @@
     "refused_other": "ডেলিভারির সময় নিতে অস্বীকার করা হয়েছে"
   },
   "understand": {
+    "send_back": ["পাঠিয়ে দিন", "দিয়ে দিন"],
+    "beside_return": ["ফেরত", "ফেরত দিয়ে দিন", "ফেরত নিয়ে যান", "নিয়ে যান"],
+    "beside_payment": ["দেব", "দিয়ে দেব", "করব", "করে দেব", "পে করব", "পাঠান", "পাঠিয়ে দিন", "বদলে দিন", "আমি"],
+    "beside_address": ["এই ঠিকানা", "একই ঠিকানা", "ঠিকানা ঠিক আছে", "ঠিকানাটা ঠিক আছে", "পাঠিয়ে দিন"],
+    "beside_booking": [
+      "আমি বাড়িতে থাকব", "আমি বাড়িতেই থাকব", "বাড়িতে থাকব", "বাড়িতেই থাকব", "আমি বাসায় থাকব", "বাসায় থাকব",
+      "আমি বাড়ি থাকব", "ওই দিন", "ওই দিনই", "সেদিন", "ওই সময়", "ওই সময়ে", "নিয়ে আসুন", "নিয়ে নেব",
+      "আমি নিয়ে নেব", "দিয়ে যান"
+    ],
+    "beside_yes": [
+      "সেটাই", "এটাই", "ওটাই", "সেটা", "এটা", "ওটা", "শিওর", "পাক্কা", "আমি শিওর", "আমার কোনো আপত্তি নেই", "ভালো",
+      "ভাল", "এগিয়ে যান", "সব"
+    ],
     "any_day": ["যেকোনো দিন", "যে কোনো দিন", "যে কোনও দিন", "যখন খুশি", "এই সপ্তাহে"],
     "any_alone": ["যেকোনো", "যে কোনো", "যখন খুশি"],
     "at_fault": ["কী ভুল*", "কি ভুল*"],
@@ -477,6 +490,18 @@
     "delivery_talk": ["টাকা*", "ক্যাশ*", "পেমেন্ট*", "চার্জ*", "সময়*", "সময়", "টাইম*", "কুরিয়ার*"]
   },
   "roman": {
+    "beside_return": ["ferot", "ferot pathiye din", "ferot niye jan", "niye jan"],
+    "beside_payment": [
+      "link", "pathan", "pathiye din", "online debo", "online debo", "online korbo", "pay korbo", "ami"
+    ],
+    "beside_booking": [
+      "ami barite thakbo", "barite thakbo", "ami bari thakbo", "basay thakbo", "niye asun", "niye ashun", "oi din",
+      "oi somoy"
+    ],
+    "beside_yes": [
+      "kore din", "kore dao", "korun", "koro", "etai", "setai", "otai", "eta", "seta", "valo", "bhalo", "sure",
+      "ami sure", "pakka", "ache", "dada"
+    ],
     "any_day": ["jekono din", "je kono din", "jokhon khushi"],
     "thanks": ["dhonnobad", "dhonyobad", "dhonnobaad"],
     "wants_it": ["parcel chai", "order chai", "parcel ta chai"],

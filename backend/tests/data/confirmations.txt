@@ -1,0 +1,948 @@
+# Replies to a change Relay has just named, ending in "Reply YES to confirm".
+# language | what Relay must do | message
+#
+# yes: the change is made. ask: nothing is written and Relay asks again.
+# With ":rto" and so on the line is about that change only (reattempt, address,
+# prepaid, rto). Without it, it holds for all four.
+# The open offer for a delivery is Friday 25 December 2026, evening.
+
+en | yes | yes
+en | yes | yes please
+en | yes | okay sure
+en | yes | yep
+en | yes | yes go ahead
+en | yes | yes that's right
+en | yes | yes correct
+en | yes | ok done
+en | yes | sounds good
+en | yes | perfect thanks
+en | yes | confirmed
+en | yes | yes please do that
+en | yes | yes I confirm
+en | yes | that's fine
+en | yes | all good
+en | yes | absolutely
+en | yes | yes thank you
+en | yes | please go ahead
+en | yes | ok great
+en | yes | great
+en | yes | alright
+en | yes | all right then
+en | yes | yes that is fine
+en | yes | sure thing
+en | yes | fine by me
+en | yes | yes it's correct
+en | yes | I agree
+en | yes | I am ok with it
+en | yes | that is correct
+en | yes | yup go ahead
+en | yes | y
+en | yes | yes yes
+en | yes | of course
+en | yes | please do
+en | yes | yes please proceed
+en | yes | okay then
+en | yes | yes 👍
+en | yes | 👍
+en | yes | ok no problem
+en | yes | yes I'm sure
+en | yes | yes, exactly
+en | yes | very good
+en | yes | yes, you can go ahead with that
+en | yes | ok that works fine for me
+en | yes | yeah that's okay
+en | yes | yes this is fine, thanks a lot
+en | yes | sure, please confirm it
+en | yes | yes pls
+en | yes | yess
+en | yes | ok ok
+en | yes | yes kindly do the needful
+en | yes | okay please proceed with it
+en | yes | yes you may proceed
+en | yes | fine, do it
+en | yes | yes that will do
+en | yes | alright go ahead
+en | yes | ok perfect, thank you so much
+en | yes | yes sir
+en | yes | yes I am fine with this
+en | yes | cool
+en | yes | done, confirm
+en | yes | yes 🙏
+en | yes | YES!!!
+en | yes | ok good
+en | yes:reattempt | yes, book it for that time
+en | yes:reattempt | yes I will be home
+en | yes:reattempt | yes please deliver it then
+en | yes:reattempt | ok I will be available at that time
+en | yes:reattempt | yes friday evening is good
+en | yes:reattempt | sure, send it on friday
+en | yes:reattempt | yes, that day is fine
+en | yes:reattempt | ok come on friday evening
+en | yes:reattempt | yes and please call before coming
+en | yes:reattempt | yes, my wife will collect it
+en | yes:reattempt | yes please don't be late
+en | yes:rto | yes, return it
+en | yes:rto | yes please send it back
+en | yes:rto | yes I want to return it
+en | yes:rto | yes cancel the order
+en | yes:rto | ok take it back
+en | yes:prepaid | yes I will pay online
+en | yes:prepaid | ok send me the link
+en | yes:prepaid | yes, UPI is fine
+en | yes:address | yes the address is correct
+en | yes:address | yes that's my address
+en | yes | yes that's perfect
+en | yes | yes, that works for me
+en | yes | ok fine go ahead please
+en | yes | yes definitely
+en | yes | okay sounds good to me
+en | yes | yes, all good
+en | yes:reattempt | yes someone will be home
+en | yes:reattempt | ok deliver on that day
+en | yes:reattempt | yes, my brother will be at home, give it to him
+en | yes:rto | yes I don't want it
+en | yes:rto | yes, please return the parcel
+en | yes:prepaid | yes, switch it to online
+en | yes:prepaid | ok I'll pay by UPI
+en | yes:address | yes, that address is right
+en | yes:address | yes please update it
+en | yes | yes please, thank you very much
+en | yes | ok sure thanks
+en | yes | yes yes go ahead
+en | yes | yes that is right
+en | yes | absolutely fine
+en | yes | okay confirm
+en | yes | yes, confirmed from my side
+en | yes | yes proceed
+en | yes | all right, do it
+en | yes | yes that is perfectly fine
+en | yes | yes it is ok
+en | yes | sure no problem
+en | yes | yes bro
+en | yes | ok madam
+en | yes | yes of course
+en | yes | that will be great
+en | yes | yes you are right
+en | yes:reattempt | yes, deliver on friday evening please
+en | yes:reattempt | yes evening works for me
+en | yes:reattempt | ok, send it that evening
+en | yes:reattempt | yes, I'll be at home that day
+en | yes:reattempt | yes, leave it with the security guard
+en | yes:reattempt | sounds good, see you then
+en | yes:reattempt | ok will wait for it
+en | yes:rto | yes return the product
+en | yes:rto | yes I don't need it
+en | yes:rto | yes I am sure, cancel it
+en | yes:prepaid | yes I will pay through gpay
+en | yes:prepaid | ok share the payment link
+en | yes:address | yes this is the right address
+en | yes:address | yes correct, use this address
+en | yes | yes please go for it
+en | yes | yep that's right
+en | yes | yeah all good
+en | yes | ok ok confirmed
+en | yes | yes sir please confirm
+en | yes | yes, kindly do that
+en | yes | sure, please go ahead with it
+en | yes | yes I agree with this
+en | yes | ok fine, do that
+en | yes | correct. please proceed
+en | yes | yes that will work
+en | yes | works for me
+en | yes | yes as you said
+en | yes | yes do the needful
+en | yes:reattempt | yes, friday works
+en | yes:reattempt | ok, I will be available then
+en | yes:reattempt | yes someone will be at home
+en | yes:reattempt | perfect, bring it on friday
+en | yes:reattempt | yes please deliver it that evening
+en | yes:reattempt | yes, please ring the bell
+en | yes:reattempt | ok, my mother will collect it
+en | yes:rto | yes please take it back
+en | yes:rto | yes cancel the order please
+en | yes:rto | yes, I no longer want it
+en | yes:rto | ok send it back
+en | yes:prepaid | yes I'll pay online
+en | yes:prepaid | yes please send the link
+en | yes:prepaid | ok I will pay by upi now
+en | yes:address | yes deliver to this address
+en | ask | yes but not sure
+en | ask | yes maybe
+en | ask | ok let me think
+en | ask | ok let me check with my wife
+en | ask | yes I think so
+en | ask | I guess yes
+en | ask | I guess so
+en | ask | probably yes
+en | ask | yes if my brother is home
+en | ask | ok if possible
+en | ask | yes?
+en | ask | yes what
+en | ask | yes who is this
+en | ask | yes tell me
+en | ask | yes I am here
+en | ask | yes speaking
+en | ask | ok I will see
+en | ask | ok I will let you know
+en | ask | ok will confirm later
+en | ask | yes later
+en | ask | ok wait
+en | ask | ok hold on
+en | ask | sure, but what about the money
+en | ask | yes I got the message
+en | ask | yes I know
+en | ask | ok but why
+en | ask | not sure, ok
+en | ask | yes no
+en | ask | hmm
+en | ask | right now I can't say
+en | ask | I am not sure that is right
+en | ask | is that correct
+en | ask | should I say yes
+en | ask | can I say yes later
+en | ask | do I have to confirm
+en | ask | fine, but I was not told
+en | ask | how do I confirm
+en | ask | what happens if I say yes
+en | ask | yes I already told your boy
+en | ask | ok ask my husband
+en | ask | yes ask my mother
+en | ask | ok whatever
+en | ask | yes yes I am listening
+en | ask | ok not now
+en | ask | right, so what is this about
+en | ask | yes this is Priya
+en | ask | done with this nonsense
+en | ask | I was right here
+en | ask | ok one minute
+en | ask | correct me if I am wrong
+en | ask | yes I have a question
+en | ask | ok I need time
+en | ask | sure about what
+en | ask | yes the last one was wrong
+en | ask | yes my neighbour said the same
+en | ask | ok I will discuss at home
+en | ask | ok but I'm travelling
+en | ask | ok let me see
+en | ask | sure, give me five minutes
+en | ask | ok my son will tell you
+en | ask | yes and also my other order
+en | ask | yes I have been waiting for so long
+en | ask | ok so now what
+en | ask | yes I did receive a call
+en | ask | right, I remember
+en | ask | yes yes I know all that
+en | ask | okay I'm driving, will reply soon
+en | ask | sure I'll check and get back
+en | ask | fine, I'm fed up
+en | ask | yes your delivery boy was rude
+en | ask | ok I'm in a meeting
+en | ask | done talking to you people
+en | ask | yes that is what I told him
+en | ask | ok I'm thinking
+en | ask | yes could be
+en | ask | ok depends
+en | ask | yes the driver has my number
+en | ask | ok tell me more
+en | ask | sure?
+en | ask | perfect, another delay
+en | ask | yes I have a complaint
+en | ask | yes I paid already
+en | ask | ok I got it
+en | ask | yes it is still not here
+en | ask | correct address was already given
+en | ask | ok 🤔
+en | ask | yes in some time
+en | ask | hello yes
+en | ask | yes hello
+en | ask | ok I understand
+en | ask | ok understood your point
+en | ask | not yes
+en | ask | I never said yes
+en | ask | I said yes to him last time
+en | ask | he said ok and left
+en | ask:rto | yes I want it
+en | ask:rto | ok deliver it
+en | ask:rto | yes bring it tomorrow
+en | ask:rto | yes don't return it
+en | ask:rto | ok keep it
+en | ask:rto | yes I will take it
+en | ask:rto | yes this is my order
+en | ask:prepaid | yes I will pay cash
+en | ask:prepaid | ok cash only
+en | ask:prepaid | yes deliver it
+en | ask:address | yes but flat number is wrong
+en | ask:address | yes near the temple
+en | ask:reattempt | yes earlier is better
+en | ask:reattempt | yes saturday evening
+en | ask:reattempt | ok morning
+en | ask:reattempt | yes a bit later
+en | ask | yes about that
+en | ask | yes my parcel
+en | ask | yes the order
+en | ask | ok time
+en | ask | yes the payment
+en | ask | ok hello are you there
+en | ask:rto | ok leave it
+en | ask:rto | sure, drop it at the gate
+en | ask:rto | yes send it to my home
+en | ask:prepaid | yes return it
+en | ask:address | yes my address
+en | ask:rto | yes send it
+en | ask:rto | yes try again
+en | ask:prepaid | yes try again
+en | ask:reattempt,address,prepaid,rto | yes, I was out yesterday
+en | ask | yes, I was busy
+en | ask | yes hi
+en | ask | ok ok I will tell you
+en | ask | yes, one more thing
+en | ask | yes and one question
+en | ask | ok let me see what I can do
+en | ask | yes I am at work now
+en | ask | okay I'll think about it
+en | ask | yes but call my husband
+en | ask | right, got it
+en | ask | yes who gave you my number
+en | ask | sure, whenever
+en | ask | yes I spoke to someone already
+en | ask | ok I am confused
+en | ask | fine, whatever you say is useless
+en | ask | yes I was at home the whole day
+en | ask | ok how long will it take
+en | ask | yes same problem again
+en | ask | yes that was not my fault
+en | ask | ok I need to check my schedule
+en | ask | yes? tell me
+en | ask | correct, he never called
+en | ask | yes yes blah blah
+en | ask | ok tell your manager to call
+en | ask | yes the price is too high
+en | ask | ok I am busy right now
+en | ask | yes and cancel my other order
+en | ask:rto | yes give it to me
+en | ask:rto | ok I'll keep it
+en | ask:rto | yes send it tomorrow
+en | ask:rto | yes I like it
+en | ask:rto | sure deliver again
+en | ask:prepaid | yes I have cash
+en | ask:prepaid | ok cash is ready
+en | ask:prepaid | yes how much
+en | ask:address | yes but new flat
+en | ask:address | yes I moved
+en | ask | yes I got your message
+en | ask | ok what next
+en | ask | yes but the box was open
+en | ask | ok who will come
+en | ask | yes I already told you
+en | ask | sure if my husband agrees
+en | ask | yes maybe later
+en | ask | ok will inform you
+en | ask | yes I called customer care
+en | ask | yes that is my number
+en | ask | ok give me two minutes
+en | ask | yes, it is Rahul here
+en | ask | fine but not on friday
+en | ask | yes I want to talk to a person
+en | ask | ok lol
+en | ask | yes yes always the same story
+en | ask:rto | yes I still want it
+en | ask:rto | ok bring it again
+en | ask:rto | yes please deliver
+en | ask:prepaid | ok but no online payment
+en | ask:address | yes but wrong pincode
+en | ask:address | ok house number is different
+
+hinglish | yes | haan
+hinglish | yes | haan ji
+hinglish | yes | ji haan
+hinglish | yes | theek hai
+hinglish | yes | thik hai bhai
+hinglish | yes | haan kar do
+hinglish | yes | haan bilkul
+hinglish | yes | ok kar dijiye
+hinglish | yes | haan sahi hai
+hinglish | yes | pakka
+hinglish | yes | chalega
+hinglish | yes | haan confirm hai
+hinglish | yes | confirm karo
+hinglish | yes | haan confirm kar do
+hinglish | yes | ji bilkul
+hinglish | yes | ok ji
+hinglish | yes | theek hai kar do
+hinglish | yes | haan yahi sahi hai
+hinglish | yes | bilkul sahi
+hinglish | yes | accha theek hai
+hinglish | yes | haan theek rahega
+hinglish | yes | haan manzoor hai
+hinglish | yes | haan bhai pakka
+hinglish | yes | haan ji kar dijiye
+hinglish | yes | theek hai bhaiya
+hinglish | yes | ok done hai
+hinglish | yes | haan ho jayega
+hinglish | yes | haan chalega bhai
+hinglish | yes | thik h
+hinglish | yes | hn
+hinglish | yes | haan ji bilkul sahi
+hinglish | yes | haan kardo please
+hinglish | yes | ji haan theek hai dhanyawad
+hinglish | yes:reattempt | haan bhej do
+hinglish | yes:reattempt | haan friday shaam theek hai
+hinglish | yes:reattempt | haan ghar pe rahunga
+hinglish | yes:reattempt | theek hai aa jao
+hinglish | yes:reattempt | haan us din le lunga
+hinglish | yes:rto | haan wapas kar do
+hinglish | yes:rto | haan return kar dijiye
+hinglish | yes:prepaid | haan online kar dunga
+hinglish | yes:prepaid | haan link bhej do
+hinglish | yes:address | haan yahi address hai
+hinglish | yes | haan ji confirm kar dijiye
+hinglish | yes | haan same rakho
+hinglish | yes:reattempt | haan main ghar pe hi rahunga
+hinglish | yes:reattempt | ok bhaiya le aana
+hinglish | yes:reattempt | haan usi time aa jana
+hinglish | yes:address | haan pata sahi hai
+hinglish | yes | haan ji sahi hai kar do
+hinglish | yes | ok thik hai
+hinglish | yes | haan pakka kar dijiye
+hinglish | yes | ji haan yahi theek hai
+hinglish | yes:reattempt | haan us din ghar pe hi rahunga
+hinglish | yes:reattempt | haan friday ko bhej dena
+hinglish | yes:rto | haan mujhe nahi chahiye
+hinglish | yes:rto | haan wapas bhej dijiye
+hinglish | yes:prepaid | haan upi se kar dunga
+hinglish | yes:address | haan yahi sahi address hai
+hinglish | yes | haan bilkul sahi
+hinglish | yes | ha kar do bhai
+hinglish | yes | theek hai confirm kar do
+hinglish | yes | haan ji confirm
+hinglish | yes | ok ji done
+hinglish | yes:reattempt | haan us din le aana
+hinglish | yes:reattempt | theek hai main ghar par milunga
+hinglish | yes:reattempt | haan shaam ko theek hai
+hinglish | yes:rto | haan cancel kar do
+hinglish | yes:address | haan address sahi hai
+hinglish | ask | haan par pehle batao
+hinglish | ask | haan shayad
+hinglish | ask | theek hai dekhte hai
+hinglish | ask | haan dekhta hu
+hinglish | ask | haan sochna padega
+hinglish | ask | theek hai soch ke batata hu
+hinglish | ask | haan boliye
+hinglish | ask | haan bolo
+hinglish | ask | haan kaun
+hinglish | ask | ok baad me batata hu
+hinglish | ask | haan baad me
+hinglish | ask | haan agar ghar pe hua to
+hinglish | ask | theek hai lekin
+hinglish | ask | haan ruk jao
+hinglish | ask | haan wife se puchna padega
+hinglish | ask | haan pata nahi
+hinglish | ask | lagta hai theek hai
+hinglish | ask | sahi hai kya
+hinglish | ask | confirm kaise karu
+hinglish | ask | haan main hi hu
+hinglish | ask | haan message mila
+hinglish | ask | haan ji main sun raha hu
+hinglish | ask | haan par paisa
+hinglish | ask | acha ye kya hai
+hinglish | ask | theek nahi hai
+hinglish | ask | haan ek minute
+hinglish | ask | bilkul nahi
+hinglish | ask | pakka nahi bol sakta
+hinglish | ask | haan ye kis baare me hai
+hinglish | ask | haan maine bola tha
+hinglish | ask | haan suno
+hinglish | ask | haan ji kahiye
+hinglish | ask | haan kya hua
+hinglish | ask | theek hai main dekh ke batati hu
+hinglish | ask | haan papa se baat karke
+hinglish | ask | haan abhi busy hu
+hinglish | ask | haan call aaya tha
+hinglish | ask | theek hai phir bhi pareshani hai
+hinglish | ask | accha aisa kya
+hinglish | ask | haan mujhe pata hai
+hinglish | ask | haan sun liya
+hinglish | ask | theek hai rehne do
+hinglish | ask | ok bhai samajh gaya
+hinglish | ask | sahi bola tune
+hinglish | ask | haan kal tak batata hu
+hinglish | ask:rto | haan mujhe chahiye
+hinglish | ask:rto | haan bhej do
+hinglish | ask | haan toh
+hinglish | ask | haan pata hai
+hinglish | ask | haan mera parcel
+hinglish | ask | haan order
+hinglish | ask:rto | haan le aao
+hinglish | ask:rto | haan bhej dijiye
+hinglish | ask | haan par abhi nahi
+hinglish | ask | theek hai main bata dunga
+hinglish | ask | haan mummy se pooch lu
+hinglish | ask | haan mera beta bolega
+hinglish | ask | haan aap kaun bol rahe ho
+hinglish | ask | haan dekhte hain
+hinglish | ask | ji main bol rahi hu
+hinglish | ask | haan yaar kya karu
+hinglish | ask | haan lekin paise nahi hai
+hinglish | ask:rto | haan de do mujhe
+hinglish | ask:rto | haan kal bhejna
+hinglish | ask | haan main driving kar raha hu
+hinglish | ask | haan papa se baat karlo
+hinglish | ask | ok par time nahi hai
+
+hi | yes | हाँ
+hi | yes | जी हाँ
+hi | yes | ठीक है
+hi | yes | हाँ कर दीजिए
+hi | yes | बिल्कुल सही
+hi | yes | जी बिल्कुल
+hi | yes | हाँ यही सही है
+hi | yes | हाँ जी ठीक है
+hi | yes | पक्का
+hi | yes | हाँ मंजूर है
+hi | yes | सही है
+hi | yes | हाँ धन्यवाद
+hi | yes | हाँ बिल्कुल ठीक है
+hi | yes | जी हाँ कर दीजिए
+hi | yes | ठीक है भैया
+hi | yes | हाँ चलेगा
+hi | yes:reattempt | हाँ भेज दीजिए
+hi | yes:reattempt | हाँ शुक्रवार शाम ठीक है
+hi | yes:rto | हाँ वापस कर दो
+hi | yes | हाँ कन्फर्म कर दीजिए
+hi | yes | ठीक है शुक्रिया
+hi | yes:reattempt | हाँ मैं घर पर रहूँगा
+hi | yes:reattempt | ठीक है आ जाइए
+hi | yes:reattempt | हाँ ले आइए
+hi | yes:rto | जी हाँ रिटर्न कर दीजिए
+hi | yes:prepaid | हाँ ऑनलाइन कर दूँगा
+hi | yes:prepaid | हाँ लिंक भेज दीजिए
+hi | yes:address | हाँ यही पता सही है
+hi | yes | जी हाँ बिल्कुल
+hi | yes:reattempt | हाँ उसी दिन भेज दीजिए
+hi | yes:rto | हाँ मुझे नहीं चाहिए
+hi | yes:prepaid | हाँ यूपीआई से कर दूंगा
+hi | yes | हाँ जी कर दीजिए
+hi | yes | ठीक है कन्फर्म करो
+hi | yes:reattempt | हाँ शुक्रवार को ले आना
+hi | yes:rto | हाँ वापस ले जाइए
+hi | yes:address | हाँ पता सही है
+hi | ask | हाँ शायद
+hi | ask | ठीक है देखते हैं
+hi | ask | हाँ सोचकर बताता हूँ
+hi | ask | हाँ बोलिए
+hi | ask | जी कहिए
+hi | ask | हाँ कौन
+hi | ask | ठीक है बाद में बताऊंगा
+hi | ask | हाँ पर पहले पत्नी से पूछना है
+hi | ask | हाँ मैं ही हूँ
+hi | ask | हाँ मैसेज मिला
+hi | ask | लगता है ठीक है
+hi | ask | क्या यह सही है
+hi | ask | हाँ पता नहीं
+hi | ask | हाँ एक मिनट
+hi | ask | पक्का नहीं कह सकता
+hi | ask | हाँ सुनिए
+hi | ask | हाँ मुझे पता है
+hi | ask | ठीक है घर पर पूछकर बताती हूँ
+hi | ask | हाँ फोन आया था
+hi | ask | जी हाँ बोल रहा हूँ
+hi | ask | हाँ थोड़ा रुको
+hi | ask | हाँ अभी बाहर हूँ
+hi | ask | हाँ पता है
+hi | ask | हाँ तो
+hi | ask:rto | हाँ ले आइए
+hi | ask:rto | हाँ भेज दीजिए
+hi | ask | हाँ मैं बता दूंगा
+hi | ask | हाँ मम्मी से पूछ लूँ
+hi | ask | जी मैं बोल रही हूँ
+hi | ask:rto | हाँ मुझे दे दो
+hi | ask | ठीक है सोच कर बताता हूँ
+hi | ask:rto | हाँ मुझे चाहिए
+
+ta | yes | ஆமா
+ta | yes | சரி
+ta | yes | சரிங்க
+ta | yes | ஆமாம் சரி
+ta | yes | சரி பண்ணுங்க
+ta | yes | ஓகே சரி
+ta | yes | கண்டிப்பா
+ta | yes | ஆமாங்க அதே தான்
+ta | yes | seri
+ta | yes | aama sari
+ta | yes | சரி நன்றி
+ta | yes | ஆமாம் சார்
+ta | yes | சரி அப்படியே பண்ணுங்க
+ta | yes:reattempt | சரி வெள்ளிக்கிழமை சாயங்காலம் வாங்க
+ta | yes:reattempt | சரி கொண்டு வாங்க
+ta | yes | சரி கன்பார்ம் பண்ணுங்க
+ta | yes | ஆமா அதுவே சரி
+ta | yes | ok pannidunga
+ta | yes | sari nandri
+ta | yes:reattempt | ஆமா அனுப்புங்க
+ta | yes:reattempt | சரி நான் வீட்ல இருப்பேன்
+ta | yes:reattempt | sari anupunga
+ta | yes:rto | ஆமா திருப்பி அனுப்பிடுங்க
+ta | yes:rto | ஆமா ரிட்டர்ன் பண்ணுங்க
+ta | yes:prepaid | சரி ஆன்லைன்ல பண்றேன்
+ta | yes:prepaid | சரி லிங்க் அனுப்புங்க
+ta | yes | சரி சார் பண்ணிடுங்க
+ta | yes:reattempt | சரி அன்னைக்கு வீட்ல இருப்பேன்
+ta | yes:rto | ஆமா வேண்டாம்
+ta | yes | ஓகே பண்ணுங்க
+ta | yes:reattempt | சரி வெள்ளிக்கிழமை கொண்டு வாங்க
+ta | yes:rto | ஆமா திருப்பி எடுத்துக்கோங்க
+ta | ask | சரி பார்க்கலாம்
+ta | ask | ஆமா யோசிச்சு சொல்றேன்
+ta | ask | சரி அப்புறம் சொல்றேன்
+ta | ask | ஆமா சொல்லுங்க
+ta | ask | ஆமா யாரு
+ta | ask | சரி வீட்ல கேட்டு சொல்றேன்
+ta | ask | ஆமா ஆனா
+ta | ask | சரியா தெரியல
+ta | ask | ஆமா மெசேஜ் வந்துச்சு
+ta | ask | சரி ஒரு நிமிஷம்
+ta | ask | seri paakalam
+ta | ask | aama sollunga
+ta | ask | சரி அப்பா கிட்ட கேக்கணும்
+ta | ask | ஆமா தெரியும்
+ta | ask | சரி நாளைக்கு சொல்றேன்
+ta | ask | ஆமா நான் தான் பேசுறேன்
+ta | ask:rto | ஆமா அனுப்புங்க
+ta | ask | சரி யோசிக்கிறேன்
+ta | ask | ஆமா கொஞ்சம் பொறுங்க
+ta | ask:rto | ஆமா எனக்கு குடுங்க
+ta | ask:rto | ஆமா எனக்கு வேணும்
+
+te | yes | అవును
+te | yes | సరే
+te | yes | సరే అండి
+te | yes | అవును సరే
+te | yes | సరే చేయండి
+te | yes | avunu
+te | yes | sare andi
+te | yes | ok sare
+te | yes | అవును సార్
+te | yes | సరే అలాగే చేయండి
+te | yes:reattempt | సరే పంపండి
+te | yes | అవును, కన్ఫర్మ్ చేయండి
+te | yes | సరే ధన్యవాదాలు
+te | yes | అవును అదే సరైనది
+te | yes | ఓకే బాగుంది
+te | yes | sare cheyandi
+te | yes | avunu confirm cheyandi
+te | yes | ha sare
+te | yes:reattempt | సరే తీసుకురండి
+te | yes:reattempt | అవును ఇంట్లో ఉంటాను
+te | yes:reattempt | సరే రండి
+te | yes:reattempt | avunu pampandi
+te | yes:reattempt | sare teesukurandi
+te | yes:reattempt | avunu intlo unta
+te | yes:rto | అవును వెనక్కి పంపండి
+te | yes:rto | avunu return cheyandi
+te | yes:prepaid | అవును ఆన్‌లైన్ చెల్లిస్తాను
+te | yes:prepaid | avunu link pampandi
+te | yes | అవును అండి కన్ఫర్మ్
+te | yes:reattempt | సరే ఆ రోజు పంపండి
+te | yes:rto | అవును నాకు వద్దు
+te | yes:reattempt | సరే శుక్రవారం తీసుకురండి
+te | yes:rto | అవును వెనక్కి తీసుకెళ్ళండి
+te | yes:prepaid | అవును లింక్ పంపండి
+te | ask | సరే చూద్దాం
+te | ask | అవును ఆలోచించి చెప్తాను
+te | ask | సరే తర్వాత చెప్తాను
+te | ask | అవును చెప్పండి
+te | ask | సరే ఇంట్లో అడిగి చెప్తా
+te | ask | అవును ఎవరు
+te | ask | sare chuddam
+te | ask | avunu cheppandi
+te | ask | sare tarvata chepta
+te | ask | avunu kani
+te | ask | అవును తెలుసు
+te | ask | సరే మా ఆయన్ని అడగాలి
+te | ask | అవును నేనే మాట్లాడుతున్నాను
+te | ask | sare alochista
+te | ask:rto | అవును పంపేయండి
+te | ask:prepaid | అవును మళ్ళీ పంపండి
+te | ask | సరే ఆలోచిస్తాను
+te | ask | అవును కొంచెం ఆగండి
+te | ask:rto | అవును నాకు ఇవ్వండి
+te | ask:rto | అవును నాకు కావాలి
+
+kn | yes | ಹೌದು
+kn | yes | ಸರಿ
+kn | yes | ಸರಿ ಮಾಡಿ
+kn | yes | howdu sari
+kn | yes | ಹೌದು ಸರ್
+kn | yes:reattempt | ಸರಿ ಕಳಿಸಿ
+kn | yes | ಹೌದು ಕನ್ಫರ್ಮ್ ಮಾಡಿ
+kn | yes | ಸರಿ ಧನ್ಯವಾದ
+kn | yes | ಹೌದು ಅದೇ ಸರಿ
+kn | yes | howdu madi
+kn | yes | sari madi
+kn | yes:reattempt | ಸರಿ ತನ್ನಿ
+kn | yes:reattempt | ಹೌದು ಮನೇಲಿ ಇರ್ತೀನಿ
+kn | yes:reattempt | ಸರಿ ಬನ್ನಿ
+kn | yes:reattempt | sari kalsi
+kn | yes:rto | ಹೌದು ವಾಪಸ್ ಕಳಿಸಿ
+kn | yes:prepaid | ಹೌದು ಆನ್‌ಲೈನ್ ಕಟ್ತೀನಿ
+kn | yes:prepaid | ಸರಿ ಲಿಂಕ್ ಕಳಿಸಿ
+kn | yes | ಹೌದು ಸರಿ ಮಾಡಿ
+kn | yes:reattempt | ಸರಿ ಅವತ್ತೇ ಕಳಿಸಿ
+kn | yes:rto | ಹೌದು ವಾಪಸ್ ತಗೊಳ್ಳಿ
+kn | ask | ಸರಿ ನೋಡೋಣ
+kn | ask | ಹೌದು ಯೋಚಿಸಿ ಹೇಳ್ತೀನಿ
+kn | ask | ಸರಿ ಆಮೇಲೆ ಹೇಳ್ತೀನಿ
+kn | ask | ಹೌದು ಹೇಳಿ
+kn | ask | ಹೌದು ಯಾರು
+kn | ask | sari nodona
+kn | ask | howdu heli
+kn | ask | ಹೌದು ಗೊತ್ತು
+kn | ask | ಸರಿ ಮನೇಲಿ ಕೇಳಬೇಕು
+kn | ask | ಸರಿ ಯೋಚಿಸ್ತೀನಿ
+kn | ask:rto | ಹೌದು ನನಗೆ ಕೊಡಿ
+kn | ask:rto | ಹೌದು ನನಗೆ ಬೇಕು
+
+ml | yes | അതെ
+ml | yes | ശരി
+ml | yes | അതെ ശരി
+ml | yes | sheri
+ml | yes | അതെ സാർ
+ml | yes:reattempt | ശരി അയച്ചോളൂ
+ml | yes | അതെ കൺഫേം ചെയ്യൂ
+ml | yes | ശരി നന്ദി
+ml | yes | അതെ അത് മതി
+ml | yes | sheri cheyyu
+ml | yes | athe sheri
+ml | yes:reattempt | ശരി കൊണ്ടുവരൂ
+ml | yes:reattempt | അതെ വീട്ടിൽ ഉണ്ടാകും
+ml | yes:reattempt | ശരി വന്നോളൂ
+ml | yes:reattempt | sheri kondu varu
+ml | yes:rto | അതെ തിരിച്ചയക്കൂ
+ml | yes:prepaid | ശരി ലിങ്ക് അയക്കൂ
+ml | yes:prepaid | അതെ ഓൺലൈൻ അടയ്ക്കാം
+ml | yes | അതെ ശരിയാണ്
+ml | yes:reattempt | ശരി അന്ന് കൊണ്ടുവരൂ
+ml | yes | ശരി ചെയ്തോളൂ
+ml | yes:rto | അതെ തിരിച്ചെടുത്തോളൂ
+ml | ask | ശരി നോക്കാം
+ml | ask | അതെ ആലോചിച്ചു പറയാം
+ml | ask | ശരി പിന്നെ പറയാം
+ml | ask | അതെ പറയൂ
+ml | ask | അതെ ആരാ
+ml | ask | sheri nokkam
+ml | ask | athe parayu
+ml | ask | അതെ അറിയാം
+ml | ask | ശരി ഭർത്താവിനോട് ചോദിക്കണം
+ml | ask | ശരി ആലോചിക്കട്ടെ
+ml | ask:rto | അതെ എനിക്ക് വേണം
+
+mr | yes | हो
+mr | yes | हो चालेल
+mr | yes | ठीक आहे
+mr | yes | ho chalel
+mr | yes | हो सर
+mr | yes:reattempt | हो पाठवा
+mr | yes | हो कन्फर्म करा
+mr | yes | ठीक आहे धन्यवाद
+mr | yes | हो तेच बरोबर आहे
+mr | yes | ho kara
+mr | yes | ho thik aahe
+mr | yes:reattempt | हो घेऊन या
+mr | yes:reattempt | हो मी घरी असेन
+mr | yes:reattempt | ठीक आहे या
+mr | yes:reattempt | ho pathva
+mr | yes:rto | हो परत पाठवा
+mr | yes:rto | हो परत घेऊन जा
+mr | yes:prepaid | हो ऑनलाइन भरतो
+mr | yes:prepaid | हो लिंक पाठवा
+mr | yes | हो नक्की
+mr | yes:reattempt | हो त्या दिवशी पाठवा
+mr | yes | हो करा
+mr | ask | ठीक आहे बघतो
+mr | ask | हो विचार करून सांगतो
+mr | ask | हो नंतर सांगतो
+mr | ask | हो बोला
+mr | ask | हो कोण
+mr | ask | ho bagh to
+mr | ask | ho bola
+mr | ask | हो माहित आहे
+mr | ask | ठीक आहे घरी विचारतो
+mr | ask | ठीक आहे मी सांगतो
+
+gu | yes | હા
+gu | yes | હા બરાબર
+gu | yes | બરાબર છે
+gu | yes | haa barabar
+gu | yes | હા સાહેબ
+gu | yes:reattempt | હા મોકલી દો
+gu | yes | હા કન્ફર્મ કરો
+gu | yes | બરાબર છે આભાર
+gu | yes | હા એ જ બરાબર છે
+gu | yes | haa kari do
+gu | yes | ha barabar che
+gu | yes:reattempt | હા લઈ આવો
+gu | yes:reattempt | હા હું ઘરે હોઈશ
+gu | yes:reattempt | સારું આવો
+gu | yes:reattempt | haa mokli do
+gu | yes:rto | હા પાછું મોકલી દો
+gu | yes:prepaid | હા ઓનલાઇન ચૂકવીશ
+gu | yes:prepaid | હા લિંક મોકલો
+gu | yes | હા ચોક્કસ
+gu | yes:reattempt | હા એ દિવસે મોકલજો
+gu | yes | હા કરી દો
+gu | yes:rto | હા પાછું લઈ જાઓ
+gu | ask | હા જોઈએ
+gu | ask | હા વિચારીને કહું
+gu | ask | હા પછી કહીશ
+gu | ask | હા બોલો
+gu | ask | હા કોણ
+gu | ask | haa bolo
+gu | ask | haa joie pachi
+gu | ask | હા ખબર છે
+gu | ask | હા ઘરે પૂછીને કહું
+gu | ask | હા હું કહીશ
+
+bn | yes | হ্যাঁ
+bn | yes | ঠিক আছে
+bn | yes | হ্যাঁ ঠিক আছে
+bn | yes | hyan thik ache
+bn | yes | হ্যাঁ দাদা
+bn | yes:reattempt | হ্যাঁ পাঠিয়ে দিন
+bn | yes | হ্যাঁ কনফার্ম করুন
+bn | yes | ঠিক আছে ধন্যবাদ
+bn | yes | হ্যাঁ এটাই ঠিক
+bn | yes | hyan kore din
+bn | yes | thik ache dada
+bn | yes:reattempt | হ্যাঁ নিয়ে আসুন
+bn | yes:reattempt | হ্যাঁ আমি বাড়িতে থাকব
+bn | yes:reattempt | ঠিক আছে আসুন
+bn | yes:reattempt | hyan pathiye din
+bn | yes:rto | হ্যাঁ ফেরত পাঠিয়ে দিন
+bn | yes:prepaid | হ্যাঁ অনলাইনে দেব
+bn | yes:prepaid | হ্যাঁ লিঙ্ক পাঠান
+bn | yes | হ্যাঁ নিশ্চয়ই
+bn | yes:reattempt | হ্যাঁ ওই দিন পাঠাবেন
+bn | yes | হ্যাঁ করে দিন
+bn | yes:rto | হ্যাঁ ফেরত নিয়ে যান
+bn | ask | ঠিক আছে দেখি
+bn | ask | হ্যাঁ ভেবে বলছি
+bn | ask | হ্যাঁ পরে বলব
+bn | ask | হ্যাঁ বলুন
+bn | ask | হ্যাঁ কে
+bn | ask | hyan bolun
+bn | ask | thik ache dekhi
+bn | ask | হ্যাঁ জানি
+bn | ask | ঠিক আছে বাড়িতে জিজ্ঞেস করে বলছি
+bn | ask | হ্যাঁ আমি জানাব
+
+as | yes | হয়
+as | yes | ঠিক আছে
+as | yes | হয় ঠিক আছে
+as | yes | হয় দাদা
+as | yes:reattempt | হয় পঠিয়াই দিয়ক
+as | yes | হয় কনফাৰ্ম কৰক
+as | yes | ঠিক আছে ধন্যবাদ
+as | yes | hoi thik ase
+as | yes:reattempt | হয় লৈ আহক
+as | yes:reattempt | হয় মই ঘৰত থাকিম
+as | yes:reattempt | ঠিক আছে আহক
+as | yes:rto | হয় ঘূৰাই পঠাওক
+as | yes:prepaid | হয় অনলাইনত দিম
+as | yes:prepaid | হয় লিংক পঠাওক
+as | yes | হয় নিশ্চয়
+as | yes | হয় কৰি দিয়ক
+as | yes:rto | হয় ঘূৰাই লৈ যাওক
+as | ask | ঠিক আছে চাওঁ
+as | ask | হয় ভাবি কম
+as | ask | হয় পিছত কম
+as | ask | হয় কওক
+as | ask | হয় কোন
+as | ask | হয় জানো
+as | ask | ঠিক আছে ঘৰত সুধি কম
+as | ask | হয় মই জনাম
+
+pa | yes | ਹਾਂ
+pa | yes | ਹਾਂ ਜੀ
+pa | yes | ਠੀਕ ਹੈ
+pa | yes | haan ji theek hai
+pa | yes | ਹਾਂ ਵੀਰ ਜੀ
+pa | yes:reattempt | ਹਾਂ ਭੇਜ ਦਿਓ
+pa | yes | ਹਾਂ ਕਨਫਰਮ ਕਰੋ
+pa | yes | ਠੀਕ ਹੈ ਧੰਨਵਾਦ
+pa | yes | ਹਾਂ ਇਹੀ ਸਹੀ ਹੈ
+pa | yes | haan ji kar deo
+pa | yes:reattempt | ਹਾਂ ਲੈ ਆਓ
+pa | yes:reattempt | ਹਾਂ ਮੈਂ ਘਰ ਹੋਵਾਂਗਾ
+pa | yes:reattempt | ਠੀਕ ਹੈ ਆ ਜਾਓ
+pa | yes:reattempt | haan bhej deo
+pa | yes:rto | ਹਾਂ ਵਾਪਸ ਭੇਜ ਦਿਓ
+pa | yes:prepaid | ਹਾਂ ਆਨਲਾਈਨ ਕਰ ਦਿਆਂਗਾ
+pa | yes:prepaid | ਹਾਂ ਲਿੰਕ ਭੇਜੋ
+pa | yes | ਹਾਂ ਜੀ ਬਿਲਕੁਲ
+pa | yes:reattempt | ਹਾਂ ਉਸ ਦਿਨ ਭੇਜ ਦਿਓ
+pa | yes | ਹਾਂ ਕਰ ਦਿਓ
+pa | yes:rto | ਹਾਂ ਵਾਪਸ ਲੈ ਜਾਓ
+pa | ask | ਠੀਕ ਹੈ ਦੇਖਦੇ ਹਾਂ
+pa | ask | ਹਾਂ ਸੋਚ ਕੇ ਦੱਸਦਾ
+pa | ask | ਹਾਂ ਬਾਅਦ ਵਿੱਚ ਦੱਸਾਂਗਾ
+pa | ask | ਹਾਂ ਦੱਸੋ
+pa | ask | ਹਾਂ ਕੌਣ
+pa | ask | haan ji dasso
+pa | ask | ਹਾਂ ਪਤਾ ਹੈ
+pa | ask | ਠੀਕ ਹੈ ਘਰ ਪੁੱਛ ਕੇ ਦੱਸਦੀ ਹਾਂ
+pa | ask | ਹਾਂ ਮੈਂ ਦੱਸਾਂਗਾ
+
+or | yes | ହଁ
+or | yes | ଠିକ ଅଛି
+or | yes | ହଁ ଠିକ ଅଛି
+or | yes | ହଁ ଭାଇ
+or | yes:reattempt | ହଁ ପଠାଇ ଦିଅନ୍ତୁ
+or | yes | ହଁ କନଫର୍ମ କରନ୍ତୁ
+or | yes | ଠିକ ଅଛି ଧନ୍ୟବାଦ
+or | yes | han thik achhi
+or | yes:reattempt | ହଁ ନେଇ ଆସନ୍ତୁ
+or | yes:reattempt | ହଁ ମୁଁ ଘରେ ଥିବି
+or | yes:reattempt | ଠିକ ଅଛି ଆସନ୍ତୁ
+or | yes:rto | ହଁ ଫେରାଇ ଦିଅନ୍ତୁ
+or | yes:prepaid | ହଁ ଅନଲାଇନ ଦେବି
+or | yes:prepaid | ହଁ ଲିଙ୍କ ପଠାନ୍ତୁ
+or | yes | ହଁ ନିଶ୍ଚୟ
+or | yes | ହଁ କରିଦିଅନ୍ତୁ
+or | yes:rto | ହଁ ଫେରାଇ ନିଅନ୍ତୁ
+or | ask | ଠିକ ଅଛି ଦେଖିବା
+or | ask | ହଁ ଭାବି କହିବି
+or | ask | ହଁ ପରେ କହିବି
+or | ask | ହଁ କୁହନ୍ତୁ
+or | ask | ହଁ କିଏ
+or | ask | ହଁ ଜାଣିଛି
+or | ask | ଠିକ ଅଛି ଘରେ ପଚାରି କହିବି
+or | ask | ହଁ ମୁଁ ଜଣାଇବି
+
+ur | yes | ہاں
+ur | yes | جی ہاں
+ur | yes | ٹھیک ہے
+ur | yes | جی بالکل
+ur | yes | جی بھائی ٹھیک ہے
+ur | yes:reattempt | ہاں بھیج دیں
+ur | yes | ہاں کنفرم کر دیں
+ur | yes | ٹھیک ہے شکریہ
+ur | yes | ہاں یہی صحیح ہے
+ur | yes:reattempt | ہاں لے آئیں
+ur | yes:reattempt | ہاں میں گھر پر ہوں گا
+ur | yes:reattempt | ٹھیک ہے آ جائیں
+ur | yes:rto | ہاں واپس بھیج دیں
+ur | yes:prepaid | ہاں آن لائن کر دوں گا
+ur | yes:prepaid | ہاں لنک بھیج دیں
+ur | yes | جی ہاں بالکل ٹھیک ہے
+ur | yes | ہاں کر دیں
+ur | yes:rto | ہاں واپس لے جائیں
+ur | ask | ٹھیک ہے دیکھتے ہیں
+ur | ask | ہاں سوچ کر بتاتا ہوں
+ur | ask | ہاں بعد میں بتاؤں گا
+ur | ask | جی بولیے
+ur | ask | ہاں کون
+ur | ask | ہاں شاید
+ur | ask | ہاں معلوم ہے
+ur | ask | ٹھیک ہے گھر پوچھ کر بتاتا ہوں
+ur | ask | ہاں میں بتا دوں گا
+ur | ask | ہاں بولیے

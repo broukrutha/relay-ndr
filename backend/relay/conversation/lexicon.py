@@ -720,6 +720,7 @@ CORE: dict = {
     "am": ["am"],  # Punjabi "ਹਾਂ" is "yes" in front of a sentence and "am" at its end
     "yes": [
         "yes", "ok", "sure", "confirm", "confirmed", "correct", "right", "done", "fine", "perfect", "agreed", "haan",
+        "alright", "all right", "all good", "i agree", "we agree", "i accept", "please do", "very good", "great", "excellent", "cool",
         "ji", "jee", "theek", "sahi", "bilkul", "achha", "chalega", "हां", "जी", "ठीक", "सही", "बिल्कुल", "बिलकुल",
         "ओके", "अच्छा", "चलेगा", "यस", "👍", "👌", "✅", "no problem", "no issue", "no issues", "no worries",
         "koi baat nahi", "koi dikkat nahi", "koi problem nahi", "कोई बात नहीं", "कोई दिक्कत नहीं", "book karo",
@@ -768,7 +769,7 @@ CORE: dict = {
     # "no need to change it"
     "no_need": ["no need", "not needed", "don't need", "not necessary", "not required"],
     # Said in a question these ask for confirmation instead of giving it.
-    "weak_yes": ["sure", "confirm", "confirmed", "correct", "right", "done", "fine", "perfect", "theek", "sahi", "achha",
+    "weak_yes": ["cool", "alright", "all right", "all good", "very good", "great", "excellent", "sure", "confirm", "confirmed", "correct", "right", "done", "fine", "perfect", "theek", "sahi", "achha",
                  "ठीक", "सही", "अच्छा", "சரி*", "உறுதி*"],
     "vocatives": [
         "bhai", "bhaiya", "ji", "yaar", "sir", "madam", "mam", "maam", "didi", "uncle", "aunty", "boss", "dear",
@@ -1386,6 +1387,96 @@ CORE |= {
         "call me", "call", "on", "at", "whatsapp", "my", "mera", "meri", "phone", "mobile", "contact", "number", "no", "num", "is",
         "hai", "मेरा", "मेरी", "फोन", "फ़ोन", "मोबाइल", "नंबर", "नम्बर", "है", "என்", "எனது", "போன்", "நம்பர்", "எண்",
     ],
+}
+
+# What may stand beside a yes without taking anything back. consent.py agrees to
+# a change only when every word of the message is a yes, one of these, or the
+# change itself, so a word goes in here only when it can mean nothing else.
+CORE |= {
+    "beside_yes": [
+        "it", "it's", "its", "that", "that's", "thats", "these", "those", "one", "a", "an", "with", "and", "then", "too", "also",
+        "very", "much", "just", "my side", "from my side", "good", "great", "nice", "cool", "super", "excellent", "awesome",
+        "wonderful", "lovely", "all good", "alright", "all right", "agree", "accept", "approve", "approved", "accepted", "proceed", "please do",
+        "go", "ahead", "carry on", "continue", "exactly", "for sure", "sure thing", "do that", "do so", "do this", "do the same", "will do",
+        "do the needful", "needful", "kindly", "pls", "plz", "please", "to it", "by me", "for me", "with me", "for us", "with us",
+        "i agree", "i confirm", "i accept", "i approve", "i'm ok", "i am ok", "i'm okay", "i am okay", "i'm fine", "i am fine",
+        "i'm good", "i am good", "i'm sure", "i am sure", "i'm happy with", "i am happy with", "we agree", "we confirm", "we are ok",
+        "i'm confirming", "i am confirming", "i do", "you can", "you may", "you can go ahead", "you may go ahead", "you may proceed",
+        "can proceed", "same", "as it is", "as is", "as discussed", "as you said", "as mentioned", "of", "works", "fine with", "ok with",
+        "would be", "should be fine", "should be ok", "suits me", "suits us", "deal", "why not", "yes i am", "my answer is", "is my answer",
+        "hai", "h", "he", "hain", "ho jayega", "ho jaega", "ho jayegi", "hoga", "rahega", "rahegi", "theek", "thik", "sab", "sab theek", "aage badho",
+        "aage badhiye", "mere liye", "meri taraf se", "humari taraf se", "mujhe manzoor", "mujhe manjoor", "ji", "toh", "wahi",
+        "yahi", "ye", "yeh", "isi", "usi", "waise hi", "aise hi", "kar sakte", "kar sakte ho", "kar sakte hain", "bhaiya", "badhiya",
+        "है", "हैं", "रहेगा", "रहेगी", "हो जाएगा", "हो जायेगा", "सब", "आगे बढ़ो", "आगे बढ़िए", "मेरी तरफ से", "मुझे मंजूर", "मुझे मंज़ूर", "वही",
+        "यही", "यह", "ये", "वैसे ही", "ऐसे ही", "कर सकते हैं", "कर सकते हो", "बढ़िया", "तो", 
+        "அப்படியே*", "அதே", "அது*", "இது*", "தான்*", "நல்லது*", "நல்லா இருக்கு*", "எனக்கு", "எனக்கு ஓகே", "எல்லாம்", "ரொம்ப", "appadiye", "athe", "adhe",
+        "atha", "thaan", "dhaan", "than", "nga", "romba", "nallathu",
+        "😊", "🙂", "😀", "😃", "😄", "😁", "❤", "💯", "👏", "🎉", "🤝", "👋", "💐", "🌹", "😍", "🫡", "🙌", "☑", "✔",
+        "so much", "a lot", "aap kar sakte", "ekdum", "ek dum", "एकदम", "fine by me", "for me", "for us",
+        "perfectly", "you are right", "you're right", "totally", "completely",
+        "will work", "that will work", "that works",
+    ],
+    # to "Book Friday, evening?"
+    "beside_booking": [
+        "at that time", "for that time", "that time", "on time", "in time", "then",
+        "i'll be home", "i will be home", "i'll be at home", "i will be at home", "i am home then", "i'll be there", "i will be there",
+        "i'll be available", "i will be available", "i am available", "i'm available", "available", "i will be free", "i'll be free", "we will be home",
+        "we'll be home", "someone will be home", "someone will be there", "i'll take it then", "i will take it then", "i will receive it",
+        "i'll receive it", "i will collect it", "i'll collect it", "i will take it", "i'll take it", "works", "suits", "convenient", "suitable",
+        "don't be late", "don't forget", "don't delay", "don't miss", "same day", "give it to him", "give it to her", "give it to them", "same time", "same slot", "to my home", "to my house",
+        "ghar pe rahunga", "ghar pe rahungi", "ghar par rahunga", "ghar par rahungi", "ghar pe hu", "main ghar pe rahunga", "main ghar pe hi rahunga", "main ghar pe hi rahungi", "main ghar pe honga", "main ghar pe hoon",  "main ghar pe rahungi",
+        "main ghar par rahunga", "main ghar par rahungi", "ghar pe hi rahunga", "ghar pe hi rahungi", "ghar pe honge", "ghar pe rahenge",
+        "le lunga", "le lungi", "le lenge", "le loonga", "le loongi", "main le lunga", "main le lungi", "us din", "usi din", "us time", "usi time",
+        "us waqt", "tab", "tabhi", "aa jao", "aa jaiye", "aa jana", "aa jaana", "aajao", "aa sakte ho", "aa sakte hain", "bhej do", "bhej dijiye",
+        "bhej dena", "bhejwa do", "de do", "de dijiye", "de dena", "de jao", "de jaiye", "le aao", "le aaiye", "le aana",
+        "घर पर रहूंगा", "घर पर रहूँगा", "घर पर रहूंगी", "घर पर रहूँगी", "घर पे रहूंगा", "घर पे रहूंगी", "मैं घर पर रहूंगा", "मैं घर पर रहूंगी",
+        "ले लूंगा", "ले लूँगा", "ले लूंगी", "ले लूँगी", "ले लेंगे", "उस दिन", "उसी दिन", "उस समय", "उसी समय", "तब", "आ जाओ", "आ जाइए", "आ जाना",
+        "भेज दो", "भेज दीजिए", "भेज देना", "दे दो", "दे दीजिए", "दे देना", "दे जाओ", "ले आओ", "ले आइए", "ले आना",
+        "கொண்டு வாங்க*", "கொண்டு வந்து*", "கொண்டு வரலாம்*", "எடுத்துட்டு வாங்க*", "குடுங்க*", "கொடுங்க*", "குடுத்துடுங்க*", "கொடுத்துடுங்க*", "வரலாம்*",
+        "வீட்ல இருப்பேன்*", "வீட்டில் இருப்பேன்*", "வீட்டுல இருப்பேன்*", "நான் வீட்ல இருப்பேன்*", "அன்னைக்கு*", "அந்த நேரம்*", "அந்த டைம்*", "veetla irupen",
+        "veetla iruppen", "kondu vaanga", "kondu vanga", "vaanga", "vanga", "kudunga", "anupunga", "anuppunga",
+        "for that day", "on that day", "at that slot", "in that slot", "for the same time",
+        "try again", "once again", "come again",
+        "see you", "see you then", "see him then", "will be waiting", "will wait for it", "will wait for you", "will wait for him", "that day itself",
+        "someone will be at home", "someone will be there", "someone will be home", "ghar par milunga", "ghar par milungi", "ghar pe milunga", "ghar pe milungi", "main ghar par milunga", "main ghar pe milunga",
+    ],
+    "beside_address": [
+        "that's my address", "that is my address", "this is my address", "it is my address", "this address", "that address", "new address", "same address", 
+        "my home", "my house", "deliver there", "deliver here", "send there", "send here", "use this", "use it", "update it", "please update", "update the address", "save it", "there",
+        "yahi pata", "yahi address", "naya pata", "naya address", "mera address", "mera pata", "yahan", "yahi hai", "wahan", "bhej do", "bhej dijiye",
+        "यही पता", "नया पता", "मेरा पता", "यहाँ", "यहां", "यहीं", "वहीं", "भेज दो", "भेज दीजिए",
+        "இந்த*", "புது*", "அனுப்புங்க*",
+        "now", "sahi pata", "pata sahi", "pata theek", "pata yahi", "isi pate", "isi pate par", "usi pate", "usi pate par", "सही पता", "पता सही", "पता ठीक",
+    ],
+    "beside_payment": [
+        "i'll pay online", "i will pay online", "i can pay online", "i want to pay online", "pay now", "i will pay now", "i'll pay now", "pay it online",
+        "prepaid", "switch", "switch it", "change it", "change to prepaid", "change to online", "change it to prepaid", "change it to online", "switch to online", "switch it to online", "switch to prepaid", "pay by", "pay with", "pay through", "pay via", "i'll pay", "i will pay", "badal do", "badal dijiye", "बदल दो", "बदल दीजिए", "மாத்துங்க*", "மாத்திடுங்க*", "மாற்றுங்க*", "make it prepaid", "convert to prepaid", "send me the link", "send the link", "send link", "send me link",
+        "share the link", "share link", "through", "via", "using", "by", "i will use", "i'll use",
+        "online kar dunga", "online kar dungi", "online kardunga", "online kardungi", "online kar denge", "online karunga", "online karungi", "online de dunga",
+        "online de dungi", "online pay kar dunga", "online pay kar dungi", "pay kar dunga", "pay kar dungi", "payment kar dunga", "payment kar dungi",
+        "online payment", "payment online", "bhej do", "bhej dijiye", "bhejiye", "bhejo", "main online", "main pay", "main payment", "ऑनलाइन कर दूंगा", "ऑनलाइन कर दूँगा", "ऑनलाइन कर दूंगी",
+        "ऑनलाइन कर दूँगी", "ऑनलाइन दे दूंगा", "ऑनलाइन दे दूंगी", "ऑनलाइन पेमेंट", "ऑनलाइन भुगतान", "भेज दो", "भेज दीजिए", "भेजिए", "भेजो", "मैं ऑनलाइन",
+        "அனுப்புங்க*", "பண்றேன்*", "பண்ணிடறேன்*", "கட்டறேன்*", "கட்டிடறேன்*", "நான் ஆன்லைன்*",
+        "now", "abhi", "अभी", "payment karo", "payment kar do", "payment kar dijiye",
+        "share", "share the payment link", "send the payment link", "upi se", "gpay se", "phonepe se", "paytm se", "se kar dunga", "se kar dungi", "kar dunga", "kar dungi", "से कर दूंगा", "से कर दूँगा", "से कर दूंगी", "कर दूंगा", "कर दूँगा", "कर दूंगी",
+    ],
+    "beside_return": [
+        "i want to return", "i want to return it", "i want to return this", "i want to cancel", "i want to cancel it", "i would like to return it", "return", 
+        "back", "to the sender", "to sender", "to the seller", "to seller", "the sender", "cancel it", "i don't want it", "i do not want it",
+        "wapas", "wapis", "vapas", "waapas", "return kar do", "return kar dijiye", "wapas bhej do", "wapas bhej dijiye", "wapas kar do", "wapas kar dijiye",
+        "wapas le jao", "wapas le jaiye", "le jao", "le jaiye", "cancel kar do", "cancel kar dijiye", "वापस", "वापस कर दो", "वापस कर दीजिए", "वापस भेज दो", "वापस भेज दीजिए",
+        "वापस ले जाओ", "वापस ले जाइए", "रिटर्न कर दो", "रिटर्न कर दीजिए", "कैंसल कर दो", "कैंसिल कर दो", "திருப்பி அனுப்பு*", "ரிட்டர்ன் பண்ணு*", "ரிட்டர்ன் பண்ணிடு*",
+        "திருப்பி எடுத்துக்கோங்க*", 
+        
+    ],
+    # "yes, send it" may mean "send it to me": to a return these count only beside a word that says so.
+    "send_back": ["send", "send it", "take", "now", "bhej do", "bhej dijiye", "bhejo", "भेज दो", "भेज दीजिए", "அனுப்பிடுங்க*", "அனுப்புங்க*", "i", "we", "me", "us", "mujhe", "mujhko", "humein", "hume", "hamein", "मुझे", "हमें", "எனக்கு", "எங்களுக்கு"],
+    # Named beside a yes these need more: "yes, my address" is not "yes, the address is correct".
+    "beside_things": [
+        "my", "day", "date", "time", "slot", "timing", "timings", "address", "location", "pincode", "pin code", "pin", "link", "payment",
+        "पेमेंट", "भुगतान", "पता", "एड्रेस", "दिन", "टाइम", "முகவரி*", "அட்ரஸ்*", "அட்ரெஸ்*", "பேமெண்ட்*", "நேரம்*",
+    ],
+    "own": ["my", "our", "mera", "meri", "mere", "hamara", "hamare", "मेरा", "मेरी", "मेरे", "हमारे", "என்", "என்னோட", "en", "ennoda"],
 }
 
 # Day, slot and STOP words of the other languages typed in Roman letters. Only

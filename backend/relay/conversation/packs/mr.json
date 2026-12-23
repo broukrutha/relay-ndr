@@ -101,6 +101,18 @@
     "refused_other": "डिलिव्हरीच्या वेळी घेण्यास नकार दिला गेला"
   },
   "understand": {
+    "send_back": ["पाठवून द्या"],
+    "beside_return": ["परत", "परत घेऊन जा", "घेऊन जा", "परत पाठवा", "परत करा"],
+    "beside_payment": ["भरतो", "भरते", "करतो", "करते", "करेन", "देतो", "देते", "पाठवा", "बदला", "बदलून द्या", "मी"],
+    "beside_address": ["हाच पत्ता", "तोच पत्ता", "पत्ता बरोबर", "पत्ता बरोबर आहे", "पत्ता ठीक आहे", "पाठवा"],
+    "beside_booking": [
+      "मी घरी असेन", "मी घरी असेल", "घरी असेन", "घरी असेल", "घरीच असेन", "आम्ही घरी असू", "त्या दिवशी",
+      "त्याच दिवशी", "त्या वेळी", "त्याच वेळी", "घेऊन या", "घेईन", "मी घेईन"
+    ],
+    "beside_yes": [
+      "बरोबर आहे", "आहे", "हेच", "तेच", "ते", "हे", "पक्कं", "पक्का", "नक्की", "मला चालेल", "मला", "माझ्याकडून",
+      "पुढे जा", "सगळं", "छान"
+    ],
     "any_day": ["कोणत्याही दिवशी", "कोणताही दिवस", "कुठल्याही दिवशी", "कधीही", "या आठवड्यात"],
     "any_alone": ["कोणताही", "कोणतीही", "कधीही"],
     "at_fault": ["काय चुक*", "काय चूक*"],
@@ -524,6 +536,17 @@
     ]
   },
   "roman": {
+    "beside_return": ["parat", "parat pathva", "parat pathava", "gheun ja", "parat gheun ja"],
+    "beside_payment": [
+      "link", "pathva", "pathava", "online bharto", "online bharte", "online karto", "online karte", "mi"
+    ],
+    "beside_booking": [
+      "mi ghari asen", "ghari asen", "mi ghari asel", "ghari asel", "gheun ya", "tya divshi", "tyach veli", "pathva"
+    ],
+    "beside_yes": [
+      "kara", "kar", "karun taka", "aahe", "ahe", "thik aahe", "thik ahe", "tech", "hech", "mala chalel",
+      "barobar aahe", "barobar ahe", "chan"
+    ],
     "any_day": ["kontyahi divshi", "konatyahi divashi", "kadhihi", "kadhi pan"],
     "wants_it": ["parcel pahije", "order pahije", "parcel hava", "parcel have"],
     "unhappy": ["kiti vela*", "punha punha*", "parat parat*"],

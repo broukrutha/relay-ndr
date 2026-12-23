@@ -100,6 +100,21 @@
     "refused_other": "ਡਿਲੀਵਰੀ ਵੇਲੇ ਇਨਕਾਰ ਕੀਤਾ ਗਿਆ"
   },
   "understand": {
+    "beside_return": ["ਵਾਪਸ", "ਵਾਪਸ ਕਰ ਦਿਓ", "ਵਾਪਸ ਲੈ ਜਾਓ", "ਲੈ ਜਾਓ"],
+    "beside_payment": [
+      "ਕਰ ਦਿਆਂਗਾ", "ਕਰ ਦਿਆਂਗੀ", "ਕਰ ਦੇਵਾਂਗਾ", "ਕਰ ਦੇਵਾਂਗੀ", "ਕਰਾਂਗਾ", "ਕਰਾਂਗੀ", "ਦੇ ਦਿਆਂਗਾ", "ਦੇ ਦਿਆਂਗੀ", "ਭੇਜੋ",
+      "ਭੇਜ ਦਿਓ", "ਬਦਲ ਦਿਓ", "ਮੈਂ ਆਨਲਾਈਨ"
+    ],
+    "beside_address": ["ਇਹੀ ਪਤਾ", "ਉਹੀ ਪਤਾ", "ਪਤਾ ਸਹੀ ਹੈ", "ਪਤਾ ਠੀਕ ਹੈ", "ਐਡਰੈੱਸ ਸਹੀ ਹੈ", "ਭੇਜ ਦਿਓ"],
+    "beside_booking": [
+      "ਮੈਂ ਘਰ ਹੋਵਾਂਗਾ", "ਮੈਂ ਘਰ ਹੋਵਾਂਗੀ", "ਮੈਂ ਘਰ ਹੀ ਹੋਵਾਂਗਾ", "ਮੈਂ ਘਰ ਹੀ ਹੋਵਾਂਗੀ", "ਘਰ ਹੋਵਾਂਗਾ", "ਘਰ ਹੋਵਾਂਗੀ",
+      "ਮੈਂ ਘਰ ਰਹਾਂਗਾ", "ਮੈਂ ਘਰ ਰਹਾਂਗੀ", "ਘਰ ਰਹਾਂਗਾ", "ਘਰ ਰਹਾਂਗੀ", "ਉਸ ਦਿਨ", "ਉਸੇ ਦਿਨ", "ਉਸ ਵੇਲੇ", "ਉਸੇ ਵੇਲੇ",
+      "ਲੈ ਲਵਾਂਗਾ", "ਲੈ ਲਵਾਂਗੀ"
+    ],
+    "beside_yes": [
+      "ਇਹੀ", "ਉਹੀ", "ਇਹ", "ਉਹ", "ਪੱਕਾ", "ਵਧੀਆ", "ਮੇਰੇ ਵੱਲੋਂ", "ਮੈਨੂੰ ਮਨਜ਼ੂਰ", "ਮੈਨੂੰ ਮਨਜ਼ੂਰ ਹੈ", "ਹੈ", "ਆ",
+      "ਅੱਗੇ ਵਧੋ", "ਸਭ"
+    ],
     "any_day": ["ਕਿਸੇ ਵੀ ਦਿਨ", "ਕੋਈ ਵੀ ਦਿਨ", "ਜਦੋਂ ਮਰਜ਼ੀ", "ਜਦੋਂ ਵੀ", "ਇਸ ਹਫ਼ਤੇ"],
     "any_alone": ["ਕੋਈ ਵੀ", "ਕਦੇ ਵੀ"],
     "at_fault": ["ਕੀ ਗਲਤ*", "ਕੀ ਗ਼ਲਤ*"],
@@ -478,6 +493,15 @@
     "delivery_talk": ["ਪੈਸੇ", "ਪੈਸਾ", "ਕੈਸ਼*", "ਨਕਦ*", "ਪੇਮੈਂਟ*", "ਚਾਰਜ*", "ਸਮਾਂ", "ਸਮੇਂ", "ਟਾਈਮ*", "ਕੋਰੀਅਰ*"]
   },
   "roman": {
+    "beside_return": ["vapas", "wapas", "vapas kar deo", "lai jao", "vapas lai jao"],
+    "beside_payment": [
+      "link", "bhejo", "bhej deo", "online kar dyanga", "online kar dyangi", "online kar devanga", "online karanga"
+    ],
+    "beside_booking": [
+      "main ghar hovanga", "main ghar hovangi", "ghar hovanga", "ghar hovangi", "main ghar rahanga",
+      "main ghar rahangi", "ghar rahanga", "ghar rahangi", "us din", "ose din"
+    ],
+    "beside_yes": ["kar deo", "kar dyo", "kardeo", "kar dio", "ehi", "ohi", "vadhiya", "mainu manjoor", "aa", "hai"],
     "thanks": ["meharbani*", "meherbani*", "mehrbani*"],
     "any_day": ["kise vi din", "kisi vi din", "koi vi din", "jado marzi", "jadon marzi", "jado vi"],
     "complaint": ["tuttya*", "tutteya*", "fatya*"],

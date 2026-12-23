@@ -101,6 +101,18 @@
     "refused_other": "ଡେଲିଭରି ସମୟରେ ମନା କରାଗଲା"
   },
   "understand": {
+    "send_back": ["ପଠାଇ ଦିଅନ୍ତୁ"],
+    "beside_return": ["ଫେରାଇ ଦିଅନ୍ତୁ", "ଫେରାଇ ନିଅନ୍ତୁ", "ନେଇ ଯାଆନ୍ତୁ"],
+    "beside_payment": ["ଦେବି", "କରିବି", "କରିଦେବି", "ଦେଇଦେବି", "ପଠାନ୍ତୁ", "ପଠାଇ ଦିଅନ୍ତୁ", "ବଦଳାଇ ଦିଅନ୍ତୁ", "ମୁଁ"],
+    "beside_address": ["ଏହି ଠିକଣା", "ସେହି ଠିକଣା", "ଠିକଣା ଠିକ ଅଛି", "ଠିକଣା ଠିକ", "ପଠାଇ ଦିଅନ୍ତୁ"],
+    "beside_booking": [
+      "ମୁଁ ଘରେ ଥିବି", "ମୁଁ ଘରେ ରହିବି", "ଘରେ ଥିବି", "ଘରେ ରହିବି", "ସେଦିନ", "ସେହି ଦିନ", "ସେହି ସମୟରେ", "ନେଇଯିବି",
+      "ମୁଁ ନେଇଯିବି"
+    ],
+    "beside_yes": [
+      "ସେଇଟା", "ସେଇଟା ହିଁ", "ଏଇଟା", "ଏହା", "ସେହି", "ପକ୍କା", "ପକ୍କା କହୁଛି", "ଭଲ", "ମୋ ପାଇଁ ଠିକ ଅଛି", "ଅଛି",
+      "ଆଗକୁ ବଢ଼ନ୍ତୁ"
+    ],
     "any_day": ["ଯେକୌଣସି ଦିନ*", "ଯେ କୌଣସି ଦିନ*", "ଯେବେ ହେଲେ*", "ଏହି ସପ୍ତାହ*"],
     "any_alone": ["ଯେକୌଣସି", "ଯେ କୌଣସି"],
     "at_fault": ["କଣ ଭୁଲ*", "କ'ଣ ଭୁଲ*"],
@@ -503,6 +515,12 @@
     "delivery_talk": ["ଟଙ୍କା*", "କ୍ୟାସ*", "ପେମେଣ୍ଟ*", "ଚାର୍ଜ*", "ସମୟ*", "ଟାଇମ*", "କୁରିଅର*"]
   },
   "roman": {
+    "beside_return": ["pherei diantu", "pherai diantu", "nei jaantu"],
+    "beside_payment": ["link", "pathantu", "online debi", "online karibi", "mu"],
+    "beside_booking": ["mu ghare thibi", "ghare thibi", "mu ghare rahibi", "ghare rahibi", "sedina"],
+    "beside_yes": [
+      "karantu", "kari diantu", "karidiantu", "seita", "seihita", "eita", "bhala", "achi", "achhi", "pakka"
+    ],
     "any_day": ["jekaunasi dina*", "jekonasi dina*", "jebe hele*"],
     "thanks": ["dhanyabad", "dhanyabaad"],
     "wants_it": ["parcel darkar", "order darkar"],

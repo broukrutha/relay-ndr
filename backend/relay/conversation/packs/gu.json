@@ -101,6 +101,21 @@
     "refused_other": "ડિલિવરી વખતે નકારવામાં આવ્યો"
   },
   "understand": {
+    "beside_return": ["પાછું", "પાછો", "પાછું મોકલી દો", "પાછું લઈ જાઓ", "લઈ જાઓ"],
+    "beside_payment": [
+      "ચૂકવીશ", "ચુકવીશ", "કરીશ", "કરી દઈશ", "ભરી દઈશ", "પેમેન્ટ કરી દઈશ", "મોકલો", "મોકલી દો", "બદલી દો", "હું"
+    ],
+    "beside_address": [
+      "એ જ સરનામું", "આ જ સરનામું", "સરનામું બરાબર છે", "સરનામું સાચું છે", "એડ્રેસ બરાબર છે", "એડ્રેસ સાચું છે",
+      "મોકલી દો"
+    ],
+    "beside_booking": [
+      "હું ઘરે હોઈશ", "હું ઘરે જ હોઈશ", "ઘરે હોઈશ", "ઘરે જ હોઈશ", "હું ઘરે રહીશ", "ઘરે રહીશ", "અમે ઘરે હોઈશું",
+      "એ દિવસે", "એ જ દિવસે", "એ સમયે", "એ જ સમયે", "લઈ લઈશ", "હું લઈ લઈશ"
+    ],
+    "beside_yes": [
+      "એ", "એ જ", "આ", "આ જ", "સારું", "સરસ", "પાક્કું", "પાકું", "મને ચાલશે", "મને", "આગળ વધો", "છે", "બધું"
+    ],
     "any_day": ["કોઈ પણ દિવસ*", "ગમે તે દિવસ*", "ગમે ત્યારે", "આ અઠવાડિયે"],
     "any_alone": ["કોઈ પણ", "ગમે તે", "ગમે ત્યારે"],
     "at_fault": ["શું ખોટું*", "શું ભૂલ*"],
@@ -542,6 +557,16 @@
     ]
   },
   "roman": {
+    "beside_return": ["pachu", "pachhu", "pachu mokli do", "pachhu mokli do", "lai jao"],
+    "beside_payment": ["link", "moklo", "mokli do", "online kari daish", "online karish", "online bhari daish", "hu"],
+    "beside_booking": [
+      "hu ghare hoish", "ghare hoish", "hu ghare rahish", "ghare rahish", "lai aavo", "lai avo", "e divse",
+      "e samaye"
+    ],
+    "beside_yes": [
+      "kari do", "karo", "kari dejo", "e j", "ej", "aa j", "aaj j", "saru", "saras", "pakku", "paaku", "mane chalse",
+      "mane chalshe", "che", "chhe"
+    ],
     "any_day": ["koi pan divas*", "game te divas*", "game tyare"],
     "wants_it": ["parcel joie*", "order joie*"],
     "unhappy": ["ketli var*", "ketli vaar*", "dar vakhate*", "var var"],

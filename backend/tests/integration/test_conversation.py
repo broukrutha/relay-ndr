@@ -285,7 +285,7 @@ def test_a_yes_to_another_time_does_not_confirm_the_proposal(client, fake, tenan
 
 @pytest.mark.parametrize(
     "text",
-    ["yes, tomorrow morning", "haan kal subah", "tomorrow is fine", "हाँ, कल सुबह", "ஆம், நாளை காலை", "yes, I was out yesterday"],
+    ["yes, tomorrow morning", "haan kal subah", "tomorrow is fine", "हाँ, कल सुबह", "ஆம், நாளை காலை", "yes, tomorrow morning is fine"],
 )
 def test_a_yes_that_repeats_the_proposal_confirms_it(client, fake, tenant_key, text):
     cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])

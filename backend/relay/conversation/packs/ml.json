@@ -101,6 +101,22 @@
     "refused_other": "ഡെലിവറി സമയത്ത് നിരസിച്ചു"
   },
   "understand": {
+    "send_back": ["അയച്ചോളൂ"],
+    "beside_return": ["തിരിച്ച്", "തിരിച്ചു", "തിരിച്ചയച്ചോളൂ", "തിരിച്ചയക്കൂ", "കൊണ്ടുപൊയ്ക്കോളൂ"],
+    "beside_payment": [
+      "അടയ്ക്കാം", "അടക്കാം", "ചെയ്യാം", "പേ ചെയ്യാം", "അയച്ചോളൂ", "അയച്ചോ", "മാറ്റിക്കോളൂ", "മാറ്റൂ", "ഞാൻ"
+    ],
+    "beside_address": ["അതേ അഡ്രസ്", "ഇതേ അഡ്രസ്", "അഡ്രസ് ശരിയാണ്", "അഡ്രസ്സ് ശരിയാണ്", "വിലാസം ശരിയാണ്", "അയച്ചോളൂ"],
+    "beside_booking": [
+      "വീട്ടിൽ ഉണ്ടാകും", "വീട്ടിൽ ഉണ്ടാവും", "വീട്ടിലുണ്ടാകും", "വീട്ടിലുണ്ടാവും", "ഞാൻ വീട്ടിൽ ഉണ്ടാകും",
+      "ഞാൻ വീട്ടിൽ ഉണ്ടാവും", "ഞാൻ വീട്ടിലുണ്ടാകും", "അയച്ചോളൂ", "അയച്ചോ", "അയച്ചോളു", "കൊണ്ടുവന്നോളൂ",
+      "കൊണ്ടു വന്നോളൂ", "തന്നോളൂ", "ആ ദിവസം", "അതേ ദിവസം", "ആ സമയത്ത്", "അതേ സമയത്ത്", "വാങ്ങിക്കോളാം",
+      "അന്ന്", "അന്നു", "അന്നു തന്നെ"
+    ],
+    "beside_yes": [
+      "ശരിയാ", "ശരിയാണ്", "ഉറപ്പാ", "ഉറപ്പാണ്", "മതി", "അത്", "അതു", "ഇത്", "അത് തന്നെ", "അതുതന്നെ", "എനിക്ക് ഓക്കെ",
+      "എനിക്ക്", "നല്ലത്", "കൊള്ളാം", "ആയിക്കോട്ടെ", "ആവട്ടെ"
+    ],
     "any_day": [
       "ഏത് ദിവസവും", "ഏതു ദിവസവും", "ഏതെങ്കിലും ദിവസം", "എപ്പോൾ വേണമെങ്കിലും", "എപ്പോ വേണേലും", "എപ്പോഴെങ്കിലും",
       "ഈ ആഴ്ച"
@@ -560,6 +576,19 @@
     "delivery_talk": ["പണ*", "പൈസ*", "കാശ്*", "ക്യാഷ്*", "പേയ്മെന്റ്*", "ചാർജ്*", "സമയ*", "ടൈം*", "കൊറിയർ*"]
   },
   "roman": {
+    "send_back": ["ayacholu", "ayakku"],
+    "beside_return": ["thirichu", "thirich", "kondupoykolu"],
+    "beside_payment": [
+      "link", "ayakku", "ayacholu", "online adakkam", "online adaykkam", "pay cheyyam", "online cheyyam", "njan"
+    ],
+    "beside_booking": [
+      "veettil undakum", "veettil undavum", "veetil undakum", "veetil undavum", "njan veettil undakum",
+      "njan veetil undakum", "ayacholu", "ayacholoo", "ayacho", "vannolu", "vannoloo", "aa divasam", "athe samayam"
+    ],
+    "beside_yes": [
+      "cheyyu", "cheyyoo", "cheytho", "cheytholu", "cheytholoo", "athu", "ithu", "athu thanne", "athe thanne",
+      "sheriyanu", "sheriya", "urappa", "urappanu", "kollam", "enikku ok"
+    ],
     "any_day": ["ethu divasavum", "ethenkilum divasam", "eppo venelum", "eppol venamenkilum"],
     "wants_it": ["parcel venam", "order venam"],
     "unhappy": ["ethra thavana*", "ethra pravashyam*"],

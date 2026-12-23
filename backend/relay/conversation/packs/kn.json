@@ -101,6 +101,25 @@
     "refused_other": "ಡೆಲಿವರಿ ಸಮಯದಲ್ಲಿ ನಿರಾಕರಿಸಲಾಯಿತು"
   },
   "understand": {
+    "beside_return": ["ವಾಪಸ್", "ವಾಪಸ್ ಕಳಿಸಿ", "ವಾಪಸ್ ಕಳಿಸಿಬಿಡಿ", "ತಗೊಂಡು ಹೋಗಿ", "ತೆಗೆದುಕೊಂಡು ಹೋಗಿ"],
+    "beside_payment": [
+      "ಕಟ್ತೀನಿ", "ಕಟ್ಟುತ್ತೇನೆ", "ಮಾಡ್ತೀನಿ", "ಮಾಡುತ್ತೇನೆ", "ಪೇ ಮಾಡ್ತೀನಿ", "ಪಾವತಿಸುತ್ತೇನೆ", "ಕಳಿಸಿ", "ಕಳುಹಿಸಿ",
+      "ಬದಲಾಯಿಸಿ", "ನಾನು"
+    ],
+    "beside_address": [
+      "ಅದೇ ಅಡ್ರೆಸ್", "ಇದೇ ಅಡ್ರೆಸ್", "ಅಡ್ರೆಸ್ ಸರಿ ಇದೆ", "ಅಡ್ರೆಸ್ ಸರಿಯಾಗಿದೆ", "ವಿಳಾಸ ಸರಿಯಾಗಿದೆ", "ವಿಳಾಸ ಸರಿ ಇದೆ",
+      "ಕಳಿಸಿ"
+    ],
+    "beside_booking": [
+      "ನಾನು ಮನೇಲಿ ಇರ್ತೀನಿ", "ಮನೇಲಿ ಇರ್ತೀನಿ", "ಮನೇಲೇ ಇರ್ತೀನಿ", "ಮನೆಯಲ್ಲಿ ಇರ್ತೀನಿ", "ಮನೆಯಲ್ಲಿ ಇರುತ್ತೇನೆ",
+      "ಮನೆಯಲ್ಲೇ ಇರುತ್ತೇನೆ", "ನಾನು ಮನೆಯಲ್ಲಿ ಇರುತ್ತೇನೆ", "ಆ ದಿನ", "ಅದೇ ದಿನ", "ಆ ಟೈಮಿಗೆ", "ಅದೇ ಟೈಮಿಗೆ", "ತಗೊಂಡು ಬನ್ನಿ",
+      "ತೆಗೆದುಕೊಂಡು ಬನ್ನಿ", "ತಗೋತೀನಿ", "ತೆಗೆದುಕೊಳ್ಳುತ್ತೇನೆ",
+      "ಅವತ್ತು", "ಅವತ್ತೇ"
+    ],
+    "beside_yes": [
+      "ಸರಿಯಾಗಿದೆ", "ಸರಿ ಇದೆ", "ಸರಿಯಿದೆ", "ಪಕ್ಕಾ", "ಚೆನ್ನಾಗಿದೆ", "ಅದೇ", "ಅದು", "ಇದೇ", "ಇದು", "ನನಗೆ ಓಕೆ", "ನನಗೆ",
+      "ಮುಂದುವರಿಸಿ", "ಆಗಲಿ", "ಎಲ್ಲಾ"
+    ],
     "any_day": ["ಯಾವ ದಿನವಾದರೂ*", "ಯಾವ ದಿನ ಆದರೂ*", "ಯಾವಾಗ ಬೇಕಾದರೂ*", "ಯಾವಾಗಲಾದರೂ", "ಈ ವಾರ"],
     "any_alone": ["ಯಾವುದಾದರೂ", "ಯಾವಾಗಲಾದರೂ"],
     "at_fault": ["ಏನು ತಪ್ಪು*", "ಏನ್ ತಪ್ಪು*"],
@@ -524,6 +543,19 @@
     "delivery_talk": ["ಹಣ*", "ದುಡ್ಡ*", "ಕ್ಯಾಶ್*", "ಪೇಮೆಂಟ್*", "ಚಾರ್ಜ್*", "ಸಮಯ*", "ಟೈಮ್*", "ಟೈಂ*", "ಕೊರಿಯರ್*"]
   },
   "roman": {
+    "beside_return": ["vapas", "vapas kalsi", "vapas kalisi", "tagond hogi", "thagond hogi"],
+    "beside_payment": [
+      "link", "kalsi", "kalisi", "online madtini", "online maadtini", "online kattini", "pay madtini",
+      "pay maadtini", "madtini", "maadtini"
+    ],
+    "beside_booking": [
+      "maneli irtini", "maneli irthini", "maneli irteeni", "nanu maneli irtini", "aa dina", "ade time ge",
+      "tagond banni", "thagond banni"
+    ],
+    "beside_yes": [
+      "madi", "maadi", "madbidi", "maadbidi", "ade", "adhe", "adu", "idu", "sariyagide", "sari ide", "pakka",
+      "aagli", "aagali", "nanage ok", "chennagide"
+    ],
     "any_day": ["yava dina adru*", "yavaga beka*", "yavagaladru*"],
     "wants_it": ["parcel beku", "order beku"],
     "unhappy": ["eshtu sala*", "eshtu sari*", "pade pade*"],

@@ -24,7 +24,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from relay.conversation import intents, languages, model, questions, templates
+from relay.conversation import consent, intents, languages, model, questions, templates
 from relay.conversation.address import address_fields
 from relay.conversation.nlu import Parsed, parse
 from relay.conversation.policy import SLOTS, check_booking, eligible_dates, open_slots
@@ -64,6 +64,7 @@ ACTIVE_STATES = ("opened", "collecting", "awaiting_confirmation")
 YES_OR_NO = (
     "propose", "only_slot", "instead", "reconfirm", "reminder_proposal", "confirm_address", "confirm_prepaid", "confirm_rto",
 )
+FLOW_INTENT = {"address": "address", "prepaid": "prepaid", "refusal": "rto", "rto": "rto"}  # the request each flow is about
 # What the address, payment and refusal flows ask, repeated after an answer to a question.
 FLOW_QUESTIONS = {
     "address": ("address", "house", "landmark", "city", "pin", "pin_missing", "pin_wait"),
@@ -528,7 +529,8 @@ class Engine:
             intent = None  # the name and number are in the chat
         named_time = parsed.has_fields or parsed.slot_any or parsed.day_any or (parsed.other_time and not parsed.past_day)
         wanted = intent == "recognised"  # "my order, where is it?" also says that the order is theirs
-        topic = None if (intent and not wanted) or named_time else self._topic(conv, parsed, text)
+        agreed = conv.state == "awaiting_confirmation" and consent.agrees(parsed, conv.workflow or "reattempt")
+        topic = None if (intent and not wanted) or named_time or agreed else self._topic(conv, parsed, text)
         # A "no" answers an offer. In a longer message before one, it is part of something else.
         refused = parsed.no and (
             conv.state == "awaiting_confirmation" or (conv.workflow or "reattempt") != "reattempt" or len(parsed.message.words) <= 3
@@ -543,14 +545,12 @@ class Engine:
         if (
             conv.state == "awaiting_confirmation"
             and parsed.yes
-            and (
-                (not parsed.has_fields and intents.conditional(parsed))
-                or any(mark in text for mark in ("?", "？", "؟"))
-                or parsed.message.has("pause_request")
-            )
-            and intent not in ("handoff", "close_politely", "no_promise")
+            and not (parsed.has_fields or parsed.other_time or parsed.changes or any(c.isdigit() for c in text))
+            and intent in (None, FLOW_INTENT.get(conv.workflow or "reattempt"))
+            and not agreed
+            and not self._corrects_address(conv, parsed)
         ):
-            return "redirect", {}, None
+            return self._not_yet(session, conv, parsed)
         if intent == "recognised":
             flow = conv.workflow or "reattempt"
             if flow in ("refusal", "rto"):
@@ -607,12 +607,8 @@ class Engine:
         if intent == "rto" or flow in ("prepaid", "refusal", "rto"):
             kind = "rto" if intent == "rto" or flow in ("refusal", "rto") else "prepaid"
             if conv.state == "awaiting_confirmation" and conv.workflow == kind:
-                # A return or payment-mode change needs a plain yes: short, or one
-                # that repeats the same request ("Yes, I'm sure. Return it"). A yes
-                # buried in another ask ("yes book all slots") is asked again.
-                plain = len(text.split()) <= 4 or intent == kind
                 asked = last_said(session, conv.id) in YES_OR_NO
-                if parsed.yes and asked and not parsed.has_fields and not parsed.other_time and plain:
+                if asked and not parsed.has_fields and not parsed.other_time and consent.agrees(parsed, kind):
                     payload = (
                         {"mode": "prepaid"} if kind == "prepaid" else {"reason": "Customer confirmed refusal"}
                     )
@@ -804,6 +800,23 @@ class Engine:
         told = topic is None and not parsed.yes and len(parsed.message.words) >= 3  # "link nahi aaya"
         return asks or told or parsed.has_fields or topic not in (None, "note", *questions.SMALL_TALK)
 
+    @staticmethod
+    def _corrects_address(conv: Conversation, parsed: Parsed) -> bool:
+        """"yes, near the temple": part of an address, not doubt about it."""
+        return conv.workflow == "address" and any(
+            parsed.message.has(name) for name in ("place_near", "place_beside", "place_words", "place_house")
+        )
+
+    def _not_yet(self, session: Session, conv: Conversation, parsed: Parsed):
+        """A yes with something else beside it: nothing is written, and Relay asks
+        for a plain yes. Someone who needs time gets it, the rest reach a person in the end."""
+        if not (intents.conditional(parsed) or parsed.message.has("pause_request")):
+            conv.unclear_count += 1
+            if conv.unclear_count >= MAX_UNCLEAR:
+                self._escalate(session, conv, "not_understood")
+                return "handoff", {}, None
+        return self._open_question(session, conv)
+
     def _offer(self, session, conv, kind, **kwargs):
         conv.state = "awaiting_confirmation"
         conv.proposal_version += 1
@@ -824,11 +837,8 @@ class Engine:
         confirming = conv.state == "awaiting_confirmation"
         if (
             confirming
-            and parsed.yes
-            and not parsed.no
+            and consent.agrees(parsed, "address")
             and not any(c.isdigit() for c in text)
-            and len(text.split()) <= 4
-            and not intents.intent(parsed)
             and not parsed.has_fields
             and not parsed.other_time
         ):
@@ -1135,7 +1145,7 @@ class Engine:
         slot ("yes, tomorrow morning"), but not name another time ("yes, at
         night") or only rule one out ("any day except saturday is fine"), and
         the same message arriving twice is not an answer."""
-        if conv.state != "awaiting_confirmation" or not p.yes or p.changes or intents.conditional(p):
+        if conv.state != "awaiting_confirmation" or not consent.agrees(p, "reattempt"):
             return False
         if last_said(session, conv.id) not in YES_OR_NO:
             return False

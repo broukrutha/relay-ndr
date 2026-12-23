@@ -101,6 +101,24 @@
     "refused_other": "డెలివరీ సమయంలో తిరస్కరించబడింది"
   },
   "understand": {
+    "send_back": ["పంపేయండి", "పంపించేయండి", "నాకు"],
+    "beside_return": ["వెనక్కి", "వెనక్కి పంపండి", "వెనక్కి పంపేయండి", "తీసుకెళ్ళండి", "తీసుకెళ్లండి"],
+    "beside_payment": [
+      "చెల్లిస్తాను", "చెల్లిస్తా", "కడతాను", "కడతా", "చేస్తాను", "చేస్తా", "పే చేస్తాను", "పే చేస్తా", "పంపండి",
+      "మార్చండి", "నేను"
+    ],
+    "beside_address": [
+      "అదే అడ్రస్", "ఇదే అడ్రస్", "అడ్రస్ సరైనదే", "అడ్రస్ కరెక్ట్", "అడ్రస్ కరెక్టే", "కరెక్ట్ అడ్రస్", "పంపండి"
+    ],
+    "beside_booking": [
+      "నేను ఇంట్లో ఉంటాను", "నేను ఇంట్లోనే ఉంటాను", "ఇంట్లో ఉంటాను", "ఇంట్లోనే ఉంటాను", "ఇంట్లో ఉంటా",
+      "ఇంట్లో ఉంటాం", "ఆ రోజు", "అదే రోజు", "ఆ టైమ్‌కి", "ఆ టైంకి", "అదే టైమ్", "తీసుకుంటాను", "నేను తీసుకుంటాను",
+      "తీసుకురావచ్చు", "తెచ్చేయండి", "పంపేయండి", "పంపించేయండి"
+    ],
+    "beside_yes": [
+      "సరైనది", "సరైనదే", "బాగుంది", "బాగానే ఉంది", "కుదురుతుంది", "కానివ్వండి", "కానీయండి", "పక్కా", "పక్కాగా",
+      "అదే", "అది", "ఇది", "ఇదే", "నాకు", "నాకు ఓకే", "ఓకే", "చేసుకోండి", "ముందుకు వెళ్ళండి", "అన్నీ", "హా"
+    ],
     "leaves_home": ["ఆఫీసుకి వెళ్*", "ఆఫీస్‌కి వెళ్*", "ఆఫీసుకు వెళ్*", "బయలుదేర*"],
     "any_day": ["ఏ రోజైనా*", "ఏ రోజు అయినా*", "ఏదో ఒక రోజు*", "ఎప్పుడైనా*", "ఈ వారం*"],
     "any_alone": ["ఏదైనా", "ఎప్పుడైనా"],
@@ -321,7 +339,8 @@
       "ఓకే అండి", "తప్పకుండా", "ఖచ్చితంగా", "కచ్చితంగా", "కన్ఫర్మ్*", "కన్ఫామ్*", "అలాగే", "అలాగేనండి", "పర్వాలేదు",
       "పర్లేదు", "ఫర్వాలేదు", "సరిపోతుంది", "సరిపోద్ది", "బుక్ చేయండి", "బుక్ చెయ్యండి", "బుక్ చేసేయండి",
       "బుక్ చేసెయ్యండి", "బుక్ చేసేయ్", "బుక్ చేయి", "ఇబ్బంది లేదు", "సమస్య లేదు", "డన్", "పర్ఫెక్ట్", "నిజమే",
-      "కరెక్ట్"
+      "కరెక్ట్",
+      "కరెక్టే"
     ],
     "yes_alone": ["ఆ", "హా", "ఊ", "ఆఁ", "హాఁ", "ఉ"],
     "do_it": [
@@ -565,6 +584,21 @@
     "delivery_talk": ["డబ్బు*", "క్యాష్*", "పేమెంట్*", "చార్జ్*", "ఛార్జ్*", "సమయ*", "టైమ్*", "టైం*", "కొరియర్*"]
   },
   "roman": {
+    "send_back": ["pampeyandi"],
+    "beside_return": ["venakki pampandi", "vapas pampandi", "venakki pampeyandi", "teesukellandi", "tisukellandi"],
+    "beside_payment": [
+      "link", "pampandi", "online pay chesta", "pay chesta", "pay chestha", "pay chestanu", "online chesta",
+      "online kadatha", "online kadatanu", "chestanu", "chesta", "marchandi"
+    ],
+    "beside_booking": [
+      "intlo unta", "intlo untanu", "intlo untaanu", "intlo untaa", "nenu intlo unta", "nenu intlo untanu",
+      "aa roju", "aa time ki", "ade time", "theesukurandi", "tesukurandi", "teesukuntanu", "tisukuntanu"
+    ],
+    "beside_yes": [
+      "cheyandi", "cheyyandi", "cheseyandi", "chesey", "cheyi", "cheyyi", "adhe", "ade", "adi", "idi", "naaku ok",
+      "naku ok", "bagundi", "baagundi", "saraina", "correct ey", "pakka", "ha", "haa", "kaanivvandi", "kanivvandi",
+      "kudurutundi", "kudhurutundi"
+    ],
     "leaves_home": ["office ki vell*", "office ki vel*", "bayaluder*"],
     "any_day": ["e roju aina*", "ye roju aina*", "e roju ayina*", "eppudaina*", "yeppudaina*", "ee varam"],
     "wants_it": ["parcel kavali*", "order kavali*"],
