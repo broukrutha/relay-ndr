@@ -179,11 +179,22 @@ function renderNumbers(n) {
       ["Resolved", n.resolved],
       ["With the team", n.escalated],
       ["Median to resolve", minutes],
-      ["Delivered after rescue", n.rescued_pct == null ? "–" : n.rescued_pct + "%", "From " + n.final_shipments + " shipments with a final outcome in the TMS"],
+      ["Delivered after NDR", n.rescued_pct == null ? "–" : n.rescued_pct + "%", "From " + n.final_shipments + " shipments with a final outcome in the TMS"],
     ]
       .map(([k, v, hint]) => "<div" + (hint ? ' title="' + esc(hint) + '"' : "") + "><dt>" + k + "</dt><dd>" + esc(v) + "</dd></div>")
       .join(""),
   );
+  const rate = (value, numerator, denominator) =>
+    value == null ? "No data yet" : value + "% (" + numerator + "/" + denominator + ")";
+  const pilot = [
+    ["First message within 30 min", rate(n.within_30m_pct, n.within_30m, n.timed_contacts), "Contacts with a valid attempt time. Target 100%."],
+    ["Return rate", rate(n.rto_pct, n.returns, n.final_shipments), "Returns among checked final shipments. Target below 24%."],
+    ["Re-attempt success", rate(n.reattempt_success_pct, n.reattempts_delivered, n.verified_reattempts),
+      "Delivered out of verified bookings. " + n.reattempts_pending_outcome + " awaiting outcome. Target above 70%."],
+  ];
+  draw($("pilotRates"), pilot.map(([name, result, hint]) =>
+    "<div><dt>" + esc(name) + "</dt><dd>" + esc(result) + "<small>" + esc(hint) + "</small></dd></div>"
+  ).join(""));
   $("subtitle").textContent =
     ({ simulator: "Local simulator", sandbox: "TMS sandbox" }[n.tms_mode] || "Connected TMS") +
     ", times in IST" +

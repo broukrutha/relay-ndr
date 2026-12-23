@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import os
+from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import and_, distinct, func, or_, select, tuple_
+from sqlalchemy import and_, func, or_, select
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
 from relay.db.models import Action, Conversation, Event, Ndr
@@ -33,18 +35,59 @@ def _cost_per_rescue(rescued: int) -> float | None:
 def totals(session: Session, scope) -> dict[str, Any]:
     status = func.upper(func.trim(func.coalesce(Ndr.tms_status, "")))
     final = or_(status.in_(END_STATES), status.startswith("RTO"))  # live returns are RTO_CONFIRMED
-    shipment = tuple_(Ndr.tenant_id, Ndr.awb)
+    # Conversation creation and the opening message are atomic. An opted-out
+    # contact with no opener has no outreach time. Ignore future/missing timestamps.
+    measured = and_(Conversation.last_bot_at.is_not(None), Ndr.attempted_at <= Conversation.created_at)
+    on_time = Conversation.created_at <= Ndr.attempted_at + timedelta(minutes=30)
     row = session.execute(
         select(
             func.count().label("total"),
             func.count(Conversation.last_bot_at).label("contacted"),
             func.count(Conversation.last_customer_at).label("replied"),
             func.count().filter(needs_person()).label("escalated"),
-            func.count(distinct(shipment)).filter(final).label("final"),
-            func.count(distinct(shipment)).filter(status == DELIVERED).label("delivered"),
+            func.count().filter(measured).label("timed"),
+            func.count().filter(measured, on_time).label("on_time"),
         )
         .join(Ndr, Conversation.ndr_pk == Ndr.id)
         .where(scope)
+    ).one()
+
+    # Each verified booking belongs to one failed attempt. Attribute delivery
+    # only when checked on that NDR. A later attempt can have a different result.
+    booked = (
+        select(Action.ndr_pk)
+        .where(Action.kind == "reattempt", Action.status == "verified")
+        .distinct()
+        .subquery()
+    )
+    attempts = session.execute(
+        select(
+            func.count().label("booked"),
+            func.count().filter(final).label("checked"),
+            func.count().filter(status == DELIVERED).label("delivered"),
+        )
+        .select_from(Conversation)
+        .join(Ndr, Conversation.ndr_pk == Ndr.id)
+        .join(booked, booked.c.ndr_pk == Ndr.id)
+        .where(scope)
+    ).one()
+
+    # For shipment outcomes, use only one final result per tenant and AWB.
+    checked = (
+        select(status.label("status"))
+        .select_from(Conversation)
+        .join(Ndr, Conversation.ndr_pk == Ndr.id)
+        .where(scope, final)
+        .ext(distinct_on(Ndr.tenant_id, Ndr.awb))
+        .order_by(Ndr.tenant_id, Ndr.awb, Ndr.attempt_no.desc().nulls_last(), Ndr.first_seen_at.desc(), Ndr.id.desc())
+        .subquery()
+    )
+    outcomes = session.execute(
+        select(
+            func.count().label("final"),
+            func.count().filter(checked.c.status == DELIVERED).label("delivered"),
+            func.count().filter(or_(checked.c.status.startswith("RTO"), checked.c.status == "RETURNED")).label("returns"),
+        ).select_from(checked)
     ).one()
 
     first = (
@@ -97,11 +140,20 @@ def totals(session: Session, scope) -> dict[str, Any]:
         "escalated": row.escalated,
         "resolved": done.resolved,
         "scheduled": done.scheduled,
+        "timed_contacts": row.timed,
+        "within_30m": row.on_time,
+        "within_30m_pct": round(100 * row.on_time / row.timed, 1) if row.timed else None,
+        "returns": outcomes.returns,
+        "rto_pct": round(100 * outcomes.returns / outcomes.final, 1) if outcomes.final else None,
+        "verified_reattempts": attempts.booked,
+        "reattempts_pending_outcome": attempts.booked - attempts.checked,
+        "reattempts_delivered": attempts.delivered,
+        "reattempt_success_pct": round(100 * attempts.delivered / attempts.booked, 1) if attempts.booked else None,
         "median_seconds": round(done.median) if done.median is not None else None,
-        "final_shipments": row.final,
-        "delivered": row.delivered,
-        "rescued_pct": round(100 * row.delivered / row.final, 1) if row.final else None,
-        "cost_per_rescue_inr": _cost_per_rescue(row.delivered),
+        "final_shipments": outcomes.final,
+        "delivered": outcomes.delivered,
+        "rescued_pct": round(100 * outcomes.delivered / outcomes.final, 1) if outcomes.final else None,
+        "cost_per_rescue_inr": _cost_per_rescue(outcomes.delivered),
         "writes": {name: int(value) for name, value in writes._mapping.items()},
         "safety": {name: sum(events.get(kind, 0) for kind in group) for name, group in SAFETY_EVENTS.items()},
     }

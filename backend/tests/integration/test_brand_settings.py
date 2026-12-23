@@ -76,6 +76,7 @@ def test_brands_are_listed_with_defaults_then_saved_once_and_reset(client, fake,
         "conversations": 1,
         "custom": True,
         "settings": {
+            "tone": "friendly",
             "display_name": "Acme Fashion",
             "languages": ["en"],
             "actions_enabled": ["reattempt"],
@@ -99,6 +100,7 @@ def test_brands_are_listed_with_defaults_then_saved_once_and_reset(client, fake,
         {"display_name": "acme.com"},
         {"display_name": "<b>Acme</b>"},
         {"display_name": "x" * 61},
+        {"tone": "free-form"},
         {"languages": []},
         {"languages": ["fr"]},
         {"actions_enabled": ["refund"]},
@@ -108,6 +110,16 @@ def test_brands_are_listed_with_defaults_then_saved_once_and_reset(client, fake,
 )
 def test_unsafe_or_invalid_brand_settings_are_refused(client, ops_headers, changes):
     assert save(client, ops_headers, **changes).status_code == 422
+
+
+@pytest.mark.parametrize("language", ["en", "hi", "hinglish", "ta"])
+def test_concise_opening_keeps_the_brand_and_awb(client, fake, tenant_key, ops_headers, language):
+    saved = save(client, ops_headers, tone="concise")
+    assert item(saved.json())["settings"]["tone"] == "concise"
+    awb = seed_ndr(fake, tenant_key, language=language)["awb"]
+    _, opening = start(client, tenant_key, awb)
+    assert opening[0].startswith(BRAND)
+    assert awb[-4:] in opening[0]
 
 
 def test_the_customer_is_greeted_with_the_brand_display_name(client, fake, tenant_key, ops_headers):

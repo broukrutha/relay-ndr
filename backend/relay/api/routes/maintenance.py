@@ -17,6 +17,7 @@ import hmac
 from fastapi import APIRouter, Depends, Header, HTTPException
 
 from relay.api.deps import get_engine
+from relay.api.scheduler import authorize_scheduler
 from relay.conversation.engine import Engine
 
 router = APIRouter(tags=["maintenance"])
@@ -40,4 +41,10 @@ def _authorise(engine: Engine, authorization: str) -> None:
 @router.api_route("/api/cron/tick", methods=["GET", "POST"])
 def tick(authorization: str = Header(default=""), engine: Engine = Depends(get_engine)) -> dict[str, int]:
     _authorise(engine, authorization)
+    return engine.maintain(max_actions=TICK_MAX_ACTIONS, budget_s=TICK_BUDGET_S)
+
+
+@router.post("/api/cron/github")
+def github_tick(authorization: str = Header(default=""), engine: Engine = Depends(get_engine)) -> dict[str, int]:
+    authorize_scheduler(authorization)
     return engine.maintain(max_actions=TICK_MAX_ACTIONS, budget_s=TICK_BUDGET_S)

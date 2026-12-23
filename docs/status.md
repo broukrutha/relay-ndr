@@ -2,7 +2,11 @@
 
 Updated 23 December 2026. [Product page](https://relay-ndr.vercel.app/) · [Health](https://relay-ndr.vercel.app/healthz)
 
-## Verification
+## Pilot review, 23 December
+
+The desk now separates 30-minute outreach, reattempt delivery and final return rates. Replayed open feed entries preserve terminal results. Address confirmations and operator replies stay off the external playback service. Brand settings support a concise opening in the four pilot languages. Local replay matched 300 of 300 supplied outcomes (94 English, 88 Hinglish, 69 Hindi and 49 Tamil). These are development examples.
+
+## Earlier verification
 
 On the current branch, against PostgreSQL 16:
 
@@ -90,11 +94,11 @@ Either way Relay stops messaging at once, cancels unsent writes and waits for th
 
 ## Remaining risks
 
-1. **No resident worker on Vercel.** Due writes and notifications go out while any chat or desk is open, when a page closes, on the next customer turn and on the cron. The Hobby plan allows one cron run a day. A reminder that falls due while nobody uses the system waits for the next request. A paid plan or an external scheduler calling `/api/cron/tick` with `CRON_SECRET` gives minute-level follow-ups.
+1. **Scheduled work can lag.** Once deployed from main, GitHub Actions requests maintenance every five minutes on the production project. Jobs may run late or be skipped. Open chats and the desk also advance work. Keep a resident worker for strict time targets and continuous tenant polling.
 2. **Rules tuned on the samples.** 300/300 is agreement on the development set. On messages written separately and scored once before any tuning, the parser read 418 of 470 correctly in the ten newer languages (89%), and between 78 and 86 of 100 in English, Hinglish, Hindi and Tamil. Unseen phrasing usually ends in a clarifying question or a hand-off to the desk.
 3. **Shared operator token.** The desk spans all tenants with one bearer token. That token also books, returns and changes brand settings, and the record says "operator", not which one. The desk page swaps the token for a 12-hour session that scripts cannot read. Production still needs named operator identities and expiring customer links.
 4. **Evaluator endpoints are public while enabled.** Each conversation uses its own TMS key and a bad key is refused, but conversations accumulate in the database. Disable `ENABLE_EVAL_ENDPOINTS` after the evaluation and apply a retention policy.
-5. **City on a moved address.** A corrected address keeps the NDR's original city in the `city` field. A typed city stays inside the first address line, and the read-back shows both. Asking for the city whenever the PIN changes district broke 47 of 55 address replays, so it was not shipped. The courier routes by PIN, but the stored city can be wrong.
+5. **City on a moved address.** An explicitly labelled city in a correction replaces the original and appears in the confirmation. Unlabelled changes may keep the old city. Review ambiguous moves before confirming.
 6. **Languages typed in Latin letters.** The newer packs cover common romanised words only. Rarer spellings usually end in a clarifying question.
 7. **Contact-level STOP.** STOP cancels Relay's unsent writes in every conversation of the same contact, but records the TMS opt-out only on the current AWB.
 8. **Quiet hours cover timer reminders only.** The evaluator's empty message (silence) still gets its reminder at once, so the evaluator contract does not change.

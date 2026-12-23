@@ -1,0 +1,28 @@
+name: Relay maintenance
+on:
+  schedule:
+    - cron: '3-59/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+
+concurrency:
+  group: relay-maintenance
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    if: github.repository == 'broukrutha/relay-ndr' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Advance due work with a short-lived identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          token=$(curl -fsS --max-time 15 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=relay-ndr-maintenance" | jq -er .value)
+          echo "::add-mask::$token"
+          curl -fsS --max-time 58 -X POST -H "Authorization: Bearer $token" \
+            https://relay-ndr.vercel.app/api/cron/github

@@ -74,6 +74,10 @@ The goal is to contact eligible customers within **30 minutes** of a failed atte
 
 **A booking is only a promise to try again.** Count a shipment as rescued when the courier confirms delivery. That distinction matters when deciding whether the cost per rescue stays within ₹10.
 
+Open **Pilot targets** in the desk for first outreach within 30 minutes, return rate and delivery after a verified reattempt. Check the counts beside each percentage. A pending booking still counts in the reattempt denominator. The return rate uses one final outcome per shipment. A delivery after an NDR alone cannot tell us whether Relay caused the rescue.
+
+In **Brand settings**, operators can choose a friendly or concise opening in the four pilot languages, restrict actions and languages, and set reminder timing.
+
 ## Evaluator API
 
 Enabled only when `ENABLE_EVAL_ENDPOINTS=true`. Both routes use the same engine as the customer chat and the desk, and each reply waits for any write-back it triggers.
@@ -116,6 +120,8 @@ In the customer's chat, choose **Listen** to hear the latest reply. Press the mi
 
 The browser provides recognition and playback. Device support varies and audio may be processed by the browser's speech service. Use fictional details only. Relay receives the submitted transcript. This feature does not place outbound phone calls.
 
+Address confirmations, operator messages and replies flagged by the privacy filter can only use a local device voice. If none is available the customer can still read the text.
+
 ### Optional speech providers
 
 Relay reuses the speech stack of [AI Calling Agent](https://github.com/broukrutha/Ai-Calling-Agent) with Sarvam `saaras:v4` speech-to-text and `bulbul:v3` text-to-speech. Both providers are off by default and only serve private customer chats.
@@ -124,3 +130,11 @@ Relay reuses the speech stack of [AI Calling Agent](https://github.com/broukruth
 - **AI Calling Agent.** Set the same server-only `RELAY_VOICE_TOKEN` on both services, `SARVAM_API_KEY` on the calling agent and `RELAY_CALLING_AGENT_ENABLED=true` on Relay. `RELAY_CALLING_AGENT_URL` overrides the agent address and must use https. The agent accepts WebM in English, Hindi or Tamil, so automatic language uses the chat's language.
 
 In a private chat the microphone records a voice note (up to 30 seconds, 1 MB), and the customer reviews the transcript before pressing Send. Only audio, the reply text and a locale leave Relay; never the AWB, conversation id or phone number. A transcript only fills the draft, so speech cannot trigger a write by itself. Practice and evaluator conversations cannot use the paid routes. STOP and human takeover switch voice notes off. No automatic calls are placed.
+
+## Operational limits
+
+The public demo uses rule-based conversations. The evaluator supplies its own sandbox key. Leave `RELAY_POLL_KEY` empty there. For ongoing feed collection, run `python -m relay.worker` from `backend` on an always-on host with the approved tenant key in `RELAY_POLL_KEY` and the same database and secret as the API. On main, [Relay maintenance](.github/workflows/maintenance.yml) requests a pass every five minutes for existing cases even when no browser is open. Scheduled jobs can run late. See the [idle maintenance runbook](docs/runbook.md#idle-maintenance). See [feature status and operating settings](docs/status.md).
+
+## AI usage log
+
+On 23 December 2026, ChatGPT Codex reviewed the brief against the repository, implemented speech privacy guards, outcome tracking, address and brand-opening fixes, and added regression tests. Verification included PostgreSQL tests, Chromium layout checks, a sandbox booking and replay of the 300 supplied examples. These examples are a development set. Use fresh conversations to estimate performance on unseen customers.

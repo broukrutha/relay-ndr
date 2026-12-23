@@ -53,13 +53,23 @@ async function recordNote(maxMs = 30000) {
 }
 
 /* The browser's own voice. Resolves when it has finished or was stopped. */
-function speakAloud(text, locale) {
+function deviceVoice(text, locale) {
+  const language = /[\u0600-\u0dff]/.test(text) ? locale.split("-")[0] : "en";
+  return window.speechSynthesis?.getVoices?.().find(v => v.localService && v.lang.split(/[-_]/)[0] === language);
+}
+function speakAloud(text, locale, localOnly = false) {
   const words = new SpeechSynthesisUtterance(text);
   words.lang = /[\u0600-\u0dff]/.test(text) ? locale : "en-IN";
   const done = new Promise((resolve, reject) => {
     words.onend = resolve;
     words.onerror = (e) => (["canceled", "interrupted"].includes(e.error) ? resolve() : reject(Error(e.error)));
   });
+  if (localOnly) {
+    const voice = deviceVoice(text, locale);
+    if (!voice) throw Error("Local voice unavailable");
+    words.voice = voice;
+    words.lang = voice.lang;
+  }
   speechSynthesis.cancel();
   speechSynthesis.speak(words);
   return { done, stop: () => speechSynthesis.cancel() };

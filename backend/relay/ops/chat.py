@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from relay.conversation.choices import choices
 from relay.conversation.engine import last_said
 from relay.core.clock import Clock, ist_now
+from relay.core.privacy import local_voice_only
 from relay.db.models import Action, Conversation, Message, Ndr
 from relay.integrations.tms.status import is_delivered, is_terminal
 from relay.live import presence
@@ -72,6 +73,7 @@ def chat_view(session: Session, clock: Clock, conv: Conversation) -> dict[str, A
                 "ref": m.client_ref if m.actor == "customer" else None,
                 "actor": m.actor,
                 "voice": m.channel == "voice",
+                "local_voice_only": local_voice_only(m.actor, m.template, m.text),
                 "text": m.text,
                 "at": m.created_at,
             }

@@ -149,3 +149,22 @@ def test_a_language_without_a_server_voice_does_not_offer_one(client, engine, fa
     headers = {"Authorization": "Bearer " + chat_key(engine.vault, cid)}
     _direct(engine, monkeypatch)
     assert client.get(f"/api/chat/{cid}", headers=headers).json()["server_voice"] is False
+
+
+@pytest.mark.parametrize("agent", [False, True])
+def test_private_replies_never_reach_cloud_speech(client, engine, fake, tenant_key, monkeypatch, sf, agent):
+    item = seed_ndr(fake, tenant_key, reason="ADDRESS_ISSUE", language="en")
+    cid, _ = engine.start_conversation(tenant_key, item["awb"], channel="chat")
+    headers = {"Authorization": "Bearer " + chat_key(engine.vault, cid)}
+    sarvam = _direct(engine, monkeypatch)
+    if agent:
+        with sf.begin() as db:
+            db.add(Message(conversation_id=cid, actor="agent", text="Near the garden", created_at=engine.clock.now()))
+    else:
+        engine.handle_customer_message(cid, "Flat 9, Main Road, near Test Park, 110042", channel="chat")
+    url = f"/api/chat/{cid}"
+    reply = client.get(url, headers=headers).json()["messages"][-1]
+    assert reply["local_voice_only"] is True
+    assert "garden" in reply["text"] if agent else "110042" in reply["text"]
+    assert client.post(url + "/speak", headers=headers).status_code == 403
+    assert not sarvam.calls

@@ -22,6 +22,7 @@ from relay.core.clock import Clock
 from relay.core.crypto import Vault
 from relay.db.models import Ndr, Tenant
 from relay.integrations.tms.client import TmsClient
+from relay.integrations.tms.status import is_terminal
 
 log = logging.getLogger("relay.ingestion.poller")
 
@@ -88,11 +89,13 @@ def upsert_ndr(session: Session, vault: Vault, clock: Clock, tenant_id: str, ite
     inserted = session.execute(
         insert(Ndr).values(**values).on_conflict_do_nothing(constraint="uq_ndrs_tenant_ndr").returning(Ndr.id)
     ).scalar_one_or_none()
-    ndr = session.scalars(select(Ndr).where(Ndr.tenant_id == tenant_id, Ndr.ndr_id == values["ndr_id"])).one()
+    ndr = session.scalars(select(Ndr).where(Ndr.tenant_id == tenant_id, Ndr.ndr_id == values["ndr_id"]).with_for_update()).one()
     if inserted is None:
         if not ndr.contact_tag:
             ndr.contact_tag = values["contact_tag"]
-        if item.get("status") and ndr.tms_status != item.get("status"):
+        # The feed describes an NDR, not the current shipment. Replaying an
+        # open NDR must not undo a terminal result checked against the TMS.
+        if item.get("status") and not is_terminal(ndr.tms_status) and ndr.tms_status != item["status"]:
             ndr.tms_status = item.get("status")
             ndr.updated_at = now
         ndr.item = ndr.item or values["item"]

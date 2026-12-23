@@ -9,6 +9,7 @@ function brandFill() {
   const item = brandData.items.find((b) => b.brand === $("brandpick").value);
   if (!item) return;
   const st = item.settings;
+  $("brandtone").value = st.tone || "friendly";
   $("brandname").value = st.display_name || "";
   $("brandname").placeholder = item.brand;
   $("brandactions").innerHTML = "<legend>Actions Relay may take</legend>" + brandData.actions
@@ -55,6 +56,7 @@ $("brandform").onsubmit = async (ev) => {
   const picked = (name) => [...$("brandform").querySelectorAll('input[name="' + name + '"]:checked')].map((x) => x.value);
   const quiet = $("brandquiet").checked;
   const body = {
+    tone: $("brandtone").value,
     display_name: $("brandname").value.trim() || null,
     actions_enabled: picked("action"),
     languages: picked("lang"),

@@ -243,6 +243,7 @@ class Engine:
                 session, self.clock, kind="message.suppressed", reason="contact_opt_out", **self._ctx(conv)
             )
             return conv_id
+        tone = policy.tone if policy else "friendly"
         if workflow:
             # Address, payment and refusal cases open with the brand, the AWB tail
             # and the courier's reason (mapped to fixed wording, never echoed raw).
@@ -250,13 +251,14 @@ class Engine:
                 session,
                 conv,
                 "opener_" + workflow,
+                tone=tone,
                 brand=brand_name,
                 tail=ndr.awb[-4:],
                 reason=templates.remark_reason(ndr.reason_code, ndr.courier_remark, language),
             )
         else:
             key = OPENERS.get(ndr.reason_code, "opener_other")
-            self._say(session, conv, key, brand=brand_name, tail=ndr.awb[-4:])
+            self._say(session, conv, key, tone=tone, brand=brand_name, tail=ndr.awb[-4:])
         if not automated:
             audit.record(
                 session,
@@ -461,8 +463,12 @@ class Engine:
         if (
             conv.state == "awaiting_confirmation"
             and parsed.yes
-            and not parsed.has_fields
-            and intents.conditional(parsed)
+            and (
+                (not parsed.has_fields and intents.conditional(parsed))
+                or any(mark in text for mark in ("?", "？", "؟"))
+                or parsed.message.has("pause_request")
+            )
+            and intent not in ("handoff", "close_politely", "no_promise")
         ):
             return "redirect", {}, None
         if intent == "recognised":
@@ -821,7 +827,7 @@ class Engine:
         slot ("yes, tomorrow morning"), but not name another time ("yes, at
         night") or only rule one out ("any day except saturday is fine"), and
         the same message arriving twice is not an answer."""
-        if conv.state != "awaiting_confirmation" or not p.yes or p.changes:
+        if conv.state != "awaiting_confirmation" or not p.yes or p.changes or intents.conditional(p):
             return False
         if last_said(session, conv.id) not in YES_OR_NO:
             return False
@@ -1276,14 +1282,19 @@ class Engine:
         writes (retries, reconciliation, verification) until `max_actions` or
         the time budget runs out, then due notifications. Safe to run
         concurrently: claims use leases."""
-        followups = self.followups()
         end = self.clock.now() + timedelta(seconds=budget_s) if budget_s is not None else None
+        followups = self.followups()
         actions = 0
         while actions < max_actions and (end is None or self.clock.now() < end):
             if self.runner.run_once() is None:
                 break
             actions += 1
-        return {"actions": actions, "followups": followups, "notices": self.alerts.deliver()}
+        notices = 0
+        while notices < 10 and (end is None or self.clock.now() < end):
+            if not self.alerts.deliver(limit=1):
+                break
+            notices += 1
+        return {"actions": actions, "followups": followups, "notices": notices}
 
     def due_in(self, conversation_id: str) -> float | None:
         """Seconds until this conversation's next notice or unsettled write is due."""

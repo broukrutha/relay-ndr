@@ -61,6 +61,7 @@ Spoken = Annotated[str, AfterValidator(_spoken)]
 
 
 class BrandUpdate(BaseModel):
+    tone: Literal["friendly", "concise"] = "friendly"
     display_name: str | None = Field(default=None, max_length=60)
     # At least one: to send every case to the team, turn the actions off instead.
     languages: list[Spoken] = Field(min_length=1)
@@ -89,6 +90,7 @@ def plain_name(value: str | None) -> str | None:
 def brand_view(row: BrandSetting | None, engine: Engine) -> dict:
     if row is None:  # built-in behaviour
         return {
+            "tone": "friendly",
             "display_name": None,
             "languages": list(LANGUAGES),
             "actions_enabled": list(KINDS),
@@ -97,6 +99,7 @@ def brand_view(row: BrandSetting | None, engine: Engine) -> dict:
             "quiet_end_hour": 0,
         }
     return {
+        "tone": row.tone,
         "display_name": row.display_name or None,
         "languages": [x for x in LANGUAGES if x in row.languages] if row.languages else list(LANGUAGES),
         "actions_enabled": [x for x in KINDS if x in row.actions_enabled],
@@ -137,6 +140,7 @@ def save_brand(brand: str, body: BrandUpdate, engine: Engine = Depends(get_engin
         raise HTTPException(422, "Unknown brand")
     now = engine.clock.now()
     values = {
+        "tone": body.tone,
         "display_name": plain_name(body.display_name) or "",
         "languages": body.languages,
         "actions_enabled": body.actions_enabled,
@@ -148,7 +152,7 @@ def save_brand(brand: str, body: BrandUpdate, engine: Engine = Depends(get_engin
     with engine.sf.begin() as db:
         db.execute(
             insert(BrandSetting)
-            .values(brand=brand, tenant_id=None, tone="friendly", voice_enabled=False, created_at=now, **values)
+            .values(brand=brand, tenant_id=None, voice_enabled=False, created_at=now, **values)
             .on_conflict_do_update(
                 index_elements=["brand"], index_where=text("tenant_id IS NULL"), set_=values
             )

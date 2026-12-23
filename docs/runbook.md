@@ -50,7 +50,7 @@ Compare against the ₹10 threshold only for a mature cohort, where every shipme
 
 - **Deterministic understanding first.** Rules are predictable and auditable in 14 languages, but they miss phrasings nobody wrote down. Unknown turns get a clarifying question, never a guess, and the desk sees everything.
 - **Customer told on acknowledgement.** A 2xx from the TMS is enough to say "booked". Verification against the timeline continues in the background. An acknowledged write that never appears goes to the desk after eight checks.
-- **Serverless hosting.** No worker to operate, but reminders depend on traffic or a pinger calling `/api/cron/tick`. The evaluator path never depends on them.
+- **Serverless hosting.** The daily cron, active visitors and GitHub schedule advance existing cases. The evaluator also attempts each write synchronously.
 - **Shared desk token.** Simple for a pilot. Production needs named operator identities and expiring customer links.
 
 ## Week-one guardrails
@@ -65,3 +65,9 @@ Compare against the ₹10 threshold only for a mature cohort, where every shipme
 1. **Lost responses.** The public deployment completed a sandbox booking. Repeat the controlled lost-response drill before expanding the pilot.
 2. **Unseen phrasings.** The 300 samples were used during development. Agreement on them says little about new phrasings, especially outside English. No native speaker has reviewed the wording.
 3. **Operational access.** One shared desk token spans all tenants, and customer chat links do not expire. Both are fine for a supervised pilot and not for production.
+
+## Idle maintenance
+
+The production workflow in `.github/workflows/maintenance.yml` requests a pass every five minutes once on main. It uses a short-lived GitHub identity scoped to the workflow, project, branch, event and audience. It has no checkout step or desk access. Scheduled runs can be delayed. If a scheduled run fails, check Actions → Relay maintenance → Run workflow on main. Verify the response counts for actions, followups and notices. Zero is normal when nothing is due.
+
+A 404 indicates a different deployment or missing Vercel system variables. For 401 check the GitHub repository ID, workflow path, audience and branch. For 503 check issuer connectivity and retry. Never log the token. A trusted operator can still use the existing authenticated `POST /api/cron/tick`. This scheduler does not collect new NDR pages. Continuous feed ingestion needs the separate worker with an approved tenant key.

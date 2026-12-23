@@ -869,3 +869,18 @@ dialog label:not(.switch) {
     display: none;
   }
 }
+
+#pilot summary { cursor: pointer; color: var(--carbon-deep); }
+#pilot[open] { flex-basis: 100%; order: 2; }
+#pilotRates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 12px;
+  margin-top: 8px;
+  padding: 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+#pilotRates dd { font-size: 18px; font-weight: 600; }
+#pilotRates small { font-weight: 400; }

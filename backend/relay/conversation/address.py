@@ -137,6 +137,12 @@ def address_fields(text: str, previous: dict, city: str | None) -> tuple[dict, s
         part = part.strip(" :.-")
         if not part or (invalid and p.pin_word.match(part)):
             continue
+        # A labelled city is unambiguous. Never infer it from a bare locality
+        # or from street names such as "City Road".
+        city_label = re.fullmatch(r"(?:city|शहर|நகரம்|నగరం)\s*[:=]\s*([^\d:;=]{1,70})", part, re.I)
+        if city_label and any(c.isalpha() for c in city_label[1]):
+            data["city"] = city_label[1].strip()
+            continue
         match = p.beside.search(part) or p.near.search(part)
         if match:
             data["landmark"] = match.group(1).strip(" :.-")
