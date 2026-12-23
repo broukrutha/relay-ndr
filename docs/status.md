@@ -7,7 +7,7 @@ Updated 24 December 2026. [Product page](https://relay-ndr.vercel.app/) · [Heal
 The product page, the desk, the customer chat and the Copilot share one design.
 
 - **The product page opens on a doorstep.** The visitor picks the slot a customer asks for. The light on the house changes to that hour, the door opens and the parcel lands on the step. The words in the scene come from the recorded sample conversation, and a test compares them.
-- **The customer chat uses the same light.** The wall behind the order is pale after a missed delivery. It turns to morning, afternoon or evening once a slot is being confirmed.
+- **The customer chat uses the same light.** The wall behind the order is pale after a missed delivery. It turns to morning, afternoon or evening when the customer has said yes to a slot.
 - **Type:** Gloock for headings and figures, Instrument Sans for everything people work with, Anek for the Indian scripts. All are served by Relay itself.
 - **Colour has one meaning on every page:** green for actions and finished work, yellow for a case that needs a person, pink for a failed delivery or STOP.
 - **Motion only moves and fades layers.** With the product page standing still, the browser repaints nothing. People who ask their device for less motion get the final state at once.

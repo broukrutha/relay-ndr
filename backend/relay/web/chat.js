@@ -141,8 +141,8 @@ function parcel() {
       (["delivered", "returning"].includes(d.state) ? "" : courier()),
   );
   details();
-  /* The wall behind the order takes the light of the slot. */
-  $("light").dataset.slot = ["confirming", "booked", "delivered"].includes(d.state) ? d.slot || "morning" : "missed";
+  /* The wall behind the order takes the light of the agreed slot. A payment switch or a return has none. */
+  $("light").dataset.slot = d.slot || (d.state === "delivered" ? "morning" : "missed");
   if (changed && answered) enter($("parcel"), { opacity: 0.35, transform: "none" });
 }
 const rupees = (n) => "₹" + n.toLocaleString("en-IN");
