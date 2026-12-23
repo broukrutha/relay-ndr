@@ -240,3 +240,32 @@ def test_only_listed_words_leave_whatever_the_customer_writes(chat, sarvam):
         assert all(w in ("[x]", "?") or w in whole or any(w[:n] in begins for n in range(4, len(w) + 1)) for w in user["content"].split())
         assert call.body["response_format"]["json_schema"]["schema"] == model.SCHEMA
         assert call.body["reasoning_effort"] is None  # sent as null: off, so the answer is quick
+
+
+# ---- every answer it can give, in every open state of a chat ---------------
+EVERY_ANSWER = sorted({
+    text: answer(m, d, s) for m in [*model.SAYS, "unclear"] for d in [*model.DAYS, "none"] for s in [*model.SLOTS, "none"]
+    if (text := model.sentence(answer(m, d, s)))
+}.items())
+OPEN_STATES = {
+    "asked for a day": ("CUSTOMER_NOT_REACHABLE", ()),
+    "offered a day": ("CUSTOMER_NOT_REACHABLE", ("tomorrow evening",)),
+    "offered a return": ("CUSTOMER_NOT_REACHABLE", ("please return it",)),
+    "offered online payment": ("COD_NOT_READY", ("i want to pay online",)),
+    "asked whether to return": ("CUSTOMER_REFUSED", ()),
+}
+
+
+@pytest.mark.parametrize("state", OPEN_STATES)
+def test_no_answer_of_the_model_changes_a_shipment(chat, sarvam, fake, engine, clock, state):
+    engine.settings = replace(engine.settings, model_daily_limit=10_000)
+    reason, before = OPEN_STATES[state]
+    for i, (sentence, given) in enumerate(EVERY_ANSWER):
+        clock.advance(seconds=15)  # the TMS allows 30 requests a minute
+        send = chat(reason=reason, phone=f"90001{i:05}")
+        for text in before:
+            assert send(text)
+        sarvam.queue_chat(given)
+        assert send(UNREAD), sentence
+        assert not sarvam.chat_replies, sentence  # it was asked
+    assert len(EVERY_ANSWER) > 50 and fake.writes("") == []

@@ -387,7 +387,8 @@ function renderRecord() {
         .reverse()
         .map((e) => {
           const by = e.detail.agent && e.detail.agent !== "desk" ? "By " + e.detail.agent : "";
-          const note = e.kind === "conversation.escalated" ? why(e.detail.reason)[0] : by;
+          const heard = e.detail.problem ? "No answer (" + e.detail.problem + "). The word lists went on alone." : e.detail.understood || "Nothing it was sure of";
+          const note = e.kind === "conversation.escalated" ? why(e.detail.reason)[0] : e.kind === "model.read" ? heard : by;
           return '<li><time title="' + dayName(dateOf(e.at)) + '">' + clock(e.at) + "</time><span>" + esc(events[e.kind] || human(e.kind)) + (note ? "<small>" + esc(note) + "</small>" : "") + "</span></li>";
         })
         .join("") +

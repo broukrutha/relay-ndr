@@ -16,7 +16,9 @@ introduces a name or an address are not sent at all.
 from __future__ import annotations
 
 import re
+import time
 from collections.abc import Iterable
+from dataclasses import dataclass
 from functools import lru_cache
 
 import httpx
@@ -29,7 +31,13 @@ from relay.conversation.lexicon import CORE, ENGLISH_COMMON, ROMAN
 from relay.conversation.spelling import respell
 from relay.core.config import Settings
 from relay.core.text import canonical
-from relay.integrations.sarvam.client import SarvamClient, SarvamError, parse_json_object
+from relay.integrations.sarvam.client import (
+    SarvamClient,
+    SarvamError,
+    SarvamRejected,
+    SarvamUnavailable,
+    parse_json_object,
+)
 
 DAYS = (
     "today", "tomorrow", "day after tomorrow", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
@@ -113,7 +121,12 @@ PROMPT = (
     )
 ).strip()
 MAX_WORDS = 30
-TIMEOUT_S = 6.0
+TIMEOUT_S = 5.0  # in all, a second try included; a usual answer takes one or two seconds
+QUICK_S = 1.5  # a failure this early leaves time for a second try
+# After this many failures in a row Relay stops asking for a while, so an
+# outage does not make every customer wait.
+FAILURES = 3
+REST_S = 90
 _WORD = re.compile(r"[^\s,.;:!?؟।()\"“”‘’*_~|/\\<>\[\]{}@#+=]+")
 _STAYS_HERE = re.compile(r"\d|@|://|www\.|\.(?:com|in|net|org)\b", re.I)
 # Words that introduce a name or belong to an address.
@@ -186,16 +199,27 @@ def shareable(text: str, private: Iterable[str] = ()) -> str | None:
     return " ".join(out) + (" ?" if text.rstrip().endswith(("?", "؟")) else "")
 
 
-def read(settings: Settings, text: str, private: Iterable[str] = (), *, transport: httpx.BaseTransport | None = None) -> tuple[str | None, int]:
-    """(the sentence the message comes down to, or None; tokens used)."""
+@dataclass(frozen=True)
+class Reading:
+    says: str | None = None  # the sentence the message comes down to
+    tokens: int = 0
+    problem: str | None = None  # why the model gave no answer at all
+    ms: int = 0
+
+
+def read(settings: Settings, text: str, private: Iterable[str] = (), *, transport: httpx.BaseTransport | None = None) -> Reading:
+    """Ask the model. Takes seconds: call it with no transaction open."""
     message = shareable(text, private)
     if message is None:
-        return None, 0
-    try:
+        return Reading()
+    allowed = min(settings.sarvam_timeout_s, TIMEOUT_S)
+    began = time.perf_counter()
+
+    def ask() -> Reading:
         with SarvamClient(
             settings.sarvam_api_key,
             base_url=settings.sarvam_base_url,
-            timeout=min(settings.sarvam_timeout_s, TIMEOUT_S),
+            timeout=allowed - (time.perf_counter() - began),
             transport=transport,
         ) as model:
             result = model.chat(
@@ -204,9 +228,25 @@ def read(settings: Settings, text: str, private: Iterable[str] = (), *, transpor
                 reasoning_effort=None,  # a choice from a list, while the customer waits
                 max_tokens=100,
             )
-    except (SarvamError, ValueError, TypeError, AttributeError, IndexError):
-        return None, 0
-    return sentence(parse_json_object(result.text)), result.prompt_tokens + result.completion_tokens
+        return Reading(sentence(parse_json_object(result.text)), result.prompt_tokens + result.completion_tokens, None, spent())
+
+    def spent() -> int:
+        return int((time.perf_counter() - began) * 1000)
+
+    try:
+        try:
+            return ask()
+        except SarvamUnavailable as exc:
+            if exc.status_code == 429 or spent() > QUICK_S * 1000:
+                raise
+            return ask()
+    except SarvamRejected as exc:
+        problem = f"HTTP {exc.status_code}"
+    except SarvamUnavailable as exc:
+        problem = f"HTTP {exc.status_code}" if exc.status_code else "no answer in time"
+    except (SarvamError, ValueError, TypeError, AttributeError, IndexError) as exc:
+        problem = type(exc).__name__
+    return Reading(problem=problem, ms=spent())
 
 
 def sentence(answer: dict | None) -> str | None:

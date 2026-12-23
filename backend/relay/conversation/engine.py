@@ -51,6 +51,7 @@ WORKFLOWS = {"ADDRESS_ISSUE": "address", "COD_NOT_READY": "prepaid", "CUSTOMER_R
 MAX_UNCLEAR = 3
 LANGUAGE_CHANGES_PER_MINUTE = 10
 MODEL_READS_PER_CHAT = 8  # in 24 hours
+MODEL_LOCK = 0x4D4F444C  # advisory lock: reads are counted one at a time
 # escalation_reason of a case an operator marked done: a new request reopens it.
 CLOSED_BY_DESK = "closed_by_desk"
 # Escalations about the write itself: a later confirmation by the TMS ends them.
@@ -69,6 +70,23 @@ FLOW_QUESTIONS = {
     "refusal": ("refusal",),
     "rto": ("refusal",),
 }
+
+
+class _AskModel(Exception):
+    """Ends a turn that has to wait for the language model."""
+
+    def __init__(self, text: str, private: list[str]):
+        super().__init__()  # neither may show up in a log
+        self.text, self.private = text, private
+
+
+def model_rests(session: Session, now: datetime) -> bool:
+    """Whether the last reads all failed, a moment ago."""
+    last = session.scalars(
+        select(Event).where(Event.kind == "model.read", Event.created_at > now - timedelta(seconds=model.REST_S))
+        .order_by(Event.id.desc()).limit(model.FAILURES)
+    ).all()
+    return len(last) == model.FAILURES and all(event.detail.get("problem") for event in last)
 
 
 # Conversations about test shipments: the evaluator's and the practice desk's.
@@ -340,6 +358,18 @@ class Engine:
     def _customer_turn(
         self, conversation_id: str, text: str, *, channel: str | None, ref: str | None, wait_s: float | None
     ) -> list[str]:
+        """One turn. When only the model can read the message, the turn is undone,
+        the model is asked with nothing locked or open, and the turn runs again
+        on the chat as it is by then: a STOP or an operator may have come first."""
+        try:
+            return self._run_turn(conversation_id, text, channel=channel, ref=ref, wait_s=wait_s)
+        except _AskModel as ask:
+            heard = self._ask_model(conversation_id, ask)
+        return self._run_turn(conversation_id, text, channel=channel, ref=ref, wait_s=wait_s, heard=heard)
+
+    def _run_turn(
+        self, conversation_id: str, text: str, *, channel: str | None, ref: str | None, wait_s: float | None, heard: str | None = None
+    ) -> list[str]:
         action_id: uuid.UUID | None = None
         stop_reply: list[str] = []
         with self.sf.begin() as session:
@@ -423,7 +453,7 @@ class Engine:
                         **ctx,
                     )
                     conv.language = parsed.language
-                key, kwargs, action_id = self._route(session, conv, ndr, parsed, text.strip())
+                key, kwargs, action_id = self._route(session, conv, ndr, parsed, text.strip(), heard)
                 # Synchronous replies belong only to this turn. Another
                 # confirmation may settle before this caller reads its response.
                 if key:
@@ -457,7 +487,8 @@ class Engine:
             ).all()
             return list(rows)
 
-    def _route(self, session, conv, ndr, parsed, text):
+    def _route(self, session, conv, ndr, parsed, text, heard=None):
+        """`heard`: what the model made of the message, "" for nothing, None when it was not asked."""
         done_by_desk = conv.state == "closed" and conv.escalation_reason == CLOSED_BY_DESK
         if done_by_desk or (conv.state == "resolved" and conv.workflow != "reattempt"):
             if not self._new_request(parsed, text):
@@ -485,10 +516,12 @@ class Engine:
             conv.state == "awaiting_confirmation" or (conv.workflow or "reattempt") != "reattempt" or len(parsed.message.words) <= 3
         )
         if not (intent or named_time or parsed.yes or refused) and topic in (None, "other") and conv.workflow != "address":
-            meant = self._ask_model(session, conv, ndr, text)
-            if meant:
-                parsed, text = parse(meant, ist_now(self.clock), "en"), meant
-                return self._route(session, conv, ndr, parsed, text)
+            if heard is None and self.settings.model_mode == "sarvam" and self.settings.sarvam_api_key:
+                private = list(_values(self.vault.decrypt_json(ndr.pii_enc))) if ndr.pii_enc else []
+                if model.shareable(text, private):
+                    raise _AskModel(text, private)
+            if heard:
+                return self._route(session, conv, ndr, parse(heard, ist_now(self.clock), "en"), heard, "")
         if topic and not wanted:
             return self._answer(session, conv, ndr, topic, parsed.message.has("nobody_came"))
         if (
@@ -576,27 +609,35 @@ class Engine:
             return self._offer(session, conv, kind)
         return self._decide(session, conv, ndr, parsed)
 
-    def _ask_model(self, session: Session, conv: Conversation, ndr: Ndr, text: str) -> str | None:
-        """One of the fixed sentences of model.py, for a message the rules could
-        not read. None without a model, or once today's share is used up."""
-        settings = self.settings
-        if settings.model_mode != "sarvam" or not settings.sarvam_api_key or text in model.SENTENCES:
-            return None
+    def _ask_model(self, conversation_id: str, ask: _AskModel) -> str:
+        """One of the fixed sentences of model.py, or "" without an answer."""
+        with self.sf.begin() as session:
+            session.execute(select(func.pg_advisory_xact_lock(MODEL_LOCK)))
+            conv = session.get(Conversation, conversation_id)
+            if conv is None or not self._model_is_free(session, conv):
+                return ""
+            ctx = self._ctx(conv)
+            audit.record(session, self.clock, kind="model.asked", **ctx)
+        reading = model.read(self.settings, ask.text, ask.private, transport=self.model_transport)
+        with self.sf.begin() as session:
+            audit.record(
+                session, self.clock, kind="model.read", understood=reading.says, tokens=reading.tokens,
+                problem=reading.problem, ms=reading.ms, **ctx,
+            )
+        return reading.says or ""
+
+    def _model_is_free(self, session: Session, conv: Conversation) -> bool:
+        """Within today's limits, and not resting after an outage."""
         today = select(func.count()).select_from(Event).where(
-            Event.kind == "model.read", Event.created_at > self.clock.now() - timedelta(hours=24)
+            Event.kind == "model.asked", Event.created_at > self.clock.now() - timedelta(hours=24)
         )
-        limit = settings.model_daily_limit
+        limit = self.settings.model_daily_limit
         if session.scalar(today.where(Event.conversation_id == conv.id)) >= MODEL_READS_PER_CHAT:
-            return None
+            return False
         if conv.channel == "demo":  # open to anyone, so it gets a small part
             limit //= 4
             today = today.join(Conversation, Event.conversation_id == Conversation.id).where(Conversation.channel == "demo")
-        if session.scalar(today) >= limit:
-            return None
-        personal = self.vault.decrypt_json(ndr.pii_enc) if ndr.pii_enc else {}
-        meant, tokens = model.read(settings, text, _values(personal), transport=self.model_transport)
-        audit.record(session, self.clock, kind="model.read", understood=meant, tokens=tokens, **self._ctx(conv))
-        return meant
+        return session.scalar(today) < limit and not model_rests(session, self.clock.now())
 
     @staticmethod
     def _topic(conv: Conversation, parsed: Parsed, text: str) -> str | None:

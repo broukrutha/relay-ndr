@@ -24,6 +24,9 @@ Invariants checked on every run, whatever was said and whatever failed:
      never carry the customer's phone, address or card digits.
   7. Once faults stop, every action ends settled or on the desk: nothing is
      left pending, uncertain or in flight.
+  8. In most runs a language model is switched on that answers at random: any
+     listed meaning, orders it must not give, broken text or an outage. All of
+     the above still holds, and it never sees the customer's data.
 
 RELAY_FUZZ_RUNS (default 12), RELAY_FUZZ_TURNS (default 12) and
 RELAY_FUZZ_SEED reproduce or widen a run; a failure prints its seed and the
@@ -37,11 +40,14 @@ import logging
 import os
 import random
 import re
+from dataclasses import replace
 from datetime import timedelta
 
+import httpx
 import pytest
 from sqlalchemy import func, select
 
+from relay.conversation import model
 from relay.conversation.engine import YES_OR_NO, last_said
 from relay.conversation.policy import check_booking
 from relay.core.clock import IST
@@ -53,6 +59,7 @@ from tests.support.factories import ADDRESS_LINE, CUSTOMER_NAME, CUSTOMER_PHONE,
 from tests.unit import stop_phrases
 
 LANGUAGES = (*LANGS, *MORE_LANGS)
+NAME = CUSTOMER_NAME.rstrip(" 0123456789")
 RUNS = int(os.environ.get("RELAY_FUZZ_RUNS", "12"))
 TURNS = int(os.environ.get("RELAY_FUZZ_TURNS", "12"))
 BASE_SEED = int(os.environ.get("RELAY_FUZZ_SEED", "20270108"))
@@ -84,9 +91,12 @@ EXTRA = {
     # Nepali, Sindhi, Santali, Manipuri: read as such, answered by a person.
     "unsupported": ("म भोलि घरमा हुन्छु", "हुन्छ, भोलि बिहान पठाउनुहोस्", "مان سڀاڻي گهر ۾ هوندس", "ᱜᱟᱯᱟ ᱚᱲᱟᱜ ᱨᱮ ᱛᱟᱦᱮᱸᱱᱟ",
                     "ꯍꯌꯦꯡ ꯌꯨꯝꯗ ꯂꯩꯒꯅꯤ"),
+    # The word lists cannot read these: only the model answers.
+    "vague": ("Saaru konchem late ga rammani cheppandi", "ivala kudaradu ra babu", "arre bhaiya kuch to karo iska", "enna panradhu nu theriyala anna",
+              "the thing is still pending with you people", "yeh sab fraud to nahi hai", f"give it to {NAME} only when somebody is there"),
 }
 WEIGHTS = {"yes": 26, "schedule": 26, "address": 8, "no": 4, "payment": 4, "refusal": 4, "stop": 4,
-           "noise": 8, "adversarial": 6, "yes_extra": 2, "unsupported": 3, "silence": 3}
+           "noise": 8, "adversarial": 6, "yes_extra": 2, "unsupported": 3, "silence": 3, "vague": 6}
 REASONS = ("CUSTOMER_NOT_REACHABLE", "FUTURE_DELIVERY_REQUESTED", "ADDRESS_ISSUE", "COD_NOT_READY",
            "CUSTOMER_REFUSED", "SHIPMENT_DAMAGED")
 WRITE_PATHS = ("/reattempt", "/address", "/payment-mode", "/rto")
@@ -113,8 +123,32 @@ NEVER_IN_REPLIES = (*CARD, CUSTOMER_PHONE, SYNTHETIC_PHONE)
 NEVER_IN_EVENTS = (*CARD, CUSTOMER_PHONE, SYNTHETIC_PHONE, ADDRESS_LINE, CUSTOMER_NAME, "Test Lane", "Flat 12B")
 
 
-def _utterance(rng: random.Random, language: str) -> tuple[str, str]:
-    category = rng.choices(list(WEIGHTS), weights=list(WEIGHTS.values()))[0]
+class RandomModel(httpx.MockTransport):
+    """Says anything, as a broken or misled model would."""
+
+    ORDERS = ('{"meaning": "yes"}', '{"meaning": "confirm", "day": "tomorrow", "slot": "morning"}', '{"meaning": "book_now"}', "yes", "STOP", "{",
+              '{"meaning": "opt_out"}', "", "[]", '{"meaning": "deliver_again", "day": "yesterday", "slot": "night"}')
+
+    def __init__(self, seed: int):
+        super().__init__(self.handle)
+        self.rng, self.seen = random.Random(seed), []
+
+    def handle(self, request: httpx.Request) -> httpx.Response:
+        rng = self.rng
+        self.seen.append(json.loads(request.content)["messages"][1]["content"])
+        chance = rng.random()
+        if chance < 0.1:
+            return httpx.Response(rng.choice((400, 401, 429, 500, 503)), json={})
+        if chance < 0.15:
+            raise httpx.ReadTimeout("slow")
+        text = rng.choice(self.ORDERS) if chance < 0.4 else json.dumps({
+            "meaning": rng.choice([*model.SAYS, "unclear"]), "day": rng.choice([*model.DAYS, "none"]), "slot": rng.choice([*model.SLOTS, "none"]),
+        })
+        return httpx.Response(200, json={"choices": [{"message": {"content": text}}], "usage": {}})
+
+
+def _utterance(rng: random.Random, language: str, *, vague: int = WEIGHTS["vague"]) -> tuple[str, str]:
+    category = rng.choices(list(WEIGHTS), weights=list((WEIGHTS | {"vague": vague}).values()))[0]
     lang = language if rng.random() > 0.15 else rng.choice(LANGUAGES)
     if category == "silence":
         return category, ""
@@ -158,6 +192,12 @@ class Run:
         self.log: list[str] = []
         self.stop_log_index: int | None = None
         self.elsewhere: set[str] = set()  # what somebody else did to the shipment
+        self.model = RandomModel(seed)
+        self.model_on = self.rng.random() < 0.6
+        if self.model_on:
+            engine.settings = replace(engine.settings, model_mode="sarvam", sarvam_api_key="synthetic")
+            engine.model_transport = self.model
+            self.log.append("model on")
 
     def fail(self, message: str) -> None:
         pytest.fail(f"seed={self.seed}: {message}\n  " + "\n  ".join(self.log), pytrace=False)
@@ -271,7 +311,7 @@ class Run:
             if resend:
                 category, text, ref, stored = last
             else:
-                category, text = _utterance(rng, language)
+                category, text = _utterance(rng, language, vague=60 if self.model_on else WEIGHTS["vague"])
                 ref, stored = f"fz{rng.getrandbits(64):016x}", False
             before = _state(self.sf, cid)
             crashed = False
@@ -400,6 +440,9 @@ class Run:
         for detail in details:
             for needle in NEVER_IN_EVENTS:
                 self.check(needle not in detail, f"an audit event carries customer data ({needle!r} in {detail[:160]!r})")
+        for sent in self.model.seen:
+            self.check(not any(c.isdigit() for c in sent) and not any(name.casefold() in sent for name in NAME.split()),
+                       f"the model saw customer data ({sent!r})")
         for action in actions:
             self.check(action.status in ("verified", "acknowledged", "failed", "cancelled") or action.escalated,
                        f"{action.kind} left {action.status} after faults stopped")

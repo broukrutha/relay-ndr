@@ -50,7 +50,9 @@ class SarvamNotConfigured(SarvamError):
 
 
 class SarvamUnavailable(SarvamError):
-    pass
+    def __init__(self, message: str, status_code: int | None = None):
+        super().__init__(message)
+        self.status_code = status_code  # None: no answer at all
 
 
 class SarvamRejected(SarvamError):
@@ -111,7 +113,7 @@ class SarvamClient:
         *,
         base_url: str = DEFAULT_BASE_URL,
         transport: httpx.BaseTransport | None = None,
-        timeout: float = 15.0,
+        timeout: float = 15.0,  # for the whole answer
         on_usage: UsageHook | None = None,
     ):
         if not api_key:
@@ -119,9 +121,10 @@ class SarvamClient:
         self._client = httpx.Client(
             base_url=base_url.rstrip("/"),
             headers={"api-subscription-key": api_key, "Accept": "application/json"},
-            timeout=httpx.Timeout(timeout, connect=5.0),
+            timeout=httpx.Timeout(timeout, connect=min(timeout, 5.0)),
             transport=transport,
         )
+        self._timeout = timeout
         self._on_usage = on_usage
 
     def close(self) -> None:
@@ -136,13 +139,20 @@ class SarvamClient:
     # -- transport ---------------------------------------------------------
     def _post(self, path: str, operation: str, **kwargs: Any) -> tuple[dict[str, Any], int]:
         started = time.perf_counter()
+        content = bytearray()
         try:
-            response = self._client.post(path, **kwargs)
+            with self._client.stream("POST", path, **kwargs) as answer:
+                for part in answer.iter_bytes():
+                    content += part
+                    # httpx limits each wait; an answer that trickles in needs a limit of its own.
+                    if time.perf_counter() - started > self._timeout:
+                        raise SarvamUnavailable(f"{operation}: too slow")
         except httpx.TransportError as exc:
             raise SarvamUnavailable(f"{operation}: {type(exc).__name__}") from None
+        response = httpx.Response(answer.status_code, content=bytes(content))
         latency = int((time.perf_counter() - started) * 1000)
         if response.status_code == 429 or response.status_code >= 500:
-            raise SarvamUnavailable(f"{operation}: HTTP {response.status_code}")
+            raise SarvamUnavailable(f"{operation}: HTTP {response.status_code}", response.status_code)
         if response.status_code >= 400:
             raise SarvamRejected(response.status_code, _error_code(response))
         try:
