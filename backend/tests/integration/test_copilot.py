@@ -51,6 +51,12 @@ def test_scope_and_no_writes(client, ops_headers, settings, sf, clock, transport
         ("who needs help", "priority"),
         ("no replies", "silent"),
         ("how to use demo", "guide"),
+        ("which customers did not reply", "silent"),
+        ("kiska reply nahi aaya", "silent"),
+        ("kaun wait kar raha hai", "priority"),
+        ("which chats need me", "priority"),
+        ("kitna kharcha hua", "cost"),
+        ("return rate", "performance"),
     ],
 )
 def test_local(client, ops_headers, question, topic):
@@ -58,6 +64,23 @@ def test_local(client, ops_headers, question, topic):
         client.post("/api/ops/copilot", json={"question": question}, headers=ops_headers).json()["topic"]
         == topic
     )
+
+
+@pytest.mark.parametrize(
+    "question",
+    ["delivery kyun nahi hui", "is it booked", "customer kya bol raha hai", "what does the customer want",
+     "what did they say", "ग्राहक क्या कह रहा है"],
+)
+def test_questions_about_one_case_ask_for_a_case(client, ops_headers, question):
+    body = {"question": question}
+    assert client.post("/api/ops/copilot", json=body, headers=ops_headers).json()["topic"] == "select"
+
+
+def test_hinglish_is_read_here_and_not_sent_as_a_few_english_words(client, ops_headers, monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "dummy")
+    monkeypatch.setattr(copilot.httpx, "post", lambda *a, **kw: pytest.fail("sent"))
+    answer = client.post("/api/ops/copilot", json={"question": "customer ka reply nahi aaya"}, headers=ops_headers).json()
+    assert (answer["topic"], answer["model"]) == ("silent", None)
 
 
 @pytest.mark.parametrize("q", ["", "   ", "a" * 321])

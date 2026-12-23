@@ -61,7 +61,8 @@ def test_no_text_promises_money(code):
 
 
 def test_every_text_is_used_and_every_used_text_exists():
-    web = "\n".join(p.read_text(encoding="utf-8") for p in pages.WEB.rglob("*") if p.suffix in (".js", ".html"))
+    files = (p for p in pages.WEB.rglob("*") if p.suffix in (".js", ".html") and p.name != "copilot.js")
+    web = "\n".join(p.read_text(encoding="utf-8") for p in files)  # the copilot has its own table, checked below
     python = "\n".join(p.read_text(encoding="utf-8") for p in pages.WEB.parent.rglob("*.py"))
     asked = set(re.findall(r'data-t(?:-label|-hint)?="(\w+)"', web)) | set(re.findall(r'\bt\("(\w+)"', web))
     asked |= set(re.findall(r'phrase\("(\w+)"', python))
@@ -80,3 +81,14 @@ def test_the_page_dates_and_notes_match_relays_messages(code):
 
 def test_an_unknown_language_reads_english():
     assert phrase("title_brand", "xx", brand="Acme") == phrase("title_brand", None, brand="Acme") == "Acme delivery"
+
+
+def test_the_copilot_has_every_text_it_shows_in_its_four_languages():
+    source = (pages.WEB / "copilot.js").read_text(encoding="utf-8")
+    table = source[source.index("const lines = {"):source.index("const t = ")]
+    texts = dict(re.findall(r'^\s+(\w+): "(.*)",$', table, re.M))
+    assert {key for key, text in texts.items() if len([part for part in text.split("|") if part.strip()]) != 4} == set()
+    replies = {"stop", "final", "verify", "agent", "verified", "closed", "confirm", "address", "cash", "refused", "slot"}
+    meanings = {"none", "stop", "handoff", "address", "prepaid", "rto", "timing", "negative", "positive", "unclear"}
+    used = set(re.findall(r'\bt\("(\w+)"\)', source)) | replies | meanings | set(WHY)
+    assert used <= set(texts), used - set(texts)

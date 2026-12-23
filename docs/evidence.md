@@ -2,6 +2,21 @@
 
 Status values: **PASS** means executed here and the result was observed. **FAIL** means executed and did not meet the requirement. **BLOCKED** means it needs an external dependency or permission this environment does not have. **UNTESTED** means not built or not run. Offline rows use the fake TMS behind real HTTP semantics and a frozen IST clock. A green offline row says nothing about live behaviour unless a live row says so.
 
+## Whole chats, languages and the Copilot (run on 2026-12-23)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **3,059 passed**, 1 skipped (the private replay, run separately) |
+| Private 300-conversation replay | `pytest -s tests/test_replay.py` with `RELAY_SAMPLE_FILE` | **300 / 300** |
+| Whole chats, read by hand | 90 chats in 14 languages in three sets, each written before it was run | Sets two and three: every booking was the one asked for. Gaps in the talk around it were fixed and became tests (`test_whole_chats.py`) |
+| Everyday messages after the fixes | `pytest tests/integration/test_everyday_messages.py` | All **1,357** pass. Of the first 138 new ones, 117 failed before the change |
+| A chat keeps its language | `test_short_words_shared_with_hindi_keep_the_chat_in_its_language` | Pass for Gujarati, Punjabi, Odia, Bengali and Telugu |
+| Copilot: scope, limits, no writes, what is sent | `pytest tests/integration/test_copilot.py` | Pass, with an offline stand-in. The live Groq answer is **UNTESTED** here |
+| Conversation fuzzing in 14 languages | `RELAY_FUZZ_RUNS=120 RELAY_FUZZ_TURNS=16`, seeds 12026, 22026, 32026 and 42026; before the last wording fixes `150` and `14`, seeds 10777, 20777, 30777 and 40777 | **480 / 480**, **600 / 600** |
+| **Live TMS sandbox** | `python ../tools/live_sandbox_check.py --tms https://d2fx6o52qv8n2b.cloudfront.net` | **13 / 13 scenarios**, about 18:01 UTC. In the browser on the same sandbox: two windows **19 / 19**, finished cases **15 / 15** |
+| Browser, simulated TMS | Playwright Chromium: two windows, order card, reported chat, every button on computer and phone, alerts, finished cases, Copilot on computer and phone | **19**, **19**, **6**, **37**, **40**, **15**, **15**, **11** and **11**, all passed |
+| Customer page in 14 languages | Playwright Chromium, for a booked, confirming, delivered and returning parcel | **78** checks each, all passed |
+
 ## Daily routines and the live model (run on 2026-12-23)
 
 | Check | Command | Observed |
