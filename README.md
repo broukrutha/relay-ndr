@@ -120,6 +120,14 @@ For local development, copy [.env.example](.env.example) to `.env`, set distinct
 
 [Architecture and trade-offs](ARCHITECTURE.md) · [Feature status](docs/status.md) · [Contributing](CONTRIBUTING.md)
 
+## Ask Relay
+
+Open the [demo desk](https://relay-ndr.vercel.app/desk) and choose **Ask Relay**. Inside a narrow conversation use **✦ Ask**. Select a shipment for a reason and next step, or ask “Who needs help first?” to open a case from the results. The panel shows up to five matches and the total across the desk, independent of active filters.
+
+Answers are read-only snapshots in English, Hindi, Hinglish or Tamil. **Explain last message** estimates intent locally and can be uncertain. Cost per rescue requires actual spend and confirmed outcomes. Estimated savings are unavailable in the sandbox.
+
+With a server-side `GROQ_API_KEY`, GPT-OSS 20B can choose one of seven reports from a limited list of question words. The provider receives no desk records, customer transcripts or shipment identifiers. Relay computes the report itself. Missing keys, exhausted limits and invalid responses use local rules. Set `RELAY_COPILOT_MODEL=off` to disable external classification. The separate customer conversation engine keeps its own configuration.
+
 ## Understanding messages
 
 Built-in word lists read every message first. They need no network, and they alone decide STOP and yes.

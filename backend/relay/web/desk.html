@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="/assets/fonts.css?v={{version}}" />
     <link rel="stylesheet" href="/assets/base.css?v={{version}}" />
     <link rel="stylesheet" href="/assets/desk.css?v={{version}}" />
+    <link rel="stylesheet" href="/assets/copilot.css?v={{version}}" />
   </head>
   <body data-practice="{{practice}}" data-public="{{publicDemo}}">
     {{icons}}
@@ -103,6 +104,7 @@
               <p id="customer" aria-live="polite"></p>
             </div>
             <div id="controls" hidden>
+              <button class="button" type="button" id="askInline" aria-haspopup="dialog">✦ Ask</button>
               <button class="button" type="button" id="take">Take over</button>
               <button class="button" type="button" id="check">Check in TMS</button>
               <button class="button" type="button" id="view">Customer's chat</button>
@@ -146,7 +148,30 @@
           <div id="events"></div>
         </aside>
       </div>
+      <button id="askRelay" type="button" aria-haspopup="dialog"><span aria-hidden="true">✦</span> Ask Relay</button>
     </main>
+    <dialog id="copilot" aria-labelledby="coTitle">
+      <div class="coHead">
+        <div class="coMark" aria-hidden="true"><i>✦</i></div>
+        <div><h2 id="coTitle">Relay Copilot</h2><small id="coScope"></small></div>
+        <button type="button" id="coClear" aria-label="Clear questions">Clear</button>
+        <button type="button" data-close aria-label="Close copilot" autofocus>×</button>
+      </div>
+      <div class="coOptions">
+        <span>Read only</span>
+        <select aria-label="Answer language" id="coLang">
+          <option value="en">English</option><option value="hi">हिन्दी</option>
+          <option value="hinglish">Hinglish</option><option value="ta">தமிழ்</option>
+        </select>
+      </div>
+      <div id="coLog" role="log" aria-live="polite" aria-label="Questions and answers"></div>
+      <div id="coPicks" aria-label="Suggested questions"></div>
+      <form id="coForm">
+        <input id="coInput" aria-label="Ask Relay" placeholder="Ask about this desk…" required maxlength="320" autocomplete="off" />
+        <button class="button primary" aria-label="Ask question" id="coSend">↑</button>
+      </form>
+      <small class="coNote">Keep personal details out of questions.</small>
+    </dialog>
 
     <div id="toast" role="status" hidden></div>
 
@@ -224,6 +249,8 @@
     <script src="/assets/vendor/qrcode.js?v={{version}}"></script>
     <script src="/assets/words.js?v={{version}}"></script>
     <script src="/assets/desk.js?v={{version}}"></script>
+    <script src="/assets/vendor/gsap.min.js?v={{version}}"></script>
+    <script src="/assets/copilot.js?v={{version}}"></script>
     <script src="/assets/brands.js?v={{version}}"></script>
   </body>
 </html>

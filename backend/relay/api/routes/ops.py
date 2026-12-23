@@ -39,7 +39,7 @@ from relay.integrations.tms.status import is_terminal, normalise
 from relay.live import presence
 from relay.live.pulse import Change
 from relay.live.updates import MAX_WAIT_S, follow, note_presence
-from relay.ops import metrics, parcel, resolve
+from relay.ops import copilot, metrics, parcel, resolve
 from relay.ops.timeline import conversation_summary, conversation_view
 
 
@@ -188,6 +188,10 @@ def desk_routes(prefix: str, access: Callable[..., Desk]) -> APIRouter:
         """The case as it is now, so the page does not have to ask again."""
         with desk.engine.sf() as session:
             return {"ok": True, **result, "case": detail(session, desk, cid)}
+
+    @router.post("/copilot")
+    def ask(body: copilot.Question, desk: Desk = Depends(access)):
+        return copilot.answer(desk, body)
 
     @router.get("/updates")
     async def updates(
