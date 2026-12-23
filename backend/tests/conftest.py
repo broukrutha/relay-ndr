@@ -13,7 +13,9 @@ from alembic import command
 from alembic.config import Config
 from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
+from psycopg.errors import DeadlockDetected
 from sqlalchemy import create_engine, text
+from sqlalchemy.exc import OperationalError
 
 from relay.api.app import create_app
 from relay.bootstrap import build_engine
@@ -53,8 +55,16 @@ def _session_factory(database_url):
 
 @pytest.fixture
 def sf(_session_factory):
-    with _session_factory.begin() as session:
-        session.execute(text(f"TRUNCATE {TABLES} RESTART IDENTITY CASCADE"))
+    # The live reader of the test before rests a few seconds after its last page
+    # closed. Emptying every table while it looks can deadlock: then try again.
+    for left in reversed(range(6)):
+        try:
+            with _session_factory.begin() as session:
+                session.execute(text(f"TRUNCATE {TABLES} RESTART IDENTITY CASCADE"))
+            break
+        except OperationalError as exc:
+            if not left or not isinstance(exc.orig, DeadlockDetected):
+                raise
     return _session_factory
 
 
