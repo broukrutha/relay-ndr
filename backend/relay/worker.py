@@ -22,6 +22,21 @@ from relay.integrations.tms.client import TmsRateLimited
 log = logging.getLogger("relay.worker")
 
 
+def process_due(engine) -> int:
+    """One unavailable subsystem must not starve the other queues or feed polling."""
+    processed = 0
+    for name, run in (
+        ("followups", engine.followups),
+        ("writes", engine.runner.run_due),
+        ("notifications", engine.alerts.deliver),
+    ):
+        try:
+            processed += run()
+        except Exception as exc:
+            log.warning("%s failed: %s", name, type(exc).__name__)
+    return processed
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     configure_logging()
@@ -40,9 +55,7 @@ def main() -> None:
     page, due = 1, 0.0
     while not stopping:
         try:
-            processed = engine.runner.run_due(limit=20)
-            engine.followups()
-            processed += engine.alerts.deliver()
+            processed = process_due(engine)
             if feed_key and time.monotonic() >= due:
                 due = time.monotonic() + 30
                 try:

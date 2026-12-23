@@ -12,6 +12,7 @@ dependencies = [
   "httpx>=0.27",
   "pydantic>=2.7",
   "cryptography>=42",
+  "PyJWT[crypto]==2.13.0",
 ]
 
 [project.optional-dependencies]

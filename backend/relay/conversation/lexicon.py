@@ -840,6 +840,10 @@ CORE |= {
         "ऑनलाइन ~ नहीं", "कैश ही", "ஆன்லைன்* வேண்டாம்*", "ஆன்லைன்* ~ வேண்டாம்*", "ஆன்லைன்* ~ முடியாது*", "ஆன்லைன்* ~ தெரியாது*",
     ],
     # "yes, but ...": not a plain yes
+    "pause_request": [
+        "hold on", "hold off", "give me a minute", "one sec", "one second", "not yet",
+        "ek minute", "ek min", "abhi nahi", "एक मिनट", "अभी नहीं", "ஒரு நிமிடம்", "காத்திருங்கள்",
+    ],
     "conditional": [
         "if", "unless", "but", "wait", "instead", "maybe", "except", "agar", "lekin", "ruk", "ruko", "rukiye", "shayad", "अगर",
         "लेकिन", "रुको", "रुकिए", "शायद", "ஆனால்", "ஆனா", "என்றால்", "இருந்தா", "ஒருவேளை",

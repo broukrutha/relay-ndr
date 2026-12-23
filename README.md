@@ -133,7 +133,7 @@ In a private chat the microphone records a voice note (up to 30 seconds, 1 MB), 
 
 ## Operational limits
 
-The public demo uses rule-based conversations. The evaluator supplies its own sandbox key. Leave `RELAY_POLL_KEY` empty there. For ongoing feed collection, run `python -m relay.worker` from `backend` on an always-on host with the approved tenant key in `RELAY_POLL_KEY` and the same database and secret as the API. A daily cron alone cannot ensure timely reminders while the app is idle. See [feature status and operating settings](docs/status.md).
+The public demo uses rule-based conversations. The evaluator supplies its own sandbox key. Leave `RELAY_POLL_KEY` empty there. For ongoing feed collection, run `python -m relay.worker` from `backend` on an always-on host with the approved tenant key in `RELAY_POLL_KEY` and the same database and secret as the API. On main, [Relay maintenance](.github/workflows/maintenance.yml) requests a pass every five minutes for existing cases even when no browser is open. Scheduled jobs can run late. See the [idle maintenance runbook](docs/runbook.md#idle-maintenance). See [feature status and operating settings](docs/status.md).
 
 ## AI usage log
 
