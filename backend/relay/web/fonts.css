@@ -1,14 +1,32 @@
-/* Anek is one type family drawn for every script Relay writes in, so a chat in
-   Odia and the desk around it look like one product. A browser downloads a
-   script only when it is on the page. The faces declare the same ranges, even
-   where a file has fewer, or browsers would treat them as separate fonts. */
+/* Three voices. Headlines and figures are set in Gloock, as bold as a painted
+   shop sign. Everything people work with is Instrument Sans. Indian scripts are
+   Anek, drawn as one family, so a chat in Odia and the desk around it look like
+   one product. A browser downloads a script only when it is on the page. The
+   "Relay" faces declare the same ranges, even where a file has fewer, or
+   browsers would treat them as separate fonts. */
+@font-face {
+  font-family: "Relay Display";
+  src: url("fonts/gloock.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2018-201E, U+2020-2022, U+2026, U+20B9, U+2190-2193, U+2212;
+}
 @font-face {
   font-family: "Relay";
-  src: url("fonts/anek-latin.woff2") format("woff2");
+  src: url("fonts/instrument-sans.woff2") format("woff2");
   font-weight: 100 800;
   font-stretch: 75% 125%;
   font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+200E-206F, U+20B9, U+2190-2193, U+2212;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+200E-206F, U+2190-2193, U+2212;
+}
+/* The rupee sign, which Instrument Sans does not have. */
+@font-face {
+  font-family: "Relay";
+  src: url("fonts/rupee.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+20B9;
 }
 @font-face {
   font-family: "Relay";

@@ -4,13 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="robots" content="noindex" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#08433c" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Your delivery</title>
     <link rel="manifest" href="/assets/relay.webmanifest?v={{version}}" />
     <link rel="apple-touch-icon" href="/assets/icon-192.png?v={{version}}" />
     <link rel="icon" href="/assets/icon-192.png?v={{version}}" />
-    <link rel="preload" href="/assets/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/gloock.woff2" as="font" type="font/woff2" crossorigin />
     <link id="drawings" rel="prefetch" as="image" href="/assets/products.svg?v={{version}}" />
     <link rel="stylesheet" href="/assets/fonts.css?v={{version}}" />
     <link rel="stylesheet" href="/assets/base.css?v={{version}}" />
@@ -18,6 +19,9 @@
   </head>
   <body>
     {{icons}}
+    <div id="light" data-slot="missed" aria-hidden="true">
+      <i class="light missed"></i><i class="light morning"></i><i class="light afternoon"></i><i class="light evening"></i>
+    </div>
     <main id="chat" hidden>
       <header>
         <span class="avatar" id="avatar" aria-hidden="true"></span>

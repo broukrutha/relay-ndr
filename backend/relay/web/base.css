@@ -1,19 +1,24 @@
-/* Colours come from a consignment note: carbon ink on white paper, and the
-   yellow and pink copies for work that needs a person or has failed. */
+/* Colours come from a doorstep: a painted green door, a marigold wall, and the
+   pink of bougainvillea for work that has failed. Yellow asks for a person. */
 :root {
-  --ink: #14161d;
-  --ink-soft: #4d5263;
+  --ink: #13211f;
+  --ink-soft: #4b5a57;
   --paper: #fff;
-  --bench: #eef0f4;
-  --line: #d6dae3;
-  --carbon: #1f36c7;
-  --carbon-deep: #16289b;
-  --carbon-wash: #e6eafc;
-  --yellow: #ffe79a;
-  --yellow-ink: #594200;
-  --pink: #fad4d9;
-  --pink-ink: #7f1228;
-  --radius: 6px;
+  --bench: #f1f4ef;
+  --line: #d8dfd8;
+  --door: #0d5c53;
+  --door-deep: #08433c;
+  --door-wash: #dcefe8;
+  --night: #0a2825;
+  --wall: #f6bd45;
+  --wall-wash: #fff3d1;
+  --yellow: #ffdf8f;
+  --yellow-ink: #513900;
+  --pink: #fbdbe4;
+  --pink-ink: #8c1444;
+  --radius: 9px;
+  --display: "Relay Display", "Relay", Georgia, serif;
+  --settle: cubic-bezier(0.16, 1, 0.3, 1);
 }
 * {
   box-sizing: border-box;
@@ -54,7 +59,7 @@ h3 {
   text-wrap: balance;
 }
 a {
-  color: var(--carbon);
+  color: var(--door);
   text-underline-offset: 0.2em;
 }
 button,
@@ -65,7 +70,7 @@ textarea {
   color: inherit;
 }
 :focus-visible {
-  outline: 2px solid var(--carbon);
+  outline: 2px solid var(--door);
   outline-offset: 2px;
 }
 .photo {
@@ -76,7 +81,7 @@ textarea {
   height: 56px;
   overflow: hidden;
   border-radius: 10px;
-  background: var(--carbon-wash);
+  background: var(--door-wash);
 }
 .photo svg {
   width: 100%;
@@ -101,13 +106,17 @@ textarea {
   min-height: 40px;
   padding: 0 16px;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: 24px;
   background: var(--paper);
   color: var(--ink);
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
+  /* Never the transform: scripts move buttons, and the two would fight. */
+  transition:
+    background-color 0.16s,
+    border-color 0.16s;
 }
 .button:hover {
   border-color: var(--ink-soft);
@@ -120,31 +129,33 @@ textarea {
   cursor: default;
 }
 .button.primary {
-  background: var(--carbon);
-  border-color: var(--carbon);
+  background: var(--door);
+  border-color: var(--door);
   color: #fff;
 }
 .button.primary:hover {
-  background: var(--carbon-deep);
+  background: var(--door-deep);
 }
 .brand {
   display: inline-flex;
   align-items: center;
   gap: 9px;
   color: inherit;
-  font-size: 19px;
-  font-weight: 650;
+  font-family: var(--display);
+  font-size: 23px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
   text-decoration: none;
 }
 .brand svg {
   width: 24px;
   height: 24px;
 }
-/* A status is a label stuck on the paperwork: square, and always in words. */
+/* A status, always in words. */
 .label {
   display: inline-block;
-  padding: 1px 7px;
-  border-radius: 2px;
+  padding: 2px 10px;
+  border-radius: 12px;
   background: var(--bench);
   color: var(--ink-soft);
   font-size: 13px;
@@ -152,8 +163,8 @@ textarea {
   white-space: nowrap;
 }
 .label.done {
-  background: var(--carbon-wash);
-  color: var(--carbon-deep);
+  background: var(--door-wash);
+  color: var(--door-deep);
 }
 .label.person {
   background: var(--yellow);
@@ -188,7 +199,7 @@ textarea {
   border: 0;
   border-radius: var(--radius);
   background: none;
-  color: var(--carbon-deep);
+  color: var(--door-deep);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
@@ -208,6 +219,25 @@ textarea {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* The wall behind a delivery, lit by its slot. "missed" is the hour before. */
+.light {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.light.missed {
+  background: radial-gradient(120% 110% at 30% 0, #f3ebd5, #dccea3 85%);
+}
+.light.morning {
+  background: radial-gradient(130% 110% at 6% 0, #fff1b8, #fbd166 42%, #f3b43c 92%);
+}
+.light.afternoon {
+  background: radial-gradient(120% 90% at 55% 0, #ffe27a, #f9c03c 60%, #f1ab2b);
+}
+.light.evening {
+  background: radial-gradient(120% 130% at 100% 0, #ffc95f, #f6a24b 42%, #ee8f58 100%);
 }
 
 /* Messages, on both sides of the chat. */
@@ -236,17 +266,17 @@ textarea {
   justify-content: flex-end;
   gap: 0 12px;
   max-width: min(84%, 460px);
-  padding: 7px 12px 6px;
-  border-radius: 14px;
-  border-start-start-radius: 4px;
+  padding: 8px 14px 7px;
+  border-radius: 18px;
+  border-start-start-radius: 5px;
   background: var(--paper);
 }
 .line.follows .bubble {
-  border-radius: 14px;
+  border-radius: 18px;
 }
 .bubble b {
   flex: 1 0 100%;
-  color: var(--carbon-deep);
+  color: var(--door-deep);
   font-size: 14px;
   font-weight: 600;
 }
@@ -257,9 +287,9 @@ textarea {
   white-space: pre-wrap;
 }
 .mine .bubble {
-  border-radius: 14px;
-  border-start-end-radius: 4px;
-  background: var(--carbon);
+  border-radius: 18px;
+  border-start-end-radius: 5px;
+  background: var(--door);
   color: #fff;
 }
 .meta {
@@ -276,7 +306,7 @@ textarea {
   height: 16px;
 }
 .mine .meta {
-  color: #d5dcff;
+  color: #bfe3d9;
 }
 .again {
   margin-top: 3px;
@@ -327,19 +357,22 @@ dialog {
   width: min(480px, 92vw);
   max-height: 88vh;
   max-height: 88dvh;
-  padding: 26px;
+  padding: 28px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 24px;
   color: var(--ink);
   background: var(--paper);
-  box-shadow: 0 24px 64px rgb(20 22 29 / 0.28);
+  box-shadow: 0 24px 64px rgb(10 40 37 / 0.28);
 }
 dialog::backdrop {
-  background: rgb(20 22 29 / 0.45);
+  background: rgb(10 40 37 / 0.45);
 }
 dialog h2 {
-  margin-bottom: 4px;
-  font-size: 22px;
+  margin-bottom: 6px;
+  font-family: var(--display);
+  font-size: 28px;
+  font-weight: 600; /* for the Indian scripts: Gloock has one weight */
+  line-height: 1.2;
 }
 dialog p {
   color: var(--ink-soft);
@@ -377,7 +410,7 @@ dialog b {
   height: 28px;
   margin: 0;
   border-radius: 14px;
-  background: #8b91a3;
+  background: #8a9994;
   cursor: pointer;
 }
 .switch input::before {
@@ -391,7 +424,7 @@ dialog b {
   transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .switch input:checked {
-  background: var(--carbon);
+  background: var(--door);
 }
 .switch input:checked::before {
   transform: translateX(18px);
@@ -441,11 +474,11 @@ dialog b {
   gap: 14px;
   width: max-content;
   max-width: min(620px, 94vw);
-  padding: 10px 12px 10px 18px;
-  border-radius: 10px;
+  padding: 11px 14px 11px 18px;
+  border-radius: 16px;
   background: var(--ink);
   color: #fff;
-  box-shadow: 0 12px 32px rgb(20 22 29 / 0.28);
+  box-shadow: 0 12px 32px rgb(10 40 37 / 0.28);
 }
 #toast b {
   font-weight: 600;

@@ -1,3 +1,9 @@
+Gloock
+Copyright 2022 The Gloock Project Authors (https://github.com/duartp/gloock)
+
+Instrument Sans
+Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)
+
 Anek (Latin, Devanagari, Tamil, Bangla, Telugu, Kannada, Gujarati, Malayalam, Gurmukhi, Odia)
 Copyright 2021 The Anek Project Authors (https://github.com/EkType/Anek)
 

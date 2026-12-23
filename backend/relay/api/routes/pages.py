@@ -86,7 +86,7 @@ def page(request: Request, name: str, **values: str) -> Response:
     if etag in request.headers.get("if-none-match", ""):
         return Response(status_code=304, headers=headers)
     html = (WEB / name).read_text(encoding="utf-8")
-    for part in ("icons", "alerts"):
+    for part in ("icons", "alerts", "doorway", "kolam"):
         html = html.replace("{{" + part + "}}", (WEB / "parts" / f"{part}.html").read_text(encoding="utf-8"))
     html = re.sub(r"\{\{i-([a-z]+)\}\}", r'<svg class="icon" aria-hidden="true"><use href="#i-\1"></use></svg>', html)
     data = json.dumps(language_list(), ensure_ascii=False).replace("<", "\\u003c")
