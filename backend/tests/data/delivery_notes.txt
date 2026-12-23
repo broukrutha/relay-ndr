@@ -1,0 +1,163 @@
+# What customers ask of the person who brings the parcel, and days they are away.
+# language | kind | text.  Synthetic, written before Relay could read them.
+# note: something for the delivery person. from: away from tomorrow on. till: away until Friday. here: at home from Friday.
+en | note | leave it with security
+en | note | leave the parcel at the gate
+en | note | please ring the bell twice
+en | note | is it ok if my brother takes it
+en | note | give it to my neighbour
+en | note | call me before coming
+en | note | keep it outside the door
+en | note | i don't have change
+en | from | i'm out of station from tomorrow
+en | till | i am out of town till friday
+en | here | i will be home from friday
+hinglish | note | guard ko de dena
+hinglish | note | gate pe rakh dena
+hinglish | note | ghanti baja dena do baar
+hinglish | note | mera bhai le lega
+hinglish | note | neighbour ko de dena
+hinglish | note | aane se pehle call karna
+hinglish | note | darwaze ke bahar rakh dena
+hinglish | note | mere paas chutta nahi hai
+hinglish | from | kal se gaon ja raha hu
+hinglish | till | friday tak bahar hu
+hinglish | here | friday se ghar pe rahunga
+hi | note | गार्ड को दे देना
+hi | note | गेट पर रख देना
+hi | note | घंटी बजा देना
+hi | note | मेरा भाई ले लेगा
+hi | note | पड़ोसी को दे दीजिए
+hi | note | आने से पहले फोन करना
+hi | note | दरवाज़े के बाहर रख देना
+hi | note | मेरे पास छुट्टे नहीं हैं
+hi | from | कल से गाँव जा रहा हूँ
+hi | till | शुक्रवार तक बाहर हूँ
+hi | here | शुक्रवार से घर पर रहूँगा
+ta | note | செக்யூரிட்டி கிட்ட குடுங்க
+ta | note | கேட்ல வச்சிடுங்க
+ta | note | பெல் அடிங்க
+ta | note | என் தம்பி வாங்கிப்பான்
+ta | note | பக்கத்து வீட்ல குடுங்க
+ta | note | வர்றதுக்கு முன்னாடி கால் பண்ணுங்க
+ta | note | கதவுக்கு வெளியே வைங்க
+ta | note | சில்லறை இல்ல
+ta | from | நாளைலேர்ந்து ஊருக்கு போறேன்
+ta | till | வெள்ளிக்கிழமை வரைக்கும் வெளியூர்ல இருக்கேன்
+ta | here | வெள்ளிக்கிழமைலேர்ந்து வீட்ல இருப்பேன்
+te | note | సెక్యూరిటీకి ఇవ్వండి
+te | note | గేట్ దగ్గర పెట్టండి
+te | note | బెల్ కొట్టండి
+te | note | మా తమ్ముడు తీసుకుంటాడు
+te | note | పక్కింటి వాళ్ళకి ఇవ్వండి
+te | note | వచ్చే ముందు ఫోన్ చేయండి
+te | note | తలుపు బయట పెట్టండి
+te | note | నా దగ్గర చిల్లర లేదు
+te | from | రేపటి నుంచి ఊరికి వెళ్తున్నాను
+te | till | శుక్రవారం వరకు ఊర్లో ఉండను
+te | here | శుక్రవారం నుంచి ఇంట్లో ఉంటాను
+te | note | security ki ivvandi
+te | note | gate daggara pettandi
+te | note | ma thammudu tisukuntadu
+te | from | repati nunchi ooriki velthunna
+te | till | shukravaram varaku oorlo undanu
+te | here | shukravaram nunchi intlo unta
+kn | note | ಸೆಕ್ಯೂರಿಟಿಗೆ ಕೊಡಿ
+kn | note | ಗೇಟ್ ಹತ್ತಿರ ಇಡಿ
+kn | note | ಬೆಲ್ ಮಾಡಿ
+kn | note | ನನ್ನ ತಮ್ಮ ತಗೋತಾನೆ
+kn | note | ಪಕ್ಕದ ಮನೆಗೆ ಕೊಡಿ
+kn | note | ಬರುವ ಮುಂಚೆ ಫೋನ್ ಮಾಡಿ
+kn | note | ಬಾಗಿಲ ಹೊರಗೆ ಇಡಿ
+kn | note | ನನ್ನ ಹತ್ತಿರ ಚಿಲ್ಲರೆ ಇಲ್ಲ
+kn | from | ನಾಳೆಯಿಂದ ಊರಿಗೆ ಹೋಗ್ತಿದ್ದೇನೆ
+kn | till | ಶುಕ್ರವಾರದವರೆಗೆ ಊರಲ್ಲಿ ಇರಲ್ಲ
+kn | here | ಶುಕ್ರವಾರದಿಂದ ಮನೆಯಲ್ಲಿ ಇರ್ತೀನಿ
+ml | note | സെക്യൂരിറ്റിയെ ഏൽപ്പിക്കൂ
+ml | note | ഗേറ്റിന്റെ അടുത്ത് വെച്ചോളൂ
+ml | note | ബെൽ അടിക്കണേ
+ml | note | എന്റെ അനിയൻ വാങ്ങിക്കോളും
+ml | note | അടുത്ത വീട്ടിൽ കൊടുത്താൽ മതി
+ml | note | വരുന്നതിന് മുമ്പ് വിളിക്കണേ
+ml | note | വാതിലിന് പുറത്ത് വെച്ചോളൂ
+ml | note | എന്റെ കയ്യിൽ ചില്ലറ ഇല്ല
+ml | from | നാളെ മുതൽ നാട്ടിൽ പോകുന്നു
+ml | till | വെള്ളിയാഴ്ച വരെ സ്ഥലത്തില്ല
+ml | here | വെള്ളിയാഴ്ച മുതൽ വീട്ടിൽ ഉണ്ടാകും
+mr | note | सिक्युरिटीला द्या
+mr | note | गेटवर ठेवा
+mr | note | बेल वाजवा
+mr | note | माझा भाऊ घेईल
+mr | note | शेजाऱ्यांना द्या
+mr | note | येण्यापूर्वी फोन करा
+mr | note | दरवाजाच्या बाहेर ठेवा
+mr | note | माझ्याकडे सुट्टे नाहीत
+mr | from | उद्यापासून गावी जातोय
+mr | till | शुक्रवारपर्यंत बाहेरगावी आहे
+mr | here | शुक्रवारपासून घरी असेन
+gu | note | સિક્યોરિટીને આપી દેજો
+gu | note | ગેટ પર મૂકી દેજો
+gu | note | બેલ વગાડજો
+gu | note | મારો ભાઈ લઈ લેશે
+gu | note | પાડોશીને આપી દેજો
+gu | note | આવતા પહેલા ફોન કરજો
+gu | note | દરવાજાની બહાર મૂકી દેજો
+gu | note | મારી પાસે છૂટા નથી
+gu | from | કાલથી ગામ જાઉં છું
+gu | till | શુક્રવાર સુધી બહારગામ છું
+gu | here | શુક્રવારથી ઘરે હોઈશ
+bn | note | সিকিউরিটির কাছে দিয়ে দিন
+bn | note | গেটে রেখে দিন
+bn | note | বেল বাজাবেন
+bn | note | আমার ভাই নিয়ে নেবে
+bn | note | পাশের বাড়িতে দিয়ে দিন
+bn | note | আসার আগে ফোন করবেন
+bn | note | দরজার বাইরে রেখে দিন
+bn | note | আমার কাছে খুচরো নেই
+bn | from | কাল থেকে গ্রামে যাচ্ছি
+bn | till | শুক্রবার পর্যন্ত বাইরে আছি
+bn | here | শুক্রবার থেকে বাড়িতে থাকব
+as | note | চিকিউৰিটিক দি দিব
+as | note | গেটত থৈ দিব
+as | note | বেল বজাব
+as | note | মোৰ ভাইটিয়ে ল'ব
+as | note | ওচৰৰ ঘৰত দি দিব
+as | note | অহাৰ আগতে ফোন কৰিব
+as | note | দুৱাৰৰ বাহিৰত থৈ দিব
+as | note | মোৰ হাতত খুচুৰা নাই
+as | from | কাইলৈৰ পৰা গাঁৱলৈ যাম
+as | till | শুকুৰবাৰলৈকে বাহিৰত আছোঁ
+as | here | শুকুৰবাৰৰ পৰা ঘৰত থাকিম
+pa | note | ਗਾਰਡ ਨੂੰ ਦੇ ਦੇਣਾ
+pa | note | ਗੇਟ ਤੇ ਰੱਖ ਦੇਣਾ
+pa | note | ਘੰਟੀ ਵਜਾ ਦੇਣਾ
+pa | note | ਮੇਰਾ ਭਰਾ ਲੈ ਲਵੇਗਾ
+pa | note | ਗੁਆਂਢੀ ਨੂੰ ਦੇ ਦੇਣਾ
+pa | note | ਆਉਣ ਤੋਂ ਪਹਿਲਾਂ ਫ਼ੋਨ ਕਰਨਾ
+pa | note | ਦਰਵਾਜ਼ੇ ਦੇ ਬਾਹਰ ਰੱਖ ਦੇਣਾ
+pa | note | ਮੇਰੇ ਕੋਲ ਖੁੱਲ੍ਹੇ ਨਹੀਂ ਹਨ
+pa | from | ਕੱਲ੍ਹ ਤੋਂ ਪਿੰਡ ਜਾ ਰਿਹਾ ਹਾਂ
+pa | till | ਸ਼ੁੱਕਰਵਾਰ ਤੱਕ ਬਾਹਰ ਹਾਂ
+pa | here | ਸ਼ੁੱਕਰਵਾਰ ਤੋਂ ਘਰ ਹੋਵਾਂਗਾ
+or | note | ସିକ୍ୟୁରିଟିକୁ ଦେଇଦିଅନ୍ତୁ
+or | note | ଗେଟ୍ ପାଖରେ ରଖିଦିଅନ୍ତୁ
+or | note | ବେଲ୍ ବଜାନ୍ତୁ
+or | note | ମୋ ଭାଇ ନେଇଯିବ
+or | note | ପଡ଼ୋଶୀଙ୍କୁ ଦେଇଦିଅନ୍ତୁ
+or | note | ଆସିବା ପୂର୍ବରୁ ଫୋନ୍ କରନ୍ତୁ
+or | note | କବାଟ ବାହାରେ ରଖିଦିଅନ୍ତୁ
+or | note | ମୋ ପାଖରେ ଖୁଚୁରା ନାହିଁ
+or | from | କାଲିଠାରୁ ଗାଁକୁ ଯାଉଛି
+or | till | ଶୁକ୍ରବାର ପର୍ଯ୍ୟନ୍ତ ବାହାରେ ଅଛି
+or | here | ଶୁକ୍ରବାରଠାରୁ ଘରେ ରହିବି
+ur | note | گارڈ کو دے دیں
+ur | note | گیٹ پر رکھ دیں
+ur | note | گھنٹی بجا دیں
+ur | note | میرا بھائی لے لے گا
+ur | note | پڑوسی کو دے دیں
+ur | note | آنے سے پہلے فون کریں
+ur | note | دروازے کے باہر رکھ دیں
+ur | note | میرے پاس کھلے نہیں ہیں
+ur | from | کل سے گاؤں جا رہا ہوں
+ur | till | جمعہ تک باہر ہوں
+ur | here | جمعہ سے گھر پر ہوں گا

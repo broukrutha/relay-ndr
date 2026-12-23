@@ -12,6 +12,7 @@ are assumed 09-12 / 12-16 / 16-20 IST; the brief names the slots, not hours.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from datetime import date, datetime, timedelta
 
 SLOTS = ("morning", "afternoon", "evening")
@@ -56,13 +57,17 @@ def check_booking(day: date, slot: str | None, now_ist: datetime) -> str | None:
     return None
 
 
-def eligible_dates(today: date, now_ist: datetime | None = None, slot: str | None = None) -> list[date]:
-    """Days that can still be booked; with `slot`, those on which it is open."""
+def eligible_dates(
+    today: date, now_ist: datetime | None = None, slot: str | None = None, not_on: Collection[str] = ()
+) -> list[date]:
+    """Days that can still be booked; with `slot`, those on which it is open.
+    `not_on` are days the customer ruled out, left out while others remain."""
     days = (today + timedelta(days=i) for i in range(MAX_DAYS_AHEAD + 1))
-    return [
+    free = [
         d for d in days
         if d.weekday() != SUNDAY and (slot in open_slots(d, now_ist) if slot else open_slots(d, now_ist))
     ]
+    return [d for d in free if d.isoformat() not in not_on] or free
 
 
 def last_allowed(today: date) -> date:

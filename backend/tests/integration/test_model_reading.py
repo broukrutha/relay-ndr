@@ -53,6 +53,20 @@ def test_a_day_read_by_the_model_is_only_proposed(chat, sarvam, fake, tenant_key
     assert len(sarvam.calls) == 1  # the yes itself was never sent
 
 
+def test_a_message_after_the_booking_can_be_read_too(chat, sarvam, sf, fake, tenant_key):
+    send = chat()
+    send("tomorrow evening")
+    send("yes")
+    assert sarvam.calls == []
+    sarvam.queue_chat(answer("note_for_delivery_person"))
+    assert "డెలివరీ టీమ్" in send("vaallaki cheppandi konchem gattiga pilavamani")[-1]
+    with sf() as session:
+        assert len(session.scalars(select(Event).where(Event.kind == "customer.note")).all()) == 1
+    sarvam.queue_chat(answer("deliver_again", "tomorrow", "morning"))
+    send("vaallaki cheppandi gattiga pilavamani")  # another time goes to the team
+    assert len(sarvam.calls) == 2 and len(fake.bookings(tenant_key)) == 1
+
+
 def test_a_question_read_by_the_model_gets_the_fixed_answer(chat, sarvam):
     send = chat()
     sarvam.queue_chat(answer("wants_a_person"))

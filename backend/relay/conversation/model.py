@@ -51,6 +51,7 @@ SAYS = {
     "ask_why_not_delivered": "why was it not delivered?",
     "ask_contents": "what is in the parcel?",
     "ask_delivery_person": "who is the delivery person?",
+    "note_for_delivery_person": "note for the delivery person",
     "ask_who_is_writing": "who are you?",
     "greeting": "hello",
     "thanks": "thank you",
@@ -84,6 +85,7 @@ MEANS = {
     "pay_online": "paying by UPI, card or a link, or not having cash",
     "ask_contents": "what is in it, what they bought, or who sent it",
     "ask_delivery_person": "who brings it, their name or number",
+    "note_for_delivery_person": "what the person at the door should know or do: ring first, which bell, leave it with someone",
     "ask_who_is_writing": "who you are, or whether this is genuine",
     "return_it": "they do not want it any more: cancel, take it back, changed their mind, did not like it",
     "change_address": "they moved, or it should go to another place",
@@ -103,7 +105,7 @@ EXAMPLES = (
     ("ghanti kisi ne bajayi hi nahi", "ask_why_not_delivered", "none", "none"),
     ("[x] gaadi nikli kya udhar se", "ask_where", "none", "none"),
     ("idhi naaku nachaledu [x]", "return_it", "none", "none"),
-    ("give it to [x] only", "unclear", "none", "none"),
+    ("give it to [x] only", "note_for_delivery_person", "none", "none"),
 )
 PROMPT = (
     "A customer in India sent this chat message about a parcel that could not be delivered. It may be in any Indian language, "

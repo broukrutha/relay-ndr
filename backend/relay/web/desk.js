@@ -355,7 +355,9 @@ function renderThread() {
 function renderRecord() {
   const d = current;
   const made = new Set(d.timeline.filter((e) => e.kind === "action.requested" && e.actor === "agent").map((e) => e.action_id));
+  const notes = d.timeline.filter((e) => e.kind === "customer.note").map((e) => d.messages.find((m) => m.id === e.detail.message)?.text);
   const facts = {
+    "Customer's note": [...new Set(notes)].filter(Boolean).join("\n"),
     "Delivery issue": reasons[d.shipment.reason_code] || human(d.shipment.reason_code.toLowerCase()),
     "Courier's note": d.shipment.courier_remark,
     "Delivery person": d.courier && [d.courier.name + (d.courier.example ? " (example)" : ""), d.courier.phone && phone(d.courier.phone)].filter(Boolean).join(", "),

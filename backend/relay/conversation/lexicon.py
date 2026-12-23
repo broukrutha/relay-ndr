@@ -151,6 +151,37 @@ ROMAN_MARKERS: dict[str, frozenset[str]] = {
 }
 
 CORE: dict = {
+    "sooner_later": [
+      "earlier", "bit early", "little early", "bit late", "little late", "bit later", "little later",
+      "later than that", "after that time", "before that time", "thoda late", "thoda jaldi", "thoda pehle",
+      "thoda baad", "thodi der baad", "thodi der se", "der se aana", "थोड़ा लेट", "थोड़ा जल्दी", "थोड़ा पहले",
+      "थोड़ा बाद", "थोड़ी देर बाद", "थोड़ी देर से", "देर से आना", "konjam late*", "konjam seekiram*",
+      "konjam sikiram*", "konjam munnadi*", "கொஞ்சம் லேட்*", "கொஞ்சம் சீக்கிர*", "கொஞ்சம் முன்னாடி*",
+      "கொஞ்சம் தாமத*", "கொஞ்ச நேரம் கழிச்சு*"
+    ],
+    "waiting": [
+      "wait", "waiting", "intezar*", "intezaar*", "intzar*", "intejar*", "इंतज़ार*", "इंतजार*", "वेट", "राह देख*"
+    ],
+    "until_day": ["till", "until", "upto", "up to", "tak", "tk", "तक", "வரை*", "varai*", "vara"],
+    "from_day": [
+      "from", "starting", "onwards", "onward", "se", "से", "லேர்ந்து", "லிருந்து", "இருந்து", "லேந்து", "முதல்",
+      "*லேர்ந்து", "*லிருந்து", "*லேந்து", "*லருந்து", "lerndhu", "irundhu", "irundu", "lendhu"
+    ],
+    "note": [
+      "leave it with", "leave with", "leave ~ with", "leave it at the", "leave ~ at the", "leave at the",
+      "leave ~ outside", "leave ~ by the", "keep it with", "keep ~ at the", "keep ~ outside", "drop ~ at the",
+      "drop ~ outside", "ring the bell", "ring ~ bell", "press the bell", "bell twice", "don't ring", "do not ring",
+      "knock", "gate code", "door code", "don't have change", "do not have change", "bring change", "carry change",
+      "exact change", "loose change", "note for the delivery person", "gate pe rakh*", "gate par rakh*",
+      "darwaze pe rakh*", "darwaze par rakh*", "bahar rakh*", "ke paas rakh*", "ke paas chhod*", "ke paas chod*",
+      "pe chhod dena", "par chhod dena", "ghanti baja*", "bell baja*", "chutta", "chhutta", "chutte", "chhutte",
+      "chutta nahi", "chhutta nahi", "khulle paise", "khule paise", "khulle nahi", "गेट पर रख*", "गेट पे रख*",
+      "दरवाजे पर रख*", "दरवाज़े पर रख*", "बाहर रख*", "घंटी बजा*", "बेल बजा*", "छुट्टे", "छुट्टा", "खुले पैसे",
+      "के पास रख*", "के पास छोड़*", "கேட்ல வை*", "கேட்ல வச்*", "கேட்ல வெச்*", "கேட் கிட்ட வை*", "கேட் கிட்ட வச்*",
+      "வாசல்ல வை*", "வாசல்ல வச்*", "வெளியே வை*", "வெளியே வச்*", "வெளிய வை*", "வெளிய வச்*", "வெளில வை*", "வெளில வச்*",
+      "பெல் அடி*", "காலிங் பெல்*", "சில்லறை*", "சில்லரை*", "gate la vachu*", "gate la vai*", "veliya vachu*",
+      "veliya vai*", "bell adi*", "chillarai", "chillara"
+    ],
     "school": ["school", "schools", "skool", "स्कूल*", "ஸ்கூல்*", "பள்ளி*"],
     "routine_morning": ["first thing in the day", "early in the day", "before school"],
     "routine_afternoon": ["after having lunch", "after eating lunch", "after school"],
@@ -555,6 +586,7 @@ CORE: dict = {
     "hour_between_post": ["ke beech", "ke bich", "k beech", "ke andar", "के बीच", "के अंदर", "க்குள்ள*", "இடையில்*",
                           "நடுவுல*"],
     # ============================================================= yes / no
+    "am": ["am"],  # Punjabi "ਹਾਂ" is "yes" in front of a sentence and "am" at its end
     "yes": [
         "yes", "ok", "sure", "confirm", "confirmed", "correct", "right", "done", "fine", "perfect", "agreed", "haan",
         "ji", "jee", "theek", "sahi", "bilkul", "achha", "chalega", "हां", "जी", "ठीक", "सही", "बिल्कुल", "बिलकुल",
@@ -650,6 +682,7 @@ CORE: dict = {
         "व्यस्त", "बाहर हूं", "बाहर रहूंगा", "बाहर रहूंगी", "बाहर रहेंगे", "बाहर हैं", "बाहर जा", "छोड़कर", "छोड़ के",
         "छोड़ कर", "के अलावा", "की जगह", "के बदले", "के बजाय", "வெளியூர்*", "வெளியே போ*", "வெளில போ*", "வெளிய போ*",
         "பிஸி*", "தவிர*", "பதிலா*", "*atheenga", "*athinga", "ke siwa", "ke sivay", "ke siway", "के सिवा", "के सिवाय",
+        "gaon ja*", "gaanv ja*", "गांव जा*", "गाँव जा*", "ஊருக்கு போ*", "ஊருக்குப் போ*", "ஊருக்கு போறேன்",
     ],
     # English: before or after the day ("won't be home tomorrow", "tomorrow is not possible")
     "not_before": [
@@ -657,6 +690,8 @@ CORE: dict = {
         "unavailable", "impossible", "busy", "travelling", "traveling", "out of town", "out of station", "out of city",
         "outstation", "away", "i'm out", "am out", "be out", "going out", "instead of", "rather than", "except", "other than",
         "neither", "avoid", "skip", "nobody will",
+        "i'm out of station", "am out of station", "i'm out of town", "am out of town", "i'm out of city",
+        "am out of city", "be out of station", "be out of town", "going out of station", "going out of town",
     ],
     "not_past": [
         "didn't", "wasn't", "weren't", "haven't", "hasn't", "hadn't", "couldn't", "had not", "never came",
@@ -755,6 +790,7 @@ CORE: dict = {
         "रहेंगे", "होगा", "होगी", "होंगे", "लेगा", "लेगी", "लेंगे", "देना", "दो", "दीजिए", "இருப்பாங்க*", "இருப்பார்*", "இருப்பான்*",
         "இருப்பாரு*", "இருக்காங்க*", "வாங்கிப்பாங்க*", "வாங்கிக்குவாங்க*", "வாங்கிப்பார்*", "குடுத்துடுங்க*", "கொடுத்துடுங்க*",
         "குடுங்க*", "கொடுங்க*", "வீட்ல", "வீட்டில்", "வீட்டுல", "irupanga", "kudunga", "veetla",
+        "takes", "collects", "receives", "வாங்கிப்பான்*", "வாங்கிக்குவான்*", "வாங்கிப்பா*", "வாங்கிக்குவா*",
     ],
     # small words that only soften a request ("kal aana na"); at the start or alone they are a "no"
     "softeners": ["na", "ना", "न"],

@@ -3,7 +3,7 @@
 #
 # Readings: "tomorrow evening" is offered for a yes; "tomorrow ?" and "? evening"
 # ask for the missing half; "ask" asks for both. greeting, thanks, about, time,
-# amount, why, where, what, courier and other are answered. team, stop, return,
+# amount, why, where, what, courier, noted and other are answered. team, stop, return,
 # prepaid, address, no-refund and unclear are the other replies.
 # "today" is Wednesday 23 December 2026, 07:30 in the morning.
 
@@ -706,7 +706,7 @@ en | guy never even called me | why | =
 en | how much cash shud i keep ready | amount | =
 en | whats inside the box | what | =
 en | which company is this from | what | =
-en | can the delivery boy call before coming | other | =
+en | can the delivery boy call before coming | noted | =
 en | gimme the agents number | team | =
 en | i dnt want it anymore | return | =
 en | plz cancel n send back | return | =
@@ -837,15 +837,15 @@ ur | اب میسج مت کریں | stop | =
 ur | مجھے نہیں چاہیے واپس لے جائیں | return | =
 # Neighbours of the slips the fourth set found
 en | ok bro tomorrow morning | tomorrow morning | =
-en | call me before you come | other | =
-en | ask him to ring me when he reaches | other | =
+en | call me before you come | noted | =
+en | ask him to ring me when he reaches | noted | =
 en | nobody called me at all | why | =
 en | we shifted last month | address | =
 en | can you give it for free | no-refund | =
 en | delivery boy number? | team | =
 hinglish | andar kya hai | what | =
 hinglish | thoda paisa kam kar do | no-refund | =
-hinglish | aane se pehle call karna | other | =
+hinglish | aane se pehle call karna | noted | =
 hinglish | kitne baje tak aaoge | time | =
 ta | ulla enna irukku | what | =
 ta | veedu maaritten | address | =
@@ -1093,7 +1093,7 @@ en | i changed my mind, send it again | ask | =
 en | changed my mind, evening instead of morning tomorrow | tomorrow evening | =
 en | tomorrow after dinner | tomorrow ? | =
 en | not before work, after work tomorrow | tomorrow evening | =
-en | does the office close early | unclear | =
+en | does the office close early | other | =
 hinglish | office me hoon, baad me aana | ask | =
 hinglish | post office ke paas | unclear | =
 hinglish | kal subah office se pehle | tomorrow morning | =

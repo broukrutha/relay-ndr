@@ -27,6 +27,7 @@
     "courier_unknown": "డెలివరీ వ్యక్తి ఇంకా ఖరారు కాలేదు. మా టీమ్ ఖరారు చేయగానే పేరు, ఫోన్ నంబర్ ఇక్కడ కనిపిస్తాయి.",
     "what_time": "రోజు, సమయం మీరు ఎంచుకోవచ్చు. కచ్చితమైన గంట నేను చెప్పలేను.",
     "cant_answer": "దీనికి నేను ఇక్కడ సమాధానం చెప్పలేను, కానీ మా డెలివరీ టీమ్ చెప్పగలదు.",
+    "noted": "గమనించాను. మా డెలివరీ టీమ్ దీన్ని మీ ఆర్డర్‌తో పాటు చూడగలదు.",
     "why_unreachable": "మిమ్మల్ని సంప్రదించలేకపోయామని కొరియర్ నమోదు చేశారు.",
     "why_address": "చిరునామాలో సమస్య ఉంది.",
     "why_payment": "నగదు తీసుకోవడం కుదరలేదు.",
@@ -98,6 +99,16 @@
     "refused_other": "డెలివరీ సమయంలో తిరస్కరించబడింది"
   },
   "understand": {
+    "sooner_later": [
+      "కొంచెం లేట్*", "కొంచెం త్వరగా*", "కొంచెం ముందు*", "కొంచెం ఆలస్యం*", "కాస్త లేట్*", "కాస్త ముందు*",
+      "కాస్త ఆలస్యం*"
+    ],
+    "until_day": ["వరకు", "వరకూ", "*వరకు", "*వరకూ", "దాకా"],
+    "from_day": ["నుండి", "నుంచి", "*నుండి", "*నుంచి"],
+    "note": [
+      "గేట్ దగ్గర పెట్ట*", "గేటు దగ్గర పెట్ట*", "గేట్ దగ్గర వద*", "బయట పెట్ట*", "తలుపు దగ్గర పెట్ట*", "బెల్ కొట్ట*",
+      "బెల్లు కొట్ట*", "కాలింగ్ బెల్*", "చిల్లర*"
+    ],
     "school": ["స్కూల్*", "బడి*"],
     "still_doing": ["ఉంది", "ఉన్న*", "ఉంట*", "పనిలో"],
     "before_doing": [
@@ -134,7 +145,10 @@
       "పార్సిల్* ~ ఏమిటి", "పార్సిల్* ~ ఏంటి", "పార్సిల్* ~ ఏముంది",
       "ఇది ఏంటి", "ఇది ఏమిటి", "ఇదేంటి*", "ఇదేమిటి*"
     ],
-    "ask_amount": ["ఎంత", "ధర", "ఎంత డబ్బు*", "ఎంత ~ కట్టాలి*", "ఎంత ~ ఇవ్వాలి*", "ఎంత ~ చెల్లించాలి*", "మొత్తం*"],
+    "ask_amount": [
+      "ఎంత", "ధర", "ఎంత డబ్బు*", "ఎంత ~ కట్టాలి*", "ఎంత ~ ఇవ్వాలి*", "ఎంత ~ చెల్లించాలి*", "మొత్తం*",
+      "డబ్బులు ఇవ్వాలా", "క్యాష్ ఇవ్వాలా", "నగదు ఇవ్వాలా"
+    ],
     "ask_courier": [
       "ఎవరు ~ తెస్త*", "ఎవరు ~ తెస్తున్న*", "ఎవరు ~ తీసుకొ*", "ఎవరు ~ తీసుకు*", "ఎవరు ~ వస్త*", "ఎవరు ~ డెలివరీ*",
       "డెలివరీ ~ ఎవరు*", "కొరియర్ ~ ఎవరు*"
@@ -374,7 +388,8 @@
       "మా తమ్ముడు*", "తమ్ముడికి", "మా అక్క*", "చెల్లి*", "మా చెల్లి*", "భార్య*", "మా ఆవిడ*", "మా వారు*", "మా ఆయన*",
       "భర్త*", "కొడుకు*", "కూతురు*", "మా అబ్బాయి*", "మా అమ్మాయి*", "పక్కింటి*", "పక్కింట్లో*", "పక్క ఇంటి*",
       "సెక్యూరిటీ*", "వాచ్‌మెన్*", "వాచ్‌మన్*", "వాచ్‌మాన్*", "గార్డ్*", "వేరే ఎవరైనా", "ఎవరైనా", "ఎవరో ఒకరు",
-      "ఇంట్లో వాళ్ళు*", "ఇంట్లో వాళ్లు*", "ఇంట్లోవాళ్ళు*", "అత్తగారు*", "మామగారు*"
+      "ఇంట్లో వాళ్ళు*", "ఇంట్లో వాళ్లు*", "ఇంట్లోవాళ్ళు*", "అత్తగారు*", "మామగారు*",
+      "పక్కింటి వాళ్ళకి*", "సెక్యూరిటీకి*"
     ],
     "receives": [
       "ఉంటారు", "ఉంటుంది", "ఉంటాడు", "ఉంది", "ఉన్నారు", "ఉన్నాడు", "తీసుకుంటారు", "తీసుకుంటుంది", "తీసుకుంటాడు",
@@ -521,6 +536,19 @@
     "delivery_talk": ["డబ్బు*", "క్యాష్*", "పేమెంట్*", "చార్జ్*", "ఛార్జ్*", "సమయ*", "టైమ్*", "టైం*", "కొరియర్*"]
   },
   "roman": {
+    "decoys": [
+      "cash ivvala", "dabbulu ivvala", "money ivvala", "amount ivvala", "paisalu ivvala", "otp ivvala", "ki ivvala"
+    ],
+    "sooner_later": [
+      "konchem late*", "koncham late*", "konchem mundu*", "koncham mundu*", "konchem tvaraga*", "konchem twaraga*",
+      "konchem alasyam*"
+    ],
+    "until_day": ["varaku", "daka", "dhaka"],
+    "from_day": ["nundi", "nunchi", "nundhi"],
+    "note": [
+      "gate daggara petta*", "bayata petta*", "door daggara petta*", "bell kotta*", "bell kottu*", "chillara",
+      "daggara petta*"
+    ],
     "before_doing": [
       "velle mundu", "velle mundhu", "velley mundu", "vellaka mundu", "vellakamundu", "velle munde",
       "bayaludere mundu"
@@ -562,7 +590,8 @@
     ],
     "ask_amount": [
       "entha", "enta", "yentha", "entha ~ kattali", "entha ~ ivvali", "entha ~ kattaali", "entha ~ ivvaali",
-      "motham*", "mottam*"
+      "motham*", "mottam*",
+      "cash ivva*", "dabbulu ivva*", "money ivva*", "amount ivva*"
     ],
     "ask_courier": [
       "evaru ~ test*", "evaru ~ teest*", "evaru ~ vast*", "evaru ~ deliver*", "evaru ~ teesuk*", "evaru ~ tisuk*",
@@ -623,7 +652,8 @@
     "change": ["marchandi", "vere", "inko"],
     "not_after": [
       "kaadu", "kadu", "vaddu", "vadhu", "vaddhu", "ledu", "kudaradu", "kudaradhu", "undanu", "undam", "lenu",
-      "*akandi", "*oddu", "*avaddu", "busy"
+      "*akandi", "*oddu", "*avaddu", "busy",
+      "ooriki vel*", "uriki vel*", "ooriki vell*", "uuriki vel*", "oorlo unda*", "oorlo lenu*"
     ],
     "not_past": ["raledu", "raaledu", "cheyaledu", "cheyyaledu", "ettaledu", "ettalekapoya*"],
     "ask": [
@@ -643,8 +673,14 @@
       "poota", "malli"
     ],
     "home": ["intlo", "intiki"],
-    "receivers": ["nanna*", "amma", "maa amma*", "ma amma*", "maa nanna*", "maa thammudu*"],
-    "receives": ["untaru", "unnaru", "tisukuntaru", "ivvandi", "untundi"],
+    "receivers": [
+      "nanna*", "amma", "maa amma*", "ma amma*", "maa nanna*", "maa thammudu*", "security*", "watchman*", "guard*",
+      "neighbour*", "pakkinti*", "ma thammudu*", "ma tammudu*", "maa tammudu*", "ma anna*", "ma nanna*"
+    ],
+    "receives": [
+      "untaru", "unnaru", "tisukuntaru", "ivvandi", "untundi", "tisukuntadu", "teesukuntadu", "teesukuntaru",
+      "tisukuntundi", "teesukuntundi", "ichey*", "icheyandi"
+    ],
     "prepaid": ["online*"],
     "rto": [
       "order cheyaledu*", "order cheyyaledu*", "order ~ cheyaledu*", "vapas pamp*", "vaapas pamp*", "venakki pamp*",

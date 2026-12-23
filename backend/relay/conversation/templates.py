@@ -9,7 +9,7 @@ Native-speaker review is still pending (tracked in docs/status.md).
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from datetime import date, datetime
 
 from relay.conversation.languages import pack, supported
@@ -433,6 +433,12 @@ _T: dict[str, dict[str, str]] = {
         "hi": "इसका जवाब मैं यहाँ नहीं दे सकता, लेकिन हमारी डिलीवरी टीम दे सकती है।",
         "ta": "இதற்கு என்னால் இங்கே பதில் சொல்ல முடியாது, ஆனால் எங்கள் டெலிவரி குழு சொல்லும்.",
     },
+    "noted": {
+        "en": "Noted. Our delivery team can see this with your order.",
+        "hinglish": "Note kar liya. Hamari delivery team yeh aapke order ke saath dekh sakti hai.",
+        "hi": "नोट कर लिया। हमारी डिलीवरी टीम इसे आपके ऑर्डर के साथ देख सकती है।",
+        "ta": "குறித்துக்கொண்டேன். எங்கள் டெலிவரி குழு இதை உங்கள் ஆர்டருடன் பார்க்க முடியும்.",
+    },
     "why_unreachable": {
         "en": "The courier noted that you could not be reached.",
         "hinglish": "Courier ne likha hai ki aapse sampark nahi ho paaya.",
@@ -594,8 +600,10 @@ def slot_label(slot: str, language: str | None) -> str:
     return calendar(language)[2][slot]
 
 
-def options_text(today: date, language: str | None, now_ist: datetime | None = None, slot: str | None = None) -> str:
-    return _comma(language).join(format_date(d, language, today) for d in eligible_dates(today, now_ist, slot))
+def options_text(
+    today: date, language: str | None, now_ist: datetime | None = None, slot: str | None = None, not_on: Collection[str] = ()
+) -> str:
+    return _comma(language).join(format_date(d, language, today) for d in eligible_dates(today, now_ist, slot, not_on))
 
 
 def either(slots: Sequence[str], language: str | None) -> str:
@@ -623,14 +631,15 @@ def unsupported_notice(code: str) -> str:
 def render(key: str, language: str | None, as_of: date | datetime, **kwargs: object) -> str:
     """Render template `key`. `as_of` is the IST date or, better, the IST
     datetime: with a time, today is only offered while a slot is still open.
-    Date-valued kwargs are formatted in the language; `slots` and `open` are lists of slot names."""
+    Date-valued kwargs are formatted in the language; `slots` and `open` are lists of slot names.
+    `not_on` are days the customer ruled out: they are not offered again."""
     lang = _lang(language)
     now_ist = as_of if isinstance(as_of, datetime) else None
     today = as_of.date() if isinstance(as_of, datetime) else as_of
     eligible = eligible_dates(today, now_ist)
     wanted = kwargs.get("slot")
     values: dict[str, object] = {
-        "options": options_text(today, lang, now_ist, wanted if wanted in SLOTS else None),
+        "options": options_text(today, lang, now_ist, wanted if wanted in SLOTS else None, kwargs.pop("not_on", ())),
         "open": either(SLOTS, lang),
         "first": format_date(eligible[0], lang, today),
         "last": format_date(last_allowed(today), lang, today),

@@ -66,3 +66,32 @@ def test_a_yes_with_a_question_books_nothing_twice(chat, fake, tenant_key):
     say("yes")
     say("yes")
     assert len(fake.bookings(tenant_key)) == 1
+
+
+@pytest.mark.parametrize("text, key", [("leave it with security", "when"), ("tomorrow evening, leave it with security", "propose")])
+def test_a_note_is_answered_and_the_open_question_stays(chat, text, key):
+    conv, asked, said = chat()(text)
+    assert asked == key and said.startswith("Noted. Our delivery team can see this with your order.")
+
+
+def test_a_yes_with_a_note_books_and_a_note_alone_does_not(chat, fake, tenant_key):
+    say = chat()
+    say("tomorrow evening")
+    say("my brother will take it is that fine")
+    assert fake.bookings(tenant_key) == []
+    say("yes, and leave it with security")
+    assert len(fake.bookings(tenant_key)) == 1
+
+
+def test_a_day_ruled_out_is_not_offered_again(chat):
+    say = chat()
+    offered = say("not tomorrow")[2]
+    assert "tomorrow" not in offered
+    assert "tomorrow" not in say("afternoon")[2]  # nor when only the day is missing
+    conv, _, said = say("ok tomorrow then")  # they may still change their mind
+    assert conv.state == "awaiting_confirmation" and "tomorrow" in said
+
+
+def test_away_every_day_relay_can_book(chat):
+    conv, asked, _ = chat()("I am away from today")
+    assert asked == "too_far" and conv.state == "collecting"

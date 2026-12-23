@@ -27,6 +27,7 @@ from typing import Any
 
 from relay.conversation import languages, optout
 from relay.conversation.lexicon import CORE, ENGLISH_COMMON, ENGLISH_STRONG, HINGLISH_MARKERS, ROMAN
+from relay.conversation.policy import MAX_DAYS_AHEAD
 from relay.conversation.scripts import normalise
 from relay.conversation.stop_words import STOP_WORDS
 from relay.conversation.vocabulary import Tokens, longest, matcher
@@ -269,6 +270,10 @@ class Message:
             earlier = [m for m in found if m.kind == "date" and m.end <= start and m.value]
             if earlier:
                 add(start, end, "date", "that_day", max(earlier, key=lambda m: m.start).value)
+        for m in found:  # "kal" is both: "kal se wait kar raha hoon" is since yesterday
+            started = self.is_(m.end, "since") or self.is_(m.end - 1, "from_day")
+            if m.label == "tomorrow" and started and any(self.is_(i, "waiting") for i in self.clause(m.start)):
+                m.label, m.value = "yesterday", None
         found.sort(key=lambda m: m.start)
         decoys = {i for start, (end, name) in (*named.items(), *parts.items()) if name == "decoys" for i in range(start, end)}
         found += self._times(taken["date"] | taken["slot"] | decoys, found)
@@ -787,6 +792,20 @@ class Message:
                 return any(self.is_(i, "receives") for i in range(end, len(self)))
         return False
 
+    def away(self, mention: Mention, today: date) -> tuple[date, ...]:
+        """Every day a ruled-out day stands for. "Away from tomorrow" means the days
+        after it too, "till friday" the days before it, "not before friday" only those."""
+        day, last = mention.value, mention.end - 1
+        lead = self.word(mention.start - 1)
+        days = [today + timedelta(days=i) for i in range(MAX_DAYS_AHEAD + 1)]
+        if self.is_(mention.end, "until_day") or self.is_(last, "until_day") or lead in ("till", "until", "upto"):
+            return (*(d for d in days if d < day), day)
+        if self.is_(mention.end, "hour_before_post") or lead == "before":
+            return tuple(d for d in days if d < day) or (day,)
+        if self.is_(mention.end, "from_day") or self.is_(last, "from_day") or lead in ("from", "starting"):
+            return (day, *(d for d in days if d > day))
+        return (day,)
+
     def _apply(self, unit: Unit) -> None:
         for mention in unit.mentions:
             if mention.label == "yesterday" or unit.status == "past":
@@ -940,10 +959,11 @@ def _read_fields(message: Message, now: datetime, parsed: Parsed) -> None:
         parsed.slot_any = "any_slot" in labels
         parsed.slot_unavailable = bool(labels & {"night", "unavailable"})
         parsed.hour_ambiguous = "ambiguous" in labels
-    parsed.excludes = tuple(
-        m.value for m in message.mentions
-        if m.status == "negated" and m.label != "now" and m.value not in (None, parsed.date, parsed.slot)
-    )
+    ruled_out = [
+        value for m in message.mentions if m.status == "negated" and m.label != "now" and m.value
+        for value in (message.away(m, now.date()) if m.kind == "date" else (m.value,))
+    ]
+    parsed.excludes = tuple(value for value in dict.fromkeys(ruled_out) if value not in (parsed.date, parsed.slot))
 
 
 def _read_answer(message: Message, parsed: Parsed) -> None:
@@ -955,6 +975,8 @@ def _read_answer(message: Message, parsed: Parsed) -> None:
         bool(refusing) and all(i in refusing or message.is_(i, "filler", "vocatives") for i in spoken)
     )
     agreed = message.at("yes") | (message.at("yes_alone") if alone or len(spoken) == 2 else set())
+    # Punjabi "ਹਾਂ" is "yes" in front and "am" at the end: "I am outside" agrees to nothing.
+    agreed = {i for i in agreed if not message.is_(i, "am") or message.word(i - 1) == "," or message.is_(i - 1, "yes", "vocatives")}
     for start, _end in message.spans("do_it"):
         before = start - 1
         while before >= 0 and message.is_(before, "filler", "yes", "do_it"):

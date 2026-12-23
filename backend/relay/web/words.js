@@ -56,6 +56,7 @@ const events = {
   "conversation.closed": "Marked done by an operator",
   "conversation.opted_out": "Customer opted out",
   "agent.replied": "Operator replied",
+  "customer.note": "Note for the delivery person",
   "customer.silent": "No reply from the customer",
   "language.switched": "Customer changed language",
   "attempt.disputed": "Customer says nobody came",

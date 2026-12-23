@@ -655,6 +655,7 @@ main {
   color: var(--ink-soft);
 }
 #events .facts dd {
+  white-space: pre-line;
   font-family: "Relay Names", "Relay", system-ui, sans-serif;
 }
 #events .write {
