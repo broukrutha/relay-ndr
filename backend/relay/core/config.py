@@ -81,6 +81,7 @@ class Settings:
     sarvam_api_key: str | None = None
     sarvam_base_url: str = "https://api.sarvam.ai"
     sarvam_timeout_s: float = 8.0
+    model_daily_limit: int = 500  # messages read by the model in 24 hours
     # Voice channel (browser demo and telephony gateway). Off unless enabled.
     enable_voice: bool = False
     voice_gateway_token: str | None = None
@@ -197,6 +198,7 @@ def load_settings() -> Settings:
     chat_write_deadline_s = num.decimal("RELAY_CHAT_WRITE_DEADLINE_S", "6", 0)
     smtp_port = num.integer("SMTP_PORT", "465", 1)
     mail_daily_limit = num.integer("RELAY_MAIL_DAILY_LIMIT", "200", 0)
+    model_daily_limit = num.integer("RELAY_MODEL_DAILY_LIMIT", "500", 0)
     smtp_host = _first_env("SMTP_HOST") or "smtp.gmail.com"
     smtp_password = _first_env("SMTP_PASSWORD")
     if smtp_password and smtp_host == "smtp.gmail.com":
@@ -239,4 +241,5 @@ def load_settings() -> Settings:
         smtp_password=smtp_password,
         mail_from=_first_env("SMTP_FROM"),
         mail_daily_limit=mail_daily_limit,
+        model_daily_limit=model_daily_limit,
     )

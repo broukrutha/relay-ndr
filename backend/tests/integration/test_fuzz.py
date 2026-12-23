@@ -269,11 +269,10 @@ class Run:
             # lost and the customer pressed Send again): same words, same ref.
             resend = last is not None and rng.random() < 0.08
             if resend:
-                category, text, ref = last
+                category, text, ref, stored = last
             else:
                 category, text = _utterance(rng, language)
-                ref = f"fz{rng.getrandbits(64):016x}"
-            last = (category, text, ref)
+                ref, stored = f"fz{rng.getrandbits(64):016x}", False
             before = _state(self.sf, cid)
             crashed = False
             try:
@@ -284,9 +283,15 @@ class Run:
             self.log.append(f"t{turn} [{'resent ' if resend else ''}{category}] {text[:48]!r} -> {after['state']}"
                             + (" CRASH" if crashed else "")
                             + "".join(f"\n      bot: {r[:90]!r}" for r in replies))
-            if resend:
+            if resend and stored:
                 self.check_resend(before, after, replies)
                 continue
+            # A crash can come before the message is stored. Then the resend
+            # is its first delivery, and is checked like any other turn.
+            # Silence arrives as an empty text, which is never stored.
+            stored = not text.strip() or after["customers"] == before["customers"] + 1
+            self.check(stored or crashed, "a message was neither stored nor lost to a crash")
+            last = (category, text, ref, stored)
             self.check_turn(category, text, before, after, replies)
             if category == "stop" and self.stop_log_index is None:
                 self.stop_log_index = len(self.fake.request_log)

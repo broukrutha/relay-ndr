@@ -109,6 +109,18 @@ def _address_only(text: str, city: str | None) -> str:
     return text if len(kept) == len(clauses) else ",".join(kept).strip(" ,")
 
 
+# Cities whose name on its own, between commas, can only be the city.
+CITIES = frozenset(
+    "agra|ahmedabad|aurangabad|bangalore|bengaluru|bhopal|bhubaneswar|chandigarh|chennai|coimbatore|cuttack|dehradun|delhi|new delhi|"
+    "faridabad|ghaziabad|gurgaon|gurugram|guwahati|hubli|hyderabad|indore|jaipur|jammu|jamshedpur|jodhpur|kanpur|kochi|kolkata|"
+    "kozhikode|lucknow|ludhiana|madurai|mangalore|mangaluru|mumbai|mysore|mysuru|nagpur|nashik|navi mumbai|noida|patna|pondicherry|"
+    "puducherry|pune|raipur|rajkot|ranchi|salem|secunderabad|srinagar|surat|thane|thiruvananthapuram|tiruchirappalli|trivandrum|"
+    "udaipur|vadodara|varanasi|vijayawada|visakhapatnam|vizag|warangal|"
+    "दिल्ली|नई दिल्ली|मुंबई|पुणे|बेंगलुरु|हैदराबाद|चेन्नई|कोलकाता|जयपुर|लखनऊ|சென்னை|கோயம்புத்தூர்|மதுரை|பெங்களூரு|మైసూరు|హైదరాబాద్|విజయవాడ|"
+    "విశాఖపట్నం|బెంగళూరు|ಬೆಂಗಳೂರು|ಮೈಸೂರು|കൊച്ചി|തിരുവനന്തപുരം|मुंबई|નાગપુર|અમદાવાદ|સુરત|কলকাতা|গুৱাহাটী|ଭୁବନେଶ୍ୱର|ਲੁਧਿਆਣਾ|دہلی|ممبئی|حیدرآباد".split("|")
+)
+
+
 def address_fields(text: str, previous: dict, city: str | None) -> tuple[dict, str | None]:
     """Merge a partial correction into `previous`. Returns the fields and the
     template key of what is still missing (None when the address is complete)."""
@@ -142,6 +154,9 @@ def address_fields(text: str, previous: dict, city: str | None) -> tuple[dict, s
         city_label = re.fullmatch(r"(?:city|शहर|நகரம்|నగరం)\s*[:=]\s*([^\d:;=]{1,70})", part, re.I)
         if city_label and any(c.isalpha() for c in city_label[1]):
             data["city"] = city_label[1].strip()
+            continue
+        if part.casefold() in CITIES:  # "..., Bengaluru 560034": they may have moved
+            data["city"] = part
             continue
         match = p.beside.search(part) or p.near.search(part)
         if match:

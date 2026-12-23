@@ -56,6 +56,17 @@ def item_name(items: Any) -> str | None:
     return f"{text} × {qty}" if isinstance(qty, int) and qty > 1 else text
 
 
+def listed(items: Any) -> list[dict[str, Any]] | None:
+    """The named items of the parcel, with only what Relay shows."""
+    out = []
+    for item in items if isinstance(items, list) else []:
+        name = " ".join(str(item.get("name") or "").split()) if isinstance(item, dict) else ""
+        if name:
+            qty, sku = item.get("qty"), str(item.get("sku") or "").strip()
+            out.append({"name": name[:120], "qty": qty if isinstance(qty, int) and qty > 0 else 1, "sku": sku[:80] or None})
+    return out[:20] or None
+
+
 def upsert_ndr(session: Session, vault: Vault, clock: Clock, tenant_id: str, item: dict[str, Any], source: str) -> tuple[Ndr, bool]:
     now = clock.now()
     customer = item.get("customer") or {}
@@ -79,6 +90,7 @@ def upsert_ndr(session: Session, vault: Vault, clock: Clock, tenant_id: str, ite
         payment_mode=item.get("payment_mode"),
         cod_amount=item.get("cod_amount"),
         item=item_name(item.get("items")),
+        items=listed(item.get("items")),
         preferred_language=customer.get("preferred_language"),
         pii_enc=vault.encrypt_json(pii),
         tms_status=item.get("status"),
@@ -99,6 +111,7 @@ def upsert_ndr(session: Session, vault: Vault, clock: Clock, tenant_id: str, ite
             ndr.tms_status = item.get("status")
             ndr.updated_at = now
         ndr.item = ndr.item or values["item"]
+        ndr.items = ndr.items or values["items"]
         return ndr, False
     audit.record(session, clock, tenant_id=tenant_id, ndr_pk=ndr.id, kind="ndr.ingested", source=source,
                  reason_code=ndr.reason_code, attempt_no=ndr.attempt_no)

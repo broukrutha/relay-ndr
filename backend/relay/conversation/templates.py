@@ -9,10 +9,11 @@ Native-speaker review is still pending (tracked in docs/status.md).
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date, datetime
 
 from relay.conversation.languages import pack, supported
-from relay.conversation.policy import eligible_dates, last_allowed
+from relay.conversation.policy import SLOTS, eligible_dates, last_allowed
 
 _DAY = {
     "en": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
@@ -59,10 +60,10 @@ _T: dict[str, dict[str, str]] = {
         "ta": "வணக்கம்! {brand} டெலிவரி உதவி மையத்திலிருந்து. உங்கள் ஆர்டர் (AWB கடைசி இலக்கங்கள் {tail}) டெலிவரி செய்யப்படவில்லை. எங்கள் டெலிவரி குழு விரைவில் இங்கே உங்களுக்கு உதவும்.",
     },
     "ask_slot": {
-        "en": "Got it, {date}. Which slot works: morning, afternoon or evening?",
-        "hinglish": "Theek hai, {date}. Kaunsa slot: subah, dopahar ya shaam?",
-        "hi": "ठीक है, {date}। कौन-सा समय: सुबह, दोपहर या शाम?",
-        "ta": "சரி, {date}. எந்த நேரம்: காலை, மதியம் அல்லது மாலை?",
+        "en": "Got it, {date}. Which slot works: {open}?",
+        "hinglish": "Theek hai, {date}. Kaunsa slot: {open}?",
+        "hi": "ठीक है, {date}। कौन-सा समय: {open}?",
+        "ta": "சரி, {date}. எந்த நேரம்: {open}?",
     },
     "ask_date": {
         "en": "Sure, {slot}. Which day? You can choose {options}.",
@@ -165,12 +166,6 @@ _T: dict[str, dict[str, str]] = {
         "hinglish": "Aapki delivery {date}, {slot} ke liye book hai. Badlav ke liye hamari team ko bata diya hai, woh yahin jawab denge.",
         "hi": "आपकी डिलीवरी {date}, {slot} के लिए बुक है। बदलाव के लिए हमारी टीम को बता दिया गया है, वे यहीं जवाब देंगे।",
         "ta": "உங்கள் டெலிவரி {date}, {slot} நேரத்துக்கு பதிவாகியுள்ளது. மாற்றத்துக்கு எங்கள் குழுவிடம் தெரிவித்துள்ளோம்; அவர்கள் இங்கே பதில் அளிப்பார்கள்.",
-    },
-    "fallback": {
-        "en": "Sorry, I didn't catch that. Please tell me a day ({options}) and a slot: morning, afternoon or evening.",
-        "hinglish": "Maaf kijiye, samajh nahi paaye. Please din ({options}) aur slot (subah, dopahar ya shaam) bataiye.",
-        "hi": "माफ़ कीजिए, समझ नहीं पाए। कृपया दिन ({options}) और समय (सुबह, दोपहर या शाम) बताइए।",
-        "ta": "மன்னிக்கவும், புரியவில்லை. தயவுசெய்து நாள் ({options}) மற்றும் நேரம் (காலை, மதியம் அல்லது மாலை) சொல்லுங்கள்.",
     },
     "reconfirm": {
         "en": "Should I book re-delivery on {date}, {slot}? Please reply YES or NO.",
@@ -347,6 +342,145 @@ _T: dict[str, dict[str, str]] = {
         "hi": "अनुरोध की जाँच जारी है।",
         "ta": "கோரிக்கை சரிபார்க்கப்படுகிறது.",
     },
+    # Answers to ordinary questions, and the shorter questions that follow them.
+    "either": {
+        "en": "{some} or {last}",
+        "hinglish": "{some} ya {last}",
+        "hi": "{some} या {last}",
+        "ta": "{some} அல்லது {last}",
+    },
+    "only_slot": {
+        "en": "On {date} only {slot} is still open. Shall we deliver then?",
+        "hinglish": "{date} ko ab sirf {slot} ka slot khula hai. Kya tab deliver kar dein?",
+        "hi": "{date} को अब सिर्फ़ {slot} का समय खाली है। क्या तब डिलीवरी कर दें?",
+        "ta": "{date} அன்று இப்போது {slot} மட்டுமே உள்ளது. அப்போது டெலிவரி செய்யலாமா?",
+    },
+    "instead": {
+        "en": "Today's {gone} delivery is closed. Shall we deliver on {date}, {slot}?",
+        "hinglish": "Aaj {gone} ki delivery ab nahi ho sakti. Kya {date}, {slot} ko deliver kar dein?",
+        "hi": "आज {gone} की डिलीवरी अब नहीं हो सकती। क्या {date}, {slot} को डिलीवरी कर दें?",
+        "ta": "இன்று {gone} டெலிவரி இனி முடியாது. {date}, {slot} டெலிவரி செய்யலாமா?",
+    },
+    "hello": {
+        "en": "Hello! I'm Relay, the automatic assistant for your delivery.",
+        "hinglish": "Namaste! Main Relay hoon, aapki delivery ka automatic assistant.",
+        "hi": "नमस्ते! मैं Relay हूँ, आपकी डिलीवरी का ऑटोमैटिक असिस्टेंट।",
+        "ta": "வணக்கம்! நான் Relay, உங்கள் டெலிவரிக்கான தானியங்கி உதவியாளர்.",
+    },
+    "about": {
+        "en": "I'm Relay, an automatic assistant, not a person. I can book a new delivery, correct the address or bring in our team.",
+        "hinglish": "Main Relay hoon, ek automatic assistant, insaan nahi. Main nayi delivery book kar sakta hoon, address theek kar sakta hoon ya hamari team ko bula sakta hoon.",
+        "hi": "मैं Relay हूँ, एक ऑटोमैटिक असिस्टेंट, इंसान नहीं। मैं नई डिलीवरी बुक कर सकता हूँ, पता ठीक कर सकता हूँ या हमारी टीम को बुला सकता हूँ।",
+        "ta": "நான் Relay, ஒரு தானியங்கி உதவியாளர், மனிதர் அல்ல. புதிய டெலிவரியைப் பதிவு செய்யவோ, முகவரியைத் திருத்தவோ, எங்கள் குழுவை அழைக்கவோ என்னால் முடியும்.",
+    },
+    "welcome": {
+        "en": "You're welcome.",
+        "hinglish": "Aapka swagat hai.",
+        "hi": "आपका स्वागत है।",
+        "ta": "மகிழ்ச்சி.",
+    },
+    "where": {
+        "en": "Your parcel is with the courier. The last delivery attempt did not succeed.",
+        "hinglish": "Aapka parcel courier ke paas hai. Pichhli baar delivery nahi ho paayi.",
+        "hi": "आपका पार्सल कूरियर के पास है। पिछली बार डिलीवरी नहीं हो पाई।",
+        "ta": "உங்கள் பார்சல் கூரியரிடம் உள்ளது. கடந்த முறை டெலிவரி செய்ய முடியவில்லை.",
+    },
+    "what": {
+        "en": "This is your order: {item}.",
+        "hinglish": "Yeh aapka order hai: {item}.",
+        "hi": "यह आपका ऑर्डर है: {item}।",
+        "ta": "இது உங்கள் ஆர்டர்: {item}.",
+    },
+    "pay_cod": {
+        "en": "Amount to pay at delivery: {amount}.",
+        "hinglish": "Delivery par itna dena hai: {amount}.",
+        "hi": "डिलीवरी पर इतना देना है: {amount}।",
+        "ta": "டெலிவரியின்போது செலுத்த வேண்டிய தொகை: {amount}.",
+    },
+    "pay_prepaid": {
+        "en": "This order is already paid. There is nothing to pay at delivery.",
+        "hinglish": "Is order ka payment ho chuka hai. Delivery par kuch nahi dena hai.",
+        "hi": "इस ऑर्डर का भुगतान हो चुका है। डिलीवरी पर कुछ नहीं देना है।",
+        "ta": "இந்த ஆர்டருக்குப் பணம் ஏற்கனவே செலுத்தப்பட்டது. டெலிவரியின்போது எதுவும் செலுத்த வேண்டாம்.",
+    },
+    "courier_known": {
+        "en": "Your delivery person is {name}.",
+        "hinglish": "Aapke delivery person hain {name}.",
+        "hi": "आपके डिलीवरी पर्सन हैं {name}।",
+        "ta": "உங்கள் டெலிவரி நபர் {name}.",
+    },
+    "courier_call": {
+        "en": "You can call them from the top of this chat.",
+        "hinglish": "Is chat mein upar se aap unhe call kar sakte hain.",
+        "hi": "इस चैट में ऊपर से आप उन्हें कॉल कर सकते हैं।",
+        "ta": "இந்த உரையாடலின் மேலே இருந்து அவரை அழைக்கலாம்.",
+    },
+    "courier_unknown": {
+        "en": "No delivery person has been named yet. When our team names one, you will see the name and phone number here.",
+        "hinglish": "Abhi koi delivery person tay nahi hua hai. Hamari team ke tay karte hi naam aur phone number yahan dikhega.",
+        "hi": "अभी कोई डिलीवरी पर्सन तय नहीं हुआ है। हमारी टीम के तय करते ही नाम और फ़ोन नंबर यहाँ दिखेगा।",
+        "ta": "டெலிவரி நபர் இன்னும் முடிவாகவில்லை. எங்கள் குழு முடிவு செய்ததும் பெயரும் தொலைபேசி எண்ணும் இங்கே தெரியும்.",
+    },
+    "what_time": {
+        "en": "You choose the day and the part of the day. I can't promise an exact hour.",
+        "hinglish": "Din aur slot aap chun sakte hain. Pakka ghanta main nahi bata sakta.",
+        "hi": "दिन और समय का हिस्सा आप चुन सकते हैं। पक्का घंटा मैं नहीं बता सकता।",
+        "ta": "நாளையும் நேரப் பகுதியையும் நீங்கள் தேர்ந்தெடுக்கலாம். சரியான மணி நேரத்தை என்னால் உறுதியாகச் சொல்ல முடியாது.",
+    },
+    "cant_answer": {
+        "en": "I can't answer that here, but our delivery team can.",
+        "hinglish": "Iska jawab main yahan nahi de sakta, lekin hamari delivery team de sakti hai.",
+        "hi": "इसका जवाब मैं यहाँ नहीं दे सकता, लेकिन हमारी डिलीवरी टीम दे सकती है।",
+        "ta": "இதற்கு என்னால் இங்கே பதில் சொல்ல முடியாது, ஆனால் எங்கள் டெலிவரி குழு சொல்லும்.",
+    },
+    "why_unreachable": {
+        "en": "The courier noted that you could not be reached.",
+        "hinglish": "Courier ne likha hai ki aapse sampark nahi ho paaya.",
+        "hi": "कूरियर ने लिखा है कि आपसे संपर्क नहीं हो पाया।",
+        "ta": "உங்களைத் தொடர்புகொள்ள முடியவில்லை என்று கூரியர் குறிப்பிட்டுள்ளார்.",
+    },
+    "why_address": {
+        "en": "There was a problem with the address.",
+        "hinglish": "Address mein kuch dikkat thi.",
+        "hi": "पते में कुछ दिक्कत थी।",
+        "ta": "முகவரியில் ஒரு சிக்கல் இருந்தது.",
+    },
+    "why_payment": {
+        "en": "The cash payment could not be collected.",
+        "hinglish": "Cash payment nahi ho paaya.",
+        "hi": "नकद भुगतान नहीं हो पाया।",
+        "ta": "பணத்தைப் பெற முடியவில்லை.",
+    },
+    "why_refused": {
+        "en": "The courier noted that the parcel was not accepted.",
+        "hinglish": "Courier ne likha hai ki parcel nahi liya gaya.",
+        "hi": "कूरियर ने लिखा है कि पार्सल नहीं लिया गया।",
+        "ta": "பார்சல் ஏற்கப்படவில்லை என்று கூரியர் குறிப்பிட்டுள்ளார்.",
+    },
+    "why_later": {
+        "en": "The courier noted that you asked for another day.",
+        "hinglish": "Courier ne likha hai ki aapne kisi aur din ke liye kaha tha.",
+        "hi": "कूरियर ने लिखा है कि आपने किसी और दिन के लिए कहा था।",
+        "ta": "நீங்கள் வேறு நாள் கேட்டதாக கூரியர் குறிப்பிட்டுள்ளார்.",
+    },
+    "team": {
+        "en": "Talk to the team",
+        "hinglish": "Team se baat karni hai",
+        "hi": "टीम से बात करनी है",
+        "ta": "உங்கள் குழுவுடன் பேச வேண்டும்",
+    },
+    "when": {
+        "en": "Which day and slot would suit you?",
+        "hinglish": "Aapke liye kaunsa din aur slot theek rahega?",
+        "hi": "आपके लिए कौन-सा दिन और समय ठीक रहेगा?",
+        "ta": "எந்த நாள், எந்த நேரம் உங்களுக்கு வசதி?",
+    },
+    "unclear": {
+        "en": "Sorry, I didn't catch that.",
+        "hinglish": "Maaf kijiye, samajh nahi paaye.",
+        "hi": "माफ़ कीजिए, समझ नहीं पाए।",
+        "ta": "மன்னிக்கவும், புரியவில்லை.",
+    },
 }
 
 # Courier remarks are free text from the TMS. They are mapped to fixed,
@@ -454,8 +588,16 @@ def slot_label(slot: str, language: str | None) -> str:
     return (added.slots if added else _SLOT[_lang(language)])[slot]
 
 
-def options_text(today: date, language: str | None, now_ist: datetime | None = None) -> str:
-    return _comma(language).join(format_date(d, language, today) for d in eligible_dates(today, now_ist))
+def options_text(today: date, language: str | None, now_ist: datetime | None = None, slot: str | None = None) -> str:
+    return _comma(language).join(format_date(d, language, today) for d in eligible_dates(today, now_ist, slot))
+
+
+def either(slots: Sequence[str], language: str | None) -> str:
+    """The slots as a choice: "morning, afternoon or evening"."""
+    words = [slot_label(slot, language) for slot in slots]
+    if len(words) < 2:
+        return "".join(words)
+    return texts(_lang(language))["either"].format(some=_comma(language).join(words[:-1]), last=words[-1])
 
 
 # Sent once when a customer writes in a language Relay does not converse in;
@@ -475,21 +617,25 @@ def unsupported_notice(code: str) -> str:
 def render(key: str, language: str | None, as_of: date | datetime, **kwargs: object) -> str:
     """Render template `key`. `as_of` is the IST date or, better, the IST
     datetime: with a time, today is only offered while a slot is still open.
-    Date-valued kwargs are formatted in the language; `slots` is a list of slot names."""
+    Date-valued kwargs are formatted in the language; `slots` and `open` are lists of slot names."""
     lang = _lang(language)
     now_ist = as_of if isinstance(as_of, datetime) else None
     today = as_of.date() if isinstance(as_of, datetime) else as_of
     eligible = eligible_dates(today, now_ist)
+    wanted = kwargs.get("slot")
     values: dict[str, object] = {
-        "options": options_text(today, lang, now_ist),
+        "options": options_text(today, lang, now_ist, wanted if wanted in SLOTS else None),
+        "open": either(SLOTS, lang),
         "first": format_date(eligible[0], lang, today),
         "last": format_date(last_allowed(today), lang, today),
     }
     for name, value in kwargs.items():
-        if name == "slot" and isinstance(value, str):
+        if name in ("slot", "gone") and isinstance(value, str):
             values[name] = slot_label(value, lang)
         elif name == "slots" and isinstance(value, list | tuple):
             values[name] = _comma(lang).join(slot_label(v, lang) for v in value)
+        elif name == "open" and isinstance(value, list | tuple):
+            values[name] = either(value, lang)
         elif isinstance(value, date):
             values[name] = format_date(value, lang, today)
         else:

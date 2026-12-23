@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- Drawings for kinds of product, shown when a brand gives no picture. See ops/parcel.py. -->
+  <symbol id="parcel" viewBox="0 0 64 64">
+    <path fill="#d9a45f" d="M10 22 32 12l22 10v22L32 54 10 44z" /><path fill="#c48a43" d="M32 32v22l22-10V22z" /><path fill="#ecc48b" d="M10 22 32 12l22 10-22 10z" />
+    <path fill="#f7e3c3" d="m20.5 17.2 22 10v8l5-2.300v-8l-22-10z" />
+  </symbol>
+  <symbol id="tshirt" viewBox="0 0 64 64">
+    <path fill="#3d56dd" d="M23 11 9 19l5 12 6-3v25h24V28l6 3 5-12-14-8a9 7 0 0 1-18 0z" /><path fill="#2437b0" d="M23 11a9 7 0 0 0 18 0l-2.5-1a6.5 4.6 0 0 1-13 0z" />
+    <path fill="none" stroke="#dfe4ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M20 28v-7M44 28v-7" />
+  </symbol>
+  <symbol id="shirt" viewBox="0 0 64 64">
+    <path fill="#3d56dd" d="M24 10 13 15 8 42l7 2 4-15v26h26V29l4 15 7-2-5-27-11-5-8 7z" /><path fill="#2437b0" d="m24 10 8 7-6 6-5-11zM40 10l-8 7 6 6 5-11z" />
+    <path fill="none" stroke="#dfe4ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M32 20v35" /><g fill="#dfe4ff"><circle cx="35" cy="28" r="1.1" /><circle cx="35" cy="36" r="1.1" /><circle cx="35" cy="44" r="1.1" /></g>
+  </symbol>
+  <symbol id="kurta" viewBox="0 0 64 64">
+    <path fill="#3d56dd" d="M26 7 16 11 9 37l7 2 4-12-2 31h28l-2-31 4 12 7-2-7-26-10-4a6 4 0 0 1-12 0z" /><path fill="#2437b0" d="M26 7a6 4 0 0 0 12 0l-2-.7a4 2.6 0 0 1-8 0z" />
+    <path fill="#ffc93c" d="M30 11h4v15l-2 2-2-2z" /><g fill="#2437b0"><circle cx="32" cy="15" r=".9" /><circle cx="32" cy="19" r=".9" /><circle cx="32" cy="23" r=".9" /></g>
+    <path fill="none" stroke="#ffc93c" stroke-width="1.7" d="M18.3 54.500h27.400M10 33.800l6.8 2M54 33.800l-6.8 2" /><path fill="none" stroke="#2437b0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M23 58l1-15M41 58l-1-15" />
+  </symbol>
+  <symbol id="trousers" viewBox="0 0 64 64">
+    <path fill="#3d56dd" d="M19 9h26l5 47H38l-6-30-6 30H14z" /><path fill="#2437b0" d="M19 9h26l.6 5.500H18.400z" /><path fill="none" stroke="#dfe4ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M32 14.500V26M21 18c0 4-2 5-3.5 5.500M43 18c0 4 2 5 3.5 5.5" />
+  </symbol>
+  <symbol id="shoes" viewBox="0 0 64 64">
+    <path fill="#3d56dd" d="M8 25c5 3 11 2 14-3l5-1 14 13c4 2 15 2 15 10v2H8z" /><path fill="#dfe4ff" d="M8 44h48v4a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z" /><path fill="#2437b0" d="M8 25c5 3 11 2 14-3l5-1 2 2c-3 7-13 11-21 8z" />
+    <path fill="none" stroke="#dfe4ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="m30 31 4-4M35 35l4-4" />
+  </symbol>
+  <symbol id="glasses" viewBox="0 0 64 64">
+    <circle fill="#dfe4ff" cx="19" cy="35" r="11" /><circle fill="#dfe4ff" cx="45" cy="35" r="11" /><path fill="none" stroke="#2437b0" stroke-width="3.2" stroke-linecap="round" d="M30 34q2-2.5 4 0M8 33l-1-9M56 33l1-9" />
+    <circle cx="19" cy="35" r="11" fill="none" stroke="#3d56dd" stroke-width="3.4" /><circle cx="45" cy="35" r="11" fill="none" stroke="#3d56dd" stroke-width="3.4" /><path fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" d="m14 36 6-6M40 36l6-6" />
+  </symbol>
+  <symbol id="trimmer" viewBox="0 0 64 64">
+    <path fill="#3d56dd" d="M23 20h18l-2 33a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5z" /><path fill="#2437b0" d="M25 13h14l2 7H23z" /><path fill="#dfe4ff" d="M24 7h2v6h-2zM27.3 7h2v6h-2zM30.6 7h2v6h-2zM33.9 7h2v6h-2zM37.2 7h2v6h-2z" stroke="#2437b0" stroke-width=".7" />
+    <rect fill="#ffc93c" x="29" y="26" width="6" height="10" rx="3" /><path fill="none" stroke="#dfe4ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M29 43h6M29.3 47h5.400M29.6 51h4.8" />
+  </symbol>
+  <symbol id="earbuds" viewBox="0 0 64 64">
+    <path fill="#2437b0" d="M10 36h44v8a11 11 0 0 1-11 11H21a11 11 0 0 1-11-11z" /><path fill="#3d56dd" d="M10 38h44v6a11 11 0 0 1-11 11H21a11 11 0 0 1-11-11z" /><circle fill="#ffc93c" cx="32" cy="47" r="1.8" />
+    <path fill="#fff" stroke="#2437b0" stroke-width="1.5" d="M15 17a7 7 0 1 1 9 6.700V36h-5V23.400A7 7 0 0 1 15 17zM49 17a7 7 0 1 0-9 6.700V36h5V23.400A7 7 0 0 0 49 17z" /><path fill="#2437b0" d="M19 14.500h5v4h-5zM40 14.500h5v4h-5z" />
+  </symbol>
+  <symbol id="headphones" viewBox="0 0 64 64">
+    <path fill="none" stroke="#2437b0" stroke-width="4.5" stroke-linecap="round" d="M12 40v-6a20 20 0 0 1 40 0v6" /><rect fill="#3d56dd" x="8" y="35" width="12" height="19" rx="5" /><rect fill="#3d56dd" x="44" y="35" width="12" height="19" rx="5" /><path fill="#ffc93c" d="M20 38h3v13h-3zM41 38h3v13h-3z" />
+  </symbol>
+  <symbol id="watch" viewBox="0 0 64 64">
+    <path fill="#2437b0" d="m23 6h18l2 13H21zM21 45h22l-2 13H23z" /><rect fill="#3d56dd" x="16" y="16" width="32" height="32" rx="9" /><rect fill="#fff" x="20.5" y="20.5" width="23" height="23" rx="5" /><path fill="none" stroke="#2437b0" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M32 26v6.500l4.5 2.7" /><path fill="#ffc93c" d="M48 28h3v8h-3z" />
+  </symbol>
+  <symbol id="phone" viewBox="0 0 64 64">
+    <rect fill="#2437b0" x="18" y="6" width="28" height="52" rx="6" /><rect fill="#dfe4ff" x="21" y="11" width="22" height="40" rx="2" /><path fill="#3d56dd" d="M21 34l8-7 6 5 8-8v25a2 2 0 0 1-2 2H23a2 2 0 0 1-2-2z" /><circle fill="#ffc93c" cx="37" cy="18" r="3" /><path fill="none" stroke="#dfe4ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M29 54.500h6" />
+  </symbol>
+  <symbol id="bedsheet" viewBox="0 0 64 64">
+    <path fill="#2437b0" d="M9 42h46v9a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3z" /><path fill="#3d56dd" d="M9 29h46v13a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3z" /><path fill="#8b9bf5" d="M12 15h40a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3V18a3 3 0 0 1 3-3z" />
+    <path fill="none" stroke="#fff" stroke-width="1.8" d="M9 22h46M9 36.500h46M9 49h46" stroke-dasharray="3 3" /><path fill="#ffc93c" d="M27 15h10v39H27z" opacity=".92" />
+  </symbol>
+  <symbol id="pillow" viewBox="0 0 64 64">
+    <path fill="#2437b0" d="M9 20c8 3 38 3 46 0-3 8-3 20 1 29-9-3-39-3-48 0 4-9 4-21 1-29z" /><path fill="#dfe4ff" d="M9 17c8 3 38 3 46 0-3 8-3 20 1 29-9-3-39-3-48 0 4-9 4-21 1-29z" stroke="#3d56dd" stroke-width="1.8" stroke-linejoin="round" /><path fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke="#8b9bf5" d="M16 23c3 1 4 2 6 4M48 23c-3 1-4 2-6 4M15 41c3-1 5-2 7-4M49 41c-3-1-5-2-7-4" />
+  </symbol>
+  <symbol id="lipstick" viewBox="0 0 64 64">
+    <path fill="#d9304f" d="M26 26V14c0-3 7-7 12-7v19z" /><path fill="#b31f3c" d="M33 26V8.600C35 7.6 36.6 7 38 7v19z" /><path fill="#ffc93c" d="M24 25h16v11H24z" /><path fill="#e0a91a" d="M34 25h6v11h-6z" /><path fill="#3d56dd" d="M21 35h22v21a2 2 0 0 1-2 2H23a2 2 0 0 1-2-2z" /><path fill="#2437b0" d="M36 35h7v21a2 2 0 0 1-2 2h-5z" />
+  </symbol>
+  <symbol id="tube" viewBox="0 0 64 64">
+    <path fill="#3d56dd" d="M18 8h28l-4 38H22z" /><path fill="#2437b0" d="M18 8h28l-.5 4.500h-27z" /><path fill="#2437b0" d="M23.5 46h17v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" /><path fill="#fff" d="M32 19c4 5.5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-5.5 6-11z" /><path fill="#8b9bf5" d="M29 30a3 3 0 0 0 3 3v1.700a4.7 4.7 0 0 1-4.7-4.700z" />
+  </symbol>
+  <symbol id="dropper" viewBox="0 0 64 64">
+    <path fill="#2437b0" d="M28 6h8a2 2 0 0 1 2 2v9H26V8a2 2 0 0 1 2-2z" /><path fill="#ffc93c" d="M24 17h16v6H24z" /><path fill="#3d56dd" d="M25 23h14v4c6 2 9 6 9 11v15a5 5 0 0 1-5 5H21a5 5 0 0 1-5-5V38c0-5 3-9 9-11z" /><path fill="#fff" d="M22 38h20v13H22z" /><path fill="none" stroke="#2437b0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M26 43h12M26 46.500h8" />
+  </symbol>
+  <symbol id="bottle" viewBox="0 0 64 64">
+    <path fill="#2437b0" d="M25 5h14v8H25z" /><path fill="#3d56dd" d="M24 13h16c5 3 6 7 6 12v29a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4V25c0-5 1-9 6-12z" /><path fill="#dfe4ff" d="M18 30h28v16H18z" /><path fill="#3d56dd" d="M32 33c2.7 3.6 3.7 5 3.7 6.700a3.7 3.7 0 0 1-7.4 0c0-1.7 1-3.1 3.7-6.700z" />
+  </symbol>
+  <symbol id="bag" viewBox="0 0 64 64">
+    <path fill="none" stroke="#2437b0" stroke-width="3.4" d="M23 26v-6a9 9 0 0 1 18 0v6" /><path fill="#3d56dd" d="M12 23h40l4 30a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z" /><path fill="#2437b0" d="M12 23h40l1 8H11z" /><path fill="#ffc93c" d="M28 28h8v8h-8z" />
+  </symbol>
+  <symbol id="book" viewBox="0 0 64 64">
+    <path fill="#2437b0" d="M15 9h33a3 3 0 0 1 3 3v43H18a5 5 0 0 1-5-5V11z" /><path fill="#fff" d="M18 46h31v7H18a3.5 3.5 0 0 1 0-7z" /><path fill="#3d56dd" d="M17 7h34v39H18a5 5 0 0 0-5 4V11a4 4 0 0 1 4-4z" /><path fill="#ffc93c" d="M24 16h19v9H24z" /><path fill="none" stroke="#dfe4ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M24 31h19M24 36h12" />
+  </symbol>
+</svg>

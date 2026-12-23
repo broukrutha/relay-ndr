@@ -19,7 +19,16 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from relay.conversation.lexicon import ASSAMESE_MARKERS, DEVANAGARI_MARKERS, ROMAN_MARKERS
+from relay.conversation.lexicon import (
+    ASSAMESE_MARKERS,
+    CORE,
+    DEVANAGARI_MARKERS,
+    ENGLISH_COMMON,
+    HINGLISH_MARKERS,
+    ROMAN_ENDINGS,
+    ROMAN_MARKERS,
+    ROMAN_MINE,
+)
 from relay.conversation.scripts import normalise, script_counts
 from relay.conversation.vocabulary import Tokens, matcher
 from relay.core.text import canonical
@@ -145,10 +154,57 @@ def _devanagari_markers() -> dict[str, re.Pattern[str]]:
     return {code: matcher(words) for code, words in DEVANAGARI_MARKERS.items()}
 
 
-def typed_in_roman(tokens: list[str], hint: str | None) -> str | None:
-    """The Indian language a Roman message seems to be typed in, other than
-    Hindi: its reply stays in the conversation's language."""
-    for code in (hint, *ROMAN_MARKERS):
-        if code in ROMAN_MARKERS and not ROMAN_MARKERS[code].isdisjoint(tokens):
-            return code
-    return None
+_NORTHERN = frozenset({"mr", "gu", "pa", "bn", "or", "as", "ur"})  # share everyday words with Hindi
+
+
+@lru_cache(maxsize=1)
+def _roman_markers() -> dict[str, set[str]]:
+    """ROMAN_MARKERS, and the day, slot and question words that only one
+    language pack lists: "sanivaram", "poddunna", "motham"."""
+    listed: dict[str, set[str]] = {}
+    for code, added in packs().items():
+        for name in _TELLING:
+            for entry in added.roman.get(name, ()):
+                for words in [entry] if isinstance(entry, str) else entry:
+                    word = words.rstrip("*")
+                    if word.isalpha() and len(word) >= 5:
+                        listed.setdefault(word, set()).add(code)
+    shared = ENGLISH_COMMON | HINGLISH_MARKERS | {
+        w.rstrip("*") for name in (*_TELLING, "parcel", "delivery_talk", "deliver_verbs") for entry in CORE[name]
+        for w in ([entry] if isinstance(entry, str) else entry)
+    }
+    out = {code: set(words) for code, words in ROMAN_MARKERS.items()}
+    for word, codes in listed.items():
+        if len(codes) == 1 and word not in shared:
+            out[next(iter(codes))].add(word)
+    return out
+
+
+_TELLING = (
+    "today", "tomorrow", "day_after", "morning", "afternoon", "evening", "weekdays", "greeting", "thanks",
+    "ask_where", "ask_why", "ask_amount", "ask_time",
+)
+
+
+def typed_in_roman(tokens: list[str], hint: str | None) -> tuple[str | None, bool]:
+    """(the Indian language a Roman message seems to be typed in, other than
+    Hindi; whether that is sure). "repu madhyanam" is Telugu; "naale" alone is
+    Kannada or Malayalam, so the conversation goes on in the language it is in."""
+    found = {
+        code: {t for t in tokens if t in words or (code in ROMAN_ENDINGS and ROMAN_ENDINGS[code].search(t))}
+        for code, words in _roman_markers().items()
+    }
+    weight = {code: len(words) + (ROMAN_MINE.get(code, "") in words) for code, words in found.items()}
+    most = max(weight.values())
+    if not most:
+        return None, False
+    leading = [code for code in found if weight[code] == most]
+    if hint in found and found[hint] and (hint in leading or most == 1):
+        return hint, True
+    if len(leading) > 1:
+        return leading[0], False
+    # English grammar (or, beside a language of the south, Hinglish) speaks
+    # against it. "order", "evening" and "please" are used in every language.
+    plain = ENGLISH_COMMON if leading[0] in _NORTHERN else ENGLISH_COMMON | HINGLISH_MARKERS
+    others = [t for t in tokens if t in plain and t not in found[leading[0]]]
+    return leading[0], most >= 2 or not others

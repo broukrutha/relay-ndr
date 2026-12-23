@@ -66,7 +66,7 @@ Replace the placeholder with your production domain.
 curl -s https://<your-project>.vercel.app/healthz
 ```
 
-Expect `"status":"ok"`, `"database":"ok"`, `"schema_revision":"0007"`, `"tms_mode":"sandbox"`, `"serverless":true`, and `"eval_endpoints":true` while evaluation is enabled. The health check reports modes only, never keys or URLs.
+Expect `"status":"ok"`, `"database":"ok"`, `"schema_revision":"0008"`, `"tms_mode":"sandbox"`, `"serverless":true`, and `"eval_endpoints":true` while evaluation is enabled. The health check reports modes only, never keys or URLs.
 
 Then run the black-box smoke test from your own machine. It creates a fresh sandbox tenant and its own synthetic shipment, holds a short Hinglish conversation through the public evaluator routes, and reads the TMS timeline directly to confirm exactly one re-attempt carrying Relay's reference.
 
@@ -75,6 +75,18 @@ python tools/smoke_eval.py --relay https://<your-project>.vercel.app --tms https
 ```
 
 Finally, open `https://<your-project>.vercel.app/desk` in a private browser window and choose **New test shipment**. Against the sandbox this creates a synthetic shipment through `POST /v1/sandbox/ndr`. It is refused for any other TMS URL.
+
+## Language model
+
+Optional. Relay's own rules read messages without it. To let a Sarvam model help with messages the rules cannot read, add these for Production in **Settings → Environment Variables**, then redeploy.
+
+| Name | Value |
+| --- | --- |
+| `MODEL_MODE` | `sarvam` |
+| `SARVAM_API_KEY` | Your Sarvam key. It may already be there for voice |
+| `RELAY_MODEL_DAILY_LIMIT` | Optional. Messages the model may read in 24 hours, 500 by default. Practice chats share a quarter of it |
+
+Sarvam bills each call. `/healthz` shows `"model_mode":"sarvam"` once it is on. To check it, open a practice chat, write something unusual and look for **Language model read a message** in the shipment record on the desk. Set `MODEL_MODE` to `offline-rules` to switch it off.
 
 ## Notifications
 

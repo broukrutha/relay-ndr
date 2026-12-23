@@ -2,13 +2,35 @@
 
 Updated 23 December 2026. [Product page](https://relay-ndr.vercel.app/) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## Natural chat and the order card, 23 December
+
+A customer typed "Aftrnn" and "Madhyanam" in a practice chat. Relay did not understand the first, answered the second in English, and offered an afternoon that had already closed, again and again. The chat also showed no picture and no delivery person. What changed:
+
+- **Only open slots are offered.** When one slot is left, "yes" accepts it. The same dead end cannot repeat.
+- **Everyday typing is read**: short forms, slips and spellings by ear in English and in 13 Indian languages, in their own script or in Latin letters. Relay answers in the language the customer used.
+- **Questions and small talk get an answer** (when, where, why, how much, what is in it, who brings it, who are you), and then Relay returns to the open question. A question asked twice goes to a person.
+- **The order card** shows a picture, the amount, the destination, each step of the delivery and the delivery person.
+- **An optional language model** (Sarvam) helps with messages the rules cannot read. It is off until `MODEL_MODE=sarvam` is set.
+
+Checked on this branch:
+
+- **Suite:** 2,640 passed, 1 skipped (the private replay, run separately). `ruff check .` clean.
+- **Private replay:** 300 / 300, as before.
+- **New messages, each set written before it was run once:** 155 of 185 read correctly (84%), then 137 of 164 (84%), then 126 of 140 (90%). The gaps were fixed after each run and all messages are now permanent tests (`tests/data/everyday_messages.txt`), so a later score on them says nothing about new messages.
+- **Browser:** 221 checks on computer and phone, no page errors. The new card and the reported chat are among them.
+- **Live TMS sandbox:** 13 / 13 scenarios on 23 Dec 2026, about 08:35 UTC. The two-window chat (19 / 19) and the reported chat (6 / 6) also passed on it in the browser, about 08:45 UTC.
+- **Fuzzing:** 240 / 240 random conversations with faults and crashes.
+- **What the model may see:** about 690 Indian names and areas were tried in a sentence. Only "Anna" went through, which is also the everyday word for "elder brother".
+
+Not shown by these checks: how well the real Sarvam model reads (tests use an offline stand-in), and whether native speakers find the wording natural.
+
 ## Pilot review, 23 December
 
 The desk now separates 30-minute outreach, reattempt delivery and final return rates. Replayed open feed entries preserve terminal results. Address confirmations and operator replies stay off the external playback service. Brand settings support a concise opening in the four pilot languages. Local replay matched 300 of 300 supplied outcomes (94 English, 88 Hinglish, 69 Hindi and 49 Tamil). These are development examples.
 
 ## Earlier verification
 
-On the current branch, against PostgreSQL 16:
+On 22 December 2026, against PostgreSQL 16:
 
 - **Suite:** 2,200 passed, 1 skipped (the private replay, run separately). `ruff check .` clean.
 - **Acceptance:** 120 / 120 scenarios (30 each in English, Hinglish, Hindi and Tamil), and the same 30 in each of the ten newer languages, 300 / 300.
@@ -79,7 +101,9 @@ See [the verification record](evidence.md) for commands, the rubric map and earl
 | Docker image build | No Docker daemon in this environment | `docker compose build` on a machine with Docker |
 | Notifications on real devices | This environment reaches no push service and no Gmail server | On production: switch on **Updates** on a phone, enter an email address, close the chat and reply from the desk |
 | Native-language wording | No native-speaker review in any language except English | Review `relay/conversation/templates.py`, `lexicon.py`, `stop_words.py` and `packs/*.json` |
-| Live model (Sarvam) | No key used; default mode is offline rules | Set `MODEL_MODE=sarvam` and `SARVAM_API_KEY`, then re-run the replay |
+| Live model (Sarvam) | No key and no network access to Sarvam here; default mode is offline rules | Set `MODEL_MODE=sarvam` and `SARVAM_API_KEY`, then write unusual messages in a practice chat and compare the desk's record |
+| Product photos | The TMS sends a name and a SKU, no picture. Relay shows a labelled drawing | Each brand enters its picture address in **Brand settings** |
+| Delivery person | The TMS sends no courier name or number | An operator enters them on the desk, or the courier system gets a feed |
 
 ## Decision: STOP acknowledgement
 
@@ -95,11 +119,11 @@ Either way Relay stops messaging at once, cancels unsent writes and waits for th
 ## Remaining risks
 
 1. **Scheduled work can lag.** Once deployed from main, GitHub Actions requests maintenance every five minutes on the production project. Jobs may run late or be skipped. Open chats and the desk also advance work. Keep a resident worker for strict time targets and continuous tenant polling.
-2. **Rules tuned on the samples.** 300/300 is agreement on the development set. On messages written separately and scored once before any tuning, the parser read 418 of 470 correctly in the ten newer languages (89%), and between 78 and 86 of 100 in English, Hinglish, Hindi and Tamil. Unseen phrasing usually ends in a clarifying question or a hand-off to the desk.
+2. **Rules tuned on the samples.** 300/300 is agreement on the development set. On messages written separately and scored once before any tuning, the parser read 418 of 470 correctly in the ten newer languages (89%), and between 78 and 86 of 100 in English, Hinglish, Hindi and Tamil. Short everyday messages did better on the latest set, 126 of 140 (90%). Unseen phrasing usually ends in a clarifying question or a hand-off to the desk.
 3. **Shared operator token.** The desk spans all tenants with one bearer token. That token also books, returns and changes brand settings, and the record says "operator", not which one. The desk page swaps the token for a 12-hour session that scripts cannot read. Production still needs named operator identities and expiring customer links.
 4. **Evaluator endpoints are public while enabled.** Each conversation uses its own TMS key and a bad key is refused, but conversations accumulate in the database. Disable `ENABLE_EVAL_ENDPOINTS` after the evaluation and apply a retention policy.
-5. **City on a moved address.** An explicitly labelled city in a correction replaces the original and appears in the confirmation. Unlabelled changes may keep the old city. Review ambiguous moves before confirming.
-6. **Languages typed in Latin letters.** The newer packs cover common romanised words only. Rarer spellings usually end in a clarifying question.
+5. **City on a moved address.** A labelled city, or a well-known city between commas ("..., Pune 411014"), replaces the original and appears in the confirmation. A smaller town without a label may keep the old city. Review ambiguous moves before confirming.
+6. **Languages typed in Latin letters.** Common words, their short forms and spellings by ear are covered. Rare words end in a clarifying question with a button for the team, or go to the model if it is on. A name that is also an everyday word can reach the model as that word.
 7. **Contact-level STOP.** STOP cancels Relay's unsent writes in every conversation of the same contact, but records the TMS opt-out only on the current AWB.
 8. **Quiet hours cover timer reminders only.** The evaluator's empty message (silence) still gets its reminder at once, so the evaluator contract does not change.
 9. **Serverless cold starts.** The first request after an idle period connects to Neon and checks the migration head. It can take a few seconds. Migrations run once under an advisory lock.
@@ -129,7 +153,7 @@ To rehearse the Vercel runtime locally, start the fake TMS (`python -m relay.sim
 
 - Leave `RELAY_POLL_KEY` blank in demo and evaluation deployments. Setting it on a worker enables periodic collection for that tenant. Run one feed poller per tenant. Each page is persisted and deduplicated. There is no external messaging gateway: opening a conversation creates its first message in the web chat.
 - The API and worker share a PostgreSQL rolling budget of 30 requests per minute per key. Feed reads stop at 24, reserving six calls for interactive work. One reminder goes out after `RELAY_REMINDER_AFTER_MINUTES` (default 30) of silence. The conversation goes to the desk after a further `RELAY_ESCALATE_AFTER_MINUTES` (default 60).
-- The default model mode is `offline-rules`. To enable optional routing suggestions, set `MODEL_MODE=sarvam` and a server-side `SARVAM_API_KEY`. Only words from a fixed vocabulary are passed on ambiguous turns. The model cannot confirm, write or generate customer-facing text.
+- The default model mode is `offline-rules`. To let a model help with messages the rules cannot read, set `MODEL_MODE=sarvam` and a server-side `SARVAM_API_KEY` ([setup](deploy-vercel.md#language-model)). Only words on published lists are passed. The model cannot confirm, write or generate customer-facing text.
 - **Brand settings** (desk → Brand settings, or `GET/PUT/DELETE /api/ops/brands/{brand}` with the operations token) apply to every tenant, one row per brand. A tenant's own row still wins. They set:
   - the actions Relay may take (`reattempt`, `address`, `prepaid`, `rto`) and the languages it may act in. Anything switched off goes to the desk, and STOP always works;
   - the name customers see in the opening message (letters, digits and simple punctuation only);
@@ -137,4 +161,4 @@ To rehearse the Vercel runtime locally, start the fake TMS (`python -m relay.sim
   - quiet hours in IST. Reminders due inside them wait until they end. Equal start and end hours turn them off.
 - Raw chat text is retained in PostgreSQL. Address drafts and address write payloads are encrypted, as are tenant TMS keys.
 - **Check in TMS** reads the shipment. The verified percentage uses unique delivered shipments divided by unique shipments with a checked terminal status. A booking alone stays pending. Set `RELAY_TOTAL_COST_INR` only if the cost matches the checked cohort. The desk divides it by confirmed deliveries after NDR. This is an observed cost per delivery, not an estimate of incremental savings.
-- Apply `alembic upgrade head` before starting the API and worker with Docker. On Vercel the function migrates itself on cold start. Revision 0004 adds the request window and the customer matching tag. Revision 0005 allows one platform-wide settings row per brand. Revision 0006 lets a resent customer message be recognised. Revision 0007 adds read marks, notification settings and notices. Keep `RELAY_SECRET_KEY` stable: changing it makes stored keys and addresses unreadable.
+- Apply `alembic upgrade head` before starting the API and worker with Docker. On Vercel the function migrates itself on cold start. Revision 0004 adds the request window and the customer matching tag. Revision 0005 allows one platform-wide settings row per brand. Revision 0006 lets a resent customer message be recognised. Revision 0007 adds read marks, notification settings and notices. Revision 0008 adds the items of an order, the encrypted delivery person and the brand's picture address. Keep `RELAY_SECRET_KEY` stable: changing it makes stored keys and addresses unreadable.

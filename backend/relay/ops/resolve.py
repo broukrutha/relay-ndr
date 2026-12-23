@@ -8,6 +8,8 @@ operator states that the customer agreed; that is kept in the audit trail.
 
 from __future__ import annotations
 
+import re
+import unicodedata
 import uuid
 from datetime import date
 from typing import Any
@@ -99,6 +101,10 @@ def _unknown(action: Action) -> bool:
     return action.status in OPEN and action.escalated and action.settled_at is None
 
 
+def _on_its_way(ndr: Ndr, actions: list[Action]) -> bool:
+    return not is_terminal(ndr.tms_status) and not any(a.kind == "rto" and a.status in LIVE for a in actions)
+
+
 def _possible(conv: Conversation, ndr: Ndr, actions: list[Action]) -> list[str]:
     if conv.opted_out or is_terminal(ndr.tms_status):
         return []
@@ -121,6 +127,7 @@ def options(session: Session, clock: Clock, conv: Conversation, ndr: Ndr, action
         "dates": [
             {"date": day.isoformat(), "slots": list(open_slots(day, now))} for day in eligible_dates(now.date(), now)
         ],
+        "courier": not conv.opted_out and _on_its_way(ndr, actions),
         "recheck": any(_unknown(a) for a in actions),
         "replies": {name: templates.render(key, conv.language, now) for name, key in REPLIES.items()},
     }
@@ -141,7 +148,7 @@ def _case(session: Session, cid: str) -> tuple[Conversation, Ndr, list[Action]]:
 def _why_not(conv: Conversation, ndr: Ndr, actions: list[Action], kind: str) -> str:
     if conv.opted_out:
         return "The customer opted out. Nothing can be changed from here."
-    if is_terminal(ndr.tms_status) or any(a.kind == "rto" and a.status in LIVE for a in actions):
+    if not _on_its_way(ndr, actions):
         return "This shipment is finished or on its way back."
     if any(_unknown(a) or (a.status in OPEN and a.status != "acknowledged") for a in actions):
         return "An earlier change is still being confirmed by the TMS."
@@ -288,6 +295,48 @@ def recheck(engine: Engine, cid: str, *, agent: str) -> Action:
         )
         action_id = action.id
     return engine.runner.run_until_settled(action_id, engine.settings.chat_write_deadline_s)
+
+
+def _a_name(text: str) -> bool:
+    """Letters of any script, with spaces, full stops, hyphens and apostrophes:
+    it is shown to a customer, so it can carry no number, link or markup."""
+    kinds = [unicodedata.category(c)[0] for c in text if c not in " .-'’\u200c\u200d"]
+    return not text or (text[0].isalpha() and all(kind in "LM" for kind in kinds) and not re.search(r"\.\w{2,}$", text))
+
+
+def name_courier(engine: Engine, cid: str, *, agent: str, name: str, phone: str) -> bool:
+    """Show the customer who brings the parcel; no name takes the person off
+    again. Once a delivery is booked Relay also writes it in the chat. The
+    number stays on the page and is encrypted here. True when Relay wrote."""
+    name, digits = " ".join(name.split()), re.sub(r"[\s().-]", "", phone)
+    if not name and digits:
+        raise Invalid("Write the delivery person's name.")
+    if not _a_name(name):
+        raise Invalid("Use only letters in the name.")
+    number = re.fullmatch(r"(?:\+?91|0)?([6-9]\d{9})", digits)
+    if digits and not number:
+        raise Invalid("Write a mobile number with ten digits, or leave it empty.")
+    courier = {"name": name, "phone": f"+91{number[1]}" if number else None}
+    with engine.sf.begin() as session:
+        conv, ndr, actions = _case(session, cid)
+        if conv.opted_out:
+            raise Refused("The customer opted out, so their chat is closed.")
+        if not _on_its_way(ndr, actions):
+            raise Refused("This shipment is finished or on its way back.")
+        before = engine.vault.decrypt_json(ndr.courier_enc) if ndr.courier_enc else {"name": "", "phone": None}
+        if before == courier:
+            return False
+        ndr.courier_enc = engine.vault.encrypt_json(courier) if name else None
+        conv.updated_at = engine.clock.now()
+        audit.record(
+            session, engine.clock, kind="courier.named" if name else "courier.removed", actor="agent", agent=agent,
+            phone=bool(number), **engine._ctx(conv),
+        )
+        booked = conv.state == "resolved" and any(a.kind == "reattempt" and a.status in ("acknowledged", "verified") for a in actions)
+        if not (name and booked and engine._can_message(conv)):
+            return False
+        engine._say(session, conv, "courier_known", **engine.courier_message(conv, ndr))
+        return True
 
 
 def finish(engine: Engine, cid: str, *, agent: str, checked: bool = False) -> None:

@@ -49,11 +49,12 @@ def language_list() -> list[dict]:
     ]
 
 
-# Everything the pages use comes from this server: no other host can add a
-# script, take the data or show the pages in a frame.
+# Everything the pages use comes from this server, except product pictures, which
+# a brand may keep on its own https host. No other host can add a script, take
+# the data or show the pages in a frame, and none learns which page asked.
 HEADERS = {
     "Content-Security-Policy": (
-        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; "
+        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' blob:; "
         "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
     ),
     "Permissions-Policy": "camera=(), geolocation=(), microphone=(self)",

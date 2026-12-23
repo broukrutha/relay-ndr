@@ -9,6 +9,7 @@
     <link rel="apple-touch-icon" href="/assets/icon-192.png?v={{version}}" />
     <link rel="icon" href="/assets/icon-192.png?v={{version}}" />
     <link rel="preload" href="/assets/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link id="drawings" rel="prefetch" as="image" href="/assets/products.svg?v={{version}}" />
     <link rel="stylesheet" href="/assets/fonts.css?v={{version}}" />
     <link rel="stylesheet" href="/assets/base.css?v={{version}}" />
     <link rel="stylesheet" href="/assets/desk.css?v={{version}}" />
@@ -113,7 +114,7 @@
             <div id="solve" role="group" aria-label="Solve this case"></div>
             <form id="change" hidden>
               <div id="changeFields"></div>
-              <label class="check"><input type="checkbox" id="agreed" /> <span id="agreedText">The customer agreed to this</span></label>
+              <label class="check" id="agreement"><input type="checkbox" id="agreed" /> <span id="agreedText">The customer agreed to this</span></label>
               <div class="tools">
                 <button class="button primary" id="apply"></button>
                 <button class="button" type="button" id="cancelChange">Cancel</button>
@@ -190,6 +191,8 @@
         <select id="brandtone"><option value="friendly">Friendly</option><option value="concise">Concise</option></select>
         <label for="brandname">Name shown to customers</label>
         <input type="text" id="brandname" maxlength="60" autocomplete="off" />
+        <label for="brandphotos">Product pictures (web address, with {sku} where the SKU goes)</label>
+        <input type="text" id="brandphotos" inputmode="url" maxlength="300" autocomplete="off" spellcheck="false" placeholder="https://images.example.com/{sku}.jpg" />
         <fieldset id="brandactions"></fieldset>
         <fieldset id="brandlangs"></fieldset>
         <fieldset>

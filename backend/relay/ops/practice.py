@@ -19,10 +19,11 @@ from sqlalchemy.exc import IntegrityError
 from relay.bootstrap import reserve
 from relay.conversation.engine import Engine
 from relay.core.tenants import get_or_create_tenant
-from relay.db.models import Conversation, Tenant
+from relay.db.models import Conversation, Ndr, Tenant
 from relay.integrations.tms.sandbox import Sandbox, SandboxKeyRefused
 
 DAY = timedelta(hours=24)
+EXAMPLE_COURIER = {"name": "Ravi Kumar", "phone": None, "example": True}
 SHIPMENTS_PER_DESK = 40  # per 24 hours
 DESKS_IN_ALL = 400  # new ones per 24 hours
 
@@ -79,4 +80,8 @@ def create(engine: Engine, tag: str, reason: str, language: str, *, transport: h
                 session.get(Tenant, tenant_id).practice_tag = "retired:" + tenant_id[:48]
             tenant_id, key = _open(engine, tag, sandbox, now)
             item = sandbox.shipment(key, reason, language)
-    return engine.open_case(tenant_id, item, channel="demo", source="sandbox")[0]
+    cid = engine.open_case(tenant_id, item, channel="demo", source="sandbox")[0]
+    with engine.sf.begin() as session:  # the sandbox names nobody, so practice shows an example, labelled as one
+        ndr = session.get(Ndr, session.get(Conversation, cid).ndr_pk)
+        ndr.courier_enc = ndr.courier_enc or engine.vault.encrypt_json(EXAMPLE_COURIER)
+    return cid

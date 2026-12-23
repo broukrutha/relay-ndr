@@ -11,6 +11,7 @@
     <link rel="apple-touch-icon" href="/assets/icon-192.png?v={{version}}" />
     <link rel="icon" href="/assets/icon-192.png?v={{version}}" />
     <link rel="preload" href="/assets/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link id="drawings" rel="prefetch" as="image" href="/assets/products.svg?v={{version}}" />
     <link rel="stylesheet" href="/assets/fonts.css?v={{version}}" />
     <link rel="stylesheet" href="/assets/base.css?v={{version}}" />
     <link rel="stylesheet" href="/assets/chat.css?v={{version}}" />
@@ -27,6 +28,7 @@
         <button class="button" type="button" id="bell" aria-label="Get updates">{{i-bell}}<span class="long">Updates</span></button>
       </header>
       <section id="parcel" aria-label="Your parcel"></section>
+      <div id="under"><section id="details" aria-label="Order details" tabindex="-1" hidden></section></div>
       <p id="lost" role="alert" hidden></p>
       <div id="scroll">
         <p id="practice" hidden>Practice chat. This shipment is in the TMS sandbox, so no parcel moves. For a new address, use PIN 560034, 110017 or 411014.</p>
@@ -54,7 +56,7 @@
           <button class="button" type="button" id="recorderCancel">Cancel</button>
           <button class="button primary" type="button" id="recorderDone">Done</button>
         </div>
-        <p id="hint">Reply STOP to opt out.</p>
+        <div id="last"><p id="hint">Reply STOP to opt out.</p><select id="language" aria-label="Language of this chat"></select></div>
         <p id="closed" hidden>You asked us to stop, so this chat is closed. We will not message you about this delivery again.</p>
       </footer>
     </main>

@@ -32,15 +32,18 @@ def intent(parsed: Parsed) -> str | None:
         or (m.has("match") and not about_address)
     ):
         return "redirect"
-    if m.has("handoff") and not m.has("call_ahead") and not m.has("dont_call"):
+    curious = {i for start, _ in m.spans("ask_about") for i in m.clause(start)}  # "am I talking to a person?"
+    if m.at("handoff") - curious and not m.has("call_ahead") and not m.has("dont_call"):
         return "handoff"
     if m.has("keep_order"):
         return "recognised"  # "don't cancel": the parcel is wanted
     if (m.has("recognised") and not m.has("not_wanted")) or _ordered_by_family(m):
         return "recognised"
-    if m.at("rto") - m.unchanged or parsed.refuses:
+    if m.has("resend") and not (parsed.no or parsed.refuses or m.has("prohibit") or m.has("prepaid") or m.has("messages")):
+        return "recognised"  # "send it again": the parcel is wanted
+    if m.at("rto") - m.unchanged - m.at("not_received") - _asked_why(m) or parsed.refuses:
         return "rto"
-    weak = m.at("rto_weak") - m.used - m.unchanged
+    weak = m.at("rto_weak") - m.used - m.unchanged - _asked_why(m)
     if any(mention.label == "now" for mention in m.mentions):
         weak = weak - m.at("leave_it")  # "leave it for now" is no return
     if weak and not dated and not m.has("come_back") and not m.has("booking"):
@@ -54,6 +57,22 @@ def intent(parsed: Parsed) -> str | None:
     if m.has("help") and not (dated or parsed.yes or parsed.no or m.has("thanks")):
         return "handoff"
     return None
+
+
+def wants_courier_number(parsed: Parsed) -> bool:
+    """"delivery boy ka number do", and nothing else a person is needed for."""
+    m = parsed.message
+    numbers = m.at("contact_words")
+    return m.has("courier_person") and all(not numbers.isdisjoint(range(*span)) for span in m.spans("handoff"))
+
+
+def _asked_why(m: Message) -> set[int]:
+    """"why was my order cancelled?", "cancel kyun hua": a question, not a request."""
+    why = m.at("ask_why")
+    return {
+        i for start, end in (*m.spans("rto"), *m.spans("rto_weak")) for i in range(start, end)
+        if any(w in m.clause(start) and (start - 5 <= w < start or end <= w < end + 2) for w in why)
+    }
 
 
 def _ordered_by_family(m: Message) -> bool:
@@ -75,44 +94,3 @@ def _names_place(m: Message, start: int, end: int) -> bool:
 def conditional(parsed: Parsed) -> bool:
     """"yes, but ..." is not a plain yes."""
     return parsed.message.has("conditional")
-
-
-# Only fixed vocabulary can leave this process. Unknown words, names, addresses
-# and numbers are discarded before a model is called.
-_TERMS = frozenset(
-    """
-send back sender parcel do don't want keep receive package order did didn't me
-cash change money card digital payment link pay now instead later tomorrow again
-need help desk person support operator talk speak resolve issue available home
-courier delivery dobara paisa paise chahiye nahi wapas bhejo support baat karni
-मदद चाहिए भुगतान पैसे बात वापस नकद सहायता பணம் உதவி வேண்டும் அனுப்பு
-""".split()
-)
-
-
-def suggest(settings, text):
-    """Optional model routing only. Never supplies fields, confirmation or reply text."""
-    from relay.integrations.sarvam.client import SarvamClient, SarvamError, parse_json_object
-
-    if settings.model_mode != "sarvam" or not settings.sarvam_api_key:
-        return None
-    words = [w for w in text.lower().split() if w in _TERMS][:32]
-    if len(words) < 2:
-        return None
-    try:
-        with SarvamClient(
-            settings.sarvam_api_key, base_url=settings.sarvam_base_url, timeout=settings.sarvam_timeout_s
-        ) as model:
-            result = model.chat(
-                [
-                    {
-                        "role": "system",
-                        "content": 'Choose a clarification for a delivery support case. Return JSON {"intent":"prepaid|rto|handoff|unknown"}. Words were filtered. If unclear use unknown.',
-                    },
-                    {"role": "user", "content": " ".join(words)},
-                ]
-            )
-            choice = (parse_json_object(result.text) or {}).get("intent")
-            return choice if choice in ("prepaid", "rto", "handoff") else None
-    except (SarvamError, ValueError, IndexError, AttributeError, TypeError, KeyError):
-        return None

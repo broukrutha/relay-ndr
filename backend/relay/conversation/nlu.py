@@ -26,7 +26,7 @@ from functools import cached_property, lru_cache
 from typing import Any
 
 from relay.conversation import languages, optout
-from relay.conversation.lexicon import CORE, ENGLISH_STRONG, HINGLISH_MARKERS, ROMAN
+from relay.conversation.lexicon import CORE, ENGLISH_COMMON, ENGLISH_STRONG, HINGLISH_MARKERS, ROMAN
 from relay.conversation.scripts import normalise
 from relay.conversation.stop_words import STOP_WORDS
 from relay.conversation.vocabulary import Tokens, longest, matcher
@@ -324,11 +324,16 @@ class Message:
                     add(i, day_words[after], _this_month(day, today))
                 elif ordinal and not self.is_(after, "ordinal_places"):
                     add(i, after, _this_month(day, today))
+                elif day > 12 and self._part_starts(after):
+                    add(i, after, _this_month(day, today))  # "26 morning"
                 elif self.is_(after, "day_marks") and self.word(after - 1) != "of":
                     add(i, after, _this_month(day, today))  # "12 ko aana"
                 elif self.word(i - 1) == "on" and (after >= len(self) or self.word(after) == ","):
                     add(i, after, _this_month(day, today))  # "come on 12"
         return out
+
+    def _part_starts(self, index: int) -> bool:
+        return any(start == index and name in SLOTS for start, _, name in longest(self.tokens, self.reader.parts))
 
     def _house_numbers(self) -> set[int]:
         """"house no 14/2, not 12/4": numbers like these are no dates."""
@@ -412,7 +417,7 @@ class Message:
             if first is None:
                 continue
             after, before = self._relation(start, end)
-            if before[0] and self._busy_until(start, before[1]):
+            if before[0] and (self._busy_until(start, before[1]) or self._home_by(start, before[1])):
                 after, before = (True, before[1], before[2]), (False, end, start)
             end = max(end, after[1], before[1])
             part = self._part_next_to(start, end, parts)
@@ -460,6 +465,11 @@ class Message:
         busy = any(self.is_(i, "busy") for i in self.clause(start) if i < start)
         return busy or any(s >= end for s, _ in self.spans("after_that"))
 
+    def _home_by(self, start: int, end: int) -> bool:
+        """"I'll be home by 5", "5 baje tak ghar pahunchunga": free after 5."""
+        arrives = self.at("gets_home")
+        return any(i in arrives for i in self.clause(start) if start - 4 <= i < start or end <= i < end + 3)
+
     def _part_next_to(self, start: int, end: int, parts: list[Mention]) -> Mention | None:
         """The day part a clock time belongs to: "subah 10 baje", "6 in the evening"."""
         small = ("filler", "hour_at", "hour_after_pre", "hour_before_pre")
@@ -498,7 +508,8 @@ class Message:
             if all(self.is_(i, "join", "filler") for i in gap) and first.day() and second.day():
                 if second.status and second.found == "after" and first.status is None:
                     first.status = second.status
-                elif first.status and first.found == "before" and second.status is None:
+                elif first.status and first.found == "before" and second.status is None and (gap or len(second.mentions) == 1):
+                    # but "not today tomorrow evening" asks for tomorrow evening
                     second.status = first.status
         for unit in units:
             self._apply(unit)
@@ -831,7 +842,9 @@ def parse(text: str, now_ist: datetime, hint: str | None = None) -> Parsed:
     language, unsupported = languages.identify(text, hint)
     message = Message(text, _reader(language, hint))
     if language is None and unsupported is None:
-        language = _latin_language(message.words, hint)
+        language, spoken = _latin_language(text, message.words, hint)
+        if languages.pack(spoken) and spoken != hint:  # "repu madhyanam": read it as Telugu
+            message = Message(text, reader_for(spoken))
     parsed = Parsed(language=language, unsupported=unsupported, message=message)
     message.mentions = message.find_mentions(now_ist)
     verdict = optout.read(message)
@@ -919,15 +932,23 @@ def detect_language(text: str, hint: str | None = None) -> str | None:
     language, unsupported = languages.identify(text, hint)
     if language or unsupported:
         return language
-    return _latin_language(normalise(text).split(), hint)
+    return _latin_language(text, normalise(text).split(), hint)[0]
 
 
-def _latin_language(words: list[str], hint: str | None) -> str | None:
+def _latin_language(text: str, words: list[str], hint: str | None) -> tuple[str | None, str | None]:
+    """(language to reply in, language to read in) of a message in Roman
+    letters. A reply language of None keeps the conversation's."""
     tokens = [w for w in words if re.fullmatch(r"[a-z']+", w)]
-    if not tokens or tokens == ["stop"] or languages.typed_in_roman(tokens, hint):  # everyone types STOP
-        return None  # the reply stays in the conversation's language
-    if any(t in HINGLISH_MARKERS for t in tokens):
-        return "hinglish"
-    if any(t in ENGLISH_STRONG for t in tokens) or len(tokens) >= 3:
-        return "en"
-    return None
+    if not tokens or tokens == ["stop"]:  # everyone types STOP
+        return None, None
+    code, sure = languages.typed_in_roman(tokens, hint)
+    if code:
+        return (code if sure else None), code
+    hindi = [t for t in tokens if t in HINGLISH_MARKERS]
+    if "hai" in hindi and re.search(r"\bhe\b", text.lower()):
+        hindi.remove("hai")  # "what time will he come" is English
+    if hindi:
+        return "hinglish", None
+    if any(t in ENGLISH_STRONG for t in tokens) or (len(tokens) >= 3 and any(t in ENGLISH_COMMON for t in tokens)):
+        return "en", None
+    return None, None

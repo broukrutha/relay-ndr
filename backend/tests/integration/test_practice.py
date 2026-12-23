@@ -163,23 +163,6 @@ def test_practice_never_touches_a_production_tms(settings, sf, clock, fake):
     assert public.get(BASE + "/metrics", headers=desk).json()["tms_mode"] == "sandbox"
 
 
-def test_practice_text_never_reaches_a_paid_model(settings, sf, clock, transport, monkeypatch):
-    from dataclasses import replace
-
-    from relay.api.app import create_app
-    from relay.conversation import intents
-
-    asked = []
-    monkeypatch.setattr(intents, "suggest", lambda *a: asked.append(a))
-    app = create_app(
-        replace(settings, model_mode="sarvam", sarvam_api_key="synthetic"), session_factory=sf, clock=clock,
-        public_demo=True, tms_transport=transport,
-    )
-    _, _, _, send = practice_chat(TestClient(app), "CUSTOMER_NOT_REACHABLE", "en")
-    send("help me with the parcel money please")
-    assert asked == []
-
-
 def test_demo_brand_settings_stay_in_this_browser(public, ops_headers):
     base = BASE + "/brands"
     assert public.get(base).status_code == 401

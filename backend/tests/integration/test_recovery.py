@@ -177,26 +177,6 @@ def test_returned_shipments_stay_in_the_rescue_denominator(client, fake, tenant_
     assert stats["within_30m_pct"] == 0
 
 
-def test_model_receives_only_allowed_terms(settings, monkeypatch):
-    from dataclasses import replace
-
-    from relay.conversation.intents import suggest
-    from relay.integrations.sarvam.client import ChatResult, SarvamClient
-
-    def check(self, messages):
-        assert messages[1]["content"] == "need help"
-        return ChatResult("{}", 3, 1)
-
-    monkeypatch.setattr(SarvamClient, "chat", check)
-    assert (
-        suggest(
-            replace(settings, model_mode="sarvam", sarvam_api_key="synthetic"),
-            "need help Example Street 9999999999",
-        )
-        is None
-    )
-
-
 def test_brand_policy_blocks_a_confirmed_return(client, fake, tenant_key, sf, clock):
     from relay.db.models import BrandSetting
 

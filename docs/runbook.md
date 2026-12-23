@@ -39,7 +39,7 @@ Relay computes cost per rescue only from figures you supply. It never estimates 
 
 | Component | In this build | What to enter |
 | --- | --- | --- |
-| Language model | `offline-rules`: no model calls. With `MODEL_MODE=sarvam`, only ambiguous turns call the model, with filtered vocabulary. | The provider's invoice for the period |
+| Language model | `offline-rules`: no model calls. With `MODEL_MODE=sarvam`, only messages the rules cannot read call the model: at most 8 per chat and `RELAY_MODEL_DAILY_LIMIT` (500) in 24 hours. Each call is on the case record with its tokens. | The provider's invoice for the period |
 | Messaging channel | Web chat link only. WhatsApp and voice are not connected. | Per-conversation channel fees once a channel exists |
 | Infrastructure | One Vercel function and one Neon database, or one container and PostgreSQL | Plan fees for the period |
 | Human desk time | Escalations, takeovers and replies are all on the timeline | Desk minutes on Relay cases × loaded cost per minute |

@@ -12,7 +12,7 @@ from datetime import date, datetime
 from relay.conversation.engine import ACTIVE_STATES, YES_OR_NO
 from relay.conversation.languages import pack
 from relay.conversation.policy import SLOTS, eligible_dates, open_slots
-from relay.conversation.templates import format_date, slot_label
+from relay.conversation.templates import format_date, render, slot_label
 from relay.db.models import Conversation
 
 _YES_NO = {"en": ("Yes", "No"), "hinglish": ("Haan", "Nahi"), "hi": ("हाँ", "नहीं"), "ta": ("ஆமாம்", "இல்லை")}
@@ -28,22 +28,27 @@ def choices(conv: Conversation, asked: str | None, now_ist: datetime) -> list[di
     if conv.opted_out or conv.human_takeover or conv.state not in ACTIVE_STATES:
         return []
     language = conv.language
+    stuck = [_chip(render("team", language, now_ist))] if conv.unclear_count else []  # a way out of a misunderstanding
     if conv.state == "awaiting_confirmation":
         if asked not in YES_OR_NO:
             return []
-        return [{"label": word, "text": word} for word in yes_no(language)]
+        return [_chip(word) for word in yes_no(language)] + stuck
     if conv.workflow not in (None, "reattempt"):
-        return []
+        return stuck
     draft = conv.draft or {}
     if "date" in draft:
         day = date.fromisoformat(draft["date"])
         ruled_out = draft.get("without", ())
         words = [slot_label(s, language) for s in SLOTS if s in open_slots(day, now_ist) and s not in ruled_out]
-        return [{"label": word, "text": word} for word in words]
+        return [_chip(word) for word in words] + stuck
     today = now_ist.date()
-    offered = eligible_dates(today, now_ist)
+    offered = eligible_dates(today, now_ist, draft.get("slot"))
     if asked == "clarify_kal":  # "today or tomorrow?"
         offered = [day for day in offered if (day - today).days < 2]
     days = [format_date(day, language, today) for day in offered]
     # "Fri, 25 Dec" alone reads as English; "ko" keeps a Hinglish chat Hinglish.
-    return [{"label": day, "text": f"{day} ko" if language == "hinglish" else day} for day in days]
+    return [_chip(day, f"{day} ko" if language == "hinglish" else day) for day in days] + stuck
+
+
+def _chip(label: str, text: str | None = None) -> dict[str, str]:
+    return {"label": label[:1].upper() + label[1:], "text": text or label}

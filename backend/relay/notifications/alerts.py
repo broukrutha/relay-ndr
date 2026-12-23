@@ -63,6 +63,7 @@ NEEDS = {
     "change_after_booking": "The customer wants to change a booked delivery.",
     "duplicate_write_blocked": "A change is already recorded for this shipment.",
     "reason_not_automated_yet": "This delivery issue always goes to your team.",
+    "asked_again": "The customer asked the same question twice.",
     "wrote_again": "The customer wrote again after the case was finished.",
     "shipment_state_changed": "The shipment changed in the TMS, so nothing was sent.",
     "write_failed": "The TMS refused the change.",

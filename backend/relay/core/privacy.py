@@ -27,8 +27,8 @@ _UUID = re.compile(r"(\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]
 
 
 def local_voice_only(actor: str, template: str | None, text: str) -> bool:
-    """Free-form replies and address read-backs can contain customer details."""
-    return actor != "bot" or not template or template == "confirm_address" or redact(text) != text
+    """Free-form replies, address read-backs and the delivery person's name stay on the device."""
+    return actor != "bot" or not template or template in ("confirm_address", "courier_known") or redact(text) != text
 
 
 def _redact_part(text: str) -> str:

@@ -77,6 +77,8 @@ class Ndr(Base):
     payment_mode: Mapped[str | None] = mapped_column(String(20))
     cod_amount: Mapped[float | None] = mapped_column()
     item: Mapped[str | None] = mapped_column(String(160))
+    items: Mapped[list[dict[str, Any]] | None] = mapped_column(JsonType)  # sku, name, qty, image of each
+    courier_enc: Mapped[str | None] = mapped_column(Text)  # the delivery person named on the desk
     preferred_language: Mapped[str | None] = mapped_column(String(20))
     contact_tag: Mapped[str | None] = mapped_column(String(64))
     pii_enc: Mapped[str | None] = mapped_column(Text)
@@ -232,6 +234,7 @@ class BrandSetting(Base):
     quiet_start_hour: Mapped[int] = mapped_column(Integer, nullable=False, default=21)
     quiet_end_hour: Mapped[int] = mapped_column(Integer, nullable=False, default=9)
     voice_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    photos: Mapped[str | None] = mapped_column(String(300))  # address of product pictures, with {sku} in it
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 

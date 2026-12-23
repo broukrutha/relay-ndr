@@ -111,16 +111,87 @@ function parcel() {
     returning: "It is going back to the seller.",
   }[d.state];
   const facts = [
-    s.awb,
-    d.payment_link ? "Payment link sent" : s.cod_amount && !["delivered", "returning"].includes(d.state) ? "₹" + s.cod_amount.toLocaleString("en-IN") + " cash on delivery" : "",
+    d.payment_link ? "Payment link sent" : s.cod_amount && !["delivered", "returning"].includes(d.state) ? rupees(s.cod_amount) + " cash on delivery" : s.prepaid ? "Paid" : "",
     d.address_updated ? "Address updated" : "",
   ].filter(Boolean);
   const changed = draw(
     $("parcel"),
-    '<div><strong>' + esc(s.item || "Your parcel") + '</strong><span class="label ' + tone + '">' + label + "</span></div><p>" + esc(line) + "</p><small>" + facts.map(esc).join("<i></i>") + "</small>",
+    '<button type="button" id="more" aria-controls="details" aria-expanded="' + !$("details").hidden + '">' + picture(s.items[0]) +
+      '<span class="what"><span class="top"><strong>' + esc(s.item || "Your parcel") + '</strong><span class="label ' + tone + '">' + label + "</span></span>" +
+      '<span class="line">' + esc(line) + '</span><span class="facts">' + facts.map((f) => esc(f) + "<i></i>").join("") + '<b>Details' + icon("i-more") + "</b></span></span></button>" +
+      (["delivered", "returning"].includes(d.state) ? "" : courier()),
   );
+  details();
   if (changed && answered) enter($("parcel"), { opacity: 0.35, transform: "none" });
 }
+const rupees = (n) => "₹" + n.toLocaleString("en-IN");
+/* Who brings it. The number is a call button, never part of a message. */
+function courier() {
+  const c = chat.courier;
+  if (!c) return "";
+  const letters = c.name.split(" ").map((w) => [...w][0]).slice(0, 2).join("");
+  return (
+    '<div class="courier"><span class="face" aria-hidden="true">' + esc(letters) + "</span><span><strong>" + esc(c.name) + "</strong><small>" +
+    (c.example ? "Delivery person (example name)" : "Your delivery person") + "</small></span>" +
+    (c.phone ? '<a class="button" href="tel:' + esc(c.phone) + '" aria-label="Call ' + esc(c.name) + '">' + icon("i-call") + "Call</a>" : "") + "</div>"
+  );
+}
+const happened = {
+  CUSTOMER_NOT_REACHABLE: "The courier noted that you could not be reached.",
+  FUTURE_DELIVERY_REQUESTED: "The courier noted that you asked for another day.",
+  ADDRESS_ISSUE: "The courier could not find the address.",
+  COD_NOT_READY: "The courier noted that the cash was not ready.",
+  CUSTOMER_REFUSED: "The courier noted that the parcel was not accepted.",
+};
+function details() {
+  const s = chat.shipment, d = chat.delivery;
+  const day = d.date ? longDay(d.date) + ", " + d.slot : "";
+  const steps = [
+    ["missed", "Delivery attempt" + (s.attempt_no > 1 ? " " + s.attempt_no : ""), [s.attempted_at && longDay(dateOf(s.attempted_at)) + ".", happened[s.reason]].filter(Boolean).join(" ")],
+    d.state === "returning"
+      ? ["now", "Going back to the seller", ""]
+      : { missed: ["now", "New delivery", "Choose a day and time in this chat."], confirming: ["now", "New delivery", day ? day + ". Waiting for the courier's answer." : "Waiting for the courier's answer."], booked: ["done", "New delivery booked", day], delivered: ["done", "Out for delivery", day] }[d.state],
+    d.state === "returning" ? null : [d.state === "delivered" ? "done" : "", "Delivered", ""],
+  ].filter(Boolean);
+  const rows = {
+    "Tracking number": s.awb,
+    Seller: s.brand,
+    Payment: d.payment_link ? "Payment link sent" : s.cod_amount ? rupees(s.cod_amount) + ", cash on delivery" : s.prepaid ? "Already paid" : "",
+    "Going to": s.place && s.place + (d.address_updated ? " (updated)" : ""),
+    "Delivery person": chat.courier ? "" : "Shown here once our team names one",
+  };
+  draw(
+    $("details"),
+    (s.items.length ? '<ul class="goods">' : "<ul hidden>") + s.items.map((x) => "<li>" + picture(x) + "<span><strong>" + esc(x.name) + "</strong><small>Quantity " + x.qty + (x.sku ? ", " + esc(x.sku) : "") + (x.photo && !noPhoto.has(x.photo) ? "" : ". Drawing, not a photo") + "</small></span></li>").join("") + "</ul>" +
+      '<ol class="steps">' + steps.map(([state, title, text]) => '<li class="' + state + '"><strong>' + title + "</strong>" + (text ? "<small>" + esc(text) + "</small>" : "") + "</li>").join("") + "</ol>" +
+      "<dl>" + Object.entries(rows).filter(([, v]) => v).map(([k, v]) => "<div><dt>" + k + "</dt><dd>" + esc(v) + "</dd></div>").join("") + "</dl>",
+  );
+}
+function unfold(open) {
+  if (open === !$("details").hidden) return;
+  $("details").hidden = !open;
+  $("more")?.setAttribute("aria-expanded", open);
+  if (open) enter($("details"), { transform: "translateY(-12px)" });
+}
+$("parcel").onclick = (e) => e.target.closest("#more") && unfold($("details").hidden);
+document.addEventListener("pointerdown", (e) => !e.target.closest("#details, #parcel") && unfold(false));
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || $("details").hidden) return;
+  unfold(false);
+  $("more").focus();
+});
+$("input").addEventListener("focus", () => unfold(false));
+
+/* ---- The language of the chat ---- */
+$("language").innerHTML = languages.map((l) => '<option value="' + l.code + '" lang="' + l.locale + '">' + esc(l.native) + "</option>").join("");
+$("language").onchange = async () => {
+  try {
+    show((await request(home + "/language", { body: { language: $("language").value } })).chat);
+  } catch (e) {
+    toast(e.message);
+    $("language").value = chat.language;
+  }
+};
 function thread() {
   const written = out.of(cid).map((m) => ({ ...m, actor: "customer", voice: m.dictated }));
   const newest = chat.messages.filter((m) => m.actor !== "customer").at(-1);
@@ -139,7 +210,8 @@ function thread() {
 }
 function controls() {
   const stopped = chat.opted_out;
-  for (const id of ["hint", "bell"]) $(id).hidden = stopped;
+  for (const id of ["hint", "bell", "language"]) $(id).hidden = stopped;
+  if (document.activeElement !== $("language")) $("language").value = chat.language;
   $("closed").hidden = !stopped;
   if (stopped) voice.cancel();
   $("composer").hidden = stopped || voice.busy;

@@ -76,19 +76,43 @@ h1 {
   -webkit-mask: radial-gradient(circle at 6px 100%, #0000 4px, #000 4.5px) 0 0 / 12px 100%;
   mask: radial-gradient(circle at 6px 100%, #0000 4px, #000 4.5px) 0 0 / 12px 100%;
 }
-#parcel div {
+#more {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.what {
+  flex: 1;
+  min-width: 0;
+}
+.what > span {
+  display: block;
+}
+.what .top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  margin-bottom: -4px;
 }
-#parcel strong {
+.top strong {
   overflow: hidden;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#parcel small {
+.what .line {
+  font-size: 15px;
+  line-height: 1.35;
+}
+.what .facts {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -96,11 +120,186 @@ h1 {
   color: var(--ink-soft);
   font-size: 13.5px;
 }
-#parcel small i {
+.facts i {
   width: 3px;
   height: 3px;
   border-radius: 50%;
   background: currentColor;
+}
+.facts b {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--carbon);
+  font-weight: 600;
+}
+.facts .icon {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+[aria-expanded="true"] .facts .icon {
+  transform: rotate(180deg);
+}
+.courier {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.courier > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.courier strong,
+.courier small,
+.goods strong,
+.goods small,
+.steps strong,
+.steps small {
+  display: block;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.courier small,
+.goods small,
+.steps small {
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  font-weight: 400;
+}
+.courier strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.face {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin: 0 10px;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--yellow-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.courier .button {
+  text-decoration: none;
+}
+/* With the keyboard open there is room for the parcel and the messages only. */
+@media (max-height: 520px) {
+  .courier {
+    display: none;
+  }
+}
+#under {
+  position: relative;
+  z-index: 3;
+}
+#details {
+  position: absolute;
+  inset: -4px 0 auto;
+  max-height: calc(var(--room, 100dvh) * 0.62);
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  border-radius: 0 0 14px 14px;
+  box-shadow: 0 18px 32px -14px rgb(20 22 29 / 0.32);
+}
+.goods li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.goods li + li {
+  margin-top: 10px;
+}
+.goods .photo {
+  width: 84px;
+  height: 84px;
+}
+.steps {
+  margin: 16px 0;
+}
+.steps li {
+  position: relative;
+  padding: 0 0 12px 26px;
+}
+.steps li:last-child {
+  padding-bottom: 0;
+}
+.steps li::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 3px;
+  top: 4px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+}
+.steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 12px;
+  bottom: -6px;
+  width: 2px;
+  background: var(--line);
+}
+.steps .done::before {
+  border-color: var(--carbon);
+  background: var(--carbon);
+}
+.steps .missed::before {
+  border-color: var(--pink-ink);
+  background: var(--pink-ink);
+}
+.steps .now::before {
+  border-color: var(--carbon);
+}
+.steps .done::after {
+  background: var(--carbon);
+}
+#details dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+}
+#details dt {
+  color: var(--ink-soft);
+}
+#details dd {
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+#last {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+#language {
+  field-sizing: content;
+  min-height: 32px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--carbon);
+  font-size: 14px;
+  font-weight: 600;
 }
 #lost {
   padding: 7px 16px;

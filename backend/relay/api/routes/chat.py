@@ -10,7 +10,8 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from sqlalchemy import func, select
 
 from relay.api.deps import get_engine
-from relay.api.schemas import ChatInput, PresenceInput
+from relay.api.schemas import ChatInput, LanguageInput, PresenceInput
+from relay.conversation import languages
 from relay.conversation.engine import Engine
 from relay.core.capability import chat_key
 from relay.db.models import Conversation, Message
@@ -35,7 +36,7 @@ def _view(engine: Engine, cid: str) -> dict[str, Any]:
         conv = session.get(Conversation, cid)
         if conv is None:
             raise HTTPException(404)
-        return {**chat_view(session, engine.clock, conv), **voice_options(engine, conv)}
+        return {**chat_view(session, engine, conv), **voice_options(engine, conv)}
 
 
 @router.get("")
@@ -83,6 +84,16 @@ def send(body: ChatInput, cid: str = Depends(require_chat), engine: Engine = Dep
         ref=body.ref,
         wait_s=engine.settings.chat_write_deadline_s,
     )
+    return answer(pack({"chat": _view(engine, cid)}))
+
+
+@router.post("/language")
+def choose_language(body: LanguageInput, cid: str = Depends(require_chat), engine: Engine = Depends(get_engine)):
+    """The customer picks a language; Relay repeats its question in it."""
+    if body.language not in languages.supported():
+        raise HTTPException(422, detail="Relay does not speak this language yet.")
+    if not engine.choose_language(cid, body.language):
+        raise HTTPException(429, detail="That is a lot of changes. Wait a minute, then choose again.")
     return answer(pack({"chat": _view(engine, cid)}))
 
 

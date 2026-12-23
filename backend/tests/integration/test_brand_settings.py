@@ -83,6 +83,7 @@ def test_brands_are_listed_with_defaults_then_saved_once_and_reset(client, fake,
             "reminder_minutes": 45,
             "quiet_start_hour": 21,
             "quiet_end_hour": 9,
+            "photos": None,
         },
     }
     assert item(save(client, ops_headers, reminder_minutes=60).json())["settings"]["reminder_minutes"] == 60

@@ -82,7 +82,7 @@ def test_thanks_never_becomes_a_case(booked):
 
 
 def test_a_question_the_booking_does_not_answer_reaches_the_team(booked):
-    assert booked()("who will bring it?", "what is the name of the rider?")[:2] == ("escalated", "wrote_again")
+    assert booked()("who will bring it?", "what is the name of the rider?")[:2] == ("escalated", "asked_again")
 
 
 def test_a_refund_is_never_promised_after_a_booking(booked):

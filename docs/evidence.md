@@ -2,7 +2,25 @@
 
 Status values: **PASS** means executed here and the result was observed. **FAIL** means executed and did not meet the requirement. **BLOCKED** means it needs an external dependency or permission this environment does not have. **UNTESTED** means not built or not run. Offline rows use the fake TMS behind real HTTP semantics and a frozen IST clock. A green offline row says nothing about live behaviour unless a live row says so.
 
-## Current revision (run on 2026-12-22)
+## Natural chat and order card (run on 2026-12-23)
+
+Same machine and database as below.
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **2,640 passed**, 1 skipped (the private replay, run separately) |
+| Private 300-conversation replay | `pytest -s tests/test_replay.py` with `RELAY_SAMPLE_FILE` | **300 / 300** |
+| New everyday messages, scored once before any fix | Three sets, each written before it was run | **155 / 185**, **137 / 164**, **126 / 140** read correctly. Reply language right in 179, 157 and 137. No wrong booking |
+| The same messages after the fixes | `pytest tests/integration/test_everyday_messages.py` | All pass. This guards against going back and says nothing about new messages |
+| The reported chat, in every language | `pytest tests/integration/test_open_slots.py` | Pass |
+| Order card, delivery person, language menu | `pytest tests/integration/test_order_card.py tests/unit/test_parcel.py` | Pass |
+| Model reading, with an offline stand-in | `pytest tests/integration/test_model_reading.py` | Pass. The live model is **UNTESTED** |
+| Conversation fuzzing in 14 languages | `RELAY_FUZZ_RUNS=60 RELAY_FUZZ_TURNS=14`, seeds 920000, 930000, 940000 and 950000 | **240 / 240** |
+| **Live TMS sandbox** | `python ../tools/live_sandbox_check.py --tms https://d2fx6o52qv8n2b.cloudfront.net` | **13 / 13 scenarios**, about 08:35 UTC. In the browser on the same sandbox: two windows **19 / 19**, the reported chat **6 / 6**, about 08:45 UTC |
+| Browser, order card and delivery person | Playwright Chromium, computer and phone | **19 / 19**, and **6 / 6** for Urdu, the desk form on a phone and the reported chat |
+| Browser, everything else | Every button, two windows, bad connections, alerts, voice, sign-in, widths, product page | **37**, **40**, **19**, **21**, **15**, **15**, **29**, **16** and **4**, all passed |
+
+## Earlier revision (run on 2026-12-22)
 
 Commands run from `backend/` unless noted. Test database: local PostgreSQL 16.
 
@@ -45,7 +63,7 @@ The first two rounds ran on the development tree: 600, then 1,300 conversations.
 
 **What these runs do not show.** No model or paid messaging was used. The 300 samples were used during development, so 300/300 measures agreement on that set. It does not estimate accuracy on unseen conversations, translation quality, deliveries or savings. The fuzzer's phrases come from the acceptance scenarios, so it tests combinations, faults and timing rather than new language.
 
-## Live evidence (current revision)
+## Live evidence (2026-12-22, repeated on 2026-12-23)
 
 **Production deployment.** `tools/smoke_eval.py --relay https://relay-ndr.vercel.app` passed on 22 Dec 2026, about 18:50 UTC, against `332c9e9`: one synthetic booking through the public evaluator routes, one re-attempt on the live sandbox timeline.
 
@@ -87,7 +105,8 @@ An earlier full run passed 8 of 9 scenarios. The sandbox injected a 500 on the P
 | Agent (20) | Five reason codes, 14 languages, corrections, language switching | 120 acceptance scenarios; `tests/acceptance/test_more_languages.py`; `tests/unit/test_nlu.py`; `tests/unit/test_intent.py` | PASS (offline rules) |
 | | Opener uses preferred language, reason and courier remark | `test_openers_explain_the_courier_reason`, `test_openers_render_in_every_language` | PASS |
 | | One configurable reminder on silence, then ops | `test_silence_timer_reminds_once_then_escalates`, `test_empty_turn_gets_one_reminder_then_goes_to_the_desk`, acceptance 27–28 | PASS |
-| | Real configurable model with safe fallback | Sarvam adapter behind `MODEL_MODE=sarvam`; `test_model_receives_only_allowed_terms`; acceptance 30 captures model input | PASS (offline); live model **UNTESTED** (no key used) |
+| | Real configurable model with safe fallback | Sarvam adapter behind `MODEL_MODE=sarvam`; `tests/integration/test_model_reading.py`: a closed list of meanings, only listed words sent, limits, outages; acceptance 30 captures model input | PASS (offline); live model **UNTESTED** (no key used) |
+| | Everyday typing in 14 languages: short forms, slips, Latin letters, questions, small talk | `tests/integration/test_everyday_messages.py`, `test_open_slots.py`; first-run scores above | PASS (offline rules), 90% on the latest unseen set |
 | | Random multilingual conversations under faults keep every safety invariant | `tests/integration/test_fuzz.py`; 1,300 / 1,300 in the third round | PASS (fake TMS) |
 | | STOP in ten more Indian languages; other scripts handed to a person with one notice in that language | `test_stop_in_other_indian_languages`, `test_the_script_and_the_words_name_the_language`, `test_unsupported_language_gets_one_notice_and_goes_to_a_person` | PASS |
 | | Sarvam voice on production | **Listen** and **Record voice note** in a private chat, tried by the owner on 22 Dec 2026 | Reported working by the owner; not measured |
@@ -102,6 +121,7 @@ An earlier full run passed 8 of 9 scenarios. The sandbox injected a 500 on the P
 | Ops (15) | Desk: queue, filters, transcript, timeline, takeover, metrics | API tests above; browser smoke above | PASS (local) |
 | | Brand configuration that changes behaviour (actions, languages, name, reminder delay, quiet hours) | `tests/integration/test_brand_settings.py` (7 of its tests fail on the previous engine) | PASS |
 | | An operator can finish a case: book, correct the address, switch to prepaid, return, ask the TMS again, mark done | `tests/integration/test_desk_actions.py`; live scenarios "operator on the desk" | PASS (fake TMS and **live**) |
+| | Order picture, amount, destination, steps and delivery person in the chat and on the desk | `tests/integration/test_order_card.py`, `tests/unit/test_parcel.py` | PASS. The TMS sends no picture and no courier, so a drawing or the brand's picture is shown and an operator names the person |
 | | Two operators, or an operator and the customer, never make two bookings | `test_desk_actions.py`; the fuzzer presses operator buttons at random | PASS |
 | | Relay answers again after hand back | `test_desk_actions.py` | PASS |
 | | Pages update live; typing, read marks, who is there; one database reader for eighty open chats | `tests/integration/test_live.py`; browser runs above | PASS |
