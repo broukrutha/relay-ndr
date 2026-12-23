@@ -495,7 +495,11 @@ def render(key: str, language: str | None, as_of: date | datetime, **kwargs: obj
         else:
             values[name] = value
     added = pack(lang)
-    return (added.templates[key] if added else _T[key][lang]).format(**values)
+    template = added.templates[key] if added else _T[key][lang]
+    if key.startswith("opener_") and kwargs.get("tone") == "concise" and not added:
+        greeting = {"en": "Hello from ", "hi": "नमस्ते! ", "hinglish": "Namaste! ", "ta": "வணக்கம்! "}
+        template = template.removeprefix(greeting.get(lang, ""))
+    return template.format(**values)
 
 
 def texts(language: str) -> dict[str, str]:

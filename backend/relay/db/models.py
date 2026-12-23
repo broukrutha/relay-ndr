@@ -225,7 +225,7 @@ class BrandSetting(Base):
     tenant_id: Mapped[str | None] = mapped_column(ForeignKey("tenants.id"))
     brand: Mapped[str] = mapped_column(String(120), nullable=False)
     display_name: Mapped[str] = mapped_column(String(120), nullable=False)
-    tone: Mapped[str] = mapped_column(String(20), nullable=False, default="friendly")  # friendly | formal
+    tone: Mapped[str] = mapped_column(String(20), nullable=False, default="friendly")  # friendly | concise
     languages: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
     actions_enabled: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
     reminder_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=120)

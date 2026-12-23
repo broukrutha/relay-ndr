@@ -130,7 +130,7 @@ function thread() {
     name: (m) => (m.actor === "agent" ? "Delivery team" : ""),
     lang: byCode[chat.language]?.locale || "en-IN",
     more: (m) =>
-      m === newest && canPlay()
+      m === newest && canPlay(m)
         ? '<button class="quiet" type="button" data-listen>' + icon(playing ? "i-stop" : "i-listen") + (playing ? "Stop" : "Listen") + "</button>"
         : "",
   });
@@ -189,16 +189,19 @@ document.addEventListener("visibilitychange", () => {
 addEventListener("pagehide", gone);
 
 /* ---- Voice ---- */
-const canPlay = () => !chat.opted_out && (chat.server_voice || "speechSynthesis" in window);
+const canPlay = (m) => !chat.opted_out && (m.local_voice_only !== false
+  ? !!deviceVoice(m.text, byCode[chat.language]?.locale || "hi-IN")
+  : chat.server_voice || "speechSynthesis" in window);
 async function listen() {
-  const text = chat.messages.filter((m) => m.actor !== "customer").at(-1)?.text;
+  const reply = chat.messages.filter((m) => m.actor !== "customer").at(-1);
+  const text = reply?.text;
   if (!text) return;
   let stopped = false;
   playing = { stop: () => (stopped = true) };
   const mine = playing;
   thread();
   try {
-    if (chat.server_voice) {
+    if (chat.server_voice && reply.local_voice_only === false) {
       try {
         const res = await fetch(home + "/speak", { method: "POST", headers: auth });
         if (!res.ok) throw Error();
@@ -217,7 +220,7 @@ async function listen() {
       } catch {} // the browser's own voice instead
     }
     if (stopped || !("speechSynthesis" in window)) return;
-    const voice = speakAloud(text, byCode[chat.language]?.locale || "hi-IN");
+    const voice = speakAloud(text, byCode[chat.language]?.locale || "hi-IN", reply.local_voice_only !== false);
     mine.stop = voice.stop;
     await voice.done;
   } catch {

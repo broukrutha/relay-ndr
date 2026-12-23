@@ -62,6 +62,10 @@
           <summary id="safetySummary"></summary>
           <dl id="safetyList"></dl>
         </details>
+        <details id="pilot">
+          <summary>Pilot targets</summary>
+          <dl id="pilotRates"></dl>
+        </details>
         <p id="subtitle"></p>
       </div>
       <div id="grid">
@@ -180,6 +184,8 @@
       <form id="brandform" hidden>
         <label for="brandpick">Brand</label>
         <select id="brandpick"></select>
+        <label for="brandtone">Opening style (English, Hindi, Hinglish and Tamil)</label>
+        <select id="brandtone"><option value="friendly">Friendly</option><option value="concise">Concise</option></select>
         <label for="brandname">Name shown to customers</label>
         <input type="text" id="brandname" maxlength="60" autocomplete="off" />
         <fieldset id="brandactions"></fieldset>

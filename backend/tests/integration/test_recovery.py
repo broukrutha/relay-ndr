@@ -172,6 +172,9 @@ def test_returned_shipments_stay_in_the_rescue_denominator(client, fake, tenant_
         assert client.post(f"/api/ops/conversations/{cid}/refresh", headers=ops_headers).json()["status"] == status
     stats = client.get("/api/ops/metrics", headers=ops_headers).json()
     assert (stats["delivered"], stats["final_shipments"], stats["rescued_pct"]) == (1, 2, 50.0)
+    assert stats["rto_pct"] == 50.0
+    assert stats["reattempt_success_pct"] is None
+    assert stats["within_30m_pct"] == 0
 
 
 def test_model_receives_only_allowed_terms(settings, monkeypatch):
@@ -236,3 +239,42 @@ def test_a_pin_check_that_keeps_failing_asks_again_and_writes_nothing(client, fa
     with sf() as db:
         templates = db.scalars(select(Message.template).where(Message.conversation_id == cid, Message.actor == "bot")).all()
     assert "pin_wait" in templates and "done_address" not in templates
+
+
+def test_pilot_rates_preserve_checked_status_on_feed_replay(client, fake, tenant_key, ops_headers, engine, monkeypatch):
+    from relay.integrations.tms.client import TmsClient
+
+    def metrics():
+        return client.get("/api/ops/metrics", headers=ops_headers).json()
+
+    assert metrics()["within_30m_pct"] is None
+    assert metrics()["reattempt_success_pct"] is None
+    item = seed_ndr(fake, tenant_key)
+    item.update(attempted_at="2027-01-08T10:00:00+05:30", status="open")
+    fake.seed_ndr(tenant_key, item)
+    cid, _ = start(client, tenant_key, item["awb"])
+    say(client, cid, "tomorrow morning")
+    say(client, cid, "yes")
+    pending = metrics()
+    assert pending["rto_pct"] is None
+    assert pending["reattempts_pending_outcome"] == 1
+    assert pending["within_30m_pct"] == 100
+    monkeypatch.setattr(TmsClient, "get_shipment", lambda self, awb: {"awb": awb, "status": "DELIVERED"})
+    assert client.post(f"/api/ops/conversations/{cid}/refresh", headers=ops_headers).status_code == 200
+    engine.poll_page(tenant_key, 1)
+    stats = metrics()
+    assert stats["reattempt_success_pct"] == 100
+    assert stats["reattempts_pending_outcome"] == 0
+    assert stats["rto_pct"] == 0
+    assert stats["final_shipments"] == stats["delivered"] == 1
+
+
+def test_city_correction_is_read_back_before_one_address_write(client, fake, tenant_key):
+    item = seed_ndr(fake, tenant_key, reason="ADDRESS_ISSUE", language="en")
+    cid, _ = start(client, tenant_key, item["awb"])
+    say(client, cid, "Flat 7, City Road, near Test Park, 110042")
+    corrected = " ".join(say(client, cid, "City: New Delhi"))
+    assert "New Delhi" in corrected and "Testpur" not in corrected
+    assert not fake.writes("/address")
+    say(client, cid, "yes")
+    assert len(fake.writes("/address")) == 1

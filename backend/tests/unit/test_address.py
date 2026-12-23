@@ -94,3 +94,19 @@ def test_timing_and_payment_talk_is_not_read_as_an_address(text):
 def test_address_clauses_survive_next_to_other_talk(text, line1):
     fields, _ = address_fields(text, {}, "Testpur")
     assert fields["line1"] == line1
+
+
+@pytest.mark.parametrize("city", ["City: New Delhi", "शहर: नई दिल्ली", "நகரம்: சென்னை", "నగరం: హైదరాబాద్"])
+def test_labelled_city_replaces_stale_city_without_changing_street(city):
+    fields, missing = address_fields(f"Flat 7, City Road, near Test Park, {city}, 110042", {}, "Oldtown")
+    assert missing is None
+    assert fields["city"] == city.split(": ")[1]
+    assert fields["line1"] == "Flat 7, City Road"
+    assert fields["landmark"] == "Test Park"
+
+
+def test_city_correction_after_address_preserves_other_fields():
+    old = {**COMPLETE, "line1": "Flat 2, City Road"}
+    fields, missing = address_fields("City: New Town", old, old["city"])
+    assert missing is None
+    assert fields == {**old, "city": "New Town"}

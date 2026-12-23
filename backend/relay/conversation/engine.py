@@ -243,6 +243,7 @@ class Engine:
                 session, self.clock, kind="message.suppressed", reason="contact_opt_out", **self._ctx(conv)
             )
             return conv_id
+        tone = policy.tone if policy else "friendly"
         if workflow:
             # Address, payment and refusal cases open with the brand, the AWB tail
             # and the courier's reason (mapped to fixed wording, never echoed raw).
@@ -250,13 +251,14 @@ class Engine:
                 session,
                 conv,
                 "opener_" + workflow,
+                tone=tone,
                 brand=brand_name,
                 tail=ndr.awb[-4:],
                 reason=templates.remark_reason(ndr.reason_code, ndr.courier_remark, language),
             )
         else:
             key = OPENERS.get(ndr.reason_code, "opener_other")
-            self._say(session, conv, key, brand=brand_name, tail=ndr.awb[-4:])
+            self._say(session, conv, key, tone=tone, brand=brand_name, tail=ndr.awb[-4:])
         if not automated:
             audit.record(
                 session,

@@ -32,6 +32,7 @@ from sqlalchemy import select
 from relay.api.deps import get_engine
 from relay.api.routes.chat import require_chat
 from relay.conversation.engine import Engine
+from relay.core.privacy import local_voice_only
 from relay.db.models import Conversation, Message
 from relay.integrations.sarvam.client import SarvamClient, SarvamError
 from relay.integrations.sarvam.languages import LANGUAGES, script_language, speaks, to_sarvam
@@ -237,13 +238,15 @@ async def speak(cid: str, engine: Engine = Depends(get_engine)):
     _open_chat(engine, cid, allow_takeover=True)
     with engine.sf() as db:
         latest = db.execute(
-            select(Message.id, Message.text, Message.language)
+            select(Message.id, Message.text, Message.language, Message.actor, Message.template)
             .where(Message.conversation_id == cid, Message.actor.in_(("bot", "agent")))
             .order_by(Message.id.desc())
             .limit(1)
         ).first()
     if latest is None:
         raise HTTPException(404, "No reply to read yet.")
+    if local_voice_only(latest.actor, latest.template, latest.text):
+        raise HTTPException(403, "This reply can only be read on the device.")
     audio = CACHE.get(latest.id)
     if audio is None:
         if CACHE.throttled(cid):
