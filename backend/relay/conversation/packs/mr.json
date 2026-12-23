@@ -98,10 +98,20 @@
     "refused_other": "डिलिव्हरीच्या वेळी घेण्यास नकार दिला गेला"
   },
   "understand": {
+    "school": ["शाळा*", "शाळे*"],
+    "routine_afternoon": ["जेवल्यावर*", "जेवणानंतर*", "जेवणानंतर", "जेवून*"],
+    "routine_evening": ["कामावरून आल्यावर*", "कामावरून सुटल्यावर*", "ऑफिसनंतर*", "कामानंतर*"],
+    "before_doing": ["आधी*", "पूर्वी*", "अगोदर*", "जाण्याआधी*", "जाण्यापूर्वी*", "निघण्याआधी*"],
+    "after_doing": ["नंतर*", "संपल्यावर*", "सुटल्यावर*", "आल्यावर*", "झाल्यावर*", "उरकून*", "संपवून*", "करून"],
+    "breakfast": ["नाश्ता*", "नाश्त्या*", "न्याहारी*"],
+    "meal": ["जेवण*", "जेवल्*", "जेवून", "लंच*"],
+    "work": ["काम*", "ऑफिस*", "ड्युटी*"],
     "nobody_came": ["कोणी आल* नाही*", "कोणीच आल* नाही*", "कोणीही आल* नाही*"],
     "not_received": ["अजून आल* नाही*", "अजून मिळाल* नाही*", "मला मिळाल* नाही*", "अद्याप आल* नाही*"],
     "confused": ["समजल* नाही", "समजले नाही", "कळल* नाही", "काय म्हण*"],
-    "resend": ["पुन्हा पाठव*", "पुन्हा या", "पुन्हा आणा*", "परत आणा*", "पुन्हा डिलिव्हर*", "परत या"],
+    "resend": [
+      "पुन्हा पाठव*", "पुन्हा या", "पुन्हा आणा*", "परत आणा*", "पुन्हा डिलिव्हर*", "परत या", "नंतर या", "नंतर पाठव*"
+    ],
     "greeting": ["नमस्कार*", "नमस्ते*", "हॅलो*", "हाय", "कसे आहात*", "कसा आहेस*"],
     "ask_about": ["तुम्ही कोण*", "कोण तुम्ही", "तू कोण*", "कोण बोलत*", "कोण बोलतंय*", "रोबोट*", "बॉट"],
     "ask_where": ["कुठे*", "कुठं*", "कुठपर्यंत*", "स्टेटस*", "ट्रॅक*"],
@@ -405,7 +415,8 @@
     ],
     "rto_weak": [
       "रद्द", "कॅन्सल", "रिटर्न", "परत पाठव*", "परत", "नको", "नकोय", "नको आहे", "गरज नाही*", "गरजच नाही*",
-      "विकत घेतल*", "दुकानातून ~ घेत*", "आवश्यकता नाही*"
+      "विकत घेतल*", "दुकानातून ~ घेत*", "आवश्यकता नाही*",
+      "मन बदलल*", "विचार बदलल*", "आवडलं नाही*", "आवडले नाही*"
     ],
     "booking": ["बुक", "बुकिंग*"],
     "come_back": ["परत ये*", "परत आल*", "परत या", "घरी परत*", "परतल्या*", "परतेन", "परत डिलिव्हरी*"],
@@ -474,6 +485,18 @@
     ]
   },
   "roman": {
+    "routine_evening": ["officenantar", "kamanantar", "kaamanantar"],
+    "routine_afternoon": ["jevlyavar", "jevalyavar", "jevlyawar", "jevananantar", "jevnanantar"],
+    "before_doing": [
+      "janyaadhi", "jaanyaadhi", "janyaaadhi", "janya aadhi", "janya adhi", "jaychya aadhi", "jaychya adhi",
+      "jaaychya aadhi", "janyapurvi", "aadhi", "adhi", "purvi", "agodar"
+    ],
+    "after_doing": [
+      "nantar", "sampalyavar", "samplyavar", "sampalyawar", "sutlyavar", "sutalyavar", "sutlyawar", "alyavar",
+      "aalyavar", "aalyawar", "zalyavar", "jhalyavar", "zalyawar", "jhalyawar", "karun", "urkun"
+    ],
+    "meal": ["jevan", "jevun"],
+    "work": ["kaam", "kama", "kamavarun"],
     "nobody_came": ["koni aala nahi", "koni aale nahi", "koni aal nahi", "konich aala nahi", "konich aale nahi"],
     "not_received": [
       "ajun aala nahi", "ajun aali nahi", "ajun milala nahi", "ajun milali nahi", "mala milala nahi",
@@ -482,7 +505,8 @@
     "confused": ["samajla nahi", "samjla nahi", "samajle nahi", "kalla nahi", "kay mhan*"],
     "resend": [
       "punha pathav*", "punha pathv*", "punha ya", "punha aana", "parat aana",
-      "parat ya"
+      "parat ya",
+      "nantar ya", "nantar yaa", "nantar pathva", "nantar pathava"
     ],
     "greeting": ["namaskar*", "kase aahat", "kasa aahes", "kashi aahat"],
     "ask_about": ["tumhi kon*", "kon tumhi", "tu kon", "kon bolt*", "kon boltay"],
@@ -592,7 +616,10 @@
       "parat kara", "cancel kara", "cancel karun*", "parcel nako*", "order nako*", "mazi order nahi*",
       "ghyaycha nahi*", "ghenar nahi*"
     ],
-    "rto_weak": ["parat pathva", "parat pathava", "parat", "nako", "nakoy", "garaj nahi*"],
+    "rto_weak": [
+      "parat pathva", "parat pathava", "parat", "nako", "nakoy", "garaj nahi*", "man badalla", "mann badalla",
+      "vichar badalla"
+    ],
     "address": ["patta", "pattya*"],
     "address_same": ["patta ~ barobar", "toch patta"],
     "handoff": [

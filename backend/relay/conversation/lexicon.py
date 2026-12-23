@@ -82,6 +82,7 @@ ASSAMESE_MARKERS = [
 # that Hindi, English or place names also use are left out.
 ROMAN_MARKERS: dict[str, frozenset[str]] = {
     "ta": frozenset(
+        "mudinju mudinjathum velai saaptathuku saapta apram piragu munnadi pidikala thirumba eduthutu ponga "
         "naalai innaikku kaalai maalai mathiyam vendam illa aama aamaa aamam sari seri naan enakku unga enga "
         "veetla veetula veedu varunga vaanga vanga anuppunga anupunga pannunga pannidunga eppo enna romba konjam "
         "vanakkam nandri neenga yaaru yaar evlo evalo ethana ethanai velli kizhamai eppadi yen varala varum marupadiyum marupadi thirumba ennoda "
@@ -91,6 +92,7 @@ ROMAN_MARKERS: dict[str, frozenset[str]] = {
         "sollunga solunga theriyala inimel anupadhinga anuppadhinga thirupi eduthukonga maari maaritten mudiyala mudiyuma evlavu".split()
     ),
     "te": frozenset(
+        "vachaka ayyaka ayipoyaka tarvata taruvata bhojanam tinnaka nundi nunchi manasu nachaledu venakki panulu "
         "repu ellundi ivala eeroju udayam udayaanne podduna poddunne madhyahnam madhyanam sayantram saayantram ravali randi ravandi "
         "raavali raavaddu raavadu ravaddu pampandi pampinchandi pampakandi vaddu ledu avunu sare cheyandi cheyakandi cheyali "
         "gantalaku naaku intlo intiki undanu untanu untaanu untaru dayachesi kaadu maaku ante meeru nenu ekkada ekkadiki enduku evaru peru inka pampoddu pampodhu pampaku cheyyoddu cheyoddu marindi maarindi nuvvu naa idi emi dhanyavadalu dhanyavaadalu malli tappu "
@@ -99,41 +101,49 @@ ROMAN_MARKERS: dict[str, frozenset[str]] = {
         "theesukuntanu tisukuntanu cheppandi matladali namaskaram kudaradu parledu parvaledu emaindi ivvala inkoka roju".split()
     ),
     "kn": frozenset(
+        "kelasa mugida oota munche nantara "
         "naale nale naaladdu nadiddu indu ivattu beligge belagge belige madhyahna madhyana sanje beda bedi illa "
         "houdu haudu sari aythu aaytu kalisi kalsi kalisbedi banni barabedi madi maadi maadbedi gantege nanage "
         "maneli maneyalli irtini irthini dayavittu beku beka elli ellide yaake yaaru eshtu dhanyavadagalu dhanyavada tappu yavaga yaavaga neevu naanu "
         "barthini bartini kodi namaskara beligge nanna baralilla bandilla".split()
     ),
     "ml": frozenset(
+        "joli kazhinju oonu munpu shesham vannittu "
         "naale nale mattannal mattanaal innu ravile raavile uchakku uchaykku vaikittu vaikunneram vaikunnerathu "
         "venda vendaa illa athe sheri shari ayakku ayakkoo ayakkaruthu varoo varu varanda manikku enikku "
         "veettil undakum kaanum cheyyaruthu cheyyu mathi pattilla pattum evide evideya ningal njan njaan ente eppol "
         "enthukondu ethra aaranu vannilla kittiyilla kitti namaskaram tharu nanni varum ravile uchakku vaikittu".split()
     ),
     "mr": frozenset(
+        "sampalyavar sutlyavar zalyavar jhalyavar alyavar nantar janyaadhi "
         "udya udyala parva sakali sakaali dupari sandhyakali sandhyakaali nako naka aahe aahet naahi pathva "
         "pathava pathvu pahije hoy chalel thik vajta wajta mala majha mazha ghari kara yeu yava kuthe kadhi kiti tumhi "
         "mazi majhi maza aali aliye kon konta paise dya dyayche aala nahiye yenar".split()
     ),
     "gu": frozenset(
+        "pachi pachhi jamya pahela patya "
         "aaje kaale kale aavtikale parmdivse savare savaare bapore sanje saanje nathi naa mokli moklo moklavo "
         "moklajo joie joiye chhe che hu maru amne vagye vage karjo aavjo barabar chalse ghare kyare ketla kyan tame "
         "mane avyu aavyu mari maro ketlu shu nathi moklo sanje savare bapore".split()
     ),
     "bn": frozenset(
+        "theke phire sesh jawar jabar kheye khawar kaj kaaj ferot lagbena "
         "aajke aagamikal agamikal kalke porshu porsu sokale shokale sokal dupure bikele bikale sondhay sondhe "
         "sondhyay pathan pathiye pathaben paathan thakbo thakbona bari barite korun korben hobe hobena naa ami "
         "amar amake lagbe lagbena darkar asun asben ashun tay thik ache kothay kokhon koto keno apni taka dite hobe niye pathan bikele sondhay sokale asbe aseni".split()
     ),
     "as": frozenset(
+        "kaile pisot juwar agote "
         "kailoi kaliloi aajiloi porhiloi ratipua puwa duporiya godhuli sandhiya abeli pothiyaok pathiyabo nalage "
         "nelage moi mok mur ghorot thakim lagibo korok aahok bojat dibo kot kiman ketiya ahibo".split()
     ),
     "or": frozenset(
+        "sariba khaiba agaru "
         "aaji kali aasantakali paradina sakale sakala dipahare dwiprahare sandhyare sandhya pathantu pathaantu "
         "pathaibe darkar nahin nahi haba asantu mo ghare rahibi achhi karantu tharu baje kouthi keunthi kebe kete achi asiba mora".split()
     ) - {"nahi", "baje", "kali", "sandhya", "mo"},
     "pa": frozenset(
+        "ton magron pehlan "
         "ajj kallh bhalke parson savere sawere dupehre dupehar shaami shami bhejo bhejdo ghalo karo nahin haanji "
         "tusi tuhada mainu sanu saanu vajje chahida chahidi hove aayo leke hega haiga nu deo kithe kithey kitthe ghallo kadon kinne aauga".split()
     ) - {"parson", "savere", "sawere", "dupehar", "bhejo", "bhejdo", "karo", "nahin", "haanji"},
@@ -141,6 +151,62 @@ ROMAN_MARKERS: dict[str, frozenset[str]] = {
 }
 
 CORE: dict = {
+    "school": ["school", "schools", "skool", "स्कूल*", "ஸ்கூல்*", "பள்ளி*"],
+    "routine_morning": ["first thing in the day", "early in the day", "before school"],
+    "routine_afternoon": ["after having lunch", "after eating lunch", "after school"],
+    "routine_evening": [
+      "post office hours", "post work", "post office hrs", "after office hours", "leaving office", "leave office",
+      "when office closes"
+    ],
+    "still_doing": [
+      "hai", "hain", "hoon", "hu", "hun", "me", "mein", "main", "raha", "rahi", "hoga", "undi", "lo", "unna*",
+      "unta*", "irukku", "irukken", "iruken", "in", "at", "on", "है", "हैं", "हूँ", "हूं", "में", "रहा", "रही",
+      "இருக்கு*", "இருக்கே*"
+    ],
+    "before_doing": [
+      "se pehle", "ke pehle", "से पहले*", "के पहले*", "से पूर्व*", "pogarathuku mun*", "pogaradhuku mun*",
+      "poradhuku mun*", "porathuku mun*", "porathukku mun*", "pogum mun*", "pora mun*", "kelambarathuku mun*",
+      "kilambarathuku mun*", "போறதுக்கு முன்*", "போகறதுக்கு முன்*", "போகிறதுக்கு முன்*", "போவதற்கு முன்*",
+      "போகும் முன்*", "போற முன்*", "கிளம்பறதுக்கு முன்*", "கிளம்புறதுக்கு முன்*", "கிளம்பும் முன்*",
+      "pogarathukku mun*", "pogaradhukku mun*", "poradhukku mun*", "poguradhukku mun*", "poguradhuku mun*",
+      "poga mun*", "kilambaradhukku mun*", "kelambaradhukku mun*",
+    ],
+    "before_doing_pre": ["before"],
+    "after_doing": [
+      "ke baad", "k baad", "se aakar", "se aake", "se aa kar", "se aa ke", "se aate hi", "se laut*", "se wapsi*",
+      "se wapas aa*", "se nikal*", "se free ho*", "se chhut*", "se chhoot*", "se chut*", "khatam ho*", "khatam kar*",
+      "khatm ho*", "khatm kar*", "hote hi", "karke", "kar ke", "khake", "kha ke", "kha kar", "khakar", "gets over",
+      "get over", "is over", "are over", "gets done", "is done", "is finished", "के बाद*", "से आकर*", "से आ कर*",
+      "से आके", "से आते ही", "से लौट*", "से वापसी*", "से वापस आ*", "से निकल*", "खत्म हो*", "खत्म कर*", "ख़त्म हो*",
+      "होते ही", "करके", "कर के", "खाकर", "खा कर", "खाके", "mudinju", "mudinji", "mudinja*", "mudinjath*",
+      "mudinjadh*", "mudichu", "mudichit*", "mudichut*", "apram", "appuram", "aprom", "appram", "piragu",
+      "vandhathum", "vandhadhum", "முடிஞ்சு*", "முடிஞ்ச*", "முடிந்த*", "முடித்து*", "முடித்த*", "முடிச்சு*",
+      "முடிச்ச*", "அப்புறம்*", "அப்பறம்*", "பிறகு*", "பின்பு*", "வந்ததும்*", "வந்தப்புறம்*",
+      "se ghar aa*", "se ghar pahunch*", "se ghar laut*", "se ghar wapas*", "से घर आ*", "से घर पहुँच*",
+      "से घर पहुंच*", "से घर लौट*", "முடித்துவிட்டு*", "vandha piragu", "vandha apram",
+      "get done", "are done", "are finished", "ends", "end", "finishes",
+    ],
+    "after_doing_pre": [
+      "after", "once", "as soon as", "back from", "home from", "return from", "returning from",
+      "returned from", "come from", "coming from", "off", "off from", "free from", "done with", "finish",
+      "finishing", "finished"
+    ],
+    "dinner": ["dinner", "supper", "raat ka khana", "raat ke khane", "रात का खाना", "रात के खाने", "டின்னர்*"],
+    "breakfast": [
+      "breakfast", "nashta", "naashta", "nashte", "naashte", "tiffin", "नाश्ता*", "नाश्ते*", "டிபன்*", "டிஃபன்*"
+    ],
+    "meal": [
+      "lunch", "khana", "khaana", "khane", "bhojan", "खाना", "खाने", "लंच*", "भोजन*", "saapadu", "saapaadu",
+      "sapadu", "saapta", "saaptathuku", "saaptathukku", "சாப்பாடு*", "சாப்பாட்டு*", "சாப்பிட்ட", "சாப்பிட்டதுக்கு",
+      "சாப்பிட்டதற்கு", "லஞ்ச்*"
+    ],
+    "work": [
+      "work", "office", "ofc", "shift", "duty", "job", "college", "kaam", "daftar", "naukri", "office*", "ऑफिस*",
+      "ऑफ़िस*", "आफिस*", "काम", "ड्यूटी*", "दफ्तर*", "दफ़्तर*", "नौकरी*", "velai", "வேலை*", "ஆபீஸ்*", "ஆபிஸ்*",
+      "ஆஃபீஸ்*", "அலுவலக*", "டூட்டி*", "ட்யூட்டி*",
+      "velaiku", "velaikku", "officeku", "officekku",
+      "classes", "class", "tuition", "tuitions", "coaching",
+    ],
     "nobody_came": [
       "no one came", "no one has come", "nobody came", "nobody has come", "no one visited", "nobody visited",
       "no one turned up", "nobody turned up", "never came", "never come", "didn't come", "not come to",
@@ -189,6 +255,18 @@ CORE: dict = {
       "மறுபடி* வா*", "மறுபடி* கொண்டு*", "திரும்ப வா*", "மீண்டும் அனுப்பு*", "மீண்டும் வா*",
       "marupadi* anup*", "marupadi* var*", "marupadi* vaanga", "marupadi* vanga", "meendum anup*",
       "redelivery", "attempt again", "arrange ~ delivery", "re attempt",
+      "come later", "come after some time", "come another time", "come some other time", "come some other day",
+      "come another day", "send later", "send it later", "bring it later", "deliver later", "deliver it later",
+      "baad me aana", "baad me aao", "baad me aaiye", "baad me aaiyega", "baad me aa jana", "baad me bhej*",
+      "baad me laana", "baad me lao", "baad mein aana", "baad mein aao", "baad mein aaiye", "baad mein bhej*",
+      "baad mein laana", "बाद में आ*", "बाद में भेज*", "बाद में ला*", "apram vaanga", "apram vanga",
+      "apparam vaanga", "appuram vaanga", "appuram vanga", "apram kondu*", "appuram kondu*", "அப்புறம் வா*",
+      "அப்புறம் கொண்டு*", "பிறகு வா*", "அப்பறம் வா*",
+      "send it once more", "send once more", "bring it once more", "deliver it once more", "deliver once more",
+      "bring it some other time", "bring it another time", "bring it another day", "deliver some other time",
+      "deliver another day", "deliver it another day", "deliver it some other day", "send it some other day",
+      "send it another day", "one more time", "ek baar aur bhej*", "ek baar aur aa*", "ek aur baar bhej*",
+      "ek aur baar aa*", "एक बार और भेज*", "एक बार और आ*",
     ],
     # Ordinary talk: greetings and questions (questions.py)
     "greeting": [
@@ -409,10 +487,11 @@ CORE: dict = {
         "afternoon", "after noon", "lunch time", "lunchtime", "lunch hour", "after lunch", "post lunch", "second half",
         "2nd half", "lunch ke baad", "dopahar", "दोपहर*", "दुपहर*", "दोपहरी", "आफ्टरनून", "लंच के बाद",
         "மதிய*", "மத்யம்*", "பகல்*", "பிற்பகல்*", "மத்தியான*", "மத்யான*", "ஆஃப்டர்நூன்*", "லஞ்ச் டைம்*", "mathiyam",
+        "lunch break", "lunch ke time", "lunch k baad",
     ],
     "evening": [
-        "evening", "after office", "after work", "office ke baad", "shaam", "शाम*", "सायंकाल", "ईवनिंग", "इवनिंग",
-        "ऑफिस के बाद", "மாலை*", "சாயங்கால*", "சாயந்தர*", "சாயந்திர*", "சாயங்கலம்*", "சாயுங்கால*", "ஈவினிங்*",
+        "evening", "shaam", "शाम*", "सायंकाल", "ईवनिंग", "इवनिंग",
+        "மாலை*", "சாயங்கால*", "சாயந்தர*", "சாயந்திர*", "சாயங்கலம்*", "சாயுங்கால*", "ஈவினிங்*",
         "ஈவ்னிங்*", "ஈவனிங்*", "maalai", "sanjh", "सांझ*", "நாளைமாலை*",
     ],
     "night": ["night", "raat", "रात*", "नाइट", "இரவு*", "ராத்திரி*", "ராத்ரி*", "நைட்*", "iravu", "rathiri", "raathiri"],
@@ -550,6 +629,7 @@ CORE: dict = {
         "roko mat", "rokiye mat", "mat rokna", "mat rokiye", "रोकना मत", "रोको मत", "मत रोकना", "मत रोको",
         "நிறுத்தாதீங்க*", "kyun nahi", "kyu nahi", "kyon nahi", "kyun nai", "क्यों नहीं", "क्यूं नहीं",
         "ஏன் வேண்டாம்", "ஏன் கூடாது*",
+        "koi kaam nahi", "koi kaam nahin", "कोई काम नहीं",
     ],
     # ================================================= what rules a day or slot out
     # after the day, in verb-final languages: "kal nahi", "நாளை வேண்டாம்"
@@ -973,6 +1053,7 @@ CORE |= {
         "didn't place", "मंगवाया ~ नहीं", "मंगाया ~ नहीं", "नहीं ~ मंगवाया", "नहीं ~ मंगाया", "मेरा ऑर्डर नहीं",
         "मेरा नहीं है", "लेना ~ नहीं", "लौटा दो", "लौटा दीजिए", "लौटा देना", "लौटाना", "என் ஆர்டர் இல்ல*",
         "என்னோட ஆர்டர் இல்ல*", "என்னோடது இல்ல*", "திருப்பி எடுத்துட்டு*", "return pannunga", "return pannidunga",
+        "thirumba eduthu*", "thirumba edu*", "thirupi eduthutu*",
     ],
     # ambiguous on their own ("cancel evening, make it morning"): count only without a day or slot
     "rto_weak": [
@@ -984,6 +1065,16 @@ CORE |= {
         "kharid liya", "kahin aur se", "rehne do", "rehne dijiye", "rahne do", "जरूरत नहीं", "दुकान से ~ लिया",
         "खरीद लिया", "कहीं और से", "रहने दो", "रहने दीजिए", "தேவையில்ல*", "தேவை இல்ல*", "வாங்கிட்டேன்*",
         "வாங்கிட்டோம்*", "வாங்கியாச்சு*", "thevai illa", "thevaiyilla",
+        "changed my mind", "change of mind", "changed mind", "mind changed", "mind change", "mann badal*",
+        "man badal gaya", "irada badal*", "मन बदल*", "इरादा बदल*", "no use for it", "no use of it", "no use for this",
+        "no use now", "no use to me", "no use anymore", "of no use", "don't feel like buying", "not feel like buying",
+        "don't feel like taking", "iska koi kaam nahi", "ab koi kaam nahi", "kisi kaam ka nahi", "kisi kaam ki nahi",
+        "किसी काम का नहीं", "किसी काम की नहीं", "pidikala*", "pidikkala*", "pidikalai", "பிடிக்கல*", "பிடிக்கவில்லை*",
+        "manasu maari*", "மனசு மாறி*", "no use for it anymore", "not useful for me", "it is of no use",
+        "didn't like it",
+        "don't need the parcel", "don't need the order", "don't need the product", "don't need the item",
+        "don't need this parcel", "don't need this order", "don't need my order", "don't need that parcel",
+        "don't need this product", "don't need the package",
     ],
     # "don't book it" declines the proposal, not the parcel
     # Other words a question about this delivery has ("yes, how much do I pay?").

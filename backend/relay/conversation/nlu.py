@@ -34,6 +34,14 @@ from relay.conversation.vocabulary import Tokens, longest, matcher
 SLOTS = ("morning", "afternoon", "evening")
 _RELATIVE = {"today": 0, "now": 0, "tomorrow": 1, "day_after": 2, "next_week": 7}
 _PARTS = (*SLOTS, "night", "any_slot")
+# What a customer does in a day, and the part of the day after and before it
+_ROUTINES = {
+    "work": {"after": "evening", "before": "morning"},
+    "school": {"after": "afternoon", "before": "morning"},
+    "breakfast": {"after": "morning", "before": "morning"},
+    "meal": {"after": "afternoon", "before": "morning"},
+    "dinner": {"after": "night", "before": "evening"},
+}
 _PRESENCE = ("not_after", "not_before", "no", "not_past")
 _DAY = re.compile(r"\d{1,2}")
 _NUMERIC_DATE = re.compile(r"(\d{1,2})([/.-])(\d{1,2})(?:\2(\d{4}|\d{2}))?")
@@ -264,7 +272,36 @@ class Message:
         found.sort(key=lambda m: m.start)
         decoys = {i for start, (end, name) in (*named.items(), *parts.items()) if name == "decoys" for i in range(start, end)}
         found += self._times(taken["date"] | taken["slot"] | decoys, found)
+        found += self._routines([m for m in found if m.kind == "slot"])
         return sorted(found, key=lambda m: m.start)
+
+    def _routines(self, said: list[Mention]) -> list[Mention]:
+        """"after work", "office jaane se pehle", "భోజనం తర్వాత": a part of the day
+        told by what the customer does then. A time in the same clause says it better."""
+        found = [(start, end, slot) for slot in SLOTS for start, end in self.spans(f"routine_{slot}")]
+        for doing, slots in _ROUTINES.items():
+            for start, end in self.spans(doing):
+                for relation, slot in slots.items():
+                    before = [(s, e) for s, e in self.spans(f"{relation}_doing_pre") if start - 5 <= e <= start]
+                    after = [(s, e) for s, e in self.spans(f"{relation}_doing") if end <= s <= end + 3]
+                    if before and self._together(before[-1][1], start):
+                        found.append((before[-1][0], end, slot))
+                    if after and self._together(end, after[0][0]):
+                        stop = after[0][1]
+                        for s, e in after:  # "முடிஞ்சு வந்ததும்", "khatam karke aane ke baad"
+                            stop = e if s <= stop else stop
+                        found.append((start, stop, slot))
+        out: list[Mention] = []
+        for start, end, slot in sorted(found, key=lambda f: (f[0] - f[1], f[0])):
+            clause = self.clause(start)
+            named = any(m.start in clause or m.start < end and start < m.end for m in (*said, *out))
+            if not named and not self._names_place(start, end):
+                out.append(Mention(start, end, "slot", slot, slot if slot in SLOTS else None))
+        return out
+
+    def _together(self, start: int, end: int) -> bool:
+        """No comma and no "am", "is" or "in" between them: "I am in office, come later"."""
+        return not any(self.word(i) == "," or self.is_(i, "still_doing") for i in range(start, end))
 
     def _names_place(self, start: int, end: int) -> bool:
         """"near evening market", "evening star hotel ke paas": a name, not a time."""
@@ -572,7 +609,7 @@ class Message:
                 if self.is_(i, "softeners") and not self.is_(i + 1, "ask"):
                     i += 1  # "kal aana na": please do
                     continue
-                following = i + 1
+                following = self.end_of(i, "not_before") or i + 1  # "evening instead of morning"
                 while following < len(self) and following not in self._owner and self.is_(following, "filler"):
                     following += 1
                 if not after and word != "no" and following in self._owner:
@@ -591,6 +628,8 @@ class Message:
         i = self.end_of(index, "events", "weather") or index + 1
         if self.is_(i, "hour_after_post", "hour_before_post"):
             return False
+        if any(self.is_(j, "after_doing_pre", "before_doing_pre") for j in (index - 1, index - 2)):
+            return False  # "tomorrow after my meeting"
         while i < len(self) and self.words[i] != "," and i not in self._owner and not self.is_(i, "but"):
             if self.is_(i, "deliver_verbs", "do_it"):
                 return False
@@ -708,6 +747,8 @@ class Message:
         neither refuse anything nor ask for a change."""
         out: set[int] = set()
         for start, end in self.spans("change"):
+            if start in self.at("rto_weak") or self.word(end - 1) == "changed":
+                continue  # "mann badal gaya, nahi lena", "my plan changed, I don't need it"
             first, last = start, self.negator(end)
             if last is None:
                 last, first = end - 1, start - 1

@@ -98,12 +98,27 @@
     "refused_other": "డెలివరీ సమయంలో తిరస్కరించబడింది"
   },
   "understand": {
+    "school": ["స్కూల్*", "బడి*"],
+    "still_doing": ["ఉంది", "ఉన్న*", "ఉంట*", "పనిలో"],
+    "before_doing": [
+      "వెళ్ళే ముందు*", "వెళ్లే ముందు*", "వెళ్ళేముందు*", "వెళ్లేముందు*", "వెళ్ళక ముందు*", "వెళ్ళకముందు*",
+      "వెళ్లకముందు*", "బయలుదేరే ముందు*"
+    ],
+    "after_doing": [
+      "వచ్చాక*", "వచ్చిన తర్వాత*", "వచ్చిన తరువాత*", "అయ్యాక*", "అయిపోయాక*", "అయిన తర్వాత*", "తర్వాత*", "తరువాత*",
+      "ముగిశాక*", "ముగిసాక*", "ముగిసిన తర్వాత*", "తిన్నాక*", "చేశాక*", "చేసాక*"
+    ],
+    "dinner": ["డిన్నర్*", "రాత్రి భోజనం*"],
+    "breakfast": ["టిఫిన్*", "అల్పాహార*"],
+    "meal": ["భోజన*", "అన్నం", "లంచ్*"],
+    "work": ["ఆఫీస్*", "ఆఫీసు*", "పని", "పనికి", "పనిలో", "డ్యూటీ*", "ఉద్యోగ*", "జాబ్*"],
     "nobody_came": ["ఎవరూ రాలేదు*", "ఎవరు రాలేదు*", "ఎవ్వరూ రాలేదు*"],
     "not_received": ["ఇంకా రాలేదు*", "ఇంకా అందలేదు*", "నాకు అందలేదు*", "ఇప్పటి వరకు రాలేదు*"],
     "confused": ["అర్థం కాలేదు*", "అర్థం కావ*", "అర్ధం కాలేదు*", "ఏం చెప్తున్నారు*"],
     "resend": [
       "మళ్ళీ పంప*", "మళ్లీ పంప*", "మళ్ళీ రండి*", "మళ్లీ రండి*", "మళ్ళీ తీసుకు*", "మళ్లీ తీసుకు*", "ఇంకోసారి పంప*",
-      "మరోసారి పంప*", "మళ్ళీ డెలివరీ*", "మళ్లీ డెలివరీ*"
+      "మరోసారి పంప*", "మళ్ళీ డెలివరీ*", "మళ్లీ డెలివరీ*",
+      "తర్వాత రండి*", "తరువాత రండి*", "తర్వాత పంపండి*", "తరువాత పంపండి*", "తర్వాత తీసుకు*"
     ],
     "greeting": ["హలో*", "హాయ్*", "నమస్తే*", "నమస్కార*", "ఎలా ఉన్నారు*", "బాగున్నారా*"],
     "ask_about": [
@@ -420,12 +435,14 @@
       "ఆర్డర్* అక్కర్లేదు*", "నాది కాదు*", "నా ఆర్డర్ కాదు*", "నా పార్సిల్ కాదు*", "తీసుకోను", "తీసుకోవట్లేదు",
       "తీసుకోవడం లేదు", "మాది కాదు*", "ఆర్డర్ పెట్టలేద*", "ఆర్డర్ ~ పెట్టలేద*", "ఆర్డర్ చేయలేద*",
       "ఆర్డర్ ~ చేయలేద*", "ఆర్డర్ చెయ్యలేద*", "ఆర్డర్ ~ చెయ్యలేద*", "ఆర్డర్ ఇవ్వలేద*", "ఆర్డర్ చేయనే లేద*",
-      "ఆర్డర్ పెట్టనే లేద*"
+      "ఆర్డర్ పెట్టనే లేద*",
+      "వెనక్కి తీసుకెళ్*", "వెనక్కి తీసుకువెళ్*", "వెనక్కి తీసుకుపో*"
     ],
     "rto_weak": [
       "వాపస్", "వాపసు", "వెనక్కి", "రిటర్న్*", "రద్దు*", "క్యాన్సిల్*", "క్యాన్సల్*", "కాన్సిల్*", "తిరిగి పంప*",
       "తిరిగి ~ పంప*", "అక్కర్లేదు", "అక్కరలేదు", "అవసరం లేదు", "నాకు వద్దు", "నాకొద్దు", "నాకు ఇది వద్దు",
-      "ఇది వద్దు", "ఇక వద్దు", "కొనేశా*", "కొనేసా*", "కొనుక్కున్నా*"
+      "ఇది వద్దు", "ఇక వద్దు", "కొనేశా*", "కొనేసా*", "కొనుక్కున్నా*",
+      "నచ్చలేదు*", "మనసు మార*", "మనసు మారింది"
     ],
     "booking": ["బుక్", "బుకింగ్*"],
     "come_back": ["తిరిగి వచ్చ*", "తిరిగి వస్త*", "తిరిగి రండి", "తిరిగొచ్చ*", "ఇంటికి వస్తా*"],
@@ -502,13 +519,27 @@
     "delivery_talk": ["డబ్బు*", "క్యాష్*", "పేమెంట్*", "చార్జ్*", "ఛార్జ్*", "సమయ*", "టైమ్*", "టైం*", "కొరియర్*"]
   },
   "roman": {
+    "before_doing": [
+      "velle mundu", "velle mundhu", "velley mundu", "vellaka mundu", "vellakamundu", "velle munde",
+      "bayaludere mundu"
+    ],
+    "after_doing": [
+      "vachaka", "vachhaka", "vachchaka", "vacchaka", "vachinaka", "vachesaka", "vachina tarvata", "ayyaka", "ayaka",
+      "ayyaaka", "ayipoyaka", "aipoyaka", "ayipoyina tarvata", "ayina tarvata", "tarvata", "tarvatha", "taruvata",
+      "taruvatha", "tharvatha", "tharuvatha", "tarwata", "tarwatha", "mugisaka", "mugisina tarvata", "chesaka",
+      "tinnaka", "tinnaaka", "thinnaka"
+    ],
+    "meal": ["bhojanam", "bhojnam", "annam"],
+    "work": ["pani", "panulu", "udyogam", "paniki", "officeki", "dutyki"],
     "nobody_came": ["evaru raledu", "evaru raaledu", "evvaru raledu", "evaroo raledu"],
     "not_received": ["inka raledu", "inka raaledu", "inka andaledu", "naaku andaledu", "ippati varaku raledu"],
     "confused": ["artham kaledu", "ardham kaledu", "artham kavatledu", "artham kale", "ardam kaledu", "em cheptunna*"],
     "resend": [
       "malli pamp*", "malli randi", "malli ravandi", "malli theesuk*", "malli teesuk*", "malli deliver*",
       "inkosari pamp*", "inko sari pamp*", "marosari pamp*",
-      "pampandi malli", "inkosari randi", "malli raa"
+      "pampandi malli", "inkosari randi", "malli raa",
+      "tarvata randi", "tarvatha randi", "taruvata randi", "taruvatha randi", "tarwata randi", "tarvata teesuk*",
+      "tarvata pampandi", "taruvata pampandi", "tarvatha pampandi"
     ],
     "greeting": [
       "namaskaram*", "namaskaaram*", "namasthe*", "ela unnaru", "ela unnav", "ela vunnaru", "baagunnara",
@@ -613,9 +644,13 @@
     "rto": [
       "order cheyaledu*", "order cheyyaledu*", "order ~ cheyaledu*", "vapas pamp*", "vaapas pamp*", "venakki pamp*",
       "return cheyandi", "return cheyyandi", "cancel cheyandi", "cancel cheyyandi", "cancel chesey*", "naadi kaadu",
-      "nadi kadu", "parcel vaddu", "order vaddu", "tisukonu"
+      "nadi kadu", "parcel vaddu", "order vaddu", "tisukonu",
+      "venakki teesuk*", "venakki tisuk*", "venakki theesuk*", "venakki tesuk*"
     ],
-    "rto_weak": ["akkarledu", "avasaram ledu", "naaku vaddu", "naku vaddu", "tirigi pamp*", "thirigi pamp*"],
+    "rto_weak": [
+      "akkarledu", "avasaram ledu", "naaku vaddu", "naku vaddu", "tirigi pamp*", "thirigi pamp*", "nachaledu",
+      "nachchaledu", "nacchaledu", "nachhaledu", "manasu mar*", "manasu maar*", "mind marindi"
+    ],
     "address": ["chirunama*"],
     "handoff": [
       "call cheyandi", "phone cheyandi", "call cheyyandi", "phone cheyyandi", "matladali*", "maatladali*",

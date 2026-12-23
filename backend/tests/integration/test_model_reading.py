@@ -172,7 +172,7 @@ def test_practice_chats_share_a_quarter_of_the_daily_limit(settings, sf, clock, 
 
 
 # ---- what may leave ------------------------------------------------------
-NAMES = """Biju Indu Karuna Sandhya Alagappan Hadapsar Borivali Kothapet Ashoknagar Yelahanka அண்ணாநகர் జయనగర్ Ramesh Suresh Lakshmi Priya Kapoor Banerjee Iyer Ramakrishna Venkatesh Gurpreet Imtiaz Saikia Mohapatra Karan Pooja Ram Nisha
+NAMES = """Asha Babu Sai Pillai Anna Bedi Bhat Das Isha Pathak Sara Veer Ekta Sethi Tara Sona Khushi Karaikudi मित्रा दिलीप पूजा Biju Indu Karuna Sandhya Alagappan Hadapsar Borivali Kothapet Ashoknagar Yelahanka அண்ணாநகர் జయనగర్ Ramesh Suresh Lakshmi Priya Kapoor Banerjee Iyer Ramakrishna Venkatesh Gurpreet Imtiaz Saikia Mohapatra Karan Pooja Ram Nisha
 Madhapur Kondapur Banjara Koramangala Velachery Andheri Dadar Rohini Saket మాధవి రమేష్ మాదాపూర్ रमेश लक्ष्मी शर्मा ரமேஷ் வேளச்சேரி ಲಕ್ಷ್ಮಿ
 രമേശ് লক্ষ্মী રમેશ ਗੁਰਪ੍ਰੀਤ ରମେଶ رمیش""".split()
 
@@ -191,6 +191,22 @@ def test_names_and_places_are_hidden(name):
 )
 def test_these_messages_stay_here(text):
     assert model.shareable(text) is None
+
+
+def test_the_words_of_a_daily_routine_reach_the_model():
+    """The first live run hid the word that mattered in most messages."""
+    for text in (
+        "once the kids are back from school", "which fellow is coming to my door", "phone lo dabbulu veyocha", "khana khane ke baad aana",
+        "office theke fire nebo", "kaam sampalyavar ya", "kelasa mugida mele banni", "joli kazhinju varu", "kaam pati jaay pachi aavjo",
+    ):
+        assert model.shareable(text) == text
+
+
+def test_the_instructions_cover_every_meaning_and_their_examples_are_valid():
+    assert set(model.MEANS) == {*model.SAYS, "unclear"}
+    for said, meaning, day, slot in model.EXAMPLES:
+        assert meaning in model.MEANS and day in (*model.DAYS, "none") and slot in (*model.SLOTS, "none"), said
+        assert said in model.PROMPT
 
 
 def test_a_name_relay_knows_is_hidden_even_if_it_is_a_common_word():

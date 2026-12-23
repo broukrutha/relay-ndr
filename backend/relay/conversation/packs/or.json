@@ -98,10 +98,18 @@
     "refused_other": "ଡେଲିଭରି ସମୟରେ ମନା କରାଗଲା"
   },
   "understand": {
+    "school": ["ସ୍କୁଲ*"],
+    "before_doing": ["ଆଗରୁ*", "ପୂର୍ବରୁ*"],
+    "after_doing": ["ପରେ*", "ସାରି*", "ସରିଲେ*", "ଆସିଲେ*"],
+    "meal": ["ଖାଇବା*", "ଖିଆ*", "ଲଞ୍ଚ*", "ଭାତ"],
+    "work": ["ଅଫିସ*", "କାମ*", "ଡ୍ୟୁଟି*"],
     "nobody_came": ["କେହି ଆସି ନାହାନ୍ତି*", "କେହି ଆସିନାହାନ୍ତି*", "କେହି ଆସିଲେ ନାହିଁ*", "କେହି ଆସିନାହିଁ*", "କେହି ଆସି*"],
     "not_received": ["ଏପର୍ଯ୍ୟନ୍ତ ଆସି*", "ଏଯାଏଁ ଆସି*", "ମିଳି ନାହିଁ*", "ମିଳିନାହିଁ*", "ମିଳିନି*"],
     "confused": ["ବୁଝିପାରି*", "ବୁଝି ପାରି*", "ବୁଝିଲି ନାହିଁ", "ବୁଝିଲିନି*"],
-    "resend": ["ପୁଣି ପଠା*", "ଆଉଥରେ ପଠା*", "ପୁଣି ଆସ*", "ପୁଣି ଆଣ*", "ପୁଣି ଥରେ ପଠା*", "ପୁଣି ଡେଲିଭରି*"],
+    "resend": [
+      "ପୁଣି ପଠା*", "ଆଉଥରେ ପଠା*", "ପୁଣି ଆସ*", "ପୁଣି ଆଣ*", "ପୁଣି ଥରେ ପଠା*", "ପୁଣି ଡେଲିଭରି*", "ପରେ ଆସନ୍ତୁ*",
+      "ପରେ ଆସିବେ*", "ପରେ ପଠାନ୍ତୁ*"
+    ],
     "greeting": ["ନମସ୍କାର*", "ହେଲୋ*", "ହାଏ", "କେମିତି ଅଛ*"],
     "ask_about": ["ଆପଣ କିଏ*", "କିଏ ଆପଣ", "ତୁମେ କିଏ*", "କିଏ କହୁଛ*", "ରୋବଟ*", "ବଟ"],
     "ask_where": ["କେଉଁଠି*", "କେଉଁଠା*", "କୋଉଠି*", "କୁଆଡ଼େ*", "ଷ୍ଟାଟସ*"],
@@ -391,7 +399,8 @@
     "rto_weak": [
       "ଫେରସ୍ତ", "ରିଟର୍ନ*", "ରିଟର୍ଣ୍ଣ*", "ବାତିଲ*", "କ୍ୟାନ୍ସଲ*", "କ୍ୟାନସଲ*", "କ୍ୟାନସେଲ*", "କ୍ୟାନ୍ସେଲ*", "ଦରକାର ନାହିଁ",
       "ଦରକାର ନାହି", "ଦରକାର ନାଇଁ", "ଦରକାର ନାଇ", "ଦର୍କାର ନାହିଁ", "ଲୋଡ଼ା ନାହିଁ", "ଆବଶ୍ୟକ ନାହିଁ", "ଚାହେଁ ନାହିଁ",
-      "ଚାହୁଁନାହିଁ", "ଚାହୁଁନି", "ଦୋକାନରୁ ~ କିଣି*", "କିଣି ସାରି*"
+      "ଚାହୁଁନାହିଁ", "ଚାହୁଁନି", "ଦୋକାନରୁ ~ କିଣି*", "କିଣି ସାରି*",
+      "ମନ ବଦଳ*"
     ],
     "booking": ["ବୁକ", "ବୁକିଂ*"],
     "come_back": ["ଫେରି ଆସ*", "ଫେରିଆସ*", "ଘରକୁ ଫେରି*", "ଫେରିବି", "ଫେରିବୁ", "ଫେରିଲେ"],
@@ -461,11 +470,19 @@
     "delivery_talk": ["ଟଙ୍କା*", "କ୍ୟାସ*", "ପେମେଣ୍ଟ*", "ଚାର୍ଜ*", "ସମୟ*", "ଟାଇମ*", "କୁରିଅର*"]
   },
   "roman": {
+    "routine_afternoon": ["khaisari*"],
+    "before_doing": ["agaru", "purbaru", "poorbaru"],
+    "after_doing": ["pare", "parey", "sarile", "sari", "asile", "sariba pare"],
+    "meal": ["khaiba", "khia", "khiya"],
+    "work": ["kama", "kaama"],
     "not_wanted": ["darkar nahi", "darkar nahin", "darakar nahi", "darkar nai", "darkar nain"],
     "nobody_came": ["kehi asi*", "kehi aasi*"],
     "not_received": ["ejae asi*", "milini*", "mili nahi*"],
     "confused": ["bujhipari*", "bujhi pari*", "bujhilini"],
-    "resend": ["puni patha*", "authare patha*", "puni aas*", "puni thare patha*"],
+    "resend": [
+      "puni patha*", "authare patha*", "puni aas*", "puni thare patha*", "pare asantu", "pare asibe",
+      "pare pathantu"
+    ],
     "greeting": ["namaskar*", "namaskaar*", "kemiti achhanti", "kemiti achanti"],
     "ask_about": ["apana kie*", "kie apana", "tume kie*", "aapana kie*"],
     "ask_where": ["keunthi*", "kouthi*", "keuthi*", "kuade*"],
@@ -568,7 +585,9 @@
       "phereidia*", "return karantu", "cancel karantu", "cancel karidiantu", "cancel kari diantu", "mora nuhe*",
       "mo order nuhe*", "mora order nuhe*", "nebi nahi*", "nebini*", "nebu nahi*"
     ],
-    "rto_weak": ["darkar nahi", "darkar nahin", "darakar nahi", "darakar nahin", "darkar nai", "darkar nain"],
+    "rto_weak": [
+      "darkar nahi", "darkar nahin", "darakar nahi", "darakar nahin", "darkar nai", "darkar nain", "mana badal*"
+    ],
     "come_back": ["pheri asa*", "pheri asi*", "pheribi"],
     "address": ["thikana*", "thikanaa*"],
     "address_same": ["sei thikana*", "sehi thikana*", "thikana ~ thik"],

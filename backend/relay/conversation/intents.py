@@ -41,9 +41,10 @@ def intent(parsed: Parsed) -> str | None:
         return "recognised"
     if m.has("resend") and not (parsed.no or parsed.refuses or m.has("prohibit") or m.has("prepaid") or m.has("messages")):
         return "recognised"  # "send it again": the parcel is wanted
-    if m.at("rto") - m.unchanged - m.at("not_received") - _asked_why(m) or parsed.refuses:
+    not_today = _not_that_day(m)
+    if m.at("rto") - m.unchanged - m.at("not_received") - _asked_why(m) - not_today or parsed.refuses:
         return "rto"
-    weak = m.at("rto_weak") - m.used - m.unchanged - _asked_why(m)
+    weak = m.at("rto_weak") - m.used - m.unchanged - _asked_why(m) - not_today
     if any(mention.label == "now" for mention in m.mentions):
         weak = weak - m.at("leave_it")  # "leave it for now" is no return
     if weak and not dated and not m.has("come_back") and not m.has("booking"):
@@ -64,6 +65,21 @@ def wants_courier_number(parsed: Parsed) -> bool:
     m = parsed.message
     numbers = m.at("contact_words")
     return m.has("courier_person") and all(not numbers.isdisjoint(range(*span)) for span in m.spans("handoff"))
+
+
+def _not_that_day(m: Message) -> set[int]:
+    """"I don't want the parcel today", "aaj nahi chahiye": the day is refused,
+    not the parcel. "nahi chahiye, kal bhi mat aana" refuses both."""
+    out: set[int] = set()
+    no = m.at("no")
+    for mention in m.mentions:
+        if mention.status != "negated":
+            continue
+        for start, end in (*m.spans("rto"), *m.spans("rto_weak")):
+            follows = end == mention.start and not any(i >= mention.end for i in no & set(m.clause(mention.start)))
+            if (follows or start == mention.end) and no & set(range(start, end)):
+                out.update(range(start, end))
+    return out
 
 
 def _asked_why(m: Message) -> set[int]:

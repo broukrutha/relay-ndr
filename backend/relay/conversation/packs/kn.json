@@ -98,10 +98,22 @@
     "refused_other": "ಡೆಲಿವರಿ ಸಮಯದಲ್ಲಿ ನಿರಾಕರಿಸಲಾಯಿತು"
   },
   "understand": {
+    "school": ["ಸ್ಕೂಲ್*", "ಶಾಲೆ*"],
+    "before_doing": ["ಮುಂಚೆ*", "ಮೊದಲು*", "ಮುನ್ನ*"],
+    "after_doing": [
+      "ಮುಗಿದ ಮೇಲೆ*", "ಮುಗಿದಮೇಲೆ*", "ಆದ ಮೇಲೆ*", "ಆದಮೇಲೆ*", "ಬಂದ ಮೇಲೆ*", "ಬಂದಮೇಲೆ*", "ನಂತರ*", "ಮುಗಿಸಿ*",
+      "ಮುಗಿಸ್ಕೊಂಡು*", "ಮಾಡಿದ ಮೇಲೆ*"
+    ],
+    "breakfast": ["ತಿಂಡಿ*", "ನಾಷ್ಟಾ*"],
+    "meal": ["ಊಟ*", "ಲಂಚ್*"],
+    "work": ["ಕೆಲಸ*", "ಆಫೀಸ್*", "ಆಫೀಸಿ*", "ಕಚೇರಿ*", "ಡ್ಯೂಟಿ*"],
     "nobody_came": ["ಯಾರೂ ಬರಲಿಲ್ಲ*", "ಯಾರೂ ಬಂದಿಲ್ಲ*", "ಯಾರು ಬರಲಿಲ್ಲ*"],
     "not_received": ["ಇನ್ನೂ ಬಂದಿಲ್ಲ*", "ಇನ್ನೂ ಸಿಕ್ಕಿಲ್ಲ*", "ನನಗೆ ಸಿಕ್ಕಿಲ್ಲ*", "ಇನ್ನು ಬಂದಿಲ್ಲ*"],
     "confused": ["ಅರ್ಥ ಆಗ*", "ಅರ್ಥವಾಗ*", "ಗೊತ್ತಾಗ*"],
-    "resend": ["ಮತ್ತೆ ಕಳ*", "ಮತ್ತೆ ಬನ್ನಿ*", "ಇನ್ನೊಮ್ಮೆ ಕಳ*", "ಮತ್ತೊಮ್ಮೆ ಕಳ*", "ಮತ್ತೆ ತನ್ನಿ*", "ಮತ್ತೆ ಡೆಲಿವರಿ*"],
+    "resend": [
+      "ಮತ್ತೆ ಕಳ*", "ಮತ್ತೆ ಬನ್ನಿ*", "ಇನ್ನೊಮ್ಮೆ ಕಳ*", "ಮತ್ತೊಮ್ಮೆ ಕಳ*", "ಮತ್ತೆ ತನ್ನಿ*", "ಮತ್ತೆ ಡೆಲಿವರಿ*",
+      "ಆಮೇಲೆ ಬನ್ನಿ*", "ನಂತರ ಬನ್ನಿ*", "ಆಮೇಲೆ ಕಳಿಸಿ*", "ಆಮೇಲೆ ಕಳುಹಿಸಿ*"
+    ],
     "greeting": ["ನಮಸ್ಕಾರ*", "ನಮಸ್ತೆ*", "ಹಲೋ*", "ಹಾಯ್*", "ಹೇಗಿದ್ದೀರ*"],
     "ask_about": ["ನೀವು ಯಾರು", "ಯಾರು ನೀವು", "ನೀನು ಯಾರು", "ಯಾರು ಮಾತನಾಡ*", "ಯಾರು ಮಾತಾಡ*", "ರೋಬೋ*", "ಬಾಟ್"],
     "ask_where": ["ಎಲ್ಲಿ*", "ಸ್ಟೇಟಸ್*", "ಟ್ರ್ಯಾಕ್*"],
@@ -406,7 +418,8 @@
     "rto_weak": [
       "ವಾಪಸ್", "ವಾಪಾಸ್", "ರಿಟರ್ನ್*", "ರದ್ದು*", "ಕ್ಯಾನ್ಸಲ್*", "ಕ್ಯಾನ್ಸೆಲ್*", "ನನಗೆ ಬೇಡ", "ನಂಗೆ ಬೇಡ", "ನಮಗೆ ಬೇಡ",
       "ಇದು ಬೇಡ", "ಬೇಕಾಗಿಲ್ಲ", "ಬೇಕಿಲ್ಲ", "ಅಗತ್ಯ ಇಲ್ಲ", "ಅಗತ್ಯವಿಲ್ಲ", "ಅವಶ್ಯಕತೆ ಇಲ್ಲ", "ಅಂಗಡಿಯಿಂದ ~ ತಗೊ*",
-      "ಕೊಂಡುಕೊಂಡ*"
+      "ಕೊಂಡುಕೊಂಡ*",
+      "ಮನಸ್ಸು ಬದಲಾ*", "ಮನಸು ಬದಲಾ*", "ಇಷ್ಟ ಆಗಿಲ್ಲ*", "ಇಷ್ಟವಾಗಿಲ್ಲ*"
     ],
     "booking": ["ಬುಕ್", "ಬುಕಿಂಗ್*"],
     "come_back": ["ವಾಪಸ್ ಬರ*", "ವಾಪಸ್ ಬಂದ*", "ವಾಪಾಸ್ ಬರ*", "ತಿರುಗಿ ಬರ*", "ಮನೆಗೆ ಬರ್ತ*"],
@@ -475,10 +488,24 @@
     "delivery_talk": ["ಹಣ*", "ದುಡ್ಡ*", "ಕ್ಯಾಶ್*", "ಪೇಮೆಂಟ್*", "ಚಾರ್ಜ್*", "ಸಮಯ*", "ಟೈಮ್*", "ಟೈಂ*", "ಕೊರಿಯರ್*"]
   },
   "roman": {
+    "before_doing": [
+      "munche", "munchene", "modalu", "modlu", "hogo munche", "hogo modalu", "hoguva munche", "hogokke munche"
+    ],
+    "after_doing": [
+      "mugida mele", "mugidmele", "mugidamele", "mugid mele", "aada mele", "aadmele", "aadamele", "adamele",
+      "aad mele", "banda mele", "bandmele", "bandamele", "band mele", "maadida mele", "madida mele", "nantara",
+      "mugisi", "mugiskondu"
+    ],
+    "breakfast": ["tindi", "thindi"],
+    "meal": ["oota", "uta", "utta"],
+    "work": ["kelasa", "kelsa", "kelasakke", "kelsakke", "officege"],
     "nobody_came": ["yaaru barlilla", "yaaru baralilla", "yaaru bandilla", "yaru barlilla", "yaroo barlilla"],
     "not_received": ["innu bandilla", "inna bandilla", "innu sikkilla", "nanage sikkilla", "innoo bandilla"],
     "confused": ["artha aag*", "arta aag*", "arthavag*", "gottag*"],
-    "resend": ["matte kal*", "matte banni", "innomme kal*", "mattomme kal*", "matte deliver*", "matte tanni"],
+    "resend": [
+      "matte kal*", "matte banni", "innomme kal*", "mattomme kal*", "matte deliver*", "matte tanni", "amele banni",
+      "aamele banni", "nantara banni", "amele kalisi", "aamele kalisi"
+    ],
     "greeting": ["namaskara*", "namaskaara*", "hegidira*", "hegiddira*", "hegideera*"],
     "ask_about": ["neevu yaaru", "neevu yaru", "yaaru neevu", "yaru neevu", "neenu yaaru", "neenu yaru"],
     "ask_where": ["elli", "ellide*", "yelli*", "ellidhe", "elliddi*"],
@@ -558,7 +585,10 @@
       "cancel madi*", "cancel maadi*", "return madi*", "return maadi*", "nandalla", "nannadalla", "parcel beda*",
       "order beda*"
     ],
-    "rto_weak": ["nanage beda", "nange beda", "bekagilla", "bekilla"],
+    "rto_weak": [
+      "nanage beda", "nange beda", "bekagilla", "bekilla", "manasu badal*", "manassu badal*", "ishta aagilla",
+      "ishta agilla"
+    ],
     "address": ["vilasa*", "vilaasa*"],
     "handoff": [
       "call madi", "call maadi", "phone madi", "phone maadi", "maathadbeku*", "matadbeku*", "maatadbeku*",

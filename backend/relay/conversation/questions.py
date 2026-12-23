@@ -27,6 +27,8 @@ WHY = {
 }
 # Topics that need no second thought when they come up again.
 SMALL_TALK = ("greeting", "thanks")
+# Asked beside a day, these still want an answer. "When" and "where" then get the day itself.
+WITH_A_DAY = ("courier", "amount", "what")
 
 
 def topic(parsed: Parsed) -> str | None:

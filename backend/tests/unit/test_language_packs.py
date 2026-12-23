@@ -8,13 +8,15 @@ judge is style: no native speaker has reviewed the ten packs yet.
 
 from __future__ import annotations
 
+import ast
 import re
 from datetime import date, datetime
+from pathlib import Path
 from string import Formatter
 
 import pytest
 
-from relay.conversation import templates
+from relay.conversation import lexicon, templates
 from relay.conversation.languages import packs, supported
 from relay.conversation.lexicon import CORE, ROMAN
 from relay.conversation.nlu import parse
@@ -120,3 +122,16 @@ def test_word_lists_have_known_names_and_shapes(code):
                 assert words and all(isinstance(w, str) and w.strip() for w in words), key
     if PACKS[code].understand:
         assert PACKS[code].locale.endswith("-IN")
+
+
+def test_no_word_list_is_defined_twice():
+    """Written in two blocks of lexicon.py, the second would silently hide the first."""
+    tree = ast.parse(Path(lexicon.__file__).read_text(encoding="utf-8"))
+    names = [
+        key.value
+        for node in tree.body
+        if isinstance(node, (ast.AnnAssign, ast.AugAssign)) and getattr(node.target, "id", "") == "CORE"
+        for key in node.value.keys
+    ]
+    assert len(names) > 100
+    assert [name for name in names if names.count(name) > 1] == []

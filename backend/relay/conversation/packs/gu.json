@@ -98,12 +98,22 @@
     "refused_other": "ડિલિવરી વખતે નકારવામાં આવ્યો"
   },
   "understand": {
+    "school": ["સ્કૂલ*", "શાળા*"],
+    "routine_afternoon": ["જમીને*"],
+    "before_doing": ["પહેલા*", "પહેલાં*"],
+    "after_doing": ["પછી*", "પતે*", "પતાવી*", "પૂરું થાય*", "થી આવી*", "બાદ"],
+    "breakfast": ["નાસ્તો*", "નાસ્તા*"],
+    "meal": ["જમ્યા*", "જમવા*", "લંચ*", "ભોજન*"],
+    "work": ["કામ*", "ઓફિસ*", "ઑફિસ*", "નોકરી*", "ડ્યુટી*"],
     "nobody_came": ["કોઈ આવ્યું ન*", "કોઈ ન આવ્યું*", "કોઈ આવ્યું જ ન*"],
     "not_received": [
       "હજુ આવ્યું નથી*", "હજી આવ્યું નથી*", "હજુ આવ્યો નથી*", "હજુ મળ્યું નથી*", "મને મળ્યું નથી*", "હજુ સુધી નથી*"
     ],
     "confused": ["સમજાયું ન*", "સમજ ન*", "ન સમજ*", "શું કહેવા*"],
-    "resend": ["ફરી મોકલ*", "ફરીથી મોકલ*", "ફરી આવ*", "ફરીથી આવ*", "ફરી લાવ*", "ફરીથી ડિલિવર*"],
+    "resend": [
+      "ફરી મોકલ*", "ફરીથી મોકલ*", "ફરી આવ*", "ફરીથી આવ*", "ફરી લાવ*", "ફરીથી ડિલિવર*", "પછી આવજો*", "પછી આવો*",
+      "પછી મોકલ*"
+    ],
     "greeting": ["નમસ્તે*", "નમસ્કાર*", "હેલો*", "હાય", "કેમ છો*", "મજામાં*"],
     "ask_about": ["તમે કોણ*", "કોણ છો*", "કોણ બોલ*", "તું કોણ*", "રોબોટ*", "બોટ"],
     "ask_where": ["ક્યાં*", "સ્ટેટસ*", "ટ્રેક*"],
@@ -416,7 +426,8 @@
     "rto_weak": [
       "પાછું", "પાછુ", "પાછો", "પરત", "રિટર્ન*", "રીટર્ન*", "રદ", "કેન્સલ*", "કૅન્સલ*", "નથી જોઈત*", "નથી જોઇત*",
       "જોઈતું નથી", "જોઈતો નથી", "જોઇતું નથી", "જોઇતો નથી", "જોઈતું જ નથી", "નહીં જોઈએ", "નહિ જોઈએ", "નહી જોઈએ",
-      "નહીં જોઇએ", "જરૂર નથી", "જરૂર જ નથી", "દુકાનેથી ~ લઈ*", "ખરીદી લીધ*"
+      "નહીં જોઇએ", "જરૂર નથી", "જરૂર જ નથી", "દુકાનેથી ~ લઈ*", "ખરીદી લીધ*",
+      "મન બદલ*", "વિચાર બદલ*", "ગમ્યું નથી*", "નથી ગમ્યું*"
     ],
     "booking": ["બુક", "બુકિંગ*"],
     "come_back": ["પાછા આવ*", "પાછો આવ*", "પાછી આવ*", "ફરી આવ*"],
@@ -495,6 +506,12 @@
     ]
   },
   "roman": {
+    "routine_afternoon": ["jamine", "jaminey"],
+    "before_doing": ["pehla", "pahela", "pehela", "pela", "pehlaa", "pehle"],
+    "after_doing": ["pachi", "pachhi", "patya", "patavi*", "pati jaay", "pati jay", "thi aavi*", "puru thaya"],
+    "breakfast": ["nasto", "nasta"],
+    "meal": ["jamya", "jamva", "bhojan"],
+    "work": ["kaam", "nokri"],
     "nobody_came": ["koi aavyu n*", "koi avyu n*", "koi na aavyu", "koi aavyu j n*"],
     "not_received": [
       "haju aavyu nathi", "haji aavyu nathi", "haju avyu nathi", "haju malyu nathi", "mane malyu nathi",
@@ -502,7 +519,8 @@
     ],
     "confused": ["samjayu na*", "samaj na*", "na samj*"],
     "resend": [
-      "fari mokl*", "farithi mokl*", "fari mokal*", "farithi mokal*", "fari aav*", "farithi aav*"
+      "fari mokl*", "farithi mokl*", "fari mokal*", "farithi mokal*", "fari aav*", "farithi aav*",
+      "pachi aavjo", "pachhi aavjo", "pachi avjo", "pachi moklo", "pachi mokljo"
     ],
     "greeting": ["kem cho*", "kem chho*", "majama"],
     "ask_about": ["tame kon*", "kon cho*", "kon chho*", "kon bole*"],
@@ -609,7 +627,8 @@
     ],
     "rto_weak": [
       "nathi joitu", "nathi joito", "nathi joiti", "nathi joytu", "nathi joyto", "joitu nathi", "joito nathi",
-      "jarur nathi"
+      "jarur nathi",
+      "man badal*", "vichar badal*"
     ],
     "address": ["sarnam*"],
     "handoff": [

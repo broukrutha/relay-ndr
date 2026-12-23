@@ -2,6 +2,28 @@
 
 Updated 23 December 2026. [Product page](https://relay-ndr.vercel.app/) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## Reading daily life, and the first live model results, 23 December
+
+The Sarvam model was switched on for the live site and given unusual messages in practice chats. It answered each one in 0.6 to 1.9 seconds, but it read only **3 of 19** as meant, and gave no answer to 11. Two meanings were plainly wrong. Nothing was booked wrongly, because a day the model reads is only offered. Two causes were found. Relay hid too many harmless words before sending ("khana", "vachaka"), and the instructions did not say that "after work" means the evening. Relay's own rules had the same gap: in 84 new messages of this kind they read 3 completely. They understood the day but not the time.
+
+What changed:
+
+- **A time told by routine is read without the model** in all 14 languages: "after work", "before I leave for office", "khana khane ke baad", "office nundi vachaka", "வேலை முடிஞ்சு", "काम के बाद". A meeting or an exam says nothing about the time, so Relay asks.
+- **A change of mind is read as a return** ("mera mann badal gaya", "nachaledu", "pidikala"), which still needs the customer's yes. "I don't want it today" refuses the day, not the parcel. "I changed my mind, deliver it tomorrow" stays a delivery.
+- **A question beside a day gets its answer too.** "Tomorrow evening, how much is it?" gives the amount and then offers the evening. "Who will bring it tomorrow?" names the delivery person.
+- **The model gets clearer instructions** with a description of each meaning and nine examples. About 5,300 more everyday words may reach it. Names stay hidden.
+
+Checked on this branch:
+
+- **Suite:** 2,675 passed, 1 skipped (the private replay, run separately). `ruff check .` clean. **Private replay:** 300 / 300.
+- **New messages, each set written before it was run once:** 78 of 90 read correctly, then 55 of 61 (90%). Five expectations in the first set were themselves wrong and were corrected afterwards; the scores are from before that. The reply was in the right language in all 151. All are now permanent tests.
+- **Names:** compared with public lists of about 4,600 Indian names and 2,200 places. Those that can still pass are everyday words as well, such as "badal" (change), "doctor", "city" or the names of days.
+- **Fuzzing:** 240 / 240 random conversations of up to 18 messages, with faults and crashes.
+- **Browser:** 121 checks of the chat and the desk on computer and phone.
+- **Live TMS sandbox:** 13 / 13 scenarios on 23 Dec 2026, about 11:04 UTC.
+
+Not shown by these checks: how well the model reads with the new instructions. This environment cannot reach Sarvam, so that is measured on the live site after release.
+
 ## Natural chat and the order card, 23 December
 
 A customer typed "Aftrnn" and "Madhyanam" in a practice chat. Relay did not understand the first, answered the second in English, and offered an afternoon that had already closed, again and again. The chat also showed no picture and no delivery person. What changed:
@@ -101,7 +123,7 @@ See [the verification record](evidence.md) for commands, the rubric map and earl
 | Docker image build | No Docker daemon in this environment | `docker compose build` on a machine with Docker |
 | Notifications on real devices | This environment reaches no push service and no Gmail server | On production: switch on **Updates** on a phone, enter an email address, close the chat and reply from the desk |
 | Native-language wording | No native-speaker review in any language except English | Review `relay/conversation/templates.py`, `lexicon.py`, `stop_words.py` and `packs/*.json` |
-| Live model (Sarvam) | No key and no network access to Sarvam here; default mode is offline rules | Set `MODEL_MODE=sarvam` and `SARVAM_API_KEY`, then write unusual messages in a practice chat and compare the desk's record |
+| Live model (Sarvam) with the new instructions | Works on the live site. This environment cannot reach Sarvam, so the change is not measured yet | After release, write unusual messages in a practice chat and compare the desk's record |
 | Product photos | The TMS sends a name and a SKU, no picture. Relay shows a labelled drawing | Each brand enters its picture address in **Brand settings** |
 | Delivery person | The TMS sends no courier name or number | An operator enters them on the desk, or the courier system gets a feed |
 
@@ -119,7 +141,7 @@ Either way Relay stops messaging at once, cancels unsent writes and waits for th
 ## Remaining risks
 
 1. **Scheduled work can lag.** Once deployed from main, GitHub Actions requests maintenance every five minutes on the production project. Jobs may run late or be skipped. Open chats and the desk also advance work. Keep a resident worker for strict time targets and continuous tenant polling.
-2. **Rules tuned on the samples.** 300/300 is agreement on the development set. On messages written separately and scored once before any tuning, the parser read 418 of 470 correctly in the ten newer languages (89%), and between 78 and 86 of 100 in English, Hinglish, Hindi and Tamil. Short everyday messages did better on the latest set, 126 of 140 (90%). Unseen phrasing usually ends in a clarifying question or a hand-off to the desk.
+2. **Rules tuned on the samples.** 300/300 is agreement on the development set. On messages written separately and scored once before any tuning, the parser read 418 of 470 correctly in the ten newer languages (89%), and between 78 and 86 of 100 in English, Hinglish, Hindi and Tamil. Short everyday messages did better on the latest sets, 126 of 140 and 55 of 61 (90% each). Unseen phrasing usually ends in a clarifying question or a hand-off to the desk.
 3. **Shared operator token.** The desk spans all tenants with one bearer token. That token also books, returns and changes brand settings, and the record says "operator", not which one. The desk page swaps the token for a 12-hour session that scripts cannot read. Production still needs named operator identities and expiring customer links.
 4. **Evaluator endpoints are public while enabled.** Each conversation uses its own TMS key and a bad key is refused, but conversations accumulate in the database. Disable `ENABLE_EVAL_ENDPOINTS` after the evaluation and apply a retention policy.
 5. **City on a moved address.** A labelled city, or a well-known city between commas ("..., Pune 411014"), replaces the original and appears in the confirmation. A smaller town without a label may keep the old city. Review ambiguous moves before confirming.

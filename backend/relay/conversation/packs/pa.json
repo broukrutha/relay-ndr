@@ -97,10 +97,21 @@
     "refused_other": "ਡਿਲੀਵਰੀ ਵੇਲੇ ਇਨਕਾਰ ਕੀਤਾ ਗਿਆ"
   },
   "understand": {
+    "school": ["ਸਕੂਲ*"],
+    "before_doing": ["ਤੋਂ ਪਹਿਲਾਂ*", "ਤੋਂ ਪਹਿਲੇ*", "ਪਹਿਲਾਂ*"],
+    "after_doing": [
+      "ਤੋਂ ਬਾਅਦ*", "ਬਾਅਦ*", "ਮਗਰੋਂ*", "ਤੋਂ ਆ ਕੇ*", "ਤੋਂ ਆਕੇ*", "ਖਾ ਕੇ*", "ਮੁਕਾ ਕੇ*", "ਖਤਮ ਕਰ*", "ਖ਼ਤਮ ਕਰ*"
+    ],
+    "breakfast": ["ਨਾਸ਼ਤਾ*", "ਨਾਸ਼ਤੇ*"],
+    "meal": ["ਰੋਟੀ*", "ਲੰਚ*", "ਖਾਣਾ", "ਖਾਣੇ"],
+    "work": ["ਕੰਮ*", "ਦਫ਼ਤਰ*", "ਦਫਤਰ*", "ਆਫਿਸ*", "ਆਫ਼ਿਸ*", "ਡਿਊਟੀ*"],
     "nobody_came": ["ਕੋਈ ਨਹੀਂ ਆਇਆ*", "ਕੋਈ ਆਇਆ ਨਹੀਂ*", "ਕੋਈ ਆਇਆ ਹੀ ਨਹੀਂ*"],
     "not_received": ["ਅਜੇ ਤੱਕ ਨਹੀਂ*", "ਹਾਲੇ ਤੱਕ ਨਹੀਂ*", "ਮੈਨੂੰ ਨਹੀਂ ਮਿਲਿਆ*", "ਆਰਡਰ ~ ਨਹੀਂ ਮਿਲਿਆ*"],
     "confused": ["ਸਮਝ ਨਹੀਂ*", "ਕੀ ਮਤਲਬ*", "ਸਮਝਿਆ ਨਹੀਂ*"],
-    "resend": ["ਦੁਬਾਰਾ ਭੇਜ*", "ਫਿਰ ਤੋਂ ਭੇਜ*", "ਫੇਰ ਭੇਜ*", "ਦੁਬਾਰਾ ਆ*", "ਦੁਬਾਰਾ ਲਿਆ*", "ਮੁੜ ਭੇਜ*", "ਦੁਬਾਰਾ ਡਿਲੀਵਰ*"],
+    "resend": [
+      "ਦੁਬਾਰਾ ਭੇਜ*", "ਫਿਰ ਤੋਂ ਭੇਜ*", "ਫੇਰ ਭੇਜ*", "ਦੁਬਾਰਾ ਆ*", "ਦੁਬਾਰਾ ਲਿਆ*", "ਮੁੜ ਭੇਜ*", "ਦੁਬਾਰਾ ਡਿਲੀਵਰ*",
+      "ਬਾਅਦ ਵਿੱਚ ਆ*", "ਬਾਅਦ ਚ ਆ*", "ਬਾਅਦ ਵਿੱਚ ਭੇਜ*"
+    ],
     "greeting": ["ਸਤ ਸ੍ਰੀ ਅਕਾਲ*", "ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ*", "ਨਮਸਤੇ*", "ਹੈਲੋ*", "ਹਾਏ", "ਕੀ ਹਾਲ*", "ਕਿਵੇਂ ਹੋ*"],
     "ask_about": ["ਤੁਸੀਂ ਕੌਣ*", "ਕੌਣ ਹੋ*", "ਕੌਣ ਬੋਲ*", "ਤੂੰ ਕੌਣ*", "ਰੋਬੋਟ*", "ਬੋਟ"],
     "ask_where": ["ਕਿੱਥੇ*", "ਕਿੱਧਰ*", "ਕਿੱਥੋਂ*", "ਸਟੇਟਸ*"],
@@ -370,7 +381,8 @@
     ],
     "rto_weak": [
       "ਵਾਪਸ", "ਵਾਪਿਸ", "ਰਿਟਰਨ*", "ਰੱਦ", "ਕੈਂਸਲ*", "ਕੈਂਸਿਲ*", "ਨਹੀਂ ਚਾਹੀਦ*", "ਨਹੀ ਚਾਹੀਦ*", "ਨਈਂ ਚਾਹੀਦ*", "ਨੀ ਚਾਹੀਦ*",
-      "ਚਾਹੀਦਾ ਨਹੀਂ", "ਚਾਹੀਦਾ ਹੀ ਨਹੀਂ", "ਲੋੜ ਨਹੀਂ", "ਲੋੜ ਨੀ", "ਜ਼ਰੂਰਤ ਨਹੀਂ", "ਦੁਕਾਨ ਤੋਂ ~ ਲੈ*", "ਖਰੀਦ ਲਿਆ*"
+      "ਚਾਹੀਦਾ ਨਹੀਂ", "ਚਾਹੀਦਾ ਹੀ ਨਹੀਂ", "ਲੋੜ ਨਹੀਂ", "ਲੋੜ ਨੀ", "ਜ਼ਰੂਰਤ ਨਹੀਂ", "ਦੁਕਾਨ ਤੋਂ ~ ਲੈ*", "ਖਰੀਦ ਲਿਆ*",
+      "ਮਨ ਬਦਲ*"
     ],
     "booking": ["ਬੁੱਕ", "ਬੁਕਿੰਗ*"],
     "come_back": ["ਵਾਪਸ ਆ*", "ਵਾਪਿਸ ਆ*", "ਮੁੜ ਆ*", "ਮੁੜ ਕੇ ਆ*"],
@@ -430,10 +442,19 @@
     "delivery_talk": ["ਪੈਸੇ", "ਪੈਸਾ", "ਕੈਸ਼*", "ਨਕਦ*", "ਪੇਮੈਂਟ*", "ਚਾਰਜ*", "ਸਮਾਂ", "ਸਮੇਂ", "ਟਾਈਮ*", "ਕੋਰੀਅਰ*"]
   },
   "roman": {
+    "before_doing": ["ton pehla", "ton pehlan", "ton pehlaan", "to pehla", "to pehlan", "ton pehle", "to pehle"],
+    "after_doing": [
+      "to baad", "ton baad", "ton bad", "to bad", "tohn baad", "magron", "magro", "ton aa ke", "to aa ke", "muka ke"
+    ],
+    "meal": ["roti"],
+    "work": ["kam", "kamm"],
     "nobody_came": ["koi nahi aaya", "koi ni aaya", "koi aaya nahi"],
     "not_received": ["aje tak nahi*", "haale tak nahi*", "mainu nahi milea*", "mainu nahi mileya*"],
     "confused": ["ki matlab*", "samajh nahi*"],
-    "resend": ["fer bhej*", "pher bhej*", "mud bhej*", "dubara leao", "dobara leao"],
+    "resend": [
+      "fer bhej*", "pher bhej*", "mud bhej*", "dubara leao", "dobara leao", "baad vich aao", "baad ch aao",
+      "baad vich aana", "baad ch bhejo"
+    ],
     "greeting": ["sat sri akal*", "sat shri akal*", "satsriakal", "ki haal*", "kiddan", "kiven ho"],
     "ask_about": ["tusi kaun*", "tusi kon*", "tussi kaun*"],
     "ask_where": ["kithe*", "kitthe*", "kithey*", "kithey"],

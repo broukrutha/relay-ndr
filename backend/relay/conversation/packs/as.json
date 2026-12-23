@@ -98,10 +98,18 @@
     "refused_other": "ডেলিভাৰীৰ সময়ত ল'বলৈ অস্বীকাৰ কৰা হৈছিল"
   },
   "understand": {
+    "school": ["স্কুল*"],
+    "before_doing": ["যোৱাৰ আগতে*", "যোৱাৰ আগত*", "ওলোৱাৰ আগতে*"],
+    "after_doing": ["পিছত*", "পাছত*", "পৰা আহি*", "শেষ হলে*", "শেষ হ'লে*", "শেষ কৰি*", "খাই*"],
+    "meal": ["খোৱাৰ*", "ভাত", "লাঞ্চ*"],
+    "work": ["অফিচ*", "কাম*", "ডিউটি*"],
     "nobody_came": ["কোনো অহা নাই*", "কোনো নাহিল*", "কোনেও অহা নাই*"],
     "not_received": ["এতিয়াও অহা নাই*", "এতিয়াও পোৱা নাই*", "পোৱা নাই*"],
     "confused": ["বুজি নাপ*", "বুজা নাই*", "বুজি পোৱা নাই*"],
-    "resend": ["আকৌ পঠা*", "আকৌ আহ*", "আকৌ আন*", "পুনৰ পঠা*", "আকৌ ডেলিভাৰী*"],
+    "resend": [
+      "আকৌ পঠা*", "আকৌ আহ*", "আকৌ আন*", "পুনৰ পঠা*", "আকৌ ডেলিভাৰী*", "পিছত আহক*", "পিছত আহিব*", "পাছত আহিব*",
+      "পিছত পঠিয়া*"
+    ],
     "greeting": ["নমস্কাৰ*", "হেল্লো*", "হেলো*", "কেনে আছ*"],
     "ask_about": ["আপুনি কোন*", "কোন আপুনি", "তুমি কোন*", "কোনে কৈছ*", "ৰবট*", "বট"],
     "ask_where": ["ক'ত*", "কত আছে", "কোনখিনিত*"],
@@ -328,7 +336,8 @@
     ],
     "rto_weak": [
       "বাতিল*", "কেঞ্চেল*", "কেনচেল*", "কেন্সেল*", "ঘূৰাই", "উভতাই", "ৰিটাৰ্ণ*", "ৰিটাৰ্ন*", "নালাগে", "নেলাগে",
-      "প্ৰয়োজন নাই", "দৰকাৰ নাই", "কিনিলোঁ", "কিনি ল'লো*", "কিনি পেলালো*"
+      "প্ৰয়োজন নাই", "দৰকাৰ নাই", "কিনিলোঁ", "কিনি ল'লো*", "কিনি পেলালো*",
+      "মন সলনি*"
     ],
     "booking": ["বুক", "বুকিং*"],
     "come_back": ["উভতি আহ*", "ঘূৰি আহ*", "ঘৰলৈ উভতি*"],
@@ -392,11 +401,19 @@
     "delivery_talk": ["টকা*", "কেচ*", "পেমেণ্ট*", "চাৰ্জ*", "সময়*", "টাইম*", "কুৰিয়াৰ*"]
   },
   "roman": {
+    "rto_weak": ["mon xoloni*", "mon soloni*"],
+    "before_doing": ["juwar agot*", "jowar agot*", "jua agot*"],
+    "after_doing": [
+      "pora ahi", "pora aahi", "pisot", "pisat", "pasot", "shekh hole", "hekh hole", "xekh hole", "shesh hole",
+      "sekh hole", "shekh kori", "khai uthi"
+    ],
+    "meal": ["khuwar", "khowar", "bhat"],
+    "work": ["officer", "officor", "ofisor", "kaam"],
     "not_wanted": ["mok nalage", "mok nelage", "nalage mok", "darkar nai", "dorkar nai"],
     "nobody_came": ["kunu oha nai", "kunu nahil", "kono oha nai"],
     "not_received": ["etiyau oha nai", "etiyao oha nai", "etiyau powa nai", "powa nai"],
     "confused": ["buji nap*", "buja nai", "buji powa nai"],
-    "resend": ["akou potha*", "akou patha*", "akou aah*", "punor potha*"],
+    "resend": ["akou potha*", "akou patha*", "akou aah*", "punor potha*", "pisot aahok", "pisot ahibo", "pasot ahibo"],
     "greeting": ["nomoskar*", "namaskar*", "kene ase", "kene asa"],
     "ask_about": ["apuni kon*", "tumi kon*"],
     "ask_where": ["kot ase*", "kot ache*", "kot aase*", "kot pale*"],
@@ -407,7 +424,7 @@
     "contact_words": ["kon", "naam", "diyok"],
     "ask_time": ["ketiya*", "ketia*", "kiman bojat*", "kiman somoy*"],
     "today": ["aji", "aaji", "ajiye", "azi"],
-    "tomorrow": ["kailoi", "kaliloi", "kailoike", "ahakali", "kailole", "kaloi"],
+    "tomorrow": ["kailoi", "kaliloi", "kailoike", "ahakali", "kailole", "kaloi", "kaile", "kailai"],
     "day_after": ["porohiloi", "porhiloi", "porohi loi", "poruhiloi", "porohiloike"],
     "yesterday": ["kali", "juakali"],
     "morning": ["puwa*", "pua*", "ratipuwa*", "ratipua*", "rati puwa", "rati pua"],

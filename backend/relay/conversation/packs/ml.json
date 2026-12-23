@@ -98,10 +98,22 @@
     "refused_other": "ഡെലിവറി സമയത്ത് നിരസിച്ചു"
   },
   "understand": {
+    "school": ["സ്കൂൾ*", "സ്കൂളി*"],
+    "before_doing": ["മുമ്പ്*", "മുൻപ്*", "മുന്നെ", "മുന്നേ"],
+    "after_doing": [
+      "കഴിഞ്ഞ്*", "കഴിഞ്ഞു*", "കഴിഞ്ഞിട്ട്*", "കഴിഞ്ഞാൽ*", "ശേഷം*", "വന്നിട്ട്*", "വന്നാൽ*", "വന്നതിന്*",
+      "തീർന്നിട്ട്*", "തീർന്നാൽ*"
+    ],
+    "breakfast": ["പ്രാതൽ*", "ബ്രേക്ക്ഫാസ്റ്റ്*"],
+    "meal": ["ഊണ്*", "ചോറ്*", "ഭക്ഷണ*", "ലഞ്ച്*"],
+    "work": ["ജോലി*", "ഓഫീസ്*", "ഓഫീസി*", "ഓഫിസ്*", "ഓഫിസി*", "ഡ്യൂട്ടി*", "പണി*"],
     "nobody_came": ["ആരും വന്നില്ല*"],
     "not_received": ["ഇതുവരെ വന്നില്ല*", "ഇതുവരെ കിട്ടിയില്ല*", "കിട്ടിയില്ല*", "ഇനിയും വന്നില്ല*"],
     "confused": ["മനസ്സിലായില്ല*", "മനസിലായില്ല*", "എന്താ ഉദ്ദേശി*"],
-    "resend": ["വീണ്ടും അയ*", "വീണ്ടും വര*", "വീണ്ടും കൊണ്ടു*", "ഒന്നുകൂടി അയ*", "ഒന്നൂടെ അയ*", "വീണ്ടും ഡെലിവറി*"],
+    "resend": [
+      "വീണ്ടും അയ*", "വീണ്ടും വര*", "വീണ്ടും കൊണ്ടു*", "ഒന്നുകൂടി അയ*", "ഒന്നൂടെ അയ*", "വീണ്ടും ഡെലിവറി*",
+      "പിന്നെ വരൂ*", "പിന്നീട് വരൂ*", "പിന്നീട് അയക്*", "പിന്നെ അയക്*"
+    ],
     "greeting": ["നമസ്കാരം*", "നമസ്തേ*", "ഹലോ*", "ഹായ്*", "സുഖമാണോ*"],
     "ask_about": [
       "നിങ്ങൾ ആര*", "ആരാണ് നിങ്ങൾ", "ആരാ നിങ്ങൾ", "നീ ആരാ*", "ആരാണ് സംസാരിക്ക*", "ആരാ സംസാരിക്ക*", "റോബോ*", "ബോട്ട്"
@@ -428,7 +440,8 @@
     "rto_weak": [
       "തിരിച്ച്", "തിരികെ", "റിട്ടേൺ*", "റദ്ദ്*", "ക്യാൻസൽ*", "കാൻസൽ*", "എനിക്ക് വേണ്ട", "എനിക്കു വേണ്ട",
       "എനിക്കിത് വേണ്ട", "എനിക്ക് ഇത് വേണ്ട", "ഞങ്ങൾക്ക് വേണ്ട", "ഇത് വേണ്ട", "ഇനി വേണ്ട", "ആവശ്യമില്ല",
-      "ആവശ്യം ഇല്ല", "കടയിൽ നിന്ന് ~ വാങ്ങി*", "വേറെ വാങ്ങി*"
+      "ആവശ്യം ഇല്ല", "കടയിൽ നിന്ന് ~ വാങ്ങി*", "വേറെ വാങ്ങി*",
+      "മനസ്സ് മാറി*", "മനസ് മാറി*", "ഇഷ്ടപ്പെട്ടില്ല*", "ഇഷ്ടമായില്ല*"
     ],
     "booking": ["ബുക്ക്", "ബുക്കിംഗ്*", "ബുക്കിങ്*"],
     "come_back": ["തിരിച്ചു വര*", "തിരിച്ച് വര*", "തിരികെ വര*", "തിരിച്ചെത്ത*", "തിരികെ എത്ത*"],
@@ -506,13 +519,23 @@
     "delivery_talk": ["പണ*", "പൈസ*", "കാശ്*", "ക്യാഷ്*", "പേയ്മെന്റ്*", "ചാർജ്*", "സമയ*", "ടൈം*", "കൊറിയർ*"]
   },
   "roman": {
+    "before_doing": ["munpu", "munpe", "munp", "munne", "mumbu", "mumbe", "mumb", "munbu", "munbe"],
+    "after_doing": [
+      "kazhinju", "kazhinj", "kazhinjal", "kazhinjitt*", "kazhinjaal", "vannittu", "vannitt", "vannal", "vannaal",
+      "shesham", "theernnitt*"
+    ],
+    "meal": ["oonu", "oon", "choru", "bhakshanam"],
+    "work": ["joli", "jolikku", "joliku", "pani"],
     "nobody_came": ["aarum vannilla*", "arum vannilla*"],
     "not_received": [
       "ithuvare vannilla", "ithuvare kittiyilla", "kittiyilla", "ithu vare vannilla", "ithu vare kittiyilla"
     ],
     "confused": ["manasilayilla*", "manassilayilla*", "manasilaayilla*"],
     "thanks": ["nanni", "nani undu"],
-    "resend": ["veendum aya*", "veendum var*", "veendum kond*", "onnukoodi aya*", "onnoode aya*", "veendum deliver*"],
+    "resend": [
+      "veendum aya*", "veendum var*", "veendum kond*", "onnukoodi aya*", "onnoode aya*", "veendum deliver*",
+      "pinne varu", "pinneed varu", "pinne varoo", "pinneedu varu", "pinne ayakku"
+    ],
     "greeting": ["namaskaram*", "namaskaaram*", "sukhamano*", "sugamano*", "enthokke und*"],
     "ask_about": ["ningal aaranu", "ningal aara", "aaranu ningal", "nee aara", "ningal aaraa"],
     "ask_where": ["evide*", "evideyaa*", "evda", "evidaa*", "evdeya*"],
@@ -612,7 +635,8 @@
     ],
     "rto_weak": [
       "enikku venda", "enikk venda", "enik venda", "ithu venda", "aavashyamilla", "avashyamilla", "enikkini venda",
-      "enikk ini venda", "enikku ini venda", "ini venda"
+      "enikk ini venda", "enikku ini venda", "ini venda",
+      "manassu maari", "manasu mari", "ishtapettilla", "ishtamayilla"
     ],
     "address": ["vilasam*", "vilaasam*"],
     "handoff": [

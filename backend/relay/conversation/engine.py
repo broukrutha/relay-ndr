@@ -544,7 +544,7 @@ class Engine:
         if parsed.has_fields and intent != "rto":
             if flow != "reattempt":
                 conv.workflow, conv.state, conv.draft = "reattempt", "collecting", {}
-            return self._decide(session, conv, ndr, parsed)
+            return self._answer_too(session, conv, ndr, questions.topic(parsed), self._decide(session, conv, ndr, parsed))
         if intent == "prepaid" and flow != "prepaid":
             # A new payment request always needs its own explicit confirmation.
             flow, conv.state = "prepaid", "collecting"
@@ -636,6 +636,20 @@ class Engine:
             return key, {**values, "first": lead}, None
         key, values, _ = self._open_question(session, conv)
         return key, {**values, "lead": [lead]}, None
+
+    def _answer_too(self, session: Session, conv: Conversation, ndr: Ndr, topic: str | None, decided: tuple):
+        """"tomorrow evening, how much is it?": the day is taken up as always, and
+        the question is answered in front of that reply, once."""
+        key, values, action_id = decided
+        draft = dict(conv.draft or {})
+        told = list(draft.get("told", ()))
+        open_still = key and not action_id and conv.state in ("opened", "collecting", "awaiting_confirmation")
+        if topic not in questions.WITH_A_DAY or topic in told or not open_still or "lead" in values:
+            return decided
+        conv.draft = {**draft, "told": [*told, topic]}
+        lead = self._reply_to(session, conv, ndr, topic)
+        extra = {"first": lead} if lead[0] == "courier_known" else {"lead": [lead]}
+        return key, {**values, **extra}, None
 
     def _reply_to(self, session: Session, conv: Conversation, ndr: Ndr, topic: str) -> tuple[str, dict[str, Any]]:
         if topic == "amount" and session.scalar(
