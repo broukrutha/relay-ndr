@@ -6,6 +6,21 @@ const esc = (x) => String(x ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeA
 const languages = JSON.parse($("languageList").textContent);
 const byCode = Object.fromEntries(languages.map((l) => [l.code, l]));
 
+/* ---- Words: the chat page writes in the language of the conversation ---- */
+const english = JSON.parse($("words").textContent);
+let words = english; // the desk stays in English
+const t = (key, values = {}) => (words.text[key] ?? english.text[key]).replace(/\{(\w+)\}/g, (_, name) => values[name] ?? "");
+/* Text that never changes by itself: data-t is the text, data-t-label the spoken name, data-t-hint the placeholder. */
+function dress() {
+  for (const el of document.querySelectorAll("[data-t]")) el.textContent = t(el.dataset.t);
+  for (const el of document.querySelectorAll("[data-t-label]")) {
+    el.setAttribute("aria-label", t(el.dataset.tLabel));
+    if (el.hasAttribute("title")) el.title = t(el.dataset.tLabel);
+  }
+  for (const el of document.querySelectorAll("[data-t-hint]")) el.placeholder = t(el.dataset.tHint);
+}
+dress();
+
 /* ---- Motion: transform and opacity only, run by the compositor ---- */
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
@@ -100,12 +115,14 @@ const icon = (name) => '<svg class="icon" aria-hidden="true"><use href="#' + nam
 const IST = { timeZone: "Asia/Kolkata" };
 const clock = (x) => new Date(x).toLocaleTimeString("en-IN", { ...IST, hour: "2-digit", minute: "2-digit", hour12: false });
 const dateOf = (x) => new Date(x).toLocaleDateString("en-CA", IST); // 2027-01-09
-const longDay = (iso) =>
-  new Date(iso + "T00:00:00Z").toLocaleDateString("en-IN", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
+function longDay(iso) {
+  const day = new Date(iso + "T00:00:00Z"); // written as in Relay's messages, whatever the browser knows
+  return words.days[(day.getUTCDay() + 6) % 7] + words.comma + day.getUTCDate() + " " + words.months[day.getUTCMonth()];
+}
 function dayName(iso) {
   const today = dateOf(Date.now());
   const yesterday = dateOf(Date.now() - 864e5);
-  return iso === today ? "Today" : iso === yesterday ? "Yesterday" : longDay(iso);
+  return iso === today ? t("today") : iso === yesterday ? t("yesterday") : longDay(iso);
 }
 
 /* ---- Requests ---- */
@@ -130,13 +147,13 @@ async function request(url, { body, method, signal, keepalive, timeout = 30000 }
     });
   } catch (e) {
     if (signal?.aborted) throw e;
-    throw new Problem(navigator.onLine ? "Relay did not answer. Try again." : "You are offline.", 0);
+    throw new Problem(navigator.onLine ? t("no_answer") : t("offline"), 0);
   }
   if (res.status === 204) return null;
   const data = await res.json().catch(() => null);
   if (res.ok && data) return data;
-  const why = data?.detail;
-  throw new Problem(typeof why === "string" && why.includes(" ") ? why : "Something went wrong (" + res.status + "). Try again.", res.status);
+  const why = data?.detail; // the server explains itself in English
+  throw new Problem(words === english && typeof why === "string" && why.includes(" ") ? why : t(res.status === 429 ? "too_many" : "wrong"), res.status);
 }
 const newRef = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
 
@@ -279,14 +296,10 @@ function notifications({ base, scope, button }) {
     $("pushSwitch").checked = on;
     $("pushSwitch").disabled = !pushWorks || (blocked && !on);
     $("pushNote").textContent = on
-      ? "On. You get a notification when you are not looking at this page."
+      ? t("push_on")
       : !pushWorks
-        ? onIphone
-          ? "On an iPhone, first add this page to your Home Screen from the Share menu, then open it from there."
-          : "This browser cannot show notifications."
-        : blocked
-          ? "Notifications are blocked for this site. Allow them in your browser's site settings, then reload."
-          : "Shown by your phone or computer, even when this page is closed.";
+        ? t(onIphone ? "push_iphone" : "push_none")
+        : t(blocked ? "push_blocked" : "push_off");
     $("soundSwitch").checked = soundOn();
     const email = known;
     $("emailPart").hidden = !email;
@@ -309,7 +322,7 @@ function notifications({ base, scope, button }) {
     await show();
   }
   async function turnOn() {
-    if ((await Notification.requestPermission()) !== "granted") throw new Problem("Your browser did not allow notifications.");
+    if ((await Notification.requestPermission()) !== "granted") throw new Problem(t("push_refused"));
     known ||= await request(base() + "/alerts");
     await navigator.serviceWorker.register("/sw.js");
     const worker = await navigator.serviceWorker.ready;
@@ -323,7 +336,7 @@ function notifications({ base, scope, button }) {
     try {
       sub ||= await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
     } catch {
-      throw new Problem("This browser could not reach its notification service. Try again, or use email.");
+      throw new Problem(t("push_unreached"));
     }
     known = await request(base() + "/alerts/push", { body: plain(sub) });
     localStorage.setItem(flag(), "on");
@@ -357,13 +370,17 @@ function notifications({ base, scope, button }) {
     during(e.submitter || $("sendCode"), "emailNote", async () => {
       known = await request(base() + "/alerts/email", { body: { address: $("address").value.trim() } });
       $("codeForm").dataset.sent = "yes";
-      say("emailNote", "Code sent to " + known.sent_to + ". It works for 10 minutes.");
+      say("emailNote", t("code_sent", { address: known.sent_to }));
     }).then(() => $("codeForm").hidden || $("code").focus());
   };
   $("codeForm").onsubmit = (e) => {
     e.preventDefault();
     during(e.submitter || $("useCode"), "emailNote", async () => {
-      known = await request(base() + "/alerts/email/confirm", { body: { code: $("code").value.trim() } });
+      try {
+        known = await request(base() + "/alerts/email/confirm", { body: { code: $("code").value.trim() } });
+      } catch (e) {
+        throw e.status === 409 && words !== english ? new Problem(t("code_wrong"), 409) : e;
+      }
       $("codeForm").dataset.sent = "";
       $("code").value = $("address").value = "";
     });
@@ -422,16 +439,16 @@ function lines(messages, { mine, read, name, lang, more = () => "" }) {
     const own = mine(m);
     const follows = last && last.actor === m.actor && new Date(m.at) - new Date(last.at) < 3e5;
     const [mark, word] =
-      !own || m.state === "failed" ? [] : m.state === "sending" ? ["i-wait", "Sending"] : m.id <= read ? ["i-read", "Read"] : ["i-sent", "Sent"];
+      !own || m.state === "failed" ? [] : m.state === "sending" ? ["i-wait", t("sending")] : m.id <= read ? ["i-read", t("read")] : ["i-sent", t("sent")];
     const from = follows ? "" : name(m);
     rows.push([
       m.ref || m.id,
       '<div class="line ' + m.actor + (own ? " mine" : "") + (follows ? " follows" : "") + '"><div class="bubble">' +
         (from ? "<b>" + esc(from) + "</b>" : "") +
         '<p dir="auto"' + (m.actor === "bot" ? ' lang="' + esc(lang) + '"' : "") + ">" + esc(m.text) + "</p>" +
-        '<span class="meta">' + (m.voice || m.channel === "voice" ? icon("i-mic") + '<span class="hide">By voice,</span>' : "") + clock(m.at) +
-        (mark ? '<span title="' + word + '">' + icon(mark) + '<span class="hide">' + word + "</span></span>" : "") + "</span></div>" +
-        (m.state === "failed" ? '<button class="again" type="button" data-again="' + m.ref + '">' + esc(m.why) + " <u>Send again</u></button>" : "") +
+        '<span class="meta">' + (m.voice || m.channel === "voice" ? icon("i-mic") + '<span class="hide">' + t("by_voice") + "</span>" : "") + clock(m.at) +
+        (mark ? '<span title="' + esc(word) + '">' + icon(mark) + '<span class="hide">' + word + "</span></span>" : "") + "</span></div>" +
+        (m.state === "failed" ? '<button class="again" type="button" data-again="' + m.ref + '">' + esc(m.why || t("not_sent")) + " <u>" + t("again") + "</u></button>" : "") +
         more(m) +
         "</div>",
     ]);
@@ -439,7 +456,8 @@ function lines(messages, { mine, read, name, lang, more = () => "" }) {
   }
   return rows;
 }
-/* Stay at the newest message, unless the reader scrolled up. */
+/* Stay at the newest message, unless the reader scrolled up. Text that grows
+   when its font arrives, or a box that shrinks, is not the reader scrolling. */
 function atTheEnd(box, end, button) {
   let there = true;
   const go = () => {
@@ -449,12 +467,14 @@ function atTheEnd(box, end, button) {
   };
   new IntersectionObserver(
     ([seen]) => {
+      if (!box.clientHeight) return; // not on the page yet
       there = seen.isIntersecting;
       if (there) button.hidden = true;
     },
     { root: box, rootMargin: "0px 0px 120px 0px" },
   ).observe(end);
-  new ResizeObserver(() => there && go()).observe(box);
+  const sizes = new ResizeObserver(() => there && go());
+  for (const part of [box, ...box.children]) sizes.observe(part);
   button.onclick = go;
   return {
     go,
@@ -490,7 +510,7 @@ function outbox({ deliver, changed }) {
         // What was written after it waits too, so nothing arrives out of order.
         const lost = e.status === 0 || e.status >= 500;
         for (const m of items)
-          if (m.state === "sending" && m.to === next.to) Object.assign(m, { state: "failed", lost, why: lost ? "Not sent." : e.message });
+          if (m.state === "sending" && m.to === next.to) Object.assign(m, { state: "failed", lost, why: lost ? "" : e.message });
       }
       changed();
     }

@@ -128,7 +128,7 @@
             <div id="typing" hidden><i></i><i></i><i></i><span class="hide">The customer is writing</span></div>
             <div id="end"></div>
           </div>
-          <button id="newest" type="button" hidden>{{i-down}}<span>New message</span></button>
+          <div class="above"><button id="newest" type="button" hidden>{{i-down}}<span>New message</span></button></div>
           <div class="thread-foot" id="foot" hidden>
             <div id="replies" class="tools" role="group" aria-label="Ready replies"></div>
             <form id="composer">
@@ -220,6 +220,7 @@
     {{alerts}}
 
     <script type="application/json" id="languageList">{{languages}}</script>
+    <script type="application/json" id="words" data-version="{{version}}">{{words}}</script>
     <script src="/assets/common.js?v={{version}}"></script>
     <script src="/assets/vendor/qrcode.js?v={{version}}"></script>
     <script src="/assets/words.js?v={{version}}"></script>

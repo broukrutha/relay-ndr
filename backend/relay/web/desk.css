@@ -569,11 +569,14 @@ main {
 #end {
   height: 10px;
 }
+.above {
+  position: relative; /* holds the button over whatever stands below the messages */
+}
 #newest {
   position: absolute;
   z-index: 2;
   right: 18px;
-  bottom: 130px;
+  bottom: 12px;
   display: inline-flex;
   align-items: center;
   gap: 6px;

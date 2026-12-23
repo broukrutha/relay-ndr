@@ -48,6 +48,15 @@ def test_pages_and_their_files_load(client):
             assert "immutable" in asset.headers["cache-control"]
 
 
+def test_the_chat_page_gets_its_words_in_every_language(client):
+    for code in languages.supported():
+        book = client.get(f"/chat/words/{code}")
+        assert "immutable" in book.headers["cache-control"] and "<" not in book.text
+        assert book.json()["text"]["send"]
+    assert client.get("/chat/words/xx").status_code == 404
+    assert f'data-version="{pages.version()}"' in client.get("/chat").text  # a new wording gets a new address
+
+
 def test_the_open_desk_is_only_offered_where_it_is_switched_on(settings, sf, clock, client):
     assert 'data-practice="false"' in client.get("/desk").text
     public = TestClient(create_app(settings, session_factory=sf, clock=clock, public_demo=True))

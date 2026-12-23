@@ -16,6 +16,8 @@ from relay.api.routes.ops import Desk, company
 from relay.api.routes.preview import visitor
 from relay.api.schemas import CodeInput, EmailInput, PushInput
 from relay.conversation.engine import Engine
+from relay.conversation.languages import supported
+from relay.conversation.phrases import phrase
 from relay.db.models import Conversation
 from relay.notifications.alerts import Alerts, Refused, chat_scope, desk_scope
 
@@ -104,17 +106,20 @@ router.include_router(alert_routes("/api/chat/{cid}", chat_place))
 router.include_router(alert_routes("/api/ops", company_place))
 practice = alert_routes("/api/preview", practice_place)
 
-STOP_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+STOP_PAGE = """<!doctype html><html lang="{lang}" dir="{dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>Relay emails</title><link rel="stylesheet" href="/assets/base.css?v={version}">
 <style>main{{max-width:440px;margin:18vh auto;padding:0 24px}}h1{{font-size:26px;margin-bottom:10px}}p{{color:var(--ink-soft);margin-bottom:22px}}</style></head>
 <body><main><h1>{title}</h1><p>{text}</p>{form}</main></body></html>"""
 
 
-def _stop_page(title: str, text: str, form: str = "", status: int = 200) -> HTMLResponse:
+def _stop_page(title: str, text: str, form: str = "", status: int = 200, language: str = "en") -> HTMLResponse:
     from relay.api.routes.pages import HEADERS, version
 
     return HTMLResponse(
-        STOP_PAGE.format(version=version(), title=escape(title), text=escape(text), form=form),
+        STOP_PAGE.format(
+            lang=supported()[language].locale, dir="rtl" if supported()[language].rtl else "ltr",
+            version=version(), title=escape(title), text=escape(text), form=form,
+        ),
         status_code=status,
         headers={**HEADERS, "Cache-Control": "no-store"},
     )
@@ -125,12 +130,15 @@ def stop_emails(token: str, request: Request, engine: Engine = Depends(get_engin
     """GET only asks (mail scanners open links); POST stops, also for the
     one-click button that mail apps show (RFC 8058)."""
     act = request.method == "POST"
-    if not engine.alerts.stop_by_link(token, act=act):
+    language = engine.alerts.stop_by_link(token, act=act)
+    if language is None:
         return _stop_page("This link is not valid", "Open it from the latest email.", status=404)
     if act:
-        return _stop_page("Emails stopped", "You will get no more emails from this chat. You can switch them on again there.")
+        return _stop_page(phrase("stopped_title", language), phrase("stopped_text", language), language=language)
+    button = escape(phrase("stop_emails", language))
     return _stop_page(
-        "Stop these emails?",
-        "The chat stays open. Only the emails stop.",
-        '<form method="post"><button class="button primary">Stop emails</button></form>',
+        phrase("stop_title", language),
+        phrase("stop_text", language),
+        f'<form method="post"><button class="button primary">{button}</button></form>',
+        language=language,
     )

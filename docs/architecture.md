@@ -27,7 +27,7 @@ flowchart LR
 | Pages | `relay/api/routes/pages.py`, `relay/web/` | Product page, desk and customer chat. Plain HTML, CSS and JavaScript with self-hosted fonts and GSAP; no third-party requests |
 | Serverless | `relay/api/serverless.py`, `relay/db/migrate.py`, `app.py` | Lazy start, safe 503s, migrations under an advisory lock |
 | Engine | `relay/conversation/engine.py` | Conversation state machine, confirmation, STOP, takeover, outcome messages |
-| Language | `relay/conversation/nlu.py`, `lexicon.py`, `languages.py`, `packs/*.json` | Deterministic extraction in 14 languages. English, Hinglish, Hindi and Tamil live in code; each of the other ten is one JSON pack |
+| Language | `relay/conversation/nlu.py`, `lexicon.py`, `languages.py`, `packs/*.json` | Deterministic extraction in 14 languages. English, Hinglish, Hindi and Tamil live in code; each of the other ten is one JSON pack. What the chat page, notifications and emails say is one file per language in `words/*.json`, read through `phrases.py` |
 | Policy | `relay/conversation/policy.py` | Re-attempt window: today to +3 days IST, no Sundays, three slots |
 | Replies | `relay/conversation/templates.py` | Every customer-facing sentence, in 14 languages |
 | Write-back | `relay/writeback/runner.py` | Outbox execution, leases, retries, reconciliation, escalation |

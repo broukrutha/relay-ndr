@@ -124,7 +124,7 @@ See [the verification record](evidence.md) for commands, the rubric map and earl
 | --- | --- | --- |
 | Docker image build | No Docker daemon in this environment | `docker compose build` on a machine with Docker |
 | Notifications on real devices | This environment reaches no push service and no Gmail server | On production: switch on **Updates** on a phone, enter an email address, close the chat and reply from the desk |
-| Native-language wording | No native-speaker review in any language except English | Review `relay/conversation/templates.py`, `lexicon.py`, `stop_words.py` and `packs/*.json` |
+| Native-language wording | No native-speaker review in any language except English | Review `relay/conversation/templates.py`, `lexicon.py`, `stop_words.py`, `packs/*.json` and `words/*.json` |
 | Live model (Sarvam) with the new instructions | Works on the live site. This environment cannot reach Sarvam, so the change is not measured yet | After release, write unusual messages in a practice chat and compare the desk's record |
 | Product photos | The TMS sends a name and a SKU, no picture. Relay shows a labelled drawing | Each brand enters its picture address in **Brand settings** |
 | Delivery person | The TMS sends no courier name or number | An operator enters them on the desk, or the courier system gets a feed |

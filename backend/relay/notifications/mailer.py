@@ -13,9 +13,9 @@ from relay.notifications.delivery import Gone, Rejected, TryLater
 SENDER_NAME = "Dellivery Relay"
 PAGE = """<!doctype html><html><body style="margin:0;padding:24px;background:#eef0f4;font:16px/1.55 system-ui,sans-serif;color:#14161d">
 <div style="max-width:520px;margin:0 auto;padding:26px 28px;background:#fff;border-radius:10px">
-<p style="margin:0 0 4px;font-size:14px;color:#4d5263">{heading}</p>
+<p dir="auto" style="margin:0 0 4px;font-size:14px;color:#4d5263">{heading}</p>
 <p dir="auto" style="margin:0 0 20px;font-size:18px;white-space:pre-wrap">{text}</p>{button}
-<p style="margin:22px 0 0;padding-top:14px;border-top:1px solid #d6dae3;font-size:13px;color:#4d5263">{footer}</p>
+<p dir="auto" style="margin:22px 0 0;padding-top:14px;border-top:1px solid #d6dae3;font-size:13px;color:#4d5263">{footer}</p>
 </div></body></html>"""
 BUTTON = (
     '<a href="{url}" style="display:inline-block;padding:11px 20px;border-radius:6px;background:#1f36c7;'
@@ -53,6 +53,7 @@ class Mailer:
         url: str | None = None,
         label: str = "",
         unsubscribe: str | None = None,
+        unsubscribe_label: str = "Stop these emails",
     ) -> None:
         mail = EmailMessage()
         mail["From"] = formataddr((SENDER_NAME, self.sender))
@@ -67,9 +68,9 @@ class Mailer:
             mail["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
         lines = [heading, "", text, *(["", f"{label}: {url}"] if url else []), "", footer]
         if unsubscribe:
-            lines.append(f"Stop these emails: {unsubscribe}")
+            lines.append(f"{unsubscribe_label}: {unsubscribe}")
         mail.set_content("\n".join(lines))
-        stop = f' <a href="{html.escape(unsubscribe)}" style="color:#4d5263">Stop these emails</a>' if unsubscribe else ""
+        stop = f' <a href="{html.escape(unsubscribe)}" style="color:#4d5263">{html.escape(unsubscribe_label)}</a>' if unsubscribe else ""
         mail.add_alternative(
             PAGE.format(
                 heading=html.escape(heading),

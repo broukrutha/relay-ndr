@@ -60,7 +60,7 @@ h1 {
   display: inline-block;
   width: 8px;
   height: 8px;
-  margin-right: 6px;
+  margin-inline-end: 6px;
   border-radius: 50%;
   background: #14804a;
 }
@@ -114,20 +114,15 @@ h1 {
 }
 .what .facts {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 8px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
   color: var(--ink-soft);
   font-size: 13.5px;
 }
-.facts i {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: currentColor;
-}
 .facts b {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 2px;
   color: var(--carbon);
@@ -191,6 +186,10 @@ h1 {
 .courier .button {
   text-decoration: none;
 }
+/* Nastaliq letters hang below the line. */
+[dir="rtl"] :is(h1, #status, .top strong, .line, .facts, .courier small, .goods small, .steps strong, .steps small) {
+  line-height: 1.9;
+}
 /* With the keyboard open there is room for the parcel and the messages only. */
 @media (max-height: 520px) {
   .courier {
@@ -229,7 +228,8 @@ h1 {
 }
 .steps li {
   position: relative;
-  padding: 0 0 12px 26px;
+  padding-block-end: 12px;
+  padding-inline-start: 26px;
 }
 .steps li:last-child {
   padding-bottom: 0;
@@ -238,7 +238,7 @@ h1 {
   content: "";
   position: absolute;
   z-index: 1;
-  left: 3px;
+  inset-inline-start: 3px;
   top: 4px;
   width: 12px;
   height: 12px;
@@ -249,7 +249,7 @@ h1 {
 .steps li:not(:last-child)::after {
   content: "";
   position: absolute;
-  left: 8px;
+  inset-inline-start: 8px;
   top: 12px;
   bottom: -6px;
   width: 2px;
@@ -329,8 +329,8 @@ h1 {
 #newest {
   position: absolute;
   z-index: 2;
-  right: 14px;
-  bottom: 150px;
+  inset-inline-end: 14px;
+  bottom: calc(100% + 10px);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -343,6 +343,7 @@ h1 {
   cursor: pointer;
 }
 footer {
+  position: relative;
   padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
   background: var(--paper);
   border-top: 1px solid var(--line);
@@ -428,6 +429,9 @@ footer {
   width: 22px;
   height: 22px;
 }
+[dir="rtl"] #send .icon {
+  transform: scaleX(-1);
+}
 #recorder {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
@@ -462,7 +466,7 @@ footer {
 #recorder.working :is(.dot, select, #recorderDone) {
   display: none;
 }
-@media (max-width: 359px) {
+@media (max-width: 420px) {
   .long {
     display: none;
   }

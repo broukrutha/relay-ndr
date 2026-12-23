@@ -9,7 +9,7 @@ Native-speaker review is still pending (tracked in docs/status.md).
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import date, datetime
 
 from relay.conversation.languages import pack, supported
@@ -571,12 +571,19 @@ def _comma(language: str | None) -> str:
     return "، " if supported()[_lang(language)].rtl else ", "
 
 
-def format_date(value: date, language: str | None, today: date) -> str:
+def calendar(language: str | None) -> tuple[Sequence[str], Sequence[str], Mapping[str, str], str]:
+    """Days from Monday, months, parts of the day and the comma between them."""
     lang, added = _lang(language), pack(language)
-    days, months, relative = (
-        (added.days, added.months, added.relative) if added else (_DAY[lang], _MONTH[lang], _RELATIVE[lang])
-    )
-    text = f"{days[value.weekday()]}{_comma(language)}{value.day} {months[value.month - 1]}"
+    if added:
+        return added.days, added.months, added.slots, _comma(lang)
+    return _DAY[lang], _MONTH[lang], _SLOT[lang], _comma(lang)
+
+
+def format_date(value: date, language: str | None, today: date) -> str:
+    days, months, _, comma = calendar(language)
+    added = pack(language)
+    relative = added.relative if added else _RELATIVE[_lang(language)]
+    text = f"{days[value.weekday()]}{comma}{value.day} {months[value.month - 1]}"
     delta = (value - today).days
     if delta in (0, 1):
         text += f" ({relative[delta]})"
@@ -584,8 +591,7 @@ def format_date(value: date, language: str | None, today: date) -> str:
 
 
 def slot_label(slot: str, language: str | None) -> str:
-    added = pack(language)
-    return (added.slots if added else _SLOT[_lang(language)])[slot]
+    return calendar(language)[2][slot]
 
 
 def options_text(today: date, language: str | None, now_ist: datetime | None = None, slot: str | None = None) -> str:

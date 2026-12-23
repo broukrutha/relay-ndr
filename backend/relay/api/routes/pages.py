@@ -2,19 +2,22 @@
 
 import json
 import re
-from functools import lru_cache
+from functools import cache, lru_cache
 from hashlib import sha256
 from pathlib import Path
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from relay.conversation import languages
+from relay.conversation import languages, templates
+from relay.conversation.phrases import phrases
+from relay.conversation.questions import WHY
 from relay.integrations.sarvam import languages as sarvam
 
 router = APIRouter()
 WEB = Path(__file__).resolve().parents[2] / "web"
+FOREVER = "public, max-age=31536000, s-maxage=31536000, immutable"  # the address changes with the content
 
 
 class Assets(StaticFiles):
@@ -22,7 +25,7 @@ class Assets(StaticFiles):
 
     def file_response(self, *args, **kwargs):
         response = super().file_response(*args, **kwargs)
-        response.headers["Cache-Control"] = "public, max-age=31536000, s-maxage=31536000, immutable"
+        response.headers["Cache-Control"] = FOREVER
         return response
 
 
@@ -31,7 +34,20 @@ def version() -> str:
     digest = sha256()
     for path in sorted(p for p in WEB.rglob("*") if p.is_file()):
         digest.update(path.name.encode() + path.read_bytes())
+    for code in languages.supported():
+        digest.update(words(code).encode())
     return digest.hexdigest()[:12]
+
+
+@cache
+def words(code: str) -> str:
+    """Everything the chat page writes in one language, as JSON. Dates, parts of
+    the day and the courier's note are worded as in Relay's own messages."""
+    days, months, slots, comma = templates.calendar(code)
+    said = templates.texts(code)
+    noted = {reason: said[key] for reason, key in WHY.items()}
+    data = {"days": days, "months": months, "slots": slots, "comma": comma, "noted": noted, "text": phrases(code)}
+    return json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
 
 
 def language_list() -> list[dict]:
@@ -74,7 +90,7 @@ def page(request: Request, name: str, **values: str) -> Response:
         html = html.replace("{{" + part + "}}", (WEB / "parts" / f"{part}.html").read_text(encoding="utf-8"))
     html = re.sub(r"\{\{i-([a-z]+)\}\}", r'<svg class="icon" aria-hidden="true"><use href="#i-\1"></use></svg>', html)
     data = json.dumps(language_list(), ensure_ascii=False).replace("<", "\\u003c")
-    for key, value in {"version": version(), "languages": data, **values}.items():
+    for key, value in {"version": version(), "languages": data, "words": words("en"), **values}.items():
         html = html.replace("{{" + key + "}}", value)
     return HTMLResponse(html, headers=headers)
 
@@ -109,13 +125,16 @@ def desk(request: Request):
 
 @router.get("/chat")
 def chat(request: Request):
-    """The key is in the address after #, which browsers never send."""
-    return page(
-        request,
-        "chat.html",
-        alertsTitle="Get updates",
-        alertsText="We tell you when there is something new in this chat. Nothing else is ever sent.",
-    )
+    """The key is in the address after #, which browsers never send. The page
+    writes its own text, in the language of the conversation."""
+    return page(request, "chat.html", alertsTitle="", alertsText="")
+
+
+@router.get("/chat/words/{code}")
+def chat_words(code: str) -> Response:
+    if code not in languages.supported():
+        raise HTTPException(404)
+    return Response(words(code), media_type="application/json", headers={"Cache-Control": FOREVER})
 
 
 @router.get("/sw.js")
