@@ -201,7 +201,8 @@
     ],
     "evening": [
       "ਸ਼ਾਮ", "ਸ਼ਾਮੀਂ", "ਸ਼ਾਮੀ", "ਸ਼ਾਮ ਤੱਕ", "ਸ਼ਾਮਾਂ", "ਆਥਣ*", "ਈਵਨਿੰਗ*", "ਦਫ਼ਤਰ ਤੋਂ ਬਾਅਦ*", "ਦਫ਼ਤਰ ਮਗਰੋਂ",
-      "ਆਫਿਸ ਤੋਂ ਬਾਅਦ*", "ਕੰਮ ਤੋਂ ਬਾਅਦ*", "ਛੁੱਟੀ ਤੋਂ ਬਾਅਦ*", "ਛੁੱਟੀ ਮਗਰੋਂ"
+      "ਆਫਿਸ ਤੋਂ ਬਾਅਦ*", "ਕੰਮ ਤੋਂ ਬਾਅਦ*", "ਛੁੱਟੀ ਤੋਂ ਬਾਅਦ*", "ਛੁੱਟੀ ਮਗਰੋਂ",
+      "ਹਨੇਰਾ ਹੋ*", "ਹਨੇਰੇ ਤੋਂ*"
     ],
     "night": ["ਰਾਤ", "ਰਾਤੀਂ", "ਰਾਤੀ", "ਰਾਤਾਂ", "ਨਾਈਟ*"],
     "any_slot": [
@@ -468,7 +469,7 @@
     "tomorrow": ["kall", "bhalke", "kall nu"],
     "morning": ["savere*", "swere*", "sawere*", "tadke"],
     "afternoon": ["dupehr*", "dupahir*", "dupehar*", "dupher*", "dupahar*"],
-    "evening": ["shami", "shaamin", "shaami", "shaam nu", "athan"],
+    "evening": ["shami", "shaamin", "shaami", "shaam nu", "athan", "hanera ho*", "hanere to baad", "hanere ton baad"],
     "night": ["raati", "raatin"],
     "any_slot": [
       "kade vi", "kadon vi", "kadi vi", "jado marzi", "jadon marzi", "jado marji", "jadon marji", "kise vi time*",

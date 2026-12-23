@@ -480,7 +480,11 @@ class Engine:
         named_time = parsed.has_fields or parsed.slot_any or (parsed.other_time and not parsed.past_day)
         wanted = intent == "recognised"  # "my order, where is it?" also says that the order is theirs
         topic = None if (intent and not wanted) or named_time else self._topic(conv, parsed, text)
-        if not (intent or named_time or parsed.yes or parsed.no) and topic in (None, "other") and conv.workflow != "address":
+        # A "no" answers an offer. In a longer message before one, it is part of something else.
+        refused = parsed.no and (
+            conv.state == "awaiting_confirmation" or (conv.workflow or "reattempt") != "reattempt" or len(parsed.message.words) <= 3
+        )
+        if not (intent or named_time or parsed.yes or refused) and topic in (None, "other") and conv.workflow != "address":
             meant = self._ask_model(session, conv, ndr, text)
             if meant:
                 parsed, text = parse(meant, ist_now(self.clock), "en"), meant

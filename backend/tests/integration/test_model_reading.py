@@ -80,6 +80,22 @@ def test_an_outage_leaves_the_rules_in_charge(chat, sarvam, status):
     assert "evening" in send("tomorrow evening")[-1]
 
 
+def test_a_no_inside_a_longer_message_can_still_be_read(chat, sarvam):
+    """"hope this is no fraud" is a question, not an answer to "which day?"."""
+    sarvam.queue_chat(answer("ask_who_is_writing"))
+    replies = chat()("yeh sab fraud to nahi hai")
+    assert replies == chat(phone="9000000052")("aap kaun ho")
+    assert len(sarvam.calls) == 1
+
+
+def test_a_no_to_an_offer_stays_a_no(chat, sarvam, fake, tenant_key):
+    send = chat()
+    send("tomorrow evening")
+    send("no that will not work for me")
+    send("no")
+    assert sarvam.calls == [] and fake.bookings(tenant_key) == []
+
+
 def test_none_of_its_sentences_agrees_or_opts_out():
     now = datetime(2026, 12, 23, 13)
     sentences = {model.sentence(answer(m, d, s)) for m in [*model.SAYS, "unclear"] for d in [*model.DAYS, "none"]

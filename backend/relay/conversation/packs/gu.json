@@ -222,7 +222,8 @@
     "afternoon": ["બપોર*", "બપોરે", "બપોર પછી*", "બપોર બાદ", "આફ્ટરનૂન*", "આફટરનૂન*", "જમ્યા પછી*", "લંચ પછી*"],
     "evening": [
       "સાંજ*", "સાંજે", "સાંજ પડે*", "સાંજ સુધી*", "ઇવનિંગ*", "ઈવનિંગ*", "ઓફિસ પછી*", "ઑફિસ પછી*",
-      "ઓફિસ છૂટ્યા પછી*", "ઓફિસથી આવ્યા પછી*", "નોકરી પછી*"
+      "ઓફિસ છૂટ્યા પછી*", "ઓફિસથી આવ્યા પછી*", "નોકરી પછી*",
+      "અંધારું થ*", "અંધારું પડ*"
     ],
     "night": ["રાત*", "રાત્રે", "રાત્રી*", "રાત્રિ*", "નાઇટ*", "નાઈટ*", "મોડી રાત*"],
     "any_slot": [
@@ -545,7 +546,7 @@
     "yesterday": ["gaikale", "gai kale", "gaikaal", "gaikal", "gaikaale"],
     "morning": ["savare", "savaare", "savarna", "savar", "savaar", "savarma", "sawar", "sawaar*", "savarnu"],
     "afternoon": ["bapore", "baporna", "bapor", "bapor pachi*", "bapor pachhi*", "baporpachi", "bapoore"],
-    "evening": ["sanje", "saanje", "sanjna", "saanjna", "saanj", "sanj"],
+    "evening": ["sanje", "saanje", "sanjna", "saanjna", "saanj", "sanj", "andharu th*", "andharu pad*"],
     "night": ["raatre", "ratre", "raate", "raatna"],
     "any_slot": [
       "game tyare", "gamme tyare", "gme tyare", "koi pan samaye", "koi pan time*", "koipan time*", "aakho divas",

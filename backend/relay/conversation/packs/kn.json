@@ -229,7 +229,8 @@
     ],
     "evening": [
       "ಸಂಜೆ*", "ಸಂಜೇ*", "ಸಂಜಿ*", "ಸಾಯಂಕಾಲ*", "ಈವ್ನಿಂಗ್*", "ಇವ್ನಿಂಗ್*", "ಈವನಿಂಗ್*", "ಆಫೀಸ್ ನಂತರ", "ಆಫೀಸ್ ಮುಗಿದ ಮೇಲೆ",
-      "ಆಫೀಸ್ ಮುಗಿದಮೇಲೆ", "ಆಫೀಸ್ ಆದಮೇಲೆ", "ಕೆಲಸ ಮುಗಿದ ಮೇಲೆ", "ಕೆಲಸ ಆದಮೇಲೆ", "ನಾಳೆಸಂಜೆ*"
+      "ಆಫೀಸ್ ಮುಗಿದಮೇಲೆ", "ಆಫೀಸ್ ಆದಮೇಲೆ", "ಕೆಲಸ ಮುಗಿದ ಮೇಲೆ", "ಕೆಲಸ ಆದಮೇಲೆ", "ನಾಳೆಸಂಜೆ*",
+      "ಕತ್ತಲು ಆ*", "ಕತ್ತಲಾ*"
     ],
     "night": ["ರಾತ್ರಿ*", "ನೈಟ್*", "ರಾತ್ರೀ*"],
     "any_slot": [
@@ -533,7 +534,7 @@
     "yesterday": ["ninne", "nenne"],
     "morning": ["belagge*", "beligge*", "beliggey", "belage", "belaggene", "munjane*"],
     "afternoon": ["madhyahna*", "madyahna*", "madhyana*", "madyana*", "madhyaahna*"],
-    "evening": ["sanje*", "saayankala*", "sayankala*"],
+    "evening": ["sanje*", "saayankala*", "sayankala*", "kattalu aa*", "kattal aa*", "kathalu aa*"],
     "night": ["ratri", "raatri"],
     "any_slot": [
       "yavaga bekadru", "yaavaga bekadru", "yavagadru", "yaavagadru", "yavaga bekadaru", "yavaga bandru"

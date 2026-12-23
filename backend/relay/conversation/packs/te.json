@@ -236,7 +236,8 @@
     "morning": [
       "ఉదయం*", "ఉదయాన*", "ఉదయమే", "ఉదయానికి", "పొద్దున్న*", "పొద్దున*", "పొద్దుట*", "పొద్దున్నే", "ప్రొద్దున*",
       "మార్నింగ్*", "మధ్యాహ్నం లోపు", "మధ్యాహ్నానికి ముందు", "మధ్యాహ్నం కంటే ముందు", "మధ్యాహ్నం ముందు",
-      "రేప్పొద్దు*", "రేపొద్దు*", "రేపుపొద్దు*", "పొద్దుగాల*", "ఉదయ*"
+      "రేప్పొద్దు*", "రేపొద్దు*", "రేపుపొద్దు*", "పొద్దుగాల*", "ఉదయ*",
+      "తెల్లవారు*", "వేకువ*"
     ],
     "afternoon": [
       "మధ్యాహ్నం*", "మధ్యాహ్నానికి", "మధ్యాహ్నమే", "మద్యాహ్నం*", "మధ్యానం*", "మధ్యాహ్నాం*", "ఆఫ్టర్‌నూన్*",
@@ -245,7 +246,8 @@
     "evening": [
       "సాయంత్రం*", "సాయంత్రానికి", "సాయంత్రమే", "సాయంకాలం*", "సాయింత్రం*", "సాయత్రం*", "ఈవినింగ్*", "ఈవెనింగ్*",
       "ఈవ్నింగ్*", "ఆఫీస్ తర్వాత", "ఆఫీసు తర్వాత", "ఆఫీస్ అయ్యాక", "ఆఫీస్ అయిపోయాక", "సాయంత్ర*", "సాయంకాల*",
-      "సాయింత్ర*"
+      "సాయింత్ర*",
+      "చీకటి పడ*", "చీకటి అయ్య*"
     ],
     "night": ["రాత్రి*", "నైట్*", "రాత్రికి", "రాత్రే"],
     "any_slot": [
@@ -585,7 +587,10 @@
       "repoddunna", "reppoddunna", "repodduna"
     ],
     "afternoon": ["madhyahnam*", "madhyanam*", "madhyanham*", "madyahnam*", "madhyahnamu", "madhyaahnam*"],
-    "evening": ["sayantram*", "saayantram*", "sayantham*", "sayantiram", "sayintram*", "saayanthram*"],
+    "evening": [
+      "sayantram*", "saayantram*", "sayantham*", "sayantiram", "sayintram*", "saayanthram*", "cheekati pad*",
+      "chikati pad*", "cheekati ayyaka", "chikati ayyaka"
+    ],
     "night": ["ratri", "raatri"],
     "any_slot": ["eppudaina", "yeppudaina", "e time aina", "ye time aina", "e time ayina", "rojantha"],
     "weekdays": [

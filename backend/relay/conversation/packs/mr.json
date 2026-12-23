@@ -235,7 +235,8 @@
     "evening": [
       "संध्याकाळ", "संध्याकाळी", "संध्याकाळीच", "संध्याकाळचा", "संध्याकाळची", "संध्याकाळचे", "संध्याकाळचं",
       "संध्याकाळच्या", "संध्याकाळनंतर", "सायंकाळ", "सायंकाळी", "सांजे", "सांजवेळी", "इव्हिनिंग*", "इव्हनिंग*",
-      "ऑफिसनंतर", "ऑफिस नंतर", "कामानंतर", "ऑफिस सुटल्यावर"
+      "ऑफिसनंतर", "ऑफिस नंतर", "कामानंतर", "ऑफिस सुटल्यावर",
+      "अंधार पड*", "अंधार झाल*"
     ],
     "night": ["रात्र", "रात्री", "रात्रीच", "रात्रीचा", "रात्रीची", "रात्रीचे", "रात्रीच्या", "नाईट*"],
     "any_slot": [
@@ -527,7 +528,8 @@
     "morning": ["sakali", "sakaali", "sakal", "sakalchi", "sakalcha", "sakalich"],
     "afternoon": ["dupari", "dupaari", "dupar", "duparchi", "duparnantar"],
     "evening": [
-      "sandhyakali", "sandhyakaali", "sandhyakal", "sandhyakaal", "sayankali", "sanjkali", "sandhyakalchi"
+      "sandhyakali", "sandhyakaali", "sandhyakal", "sandhyakaal", "sayankali", "sanjkali", "sandhyakalchi",
+      "andhar pad*", "andhar zal*", "andhar jhal*"
     ],
     "night": ["ratri", "raatri"],
     "any_slot": ["kadhihi", "kevhahi", "kadhi pan", "divasbhar"],

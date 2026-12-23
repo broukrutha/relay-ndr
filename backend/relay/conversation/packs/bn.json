@@ -209,7 +209,8 @@
     "afternoon": ["দুপুর*", "আফটারনুন*", "লাঞ্চের পর", "লাঞ্চের পরে"],
     "evening": [
       "সন্ধ্যা*", "সন্ধ্যে*", "সন্ধা*", "সন্ধে*", "বিকেল*", "বিকাল*", "ইভনিং*", "ইভিনিং*", "অফিসের পরে",
-      "অফিসের পর", "অফিস ছুটির পর*"
+      "অফিসের পর", "অফিস ছুটির পর*",
+      "অন্ধকার হ*"
     ],
     "night": ["রাত", "রাতে", "রাতের", "রাতেই", "রাত্রি", "রাত্রে", "রাত্রিতে", "রাতেরবেলা", "নাইট*"],
     "any_slot": [
@@ -469,7 +470,10 @@
     "yesterday": ["gotokal", "goto kal"],
     "morning": ["sokal*", "shokal*", "sakal*", "sokale", "bhor*"],
     "afternoon": ["dupur*", "dupure"],
-    "evening": ["sondhe*", "sondhya*", "shondha*", "sondha*", "sondhay", "bikel*", "bikal*", "bikele"],
+    "evening": [
+      "sondhe*", "sondhya*", "shondha*", "sondha*", "sondhay", "bikel*", "bikal*", "bikele", "ondhokar ho*",
+      "andhokar ho*"
+    ],
     "night": ["rate", "raate", "ratre", "raatre"],
     "any_slot": ["jekono somoy", "je kono somoy", "jokhon khushi", "saradin", "sara din"],
     "weekdays": [

@@ -1127,3 +1127,21 @@ en | i dont want it, dont come tomorrow | return | =
 hinglish | aaj nahi chahiye | ask | =
 hinglish | mujhe nahi chahiye kal bhi mat aana | return | =
 te | ee roju vaddu | ask | =
+
+# The day told by the light
+en | when the sun has set tomorrow | tomorrow evening | =
+en | tomorrow after dark | tomorrow evening | =
+en | sunday after sunset | ? evening | =
+hinglish | kal suraj dhalne ke baad | tomorrow evening | =
+hinglish | kal andhera hone se pehle | tomorrow evening | =
+te | repu cheekati padaka randi | tomorrow evening | =
+te | రేపు చీకటి పడ్డాక | tomorrow evening | =
+ta | naalaiku iruttina apram vaanga | tomorrow evening | =
+ta | நாளைக்கு இருட்டினதும் வாங்க | tomorrow evening | =
+kn | naale kattalu aada mele banni | tomorrow evening | =
+ml | നാളെ സന്ധ്യക്ക് വരൂ | tomorrow evening | =
+mr | udya andhar padlyavar ya | tomorrow evening | =
+mr | उद्या अंधार पडल्यावर या | tomorrow evening | =
+gu | kale andharu thay pachi aavjo | tomorrow evening | =
+bn | কাল অন্ধকার হলে আসবেন | tomorrow evening | =
+pa | kal hanera hon ton baad aana | tomorrow evening | =

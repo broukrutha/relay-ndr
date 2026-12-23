@@ -11,11 +11,13 @@ What changed:
 - **A time told by routine is read without the model** in all 14 languages: "after work", "before I leave for office", "khana khane ke baad", "office nundi vachaka", "வேலை முடிஞ்சு", "काम के बाद". A meeting or an exam says nothing about the time, so Relay asks.
 - **A change of mind is read as a return** ("mera mann badal gaya", "nachaledu", "pidikala"), which still needs the customer's yes. "I don't want it today" refuses the day, not the parcel. "I changed my mind, deliver it tomorrow" stays a delivery.
 - **A question beside a day gets its answer too.** "Tomorrow evening, how much is it?" gives the amount and then offers the evening. "Who will bring it tomorrow?" names the delivery person.
-- **The model gets clearer instructions** with a description of each meaning and nine examples. About 5,300 more everyday words may reach it. Names stay hidden.
+- **"After dark" and "after sunset"** are the evening in every language, and dawn is the morning.
+- **A longer message with a "no" in it can reach the model** ("yeh sab fraud to nahi hai"). A "no" to an offer stays a no and is never sent.
+- **The model gets clearer instructions** with a description of each meaning and nine examples. About 5,800 more everyday words may reach it. Names stay hidden.
 
 Checked on this branch:
 
-- **Suite:** 2,675 passed, 1 skipped (the private replay, run separately). `ruff check .` clean. **Private replay:** 300 / 300.
+- **Suite:** 2,677 passed, 1 skipped (the private replay, run separately). `ruff check .` clean. **Private replay:** 300 / 300.
 - **New messages, each set written before it was run once:** 78 of 90 read correctly, then 55 of 61 (90%). Five expectations in the first set were themselves wrong and were corrected afterwards; the scores are from before that. The reply was in the right language in all 151. All are now permanent tests.
 - **Names:** compared with public lists of about 4,600 Indian names and 2,200 places. Those that can still pass are everyday words as well, such as "badal" (change), "doctor", "city" or the names of days.
 - **Fuzzing:** 240 / 240 random conversations of up to 18 messages, with faults and crashes.

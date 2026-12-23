@@ -235,7 +235,8 @@
     "evening": [
       "വൈകുന്നേര*", "വൈകിട്ട്*", "വൈകീട്ട്*", "വൈകിട്ടു", "വൈകീട്ടു", "വൈകിട്ടത്തെ*", "സന്ധ്യ*", "സായാഹ്ന*",
       "ഈവനിംഗ്*", "ഈവനിങ്*", "ഈവെനിംഗ്*", "ഓഫീസ് കഴിഞ്ഞ്*", "ഓഫീസ് കഴിഞ്ഞു", "ജോലി കഴിഞ്ഞ്*", "നാളെവൈകിട്ട്*",
-      "നാളെവൈകുന്നേര*"
+      "നാളെവൈകുന്നേര*",
+      "ഇരുട്ടിയ*"
     ],
     "night": ["രാത്രി*", "നൈറ്റ്*"],
     "any_slot": [
@@ -559,7 +560,10 @@
       "uchakku", "uchaykku", "uchakk", "ucha", "uchaku", "uchayku", "uchakazhinju", "ucha kazhinju",
       "uchakk shesham", "uchakku shesham"
     ],
-    "evening": ["vaikunneram*", "vaikitt*", "vaikeettu", "vaikkitt*", "vaikuneram*", "vaikunnerath*"],
+    "evening": [
+      "vaikunneram*", "vaikitt*", "vaikeettu", "vaikkitt*", "vaikuneram*", "vaikunnerath*", "iruttiyal",
+      "iruttiyaal", "iruttiyitt*"
+    ],
     "night": ["rathri*", "raathri*"],
     "any_slot": [
       "eppo venelum", "eppol venamenkilum", "eppo venamenkilum", "eppozhenkilum", "eppol vannalum", "eppo vannalum",

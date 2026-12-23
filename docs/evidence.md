@@ -6,7 +6,7 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 
 | Check | Command | Observed |
 | --- | --- | --- |
-| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **2,675 passed**, 1 skipped (the private replay, run separately) |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **2,677 passed**, 1 skipped (the private replay, run separately) |
 | Private 300-conversation replay | `pytest -s tests/test_replay.py` with `RELAY_SAMPLE_FILE` | **300 / 300** |
 | **Live model**, before the change | 20 unusual messages in practice chats on the live site, about 10:40 UTC. The right answers were written first | Key accepted, 0.6 to 1.9 s per reply. **3 / 19** read as meant, 11 without an answer, 5 read as something else. One message had no meaning to find and was called unclear. No wrong booking |
 | Live model, after the change | Same method, after release | **UNTESTED** |
@@ -15,7 +15,7 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | The same messages after the fixes | `pytest tests/integration/test_everyday_messages.py` | All pass. This says nothing about new messages |
 | A day and a question in one message | `pytest tests/integration/test_day_and_question.py` | Pass |
 | What may reach the model | `pytest tests/integration/test_model_reading.py`, and a comparison with public name lists | Pass. Of about 6,800 names and places, those that can pass are everyday words too |
-| Conversation fuzzing in 14 languages | `RELAY_FUZZ_RUNS=60 RELAY_FUZZ_TURNS=18`, seeds 630000, 640000, 650000 and 660000 | **240 / 240** |
+| Conversation fuzzing in 14 languages | `RELAY_FUZZ_RUNS=60 RELAY_FUZZ_TURNS=18`, seeds 630000, 640000, 650000 and 660000; then 40 runs of 14 turns, seeds 710000 to 740000 | **240 / 240**, **160 / 160** |
 | **Live TMS sandbox** | `python ../tools/live_sandbox_check.py --tms https://d2fx6o52qv8n2b.cloudfront.net` | **13 / 13 scenarios**, about 11:04 UTC |
 | Browser | Playwright Chromium, computer and phone: two windows, order card, reported chat, every button | **19**, **19**, **6**, **37** and **40**, all passed |
 

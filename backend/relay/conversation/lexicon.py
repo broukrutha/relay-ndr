@@ -482,6 +482,8 @@ CORE: dict = {
         "morning", "forenoon", "first half", "1st half", "before lunch", "before noon", "subah", "savere", "सुबह*",
         "सवेरे", "सवेरा", "मॉर्निंग", "मोर्निंग", "காலை*", "காலைல*", "காலம்பற*", "காலங்காத்தால*", "மார்னிங்*",
         "முற்பகல்*", "kaalai", "நாளைக்காலை*", "நாளைகாலை*", "நாளைக்குக்காலை*",
+        "sunrise", "sun rises", "sun comes up", "crack of dawn", "dawn", "vidiyakaalai", "vidiyarkaalai",
+        "vidiya kaalai", "விடியற்காலை*", "விடிய காலை*", "suraj nikal*", "सूरज निकल*", "bhor", "भोर*",
     ],
     "afternoon": [
         "afternoon", "after noon", "lunch time", "lunchtime", "lunch hour", "after lunch", "post lunch", "second half",
@@ -493,6 +495,10 @@ CORE: dict = {
         "evening", "shaam", "शाम*", "सायंकाल", "ईवनिंग", "इवनिंग",
         "மாலை*", "சாயங்கால*", "சாயந்தர*", "சாயந்திர*", "சாயங்கலம்*", "சாயுங்கால*", "ஈவினிங்*",
         "ஈவ்னிங்*", "ஈவனிங்*", "maalai", "sanjh", "सांझ*", "நாளைமாலை*",
+        "sunset", "after dark", "sun has set", "sun sets", "sun goes down", "sun is down", "gets dark", "is dark",
+        "suraj dhal*", "sooraj dhal*", "suraj doob*", "andhera hone*", "andhere ke baad", "andhera ho*", "सूरज ढल*",
+        "सूरज डूब*", "अंधेरा हो*", "अँधेरा हो*", "iruttina apram", "iruttinathum", "iruttina*", "iruttuna*",
+        "இருட்டின*", "இருட்டுன*", "sun down",
     ],
     "night": ["night", "raat", "रात*", "नाइट", "இரவு*", "ராத்திரி*", "ராத்ரி*", "நைட்*", "iravu", "rathiri", "raathiri"],
     "any_slot": [
