@@ -240,6 +240,7 @@ function open_(id, { stay } = {}) {
   const changed = id !== cid;
   if (changed && cid) request(caseUrl(cid, "presence"), { body: { left: true } }).catch(() => {});
   cid = id;
+  if (changed) window.dispatchEvent(new Event("relay-case-change"));
   if (!stay) look(id ? "reading" : "");
   if (changed || !id) {
     current = null;
