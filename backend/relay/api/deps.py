@@ -52,13 +52,27 @@ def _signed_in(request: Request) -> bool:
     return request.method == "GET" or request.headers.get("sec-fetch-site", "same-origin") == "same-origin"
 
 
+def _supplied(authorization: str) -> str:
+    return authorization[7:] if authorization.lower().startswith("bearer ") else ""
+
+
+def require_app(request: Request, authorization: str = Header(default="")) -> None:
+    """The company's own app server. It has signed the customer in and says whose
+    order it asks about, so this key must never reach a browser or a phone."""
+    key = get_settings(request).app_key
+    if not key:
+        raise HTTPException(status_code=503, detail="App access is not set up on this server.")
+    if not hmac.compare_digest(_supplied(authorization).encode(), key.encode()):
+        raise HTTPException(status_code=401)
+
+
 def require_ops(request: Request, authorization: str = Header(default="")) -> None:
     """Desk access, by OPS_TOKEN or by the session cookie the desk page got for it.
     Independent of tenant TMS keys."""
     token = get_settings(request).ops_token
     if not token:
         raise HTTPException(status_code=503, detail="Desk access is not set up on this server.")
-    supplied = authorization[7:] if authorization.lower().startswith("bearer ") else ""
+    supplied = _supplied(authorization)
     if hmac.compare_digest(supplied.encode(), token.encode()):
         return
     if supplied or not _signed_in(request):

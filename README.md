@@ -1,27 +1,32 @@
 # Dellivery Relay
 
-Relay is Dellivery's chat for failed deliveries. It messages the customer in their own language, agrees what to change and writes the change to the transport management system (TMS). The operations desk sees every step and can take over at any point.
+Relay is the part of Dellivery's customer app that deals with a missed delivery. The customer opens the order, picks a new time, corrects the address or writes in the chat, in their own language. Relay writes the change to the transport management system (TMS) once, and the operations desk sees every step and can take over at any point.
 
-[Open the interactive demo](https://relay-ndr.vercel.app/desk) · No login required
+[Open the app](https://relay-ndr.vercel.app/) · [Open the operations desk](https://relay-ndr.vercel.app/desk) · No login required, both show the same test shipments
 
-![Relay desk with a test shipment from the TMS sandbox](docs/desk.jpg)
+<p>
+<img src="docs/orders.jpg" width="250" alt="My orders on a phone: one missed delivery among other orders" />
+<img src="docs/order.jpg" width="250" alt="The missed order with open days and times" />
+<img src="docs/chat.jpg" width="250" alt="The chat opened from the order" />
+</p>
 
-[Product page](https://relay-ndr.vercel.app/) · [Practice desk](https://relay-ndr.vercel.app/desk) · [Run locally](docs/local-demo.md) · [Deploy on Vercel](docs/deploy-vercel.md) · [Discovery note](docs/discovery.md) · [Architecture](docs/architecture.md) · [Evidence](docs/evidence.md) · [Status](docs/status.md)
+![Operations desk with a test shipment from the TMS sandbox](docs/desk.jpg)
+
+[Add it to your app](docs/your-app.md) · [Run locally](docs/local-demo.md) · [Deploy on Vercel](docs/deploy-vercel.md) · [Discovery note](docs/discovery.md) · [Architecture](docs/architecture.md) · [Evidence](docs/evidence.md) · [Status](docs/status.md)
 
 ## What it does
 
+- **Lives in the order.** A missed delivery is one order under **My orders**. Its page shows what happened, the days and slots the courier can still serve, and the chat. The [app's server and pages](docs/your-app.md) connect with two requests and one script.
 - **Reads what people really type.** "tmrw aftrnn", "Madhyanam", "repu sayantram pampandi": short forms, slips and Indian languages in Latin letters. It answers questions about the order, the amount, the time and the delivery person, then returns to what is still open. It replies in the language the customer uses, and a menu in the chat changes it.
-- **Shows the order.** The card at the top of the chat has a picture of the product, the amount to pay, where it is going and each step of the delivery. Once the desk names the delivery person, the customer sees the name and a button to call.
+- **Shows the order.** The order page and the chat have a picture of the product, the amount to pay, where it is going and each step of the delivery. Once the desk names the delivery person, the customer sees the name and a button to call.
 - **Rebooks the attempt.** Relay offers only the days and slots the courier can serve and reads the choice back as a date.
 - **Corrects the address.** It asks for the missing part and checks the PIN code with the TMS.
 - **Settles cash and refusals.** It offers a switch to prepaid, or a return when the customer no longer wants the order.
 - **Writes once.** Every change carries a stored reference. If a reply from the TMS is lost, Relay looks for that reference on the shipment timeline before it sends anything again.
 - **Knows when to stop.** STOP ends messages in every supported language. An operator can take over any chat, and Relay stays quiet until they hand it back.
 - **Shows operators what needs them.** Cases that need a person come first, each with its reason. An operator can book, correct, switch to prepaid or return without leaving the case.
-- **Runs live.** The customer's chat and the desk update as things happen: messages, typing, read marks and the TMS result. Messages written offline are sent, in order, when the connection is back.
+- **Runs live.** The order page, the chat and the desk update as things happen: messages, typing, read marks and the TMS result. Messages written offline are sent, in order, when the connection is back.
 - **Sends notifications.** Customers and operators can ask for a phone or browser notification, or an email, for news that arrives while the page is closed. Nothing is sent about what they have already read, and STOP ends these too.
-
-<img src="docs/chat.jpg" width="320" alt="A customer's chat on a phone after an operator booked the delivery" />
 
 Relay chats in 14 languages: English, Hinglish, Hindi, Tamil, Assamese, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Telugu and Urdu. Native speakers have not yet reviewed the wording.
 
@@ -97,6 +102,7 @@ Every TMS call for a conversation uses the key supplied with it. The key is stor
 
 | Goal | Where |
 | --- | --- |
+| Connecting the company's own app | [docs/your-app.md](docs/your-app.md) |
 | Full local stack with a simulated TMS | [docs/local-demo.md](docs/local-demo.md) |
 | Public deployment for evaluation | [docs/deploy-vercel.md](docs/deploy-vercel.md) |
 | Rubric-to-test map with observed results | [docs/evidence.md](docs/evidence.md) |
@@ -105,16 +111,17 @@ Every TMS call for a conversation uses the key supplied with it. The key is stor
 
 ## Try a shipment
 
-Choose **Try demo** on the homepage or go straight to the [demo desk](https://relay-ndr.vercel.app/desk). No login, token or setup is required. It opens with two test shipments that Relay creates in the TMS sandbox, so every booking, address change and return on it is a real sandbox write.
+Open [the app](https://relay-ndr.vercel.app/). No login, token or setup is required. Relay creates one missed order for you in the TMS sandbox, so every booking, address change and return on it is a real sandbox write. The other orders on the page are examples.
 
-1. One customer is already asking for a person. Reply to them, or choose **Book a delivery**.
-2. Choose **Answer as the customer** and scan the code with your phone. The chat opens there. Write from both sides and watch each one update.
-3. In the chat, open **Updates** and switch on notifications or enter an email address. Close the chat, reply from the desk, and the news arrives.
-4. Choose **New test shipment** for another reason or language.
-5. On the desk, choose **Name delivery person**. The customer sees the name and the call button at once.
-6. Open **Brand settings** to change which actions Relay can take, or to give the address of your own product pictures. Save, try another shipment from that brand, then reset the settings.
+1. Open the missed order, pick a day and a time, and confirm. The page shows the booking once the TMS has it.
+2. Choose **Add a test order** for another reason, such as an address problem, cash not ready or a refusal.
+3. Choose **Chat with us** and write as a customer would, in any of the 14 languages. A change agreed in the chat shows on the order page behind it.
+4. Open the **Operations desk** in a second window. It has the same shipments. Reply as an operator, choose **Book a delivery**, or name the delivery person, and watch the customer's side update.
+5. In the chat, open **Updates** and switch on notifications or enter an email address. Close the chat, reply from the desk, and the news arrives.
+6. On the desk, choose **Answer as the customer** and scan the code to chat from your phone.
+7. Open **Brand settings** to change which actions Relay can take, or to give the address of your own product pictures. Save, try another shipment from that brand, then reset the settings.
 
-Each browser has its own demo desk. Use fictional details only. The separate [staff sign-in](https://relay-ndr.vercel.app/ops?staff=1) is for operators with access to company shipments.
+Each browser has its own demo account. Use fictional details only. The separate [staff sign-in](https://relay-ndr.vercel.app/ops?staff=1) is for operators with access to company shipments.
 
 For local development, copy [.env.example](.env.example) to `.env`, set distinct random values for `RELAY_SECRET_KEY` and `OPS_TOKEN` and run `docker compose up --build`. Open http://localhost:8000/ops and enter your own operations token. The desk is at `/ops` on Vercel too, and it needs a configured token.
 

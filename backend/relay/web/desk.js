@@ -18,7 +18,7 @@ let changing = ""; // the change whose form is open
 const seen = new Map(); // the last known state of each case, to show it at once
 const drafts = new Map(); // unsent text, kept per case
 const checks = new Map(); // what the TMS said when an operator asked
-const operator = () => (practice ? "desk" : localStorage.getItem("relay.operator") || "desk");
+const operator = () => (practice ? "desk" : store.getItem("relay.operator") || "desk");
 const caseUrl = (id, path) => ops + "conversations/" + encodeURIComponent(id) + (path ? "/" + path : "");
 const wide = matchMedia("(min-width: 721px)");
 const lastId = (c) => c?.messages.at(-1)?.id || 0;
@@ -83,7 +83,7 @@ function missing() {
   const id = cid;
   seen.delete(id);
   open_("");
-  toast(practice ? "That case is on the device where you started this practice desk." : "That case does not exist here.");
+  toast(practice ? "That case is on the device where you started this demo account." : "That case does not exist here.");
 }
 
 /* ---- The queue ---- */
@@ -98,7 +98,7 @@ function renderQueue() {
     button.setAttribute("aria-pressed", button.dataset.view === tab);
     button.querySelector("b").textContent = queue.counts[button.dataset.view];
   }
-  document.title = (queue.counts.needs ? "(" + queue.counts.needs + ") " : "") + (practice ? "Demo desk" : "Relay desk");
+  document.title = (queue.counts.needs ? "(" + queue.counts.needs + ") " : "") + "Operations desk";
   const rows = queue.items.slice(0, LIMIT);
   // The open case stays open, whatever the list does, until the operator moves on.
   const gone = !rows.some((r) => r.conversation_id === cid);
@@ -181,9 +181,9 @@ function renderNumbers(n) {
       ["Contacted", n.contacted],
       ["Replied", n.replied],
       ["Resolved", n.resolved],
-      ["With the team", n.escalated],
+      ["Rescued", n.rescued_pct == null ? "–" : n.rescued_pct + "%", n.final_shipments ? "Delivered after a missed attempt, of " + n.final_shipments + " with a final outcome in the TMS" : "Counted once the TMS shows a delivery or a return"],
       ["Median to resolve", minutes],
-      ["Delivered after NDR", n.rescued_pct == null ? "–" : n.rescued_pct + "%", "From " + n.final_shipments + " shipments with a final outcome in the TMS"],
+      ["With the team", n.escalated],
     ]
       .map(([k, v, hint]) => "<div" + (hint ? ' title="' + esc(hint) + '"' : "") + "><dt>" + k + "</dt><dd>" + esc(v) + "</dd></div>")
       .join(""),
@@ -355,7 +355,8 @@ function renderThread() {
 }
 function renderRecord() {
   const d = current;
-  const made = new Set(d.timeline.filter((e) => e.kind === "action.requested" && e.actor === "agent").map((e) => e.action_id));
+  const asked = d.timeline.filter((e) => e.kind === "action.requested");
+  const source = new Map(asked.map((e) => [e.action_id, e.actor === "agent" ? "Made by an operator. " : e.detail.via === "app" ? "Chosen by the customer on the order page. " : ""]));
   const notes = d.timeline.filter((e) => e.kind === "customer.note").map((e) => d.messages.find((m) => m.id === e.detail.message)?.text);
   const facts = {
     "Customer's note": [...new Set(notes)].filter(Boolean).join("\n"),
@@ -379,7 +380,7 @@ function renderRecord() {
           (a) =>
             '<div class="write"><b>' + esc(kinds[a.kind] || human(a.kind)) + "</b> " + tag(a.escalated && !a.settled_at ? "uncertain" : a.status) +
             (a.payload.date ? "<br>" + esc(longDay(a.payload.date) + ", " + slots[a.payload.slot]) : "") +
-            "<small>" + (made.has(a.id) ? "Made by an operator. " : "") +
+            "<small>" + (source.get(a.id) || "") +
             (a.attempts === 1 ? "Sent once." : a.attempts ? "Sent " + a.attempts + " times with one reference." : "Not sent yet.") +
             esc(trouble(a)) + " Reference " + esc(a.idempotency_key.slice(0, 8)) + ".</small></div>",
         )
@@ -389,7 +390,7 @@ function renderRecord() {
         .slice()
         .reverse()
         .map((e) => {
-          const by = e.detail.agent && e.detail.agent !== "desk" ? "By " + e.detail.agent : "";
+          const by = e.detail.via === "app" ? "The customer chose it on the order page" : e.detail.agent && e.detail.agent !== "desk" ? "By " + e.detail.agent : "";
           const heard = e.detail.problem ? "No answer (" + e.detail.problem + "). The word lists went on alone." : e.detail.understood || "Nothing it was sure of";
           const note = e.kind === "conversation.escalated" ? why(e.detail.reason)[0] : e.kind === "model.read" ? heard : by;
           return '<li><time title="' + dayName(dateOf(e.at)) + '">' + clock(e.at) + "</time><span>" + esc(events[e.kind] || human(e.kind)) + (note ? "<small>" + esc(note) + "</small>" : "") + "</span></li>";
@@ -620,6 +621,8 @@ $("view").onclick = async () => {
     $("inviteText").textContent = practice
       ? "Scan it with your phone and answer as the customer. The desk follows as you write."
       : "This is the customer's private link. Send it to nobody else.";
+    $("inApp").hidden = !practice;
+    $("inApp").href = "/#" + encodeURIComponent(current.shipment.awb);
     openDialog($("invite"));
   } catch (e) {
     caseError(e.message);
@@ -732,7 +735,7 @@ function signIn(problem) {
   $("login").hidden = false;
   $("loginError").hidden = first;
   $("loginError").textContent = "Your session has ended. Sign in again.";
-  $("operator").value = localStorage.getItem("relay.operator") || "";
+  $("operator").value = store.getItem("relay.operator") || "";
   ($("operator").value ? $("token") : $("operator")).focus();
   if (problem && problem.status !== 401) {
     $("loginError").hidden = false;
@@ -745,7 +748,7 @@ $("auth").onsubmit = async (e) => {
   try {
     auth = { Authorization: "Bearer " + $("token").value.trim() };
     await request("/api/ops/session", { body: {} });
-    localStorage.setItem("relay.operator", $("operator").value.trim() || "desk");
+    store.setItem("relay.operator", $("operator").value.trim() || "desk");
     $("token").value = "";
     $("loginError").hidden = true;
     live.start();
@@ -764,15 +767,9 @@ $("exit").onclick = async () => {
 $("bell").onclick = () => alerts.open();
 
 /* ---- Start ---- */
-$("label").textContent = practice ? "Demo desk" : "Delivery desk";
+$("label").textContent = practice ? "Operations desk, demo" : "Operations desk";
 if (practice) {
-  let key = localStorage.getItem("relay.practice");
-  if (!/^demo_[a-f0-9]{32}$/.test(key || "")) {
-    key = "demo_" + newRef();
-    localStorage.setItem("relay.practice", key);
-    setup.started = true; // nothing to look for: a new desk is empty
-  }
-  auth = { Authorization: "Bearer " + key };
+  if (demoAccount().fresh) setup.started = true; // nothing to look for: a new desk is empty
   $("view").textContent = "Answer as the customer";
 }
 const asked = () => location.hash.slice(1);

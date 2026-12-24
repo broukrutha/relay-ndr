@@ -33,7 +33,7 @@ def _written(sf):
 @pytest.mark.parametrize("kind", OPEN)
 def test_yes_after_a_card_number_warning_changes_nothing(client, fake, tenant_key, sf, kind):
     reason, words, named = OPEN[kind]
-    ndr = seed_ndr(fake, tenant_key, reason=reason)
+    ndr = seed_ndr(fake, tenant_key, reason=reason, language="en")
     conv_id, _ = start(client, tenant_key, ndr["awb"])
     [question] = say(client, conv_id, words)
     [warning] = say(client, conv_id, "my card is 4111 1111 1111 1111")

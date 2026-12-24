@@ -80,6 +80,16 @@ class DeskAddress(BaseModel):
     pincode: str = Field(default="", max_length=12, repr=False)
 
 
+class OrderChange(BaseModel):
+    """A change the customer confirmed on the order page of the company's app."""
+
+    change: Literal["reattempt", "address", "prepaid", "rto"]
+    date: str | None = Field(default=None, max_length=10)
+    slot: str | None = Field(default=None, max_length=10)
+    address: DeskAddress | None = None
+    language: str | None = Field(default=None, max_length=12)  # of the app, for a refusal
+
+
 class SolveRequest(TakeoverRequest):
     """A change the operator makes for the customer, who has agreed to it."""
 

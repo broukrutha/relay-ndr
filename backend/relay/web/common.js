@@ -1,14 +1,24 @@
-/* What the desk and the customer's chat share: the live connection, drawing
-   without flicker, sound, notifications and small dialogs. */
+/* What the pages share: languages, the live connection, drawing without
+   flicker, sound, notifications and small dialogs. */
 "use strict";
 const $ = (id) => document.getElementById(id);
+/* Inside another site's page a browser may allow no storage at all. */
+const store = (() => {
+  try {
+    localStorage.getItem("relay");
+    return localStorage;
+  } catch {
+    const kept = new Map();
+    return { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) };
+  }
+})();
 const esc = (x) => String(x ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
 const languages = JSON.parse($("languageList").textContent);
 const byCode = Object.fromEntries(languages.map((l) => [l.code, l]));
 
-/* ---- Words: the chat page writes in the language of the conversation ---- */
+/* ---- Words: customers read their own language, the desk stays in English ---- */
 const english = JSON.parse($("words").textContent);
-let words = english; // the desk stays in English
+let words = english;
 const t = (key, values = {}) => (words.text[key] ?? english.text[key]).replace(/\{(\w+)\}/g, (_, name) => values[name] ?? "");
 /* Text that never changes by itself: data-t is the text, data-t-label the spoken name, data-t-hint the placeholder. */
 function dress() {
@@ -20,6 +30,23 @@ function dress() {
   for (const el of document.querySelectorAll("[data-t-hint]")) el.placeholder = t(el.dataset.tHint);
 }
 dress();
+const books = { en: english };
+async function learn(code) {
+  for (let tries = 0; !books[code] && tries < 2; tries++)
+    try {
+      const res = await fetch("/chat/words/" + code + "?v=" + $("words").dataset.version, { signal: AbortSignal.timeout?.(4000) });
+      if (res.ok) books[code] = await res.json();
+    } catch {}
+  books[code] ||= english; // the order matters more than its language
+}
+/* Write these parts of the page in a language it has learned. */
+function speakIn(code, parts) {
+  words = books[code];
+  const { locale, rtl } = words === english ? byCode.en : byCode[code];
+  document.documentElement.lang = locale;
+  for (const id of parts) $(id).dir = rtl ? "rtl" : "ltr";
+  dress();
+}
 
 /* ---- Motion: transform and opacity only, run by the compositor ---- */
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -133,7 +160,15 @@ class Problem extends Error {
   }
 }
 let auth = {}; // set by the page
-async function request(url, { body, method, signal, keepalive, timeout = 30000 } = {}) {
+/* The demo account: a random key, kept in this browser, that opens only its own test orders. */
+function demoAccount() {
+  let key = store.getItem("relay.practice");
+  const fresh = !/^demo_[a-f0-9]{32}$/.test(key || "");
+  if (fresh) store.setItem("relay.practice", (key = "demo_" + newRef()));
+  auth = { Authorization: "Bearer " + key };
+  return { fresh };
+}
+async function request(url, { body, method, signal, keepalive, localized, timeout = 30000 } = {}) {
   const limit = AbortSignal.timeout ? AbortSignal.timeout(timeout) : undefined;
   let res;
   try {
@@ -152,8 +187,8 @@ async function request(url, { body, method, signal, keepalive, timeout = 30000 }
   if (res.status === 204) return null;
   const data = await res.json().catch(() => null);
   if (res.ok && data) return data;
-  const why = data?.detail; // the server explains itself in English
-  throw new Problem(words === english && typeof why === "string" && why.includes(" ") ? why : t(res.status === 429 ? "too_many" : "wrong"), res.status);
+  const why = data?.detail; // in English, unless the page asked for its own language
+  throw new Problem((localized || words === english) && typeof why === "string" && why.includes(" ") ? why : t(res.status === 429 ? "too_many" : "wrong"), res.status);
 }
 const newRef = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
 
@@ -257,7 +292,7 @@ addEventListener("pointerdown", () => {
     if (speaker.state === "suspended") speaker.resume();
   } catch {}
 }, { passive: true });
-const soundOn = () => localStorage.getItem("relay.sound") !== "off";
+const soundOn = () => store.getItem("relay.sound") !== "off";
 function chime() {
   if (!soundOn() || !speaker || speaker.state !== "running") return;
   [[660, 0], [880, 0.09]].forEach(([pitch, at]) => {
@@ -288,7 +323,7 @@ function notifications({ base, scope, button }) {
     return { endpoint, p256dh: keys.p256dh, auth: keys.auth };
   };
   async function hereOn() {
-    return pushWorks && Notification.permission === "granted" && localStorage.getItem(flag()) === "on" && !!(await current());
+    return pushWorks && Notification.permission === "granted" && store.getItem(flag()) === "on" && !!(await current());
   }
   async function show() {
     const on = await hereOn().catch(() => false);
@@ -339,11 +374,11 @@ function notifications({ base, scope, button }) {
       throw new Problem(t("push_unreached"));
     }
     known = await request(base() + "/alerts/push", { body: plain(sub) });
-    localStorage.setItem(flag(), "on");
+    store.setItem(flag(), "on");
   }
   async function turnOff() {
     const sub = await current();
-    localStorage.removeItem(flag());
+    store.removeItem(flag());
     if (sub) known = await request(base() + "/alerts/push/off", { body: plain(sub) });
   }
   const during = async (control, note, job) => {
@@ -362,7 +397,7 @@ function notifications({ base, scope, button }) {
   };
   $("pushSwitch").onchange = (e) => during(e.target, "pushNote", e.target.checked ? turnOn : turnOff);
   $("soundSwitch").onchange = (e) => {
-    localStorage.setItem("relay.sound", e.target.checked ? "on" : "off");
+    store.setItem("relay.sound", e.target.checked ? "on" : "off");
     chime();
   };
   $("emailForm").onsubmit = (e) => {

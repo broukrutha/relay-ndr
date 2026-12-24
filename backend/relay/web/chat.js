@@ -7,27 +7,27 @@ let chat = null; // what the server last said
 let dictated = false;
 let playing = null; // the voice that is reading a reply aloud
 let answered = 0; // the newest message this page has shown
+/* Inside the company's app the chat is a sheet over the order: see embed.js.
+   In another site's page a browser gives no notifications, so none are offered. */
+const inside = parent !== window;
+const guest = inside && (() => {
+  try {
+    return !parent.location.href;
+  } catch {
+    return true;
+  }
+})();
+const leave = () => parent.postMessage("relay:close", "*");
+$("leave").hidden = !inside;
+$("leave").onclick = leave;
 
 /* ---- The page is written in the language of the conversation ---- */
-const books = { en: english };
 let written = "en";
-async function learn(code) {
-  for (let tries = 0; !books[code] && tries < 2; tries++)
-    try {
-      const res = await fetch("/chat/words/" + code + "?v=" + $("words").dataset.version, { signal: AbortSignal.timeout?.(4000) });
-      if (res.ok) books[code] = await res.json();
-    } catch {}
-  books[code] ||= english; // the chat matters more than its language
-}
 function write(code) {
   if (code === written) return;
   written = code;
-  words = books[code];
-  const { locale, rtl } = words === english ? byCode.en : byCode[code];
-  document.documentElement.lang = locale;
-  for (const id of ["chat", "nothing", "alerts", "toast"]) $(id).dir = rtl ? "rtl" : "ltr";
-  localStorage.setItem("relay.language." + cid, code);
-  dress();
+  speakIn(code, ["chat", "nothing", "alerts", "toast"]);
+  store.setItem("relay.language." + cid, code);
   hint();
 }
 
@@ -123,69 +123,19 @@ function writing() {
     if (end.there) end.go();
   }
 }
-const tones = { missed: "stopped", confirming: "person", booked: "done", delivered: "done", returning: "" };
-const when = (d) => (d.date ? longDay(d.date) + (d.slot ? words.comma + words.slots[d.slot] : "") : "");
 function parcel() {
-  const s = chat.shipment, d = chat.delivery;
-  const dated = { missed: s.attempted_at && longDay(dateOf(s.attempted_at)), confirming: when(d), booked: when(d) }[d.state];
-  const line = dated ? t(d.state + "_on", { date: dated, when: dated }) : t(d.state);
-  const facts = [
-    d.payment_link ? t("link_sent") : s.cod_amount && !["delivered", "returning"].includes(d.state) ? t("cod", { amount: rupees(s.cod_amount) }) : s.prepaid ? t("paid") : "",
-    d.address_updated ? t("address_updated") : "",
-  ].filter(Boolean);
+  const d = chat.delivery, s = chat.shipment;
   const changed = draw(
     $("parcel"),
     '<button type="button" id="more" aria-controls="details" aria-expanded="' + !$("details").hidden + '">' + picture(s.items[0]) +
-      '<span class="what"><span class="top"><strong dir="auto">' + esc(s.item || t("parcel")) + '</strong><span class="label ' + tones[d.state] + '">' + esc(t("label_" + d.state)) + "</span></span>" +
-      '<span class="line">' + esc(line) + '</span><span class="facts">' + "<span>" + facts.map(esc).join(" · ") + "</span><b>" + esc(t("details")) + icon("i-more") + "</b></span></span></button>" +
-      (["delivered", "returning"].includes(d.state) ? "" : courier()),
+      '<span class="what"><span class="top"><strong dir="auto">' + esc(s.item || t("parcel")) + "</strong>" + stateLabel(d) + "</span>" +
+      '<span class="line">' + esc(stateLine(chat)) + '</span><span class="facts">' + "<span>" + facts(chat).map(esc).join(" · ") + "</span><b>" + esc(t("details")) + icon("i-more") + "</b></span></span></button>" +
+      courierRow(chat),
   );
-  details();
+  draw($("details"), goodsList(chat) + stepList(chat, t("step_choose")) + factRows(chat));
   /* The wall behind the order takes the light of the agreed slot. A payment switch or a return has none. */
   $("light").dataset.slot = d.slot || (d.state === "delivered" ? "morning" : "missed");
   if (changed && answered) enter($("parcel"), { opacity: 0.35, transform: "none" });
-}
-const rupees = (n) => "₹" + n.toLocaleString("en-IN");
-/* Who brings it. The number is a call button, never part of a message. */
-function courier() {
-  const c = chat.courier;
-  if (!c) return "";
-  const letters = c.name.split(" ").map((w) => [...w][0]).slice(0, 2).join("");
-  return (
-    '<div class="courier"><span class="face" aria-hidden="true">' + esc(letters) + "</span><span><strong>" + esc(c.name) + "</strong><small>" +
-    esc(t(c.example ? "person_example" : "person")) + "</small></span>" +
-    (c.phone ? '<a class="button" href="tel:' + esc(c.phone) + '" aria-label="' + esc(t("call_name", { name: c.name })) + '">' + icon("i-call") + esc(t("call")) + "</a>" : "") + "</div>"
-  );
-}
-function details() {
-  const s = chat.shipment, d = chat.delivery;
-  const steps = [
-    ["missed", s.attempt_no > 1 ? t("attempt_n", { n: s.attempt_no }) : t("attempt"), [s.attempted_at && longDay(dateOf(s.attempted_at)), words.noted[s.reason]]],
-    {
-      missed: ["now", t("step_new"), [t("step_choose")]],
-      confirming: ["now", t("step_new"), [when(d), t("step_wait")]],
-      booked: ["done", t("step_booked"), [when(d)]],
-      delivered: ["done", t("step_out"), [when(d)]],
-      returning: ["now", t("returning"), []],
-    }[d.state],
-    d.state === "delivered" ? ["done", t("label_delivered"), []] : d.state !== "returning" && ["", t("step_end"), []],
-  ].filter(Boolean);
-  const rows = [
-    ["tracking", s.awb],
-    ["seller", s.brand],
-    ["payment", d.payment_link ? t("link_sent") : s.cod_amount ? t("cod", { amount: rupees(s.cod_amount) }) : s.prepaid ? t("paid") : ""],
-    ["going_to", s.place && (d.address_updated ? t("updated", { place: s.place }) : s.place)],
-    ["row_person", chat.courier ? "" : t("person_later")],
-  ].filter(([, value]) => value);
-  const goods = (x) =>
-    "<li>" + picture(x) + '<span><strong dir="auto">' + esc(x.name) + "</strong><small>" + esc(t("quantity", { n: x.qty })) + (x.sku ? words.comma + "<bdi>" + esc(x.sku) + "</bdi>" : "") + "</small>" +
-    (x.photo && !noPhoto.has(x.photo) ? "" : "<small>" + esc(t("drawing")) + "</small>") + "</span></li>";
-  draw(
-    $("details"),
-    (s.items.length ? '<ul class="goods">' + s.items.map(goods).join("") + "</ul>" : "") +
-      '<ol class="steps">' + steps.map(([state, title, notes]) => '<li class="' + state + '"><strong>' + esc(title) + "</strong>" + notes.filter(Boolean).map((note) => "<small>" + esc(note) + "</small>").join("") + "</li>").join("") + "</ol>" +
-      "<dl>" + rows.map(([name, value]) => "<div><dt>" + esc(t(name)) + "</dt><dd><bdi>" + esc(value) + "</bdi></dd></div>").join("") + "</dl>",
-  );
 }
 function unfold(open) {
   if (open === !$("details").hidden) return;
@@ -196,7 +146,8 @@ function unfold(open) {
 $("parcel").onclick = (e) => e.target.closest("#more") && unfold($("details").hidden);
 document.addEventListener("pointerdown", (e) => !e.target.closest("#details, #parcel") && unfold(false));
 document.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape" || $("details").hidden) return;
+  if (e.key !== "Escape" || document.querySelector("dialog[open]")) return;
+  if ($("details").hidden) return inside && leave();
   unfold(false);
   $("more").focus();
 });
@@ -230,7 +181,8 @@ function thread() {
 }
 function controls() {
   const stopped = chat.opted_out;
-  for (const id of ["hint", "bell", "language"]) $(id).hidden = stopped;
+  for (const id of ["hint", "language"]) $(id).hidden = stopped;
+  $("bell").hidden = stopped || guest;
   if (document.activeElement !== $("language")) $("language").value = chat.language;
   $("closed").hidden = !stopped;
   if (stopped) voice.cancel();
@@ -241,7 +193,7 @@ function controls() {
     [...$("choices").children].forEach((el, i) => enter(el, {}, { delay: 80 + i * 40 }));
   $("choices").hidden = !offered.length;
   const useful = chat.waiting_for_team || chat.human_takeover || ["booked", "confirming"].includes(chat.delivery.state);
-  $("nudge").hidden = stopped || !useful || alerts.on || localStorage.getItem("relay.nudge." + cid) === "no" || (!pushWorks && !onIphone);
+  $("nudge").hidden = stopped || guest || !useful || alerts.on || store.getItem("relay.nudge." + cid) === "no" || (!pushWorks && !onIphone);
 }
 
 /* ---- Writing ---- */
@@ -406,12 +358,16 @@ $("recorderCancel").onclick = () => voice.cancel();
 $("bell").onclick = $("nudgeYes").onclick = () => alerts.open();
 $("alerts").addEventListener("close", () => chat && controls());
 $("nudgeNo").onclick = () => {
-  localStorage.setItem("relay.nudge." + cid, "no");
+  store.setItem("relay.nudge." + cid, "no");
   controls();
 };
 
 addEventListener("hashchange", () => location.reload()); // another chat's link in the same tab
-const before = localStorage.getItem("relay.language." + cid); // most likely still the language
+const before = store.getItem("relay.language." + cid); // most likely still the language
 if (byCode[before]) learn(before).then(() => chat || write(before));
-if (cid && key) live.start();
-else nothing();
+/* The app may open the chat in the language its customer picked there. */
+const picked = new URLSearchParams(location.search).get("language");
+if (picked) history.replaceState(null, "", location.pathname + location.hash);
+if (!cid || !key) nothing();
+else if (byCode[picked]) request(home + "/language", { body: { language: picked } }).catch(() => {}).then(() => live.start());
+else live.start();

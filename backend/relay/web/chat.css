@@ -166,56 +166,6 @@ h1 {
 [aria-expanded="true"] .facts .icon {
   transform: rotate(180deg);
 }
-.courier {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 11px;
-  padding-top: 10px;
-  border-top: 1px solid rgb(19 33 31 / 0.16);
-}
-.courier > span:nth-child(2) {
-  flex: 1;
-  min-width: 0;
-}
-.courier strong,
-.courier small,
-.goods strong,
-.goods small,
-.steps strong,
-.steps small {
-  display: block;
-  font-weight: 600;
-  line-height: 1.35;
-}
-.courier small,
-.goods small,
-.steps small {
-  color: var(--ink-soft);
-  font-size: 13.5px;
-  font-weight: 400;
-}
-.courier strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.face {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  margin: 0 13px;
-  border-radius: 50%;
-  background: #fff;
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
-}
-.courier .button {
-  text-decoration: none;
-}
 /* Nastaliq letters hang below the line. */
 [dir="rtl"] :is(h1, #status, .top strong, .line, .facts, .courier small, .goods small, .steps strong, .steps small) {
   line-height: 1.9;
@@ -240,79 +190,6 @@ h1 {
   background: var(--paper);
   border-radius: 22px;
   box-shadow: 0 18px 32px -14px rgb(10 40 37 / 0.32);
-}
-.goods li {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.goods li + li {
-  margin-top: 10px;
-}
-.goods .photo {
-  width: 84px;
-  height: 84px;
-}
-.steps {
-  margin: 16px 0;
-}
-.steps li {
-  position: relative;
-  padding-block-end: 12px;
-  padding-inline-start: 26px;
-}
-.steps li:last-child {
-  padding-bottom: 0;
-}
-.steps li::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset-inline-start: 3px;
-  top: 4px;
-  width: 12px;
-  height: 12px;
-  border: 2px solid var(--line);
-  border-radius: 50%;
-  background: var(--paper);
-}
-.steps li:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  inset-inline-start: 8px;
-  top: 12px;
-  bottom: -6px;
-  width: 2px;
-  background: var(--line);
-}
-.steps .done::before {
-  border-color: var(--door);
-  background: var(--door);
-}
-.steps .missed::before {
-  border-color: var(--pink-ink);
-  background: var(--pink-ink);
-}
-.steps .now::before {
-  border-color: var(--door);
-}
-.steps .done::after {
-  background: var(--door);
-}
-#details dl > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 7px 0;
-  border-top: 1px solid var(--line);
-  font-size: 15px;
-}
-#details dt {
-  color: var(--ink-soft);
-}
-#details dd {
-  text-align: end;
-  overflow-wrap: anywhere;
 }
 #last {
   display: flex;
@@ -550,4 +427,10 @@ footer {
   #nudge {
     display: none;
   }
+}
+#leave {
+  width: 40px;
+  height: 40px;
+  margin-inline-end: -8px;
+  color: #fff;
 }

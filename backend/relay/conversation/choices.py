@@ -29,15 +29,16 @@ def choices(conv: Conversation, asked: str | None, now_ist: datetime) -> list[di
     stuck = [_chip(render("team", language, now_ist))] if conv.unclear_count else []  # a way out of a misunderstanding
     if conv.opted_out or conv.human_takeover:
         return []
-    if conv.state not in ACTIVE_STATES:
+    draft = conv.draft or {}
+    time_next = conv.state == "resolved" and asked in ("done_address", "done_prepaid") and draft.get("time_next")
+    if conv.state not in ACTIVE_STATES and not time_next:
         return stuck if conv.state == "resolved" and conv.workflow == "reattempt" else []
     if conv.state == "awaiting_confirmation":
         if asked not in YES_OR_NO:
             return []
         return [_chip(word) for word in yes_no(language)] + stuck
-    if conv.workflow not in (None, "reattempt"):
+    if conv.workflow not in (None, "reattempt") and not time_next:
         return stuck
-    draft = conv.draft or {}
     if "date" in draft:
         day = date.fromisoformat(draft["date"])
         ruled_out = draft.get("without", ())

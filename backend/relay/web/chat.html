@@ -15,6 +15,7 @@
     <link id="drawings" rel="prefetch" as="image" href="/assets/products.svg?v={{version}}" />
     <link rel="stylesheet" href="/assets/fonts.css?v={{version}}" />
     <link rel="stylesheet" href="/assets/base.css?v={{version}}" />
+    <link rel="stylesheet" href="/assets/order.css?v={{version}}" />
     <link rel="stylesheet" href="/assets/chat.css?v={{version}}" />
   </head>
   <body>
@@ -30,6 +31,7 @@
           <p id="status" aria-live="polite"></p>
         </div>
         <button class="button" type="button" id="bell" data-t-label="get_updates">{{i-bell}}<span class="long" data-t="updates"></span></button>
+        <button class="round" type="button" id="leave" data-t-label="close" title="" hidden>{{i-close}}</button>
       </header>
       <section id="parcel" data-t-label="parcel"></section>
       <div id="under"><section id="details" data-t-label="order_details" tabindex="-1" hidden></section></div>
@@ -73,6 +75,7 @@
     <script type="application/json" id="languageList">{{languages}}</script>
     <script type="application/json" id="words" data-version="{{version}}">{{words}}</script>
     <script src="/assets/common.js?v={{version}}"></script>
+    <script src="/assets/order.js?v={{version}}"></script>
     <script src="/assets/speech.js?v={{version}}"></script>
     <script src="/assets/chat.js?v={{version}}"></script>
   </body>

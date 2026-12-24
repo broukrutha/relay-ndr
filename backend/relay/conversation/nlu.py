@@ -31,6 +31,8 @@ from relay.conversation.lexicon import (
     ENGLISH_COMMON,
     ENGLISH_STRONG,
     HINGLISH_MARKERS,
+    PLACE_JOINERS,
+    PLACE_WORDS,
     ROMAN,
     SAID_EVERYWHERE,
     SHARED_WITH_HINDI,
@@ -1038,6 +1040,9 @@ def _latin_language(text: str, words: list[str], hint: str | None) -> tuple[str 
         return "hinglish", None
     if len(tokens) == 1 and hint in languages.REGIONAL:
         return None, None  # "evening", "please" and "delivery" are said in every language
-    if any(t in ENGLISH_STRONG for t in tokens) or (len(tokens) >= 3 and any(t in ENGLISH_COMMON for t in tokens)):
+    tells = set(tokens)
+    if re.search(r"\d{6}", text) or tells & PLACE_WORDS:
+        tells -= PLACE_WORDS | PLACE_JOINERS  # every language writes an address in English words
+    if tells & ENGLISH_STRONG or (len(tokens) >= 3 and tells & ENGLISH_COMMON):
         return "en", None
     return None, None

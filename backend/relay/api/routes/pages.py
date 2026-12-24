@@ -1,4 +1,4 @@
-"""The product page, the desk and the customer chat, with their static files."""
+"""The customer's orders, the desk and the chat, with their static files."""
 
 import json
 import re
@@ -7,7 +7,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from relay.conversation import languages, templates
@@ -79,14 +79,18 @@ HEADERS = {
 }
 
 
-def page(request: Request, name: str, **values: str) -> Response:
-    """A page holds no case data, so a CDN may keep it until the next release."""
+def page(request: Request, name: str, frames: tuple[str, ...] = (), **values: str) -> Response:
+    """A page holds no case data, so a CDN may keep it until the next release.
+    `frames`: the sites that may show it inside their own pages."""
     etag = f'"{version()}-{values.get("practice", "")}"'
     headers = {**HEADERS, "Cache-Control": "public, max-age=0, s-maxage=86400, must-revalidate", "ETag": etag}
+    if frames:
+        policy = headers["Content-Security-Policy"].replace("frame-ancestors 'none'", "frame-ancestors " + " ".join(frames))
+        headers["Content-Security-Policy"] = policy
     if etag in request.headers.get("if-none-match", ""):
         return Response(status_code=304, headers=headers)
     html = (WEB / name).read_text(encoding="utf-8")
-    for part in ("icons", "alerts", "doorway", "kolam"):
+    for part in ("icons", "alerts", "doorway"):
         html = html.replace("{{" + part + "}}", (WEB / "parts" / f"{part}.html").read_text(encoding="utf-8"))
     html = re.sub(r"\{\{i-([a-z]+)\}\}", r'<svg class="icon" aria-hidden="true"><use href="#i-\1"></use></svg>', html)
     data = json.dumps(language_list(), ensure_ascii=False).replace("<", "\\u003c")
@@ -96,16 +100,12 @@ def page(request: Request, name: str, **values: str) -> Response:
 
 
 @router.get("/")
-def home(request: Request):
-    samples = (WEB / "samples.json").read_text(encoding="utf-8").replace("<", "\\u003c")
-    public = request.app.state.public_demo
-    return page(
-        request, "home.html", samples=samples,
-        demoButton="Try demo" if public else "Sign in",
-        demoAction="Open demo desk" if public else "Open desk",
-        demoNote="No sign-in needed. Try both sides of a delivery." if public else "",
-        demoFooter="The demo uses sample shipments and needs no account." if public else "Sign in with your staff account.",
-    )
+def my_orders(request: Request):
+    """The customer's side, as in the company's app, with a demo account. A real
+    company shows this in its own app (docs/your-app.md), so staff sign in here."""
+    if not request.app.state.public_demo:
+        return RedirectResponse("/ops")
+    return page(request, "orders.html")
 
 
 @router.get("/desk")
@@ -126,8 +126,18 @@ def desk(request: Request):
 @router.get("/chat")
 def chat(request: Request):
     """The key is in the address after #, which browsers never send. The page
-    writes its own text, in the language of the conversation."""
-    return page(request, "chat.html", alertsTitle="", alertsText="")
+    writes its own text, in the language of the conversation. It may stand
+    inside the company's own pages, and nobody else's."""
+    frames = ("'self'", *request.app.state.settings.app_origins)
+    return page(request, "chat.html", frames=frames, alertsTitle="", alertsText="")
+
+
+@router.get("/embed.js")
+def embed() -> FileResponse:
+    """What a company's page loads to open the chat. The address never changes,
+    so browsers ask again after an hour."""
+    headers = {"Cache-Control": "public, max-age=3600", "Cross-Origin-Resource-Policy": "cross-origin", "X-Content-Type-Options": "nosniff"}
+    return FileResponse(WEB / "embed.js", media_type="text/javascript", headers=headers)
 
 
 @router.get("/chat/words/{code}")

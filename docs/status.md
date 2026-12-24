@@ -1,6 +1,25 @@
 # Relay status
 
-Updated 24 December 2026. [Product page](https://relay-ndr.vercel.app/) · [Health](https://relay-ndr.vercel.app/healthz)
+Updated 24 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
+
+## Relay inside the customer's app, and going on after a correction, 24 December
+
+Customers do not look for a delivery tool. They open **My orders**. So the first page is now the company's own app, and the missed delivery is one order in it.
+
+- **The order page** shows what happened, the days and slots still open, a form for the address, the switch to prepaid and the return. The chat opens over the same page. A change made in one place shows in the others, and the desk says who chose it.
+- **The company's app connects** with two requests from its server and one script for the chat ([your-app.md](your-app.md)). Without a key and a list of allowed pages, both stay closed.
+- **The earlier product page is gone.** On a server without the public demo, `/` leads to the staff desk.
+
+Playing 32 customers through the public evaluator routes on the live site, as the organisers will, showed a real gap: **27 of 32** ended as they should. The other five corrected their address and then named a day, and Relay passed them to a person. What changed:
+
+- **After a corrected address or a switch to prepaid, the customer goes on.** Relay asks which day suits them. A second correction, a complaint or a parcel on its way back still goes to a person.
+- **An address typed in Latin letters no longer turns a Hindi or Tamil chat into English.**
+- The random conversations then found that asking to pay online twice ended in an error. The database had refused the second write, but the customer got no answer. A related test found that a case handed back by the desk halfway could be described as booked when it was not. Both are fixed, with tests that fail without the fix.
+- **What a brand has switched off is no longer offered.** With prepaid off, Relay still asked "Switch to prepaid? Reply YES" and passed the customer to a person only after the yes. Nothing wrong reached the TMS, but the customer was offered something the brand does not do. Now a cash order opens with the days that can be chosen, and a request for a change that is off goes to a person at once.
+
+With these changes the same 32 customers pass on a local server against the real TMS sandbox. **The live site still has these gaps until this branch is merged.**
+
+Checked: **3,245** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). **Live TMS sandbox 13 / 13.** Random conversations, now also with changes from the order page: 700 / 700 after the fixes, and 400 / 400 with changes switched off by the brand. Native speakers have not reviewed the new texts.
 
 ## Released and measured live, and paying by scan, 24 December
 
@@ -10,7 +29,7 @@ The live run showed a gap: a customer who asks to pay by scanning a code or from
 
 ## New design for every page, 24 December
 
-The product page, the desk, the customer chat and the Copilot share one design.
+The product page (since replaced by the customer app), the desk, the customer chat and the Copilot share one design.
 
 - **The product page opens on a doorstep.** The visitor picks the slot a customer asks for. The light on the house changes to that hour, the door opens and the parcel lands on the step. The words in the scene come from the recorded sample conversation, and a test compares them.
 - **The customer chat uses the same light.** The wall behind the order is pale after a missed delivery. It turns to morning, afternoon or evening when the customer has said yes to a slot.

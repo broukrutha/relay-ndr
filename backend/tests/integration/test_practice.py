@@ -188,8 +188,7 @@ def test_demo_brand_settings_stay_in_this_browser(public, ops_headers):
 
 def test_public_entry_and_sandbox_policies_are_separate(public, ops_headers):
     home = public.get("/").text
-    assert 'href="/desk">Try demo' in home and "No sign-in needed" in home
-    assert 'href="/ops?staff=1"' in home
+    assert 'href="/desk"' in home and "/ops" not in home  # the app leads to the demo desk, never to the staff one
     _, _, read, _ = practice_chat(public, "CUSTOMER_NOT_REACHABLE", "en")
     brand = read()["shipment"]["brand"]
     options = public.get(BASE + "/brands", headers=A).json()["items"][0]["settings"]

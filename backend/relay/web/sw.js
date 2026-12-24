@@ -9,7 +9,7 @@ self.addEventListener("push", (e) => {
     news = e.data.json();
   } catch {}
   e.waitUntil(
-    self.registration.showNotification(news.title || "Relay", {
+    self.registration.showNotification(news.title || "Dellivery", {
       body: news.body || "",
       tag: news.tag || "relay",
       renotify: true,

@@ -45,6 +45,12 @@ ENGLISH_COMMON = frozenset(
     "bring wait see know think like make work working near in on at to of for from with by up out till until before after "
     "again also now later only just then than very some all other another same name".split()
 )
+# "Flat 12B, near the lake" does not show the language of the customer.
+PLACE_WORDS = frozenset(
+    "near opposite opp behind beside next flat house floor road street lane cross main block sector phase tower apartment "
+    "apartments building colony nagar layout plot door shop landmark pincode pin".split()
+)
+PLACE_JOINERS = frozenset("the a an of in on at to and by from no".split())
 # "My" settles a message that two languages could have written.
 ROMAN_MINE = {"te": "naa", "ta": "ennoda", "kn": "nanna", "ml": "ente", "mr": "majha", "gu": "maru", "bn": "amar", "or": "mora", "as": "mur"}
 # Verb endings that belong to one language: ravandi, pampandi, vastaru; anuppunga, varanum; kodbeku, barutte.

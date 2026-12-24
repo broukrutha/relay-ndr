@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
     <meta name="theme-color" content="#08433c" />
-    <title>Relay desk</title>
+    <title>Operations desk · Dellivery</title>
     <link rel="manifest" href="/assets/relay.webmanifest?v={{version}}" />
     <link rel="apple-touch-icon" href="/assets/icon-192.png?v={{version}}" />
     <link rel="icon" href="/assets/icon-192.png?v={{version}}" />
@@ -23,7 +23,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M3 6h11a6 6 0 0 1 0 12H5m4-4-4 4 4 4" fill="none" stroke="currentColor" stroke-width="2.6" />
         </svg>
-        Relay
+        Dellivery
       </a>
       <span id="label"></span>
       <span id="status" aria-live="polite"></span>
@@ -60,6 +60,7 @@
     </section>
 
     <main id="main" hidden>
+      <h1 class="hide">Operations desk</h1>
       <div id="desk">
         <dl id="stats"></dl>
         <details id="safety" hidden>
@@ -141,7 +142,7 @@
             <small id="hint"></small>
           </div>
         </section>
-        <aside id="activity" aria-label="Shipment record">
+        <aside id="activity" aria-label="Shipment record" tabindex="0">
           <div class="record-head">
             <button class="round" id="recordBack" type="button" aria-label="Back to the chat">{{i-back}}</button>
             <h2>Shipment record</h2>
@@ -197,6 +198,7 @@
       <p id="inviteText"></p>
       <div id="qr" role="img" aria-label="QR code that opens the chat"></div>
       <div class="actions">
+        <a class="button" id="inApp" hidden>Open in the customer app</a>
         <button class="button" type="button" id="copy">Copy link</button>
         <button class="button primary" type="button" id="openChat">Open here</button>
       </div>

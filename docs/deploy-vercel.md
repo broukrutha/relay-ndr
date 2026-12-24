@@ -2,7 +2,7 @@
 
 Relay runs on Vercel as a single Python function backed by a Neon PostgreSQL database. The same function serves the evaluator API, the customer chat and the operations desk, and it uses the same conversation engine as local runs and tests.
 
-`/` is the product page. `/desk` is the public practice desk: each visitor gets their own test shipments in the TMS sandbox. Visitors without a staff session who open `/ops` go to the demo. Operators use `/ops?staff=1`.
+`/` is the customer app with **My orders**, and `/desk` is the operations desk for the same demo account: each visitor gets their own test shipments in the TMS sandbox. Without the public demo, `/` leads to the staff desk, because customers then use the company's own app ([how to connect it](your-app.md)). Visitors without a staff session who open `/ops` go to the demo. Operators use `/ops?staff=1`.
 
 ## What gets deployed
 
@@ -41,6 +41,7 @@ Open **Settings → Environment Variables**, add the following for Production (a
 | `ENABLE_EVAL_ENDPOINTS` | `true` while the deployment is being evaluated. Leave it unset or `false` afterwards. | For evaluation |
 | `CRON_SECRET` | A long random value. Vercel Cron sends it as a bearer token to `/api/cron/tick`. | Recommended |
 | `RELAY_STOP_ACK` | `silent` (default: STOP gets no reply) or `confirm_once` (one acknowledgement, then nothing). See the note below. | No |
+| `RELAY_APP_KEY`, `RELAY_APP_ORIGINS` | Connect the company's own app. See [Relay inside the company's app](your-app.md). | For your own app |
 | `SMTP_USER`, `SMTP_PASSWORD` | Turn on email notifications. See [Notifications](#notifications). | For email |
 | `TMS_BASE_URL` | Leave unset to use the challenge sandbox, `https://d2fx6o52qv8n2b.cloudfront.net`. | No |
 

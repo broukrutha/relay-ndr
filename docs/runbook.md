@@ -4,14 +4,15 @@ This runbook covers a three-minute demo, how to handle a wrong booking, the cost
 
 ## Three-minute demo
 
-Run it on the local stack ([local demo](local-demo.md)) or on the deployment ([deploy on Vercel](deploy-vercel.md)). Open the desk in one window and the customer chat in a narrow second window.
+Run it on the deployment. Open [the app](https://relay-ndr.vercel.app/) in a narrow window and choose **Operations desk** there for a second one. Both show the same test shipments. (On the local stack, use the desk and the customer's chat, see [local demo](local-demo.md).)
 
 | Time | Show | Say |
 | --- | --- | --- |
-| 0:00 | Desk → **New test shipment** → *Customer unreachable*, *Hinglish* → **Answer as the customer** → scan the code with a phone | "A courier missed the customer. Relay opens in the customer's language with the courier's reason and the dates we can actually offer." |
-| 0:25 | Customer: `kal nahi, parso shaam ko` | "A correction: not tomorrow, the day after, evening. Relay reads it back as an absolute date and asks for a yes. Nothing has been written yet." |
+| 0:00 | App → **My orders** → language *Hinglish* → open the missed order | "This is the company's app. One delivery was missed. The customer sees why, and only the days and slots the courier can still serve. Most people finish here with two taps." |
+| 0:15 | **Chat with us** | "Everyone else writes. The chat opens over the order, in the customer's language, with the courier's reason." |
+| 0:30 | Customer: `kal nahi, parso shaam ko` | "A correction: not tomorrow, the day after, evening. Relay reads it back as an absolute date and asks for a yes. Nothing has been written yet." |
 | 0:45 | Customer: `haan` → desk timeline | "One confirmed proposal, one stored idempotency key, one TMS write. The timeline shows the TMS entry carrying our `RL-…` reference." |
-| 1:10 | New test shipment → *Address issue*, *Hindi*. Customer: `फ्लैट 9, टेस्ट रोड, पिन 11004` | "A five-digit PIN is refused locally in Hindi, and nothing goes to the courier. A six-digit PIN is checked against the TMS pincode service before we propose the address." |
+| 1:10 | App → **Add a test order** → *Address was not complete*, language *Hindi* → chat. Customer: `फ्लैट 9, टेस्ट रोड, पिन 11004` | "A five-digit PIN is refused locally in Hindi, and nothing goes to the courier. A six-digit PIN is checked against the TMS pincode service before we propose the address." |
 | 1:40 | Terminal: `pytest tests/integration/test_writeback.py -k commit_then_500 -v` | "The TMS applied the booking and the reply was lost. Relay marks it uncertain, checks the timeline for its own reference after a restart and finds the booking. It never sends a second one." |
 | 2:10 | Same chat, customer: `किसी इंसान से बात करनी है` → desk, **Needs action** → **Correct address** → fill in the four fields → **Save address** | "The customer asked for a person, so the case is first in the queue with the reason. The operator makes the change through the same single write. Relay tells the customer in Hindi, and the phone shows it at once." |
 | 2:35 | Customer: `STOP` | "STOP is immediate. Unsent writes are cancelled, the opt-out is recorded in the TMS and nothing more is sent, including reminders." |
