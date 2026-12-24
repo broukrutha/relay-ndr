@@ -2,6 +2,21 @@
 
 Updated 24 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## Kind replies, quick typing, and Groq measured, 24 December
+
+With the release below live, stories in 14 languages were sent to the real models, and 180 quickly typed messages were read with the rules alone. Groq was fast, but it answered only the first few, and some plain remarks got a cold reply or "Sorry, I didn't catch that".
+
+- **Relay answers what people tell, by rule and at once, in 14 languages.** Illness, a death in the family, a gift for a wedding, a new watchman who does not know them. The kind sentence comes first, the day they name is still taken up, and it is said once.
+- **Quick typing is read:** "dint c ur call", "bhul gya tha", "nenu gym lo unna", "cal me b4 comin", "prso dopahr me". A plain remark on no list is thanked. A request is not, because thanks would sound like a promise.
+- **"I already paid online" is a claim, not a wish to pay.** Relay says that the team sees the message and what the order shows. Said again, a person looks at the payment. Before, it offered to switch to prepaid.
+- **"Before Saturday" means Friday, "I work till 9" means the evening, and "tomorrow or Saturday" means the first of them that can be booked.** The customer confirms it as always.
+- **Groq is asked again as soon as its limit allows.** Relay waits as long as Groq says, not a fixed minute, and keeps Groq for messages the rules cannot answer.
+- **The line under the chat's title is shown in full** in Tamil and Malayalam on a phone.
+
+Checked on this branch, against a local server: **4,354** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). Random conversations **480 / 480**. In the browser: the two chats 28 / 28, languages 78 / 78, desk buttons 37 / 37 and 40 / 40 on a phone, finished cases 15 / 15, no-answer cases 6 / 6, two windows 19 / 19, alerts 15 / 15, Copilot 11 / 11, calls 51 / 51.
+
+**Not shown by these checks:** the new replies on the live site. They are measured again after release.
+
 ## Replies that react, spelling mistakes, and Groq, 24 December
 
 After the release below, the owner tried two chats on a phone. After a booking, "I want to cancel the order", "Fast" and "When delivey" got the same sentence about the team each time. The Groq key in the settings was used by the desk only, not by the customer's chat.
@@ -14,7 +29,7 @@ After the release below, the owner tried two chats on a phone. After a booking, 
 
 Checked on this branch, against a local server: **4,190** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). Random conversations 480 / 480, now with a model that also offers false sentences, and none was shown. An earlier run found one chat where the team sentence came twice. That is fixed and has its own test. The two chats on a phone screen: 28 / 28, replies in about 0.1 s when the rules read the message. Against the real TMS sandbox: 32 / 32 played customers, opening an account 11 / 11 on a computer and on a phone, all brand settings. Pages: calls 51 / 51, desk buttons 37 / 37 and 40 / 40 on a phone, two windows 19 / 19, languages 78 / 78, alerts 15 / 15, finished cases 15 / 15, Copilot 11 / 11.
 
-**Not shown by these checks:** how well and how fast the real Groq model answers. This environment cannot reach Groq, so a stand-in plays it in the tests. The next step is to measure it on the live site after release.
+**Released and checked live** (commit `8aefe24`, 24 December, from 15:06 UTC). Stories in 14 languages: every message was answered, with no false day, promise or amount. Groq answered 5 and then refused 4 for its limit per minute (HTTP 429). Sarvam stood in for 18. A model took 0.35 to 0.85 s. On the customer's side a plain reply took 0.32 to 0.35 s, a booking 0.8 s, and a reply that needed a model 1.0 s. 32 of 32 played customers, brand settings, and a customer who came back after the reminder: all right. No errors in the server log.
 
 ## Every message gets an answer, 24 December
 
@@ -277,7 +292,7 @@ See [the verification record](evidence.md) for commands, the rubric map and earl
 | Docker image build | No Docker daemon in this environment | `docker compose build` on a machine with Docker |
 | Notifications on real devices | This environment reaches no push service and no Gmail server | On production: switch on **Updates** on a phone, enter an email address, close the chat and reply from the desk |
 | Native-language wording | No native-speaker review in any language except English | Review `relay/conversation/templates.py`, `lexicon.py`, `stop_words.py`, `packs/*.json` and `words/*.json` |
-| Live models with the new instructions | Sarvam read 18 of 24 new messages right on 24 December, with the instructions of that day. Groq has not been measured yet | Repeat after each change to the instructions: write unusual messages in a practice chat and compare the desk's record |
+| Live models with the new instructions | Sarvam read 18 of 24 new messages right on 24 December, with the instructions of that day. Groq answered 5 stories in 14 languages and then reached the free plan's limit per minute, so its reading is measured on few messages | Repeat after each change to the instructions: write unusual messages in a practice chat and compare the desk's record |
 | Product photos | The TMS sends a name and a SKU, no picture. Relay shows a plain parcel icon | Each brand enters its picture address in **Brand settings** |
 | Delivery person | The TMS sends no courier name or number | An operator enters them on the desk, or the courier system gets a feed |
 

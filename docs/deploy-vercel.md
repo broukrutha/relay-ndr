@@ -90,7 +90,7 @@ Optional. Relay's own rules read messages without it. To let a language model he
 | `LLM_PROVIDER` | Optional. `sarvam` asks Sarvam first |
 | `RELAY_MODEL_DAILY_LIMIT` | Optional. Messages a model may read in 24 hours, 500 by default. Practice chats share half of it |
 
-One key is enough. Groq's free plan limits requests and tokens per minute and per day; beyond them Relay goes on with Sarvam, or with its rules. Sarvam bills each call. `/healthz` shows under `model_24h` which company is asked first, how many answers each one gave, how fast, and its problems by HTTP status, for example `HTTP 404` for a model name Groq does not know. In a chat, write something unusual and look for **Language model read a message** in the shipment record on the desk. Set `MODEL_MODE` to `offline-rules` to switch it off.
+One key is enough. Groq's free plan limits requests and tokens per minute and per day. That is about five of Relay's questions a minute with `openai/gpt-oss-120b`; beyond them Relay goes on with Sarvam, or with its rules, and asks Groq again as soon as Groq allows it. A paid Groq plan has higher limits and needs no other setting. Sarvam bills each call. `/healthz` shows under `model_24h` which company is asked first, how many answers each one gave, how fast, and its problems by HTTP status, for example `HTTP 404` for a model name Groq does not know. In a chat, write something unusual and look for **Language model read a message** in the shipment record on the desk. Set `MODEL_MODE` to `offline-rules` to switch it off.
 
 ## Speech
 
