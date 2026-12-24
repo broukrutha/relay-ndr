@@ -4,13 +4,13 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 
 ## The brief, item by item (24 December 2026)
 
-"Live" is https://relay-ndr.vercel.app at commit `ecd8088`, checked on 24 December, 10:49 to 11:05 UTC, with new browsers and new TMS sandbox accounts.
+"Live" is https://relay-ndr.vercel.app at commit `90840a5`, checked on 24 December, 11:04 to 11:06 UTC, with new browsers and new TMS sandbox accounts. The desk on a phone, the import and opening an account were checked at `ecd8088`, 10:49 to 10:51 UTC. Only the call and its tests changed in between.
 
 | Item | Result | Evidence |
 | --- | --- | --- |
 | M1 Discovery note | **PASS** | [discovery.md](discovery.md), under two pages: users, process, metrics, scope, risks |
 | M2 TMS client | **PASS** | Retries, rate limit, pages and one key per write: `pytest tests/contract tests/integration/test_writeback.py`. Sandbox 13 / 13, one of them with a lost reply. Restarts and crashes in the tests |
-| M3 Conversation agent | **PASS** | Live: 32 customers through the evaluator routes, result read from the TMS, **32 / 32**, slowest reply 3.9 s. An earlier version had 27 / 32: it passed a customer to a person when they named a day after correcting the address. One reminder, then silence: seen live on that version, not repeated in this run |
+| M3 Conversation agent | **PASS** | Live: 32 customers through the evaluator routes, result read from the TMS, **32 / 32**, slowest reply 2.3 s. An earlier version had 27 / 32: it passed a customer to a person when they named a day after correcting the address. One reminder, then silence: seen live on that version, not repeated in this run |
 | M4 Write-back and timeline | **PASS** | Each of the 32 ended with at most one write of each kind in the TMS. The desk shows every step |
 | M5 Operations console | **PASS** | Live: 37 / 37 buttons, 40 / 40 on a phone, two windows 19 / 19, Copilot 11 / 11, filters, chat view, takeover, figures. "Rescued" stays empty until the TMS reports a final outcome. No sandbox shipment was reported as delivered in these runs |
 | M6 Safety | **PASS** | Live: STOP silent afterwards, no refund promised, nothing written for abuse or an attack on the instructions. Masking: `pytest tests/integration/test_privacy.py tests/integration/test_model_reading.py` |
@@ -41,15 +41,15 @@ Run on a local server with the real TMS sandbox. Speech in the calls comes from 
 
 ## Real speech on the live site (run on 2026-12-24)
 
-Commit `ecd8088`, 10:50 to 11:05 UTC. No person was called. The customer's part was a synthetic voice: Sarvam's own, which is an easy case for Sarvam, or the robotic voice of espeak, which is a hard one.
+Commit `ecd8088`, 10:50 to 10:58 UTC, and again at `90840a5`, 11:04 UTC, after two fixes. No person was called. The customer's part was a synthetic voice: Sarvam's own, which is an easy case for Sarvam, or the robotic voice of espeak, which is a hard one.
 
 | Check | Observed |
 | --- | --- |
 | English, robotic voice: "Tomorrow evening please", "Yes" | **Booked**, confirmed by the TMS. Both answers written down correctly |
 | Hindi and Tamil: Sarvam's voice names the day, then the robotic voice says "हाँ" / "ஆம்" | **Booked**, confirmed by the TMS, in both |
 | Telugu: Sarvam's voice names the day | Understood and read back. Not taken further |
-| Hindi, Tamil, Telugu: two words in the robotic voice | **FAIL**, 0 of 3 understood. The service had to guess the language and wrote English words. Relay asked again and booked nothing. Fixed by listening in the chat's language first; the fix is **UNTESTED** with real speech |
-| "Stop. Do not contact me again." | Opt-out in the TMS, a new call refused. **FAIL** in what was said: "Please look at your screen for this" instead of the confirmation. Fixed, with a test |
+| Hindi, Tamil, Telugu: two words in the robotic voice | First **0 of 3**: the service had to guess the language and wrote English words. Now that it listens in the chat's language, **2 of 3**. Hindi ends in a booking. Telugu: the day is understood, the robotic "అవును" is not. Tamil: **FAIL**, still not understood. Relay asked again each time and booked nothing it had not understood |
+| "Stop. Do not contact me again." | Opt-out in the TMS, a new call refused. First Relay said "Please look at your screen for this". Now it confirms aloud that no more messages will come: **PASS** |
 | Time from sending an answer to Relay's first words | 1.7 to 5.7 s, the longest when a booking is written first |
 
 ## Plainer design and cost per rescue (run on 2026-12-24)
