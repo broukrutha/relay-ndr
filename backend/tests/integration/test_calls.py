@@ -192,6 +192,18 @@ def test_stop_ends_the_call_and_nobody_rings_again(chat, engine, sf):
         engine.calls.ring(phone.cid, "desk")
 
 
+@pytest.mark.parametrize(("language", "stop", "confirmed"), [
+    ("en", "Stop. Do not contact me again.", "Okay, you won't receive any more messages from us about this delivery."),
+    ("hi", "मुझे कॉल मत करो, स्टॉप", "ठीक है, इस डिलीवरी के बारे में अब आपको कोई संदेश नहीं भेजा जाएगा।"),
+])
+def test_a_spoken_stop_is_confirmed_aloud(chat, engine, monkeypatch, language, stop, confirmed):
+    monkeypatch.setattr(engine, "settings", replace(engine.settings, stop_acknowledgement="confirm_once"))
+    phone = chat(language=language)
+    phone.dial()
+    assert phone.say(stop) == "end"
+    assert phone.said[0] == confirmed and len(phone.said) == 2  # then the goodbye
+
+
 def test_stop_is_heard_after_anything_else(chat, sf):
     phone = chat()
     phone.dial()

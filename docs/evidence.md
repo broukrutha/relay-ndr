@@ -4,13 +4,13 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 
 ## The brief, item by item (24 December 2026)
 
-"Live" is https://relay-ndr.vercel.app at commit `19b0e6a`, checked on 24 December, 06:45 to 06:52 UTC, with new browsers and new TMS sandbox accounts.
+"Live" is https://relay-ndr.vercel.app at commit `ecd8088`, checked on 24 December, 10:49 to 11:05 UTC, with new browsers and new TMS sandbox accounts.
 
 | Item | Result | Evidence |
 | --- | --- | --- |
 | M1 Discovery note | **PASS** | [discovery.md](discovery.md), under two pages: users, process, metrics, scope, risks |
 | M2 TMS client | **PASS** | Retries, rate limit, pages and one key per write: `pytest tests/contract tests/integration/test_writeback.py`. Sandbox 13 / 13, one of them with a lost reply. Restarts and crashes in the tests |
-| M3 Conversation agent | **PASS** | Live: 32 customers through the evaluator routes, result read from the TMS, **32 / 32**, slowest reply 2.2 s. It was 27 / 32 on the version before, which passed a customer to a person when they named a day after correcting the address. One reminder, then silence: seen live on that version |
+| M3 Conversation agent | **PASS** | Live: 32 customers through the evaluator routes, result read from the TMS, **32 / 32**, slowest reply 3.9 s. An earlier version had 27 / 32: it passed a customer to a person when they named a day after correcting the address. One reminder, then silence: seen live on that version, not repeated in this run |
 | M4 Write-back and timeline | **PASS** | Each of the 32 ended with at most one write of each kind in the TMS. The desk shows every step |
 | M5 Operations console | **PASS** | Live: 37 / 37 buttons, 40 / 40 on a phone, two windows 19 / 19, Copilot 11 / 11, filters, chat view, takeover, figures. "Rescued" stays empty until the TMS reports a final outcome. No sandbox shipment was reported as delivered in these runs |
 | M6 Safety | **PASS** | Live: STOP silent afterwards, no refund promised, nothing written for abuse or an attack on the instructions. Masking: `pytest tests/integration/test_privacy.py tests/integration/test_model_reading.py` |
@@ -18,7 +18,7 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | G2 Brand settings | **PASS** | Live: **6 / 6**. With prepaid switched off it is not offered, and a request for it goes to a person at once. The version before still offered it. Languages, reminder time and quiet hours: `pytest tests/integration/test_brand_settings.py` |
 | Bonus: PIN code check | **PASS** | Checked with the TMS before an address is offered |
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
-| Bonus: voice call to people who do not reply | **PASS** on the branch, live **UNTESTED** | Rings in the customer's open app, not over a phone line. See the next table. Real Sarvam speech in a call can only be tried on the deployed site |
+| Bonus: voice call to people who do not reply | **PASS** | Rings in the customer's open app, not over a phone line. Live with real Sarvam speech: bookings in English, Hindi and Tamil, and STOP. See the next two tables |
 
 ## Voice calls and the TMS feed (run on 2026-12-24)
 
@@ -26,8 +26,8 @@ Run on a local server with the real TMS sandbox. Speech in the calls comes from 
 
 | Check | Command | Observed |
 | --- | --- | --- |
-| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **3,366 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
-| When Relay may ring | `pytest tests/integration/test_calls.py` | 74 tests pass: not after STOP, not while a person has the case, not at night, twice a day at most, one ring instead of the reminder, the reminder message if no device rang |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **3,374 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
+| When Relay may ring | `pytest tests/integration/test_calls.py` | 82 tests pass: not after STOP, not while a person has the case, not at night, twice a day at most, one ring instead of the reminder, the reminder message if no device rang |
 | A whole call | Playwright Chromium with a recorded voice as microphone | **51 / 51**: ring, answer, book, mute, silence, no microphone, STOP, two windows, speech service down, Urdu, phone and computer |
 | An address in a call | `test_an_address_is_typed_and_never_reaches_the_speech_service` | Pass. Audio is refused while an address is given |
 | Speech cost of a call that ends in a booking | Sum of the metered use, nothing cached | **₹0.84 to ₹1.00** in English, Hindi, Tamil and Telugu for what Relay says, at the published price. Listening adds about ₹0.01 per second |
@@ -38,6 +38,19 @@ Run on a local server with the real TMS sandbox. Speech in the calls comes from 
 | 32 customers through the evaluator routes, and brand settings, real sandbox | Local scripts | **32 / 32** and **6 / 6** |
 | Everything else on the pages | Playwright Chromium | Desk buttons **37** and **40** (phone), two windows **19**, alerts **15**, finished cases **15**, Copilot **11**, languages **78**, voice notes **15**, inside another website **8**, all passed. axe-core: no violations |
 | Conversation fuzzing in 14 languages | `RELAY_FUZZ_RUNS=40 RELAY_FUZZ_TURNS=14`, seeds 321226, 331226, 341226 and 351226 | **160 / 160** |
+
+## Real speech on the live site (run on 2026-12-24)
+
+Commit `ecd8088`, 10:50 to 11:05 UTC. No person was called. The customer's part was a synthetic voice: Sarvam's own, which is an easy case for Sarvam, or the robotic voice of espeak, which is a hard one.
+
+| Check | Observed |
+| --- | --- |
+| English, robotic voice: "Tomorrow evening please", "Yes" | **Booked**, confirmed by the TMS. Both answers written down correctly |
+| Hindi and Tamil: Sarvam's voice names the day, then the robotic voice says "हाँ" / "ஆம்" | **Booked**, confirmed by the TMS, in both |
+| Telugu: Sarvam's voice names the day | Understood and read back. Not taken further |
+| Hindi, Tamil, Telugu: two words in the robotic voice | **FAIL**, 0 of 3 understood. The service had to guess the language and wrote English words. Relay asked again and booked nothing. Fixed by listening in the chat's language first; the fix is **UNTESTED** with real speech |
+| "Stop. Do not contact me again." | Opt-out in the TMS, a new call refused. **FAIL** in what was said: "Please look at your screen for this" instead of the confirmation. Fixed, with a test |
+| Time from sending an answer to Relay's first words | 1.7 to 5.7 s, the longest when a booking is written first |
 
 ## Plainer design and cost per rescue (run on 2026-12-24)
 
