@@ -203,7 +203,7 @@ def demo(body: Scenario, request: Request, engine: Engine = Depends(get_engine))
         with Sandbox(engine.settings.tms_base_url, transport=request.app.state.tms_transport) as sandbox:
             key = sandbox.tenant("Relay demo")
             awb = sandbox.shipment(key, body.reason, body.language)["awb"]
-        cid, _ = engine.start_conversation(key, awb, channel="chat")
+        cid, _ = engine.start_conversation(key, awb, channel="chat", language=body.language)
     except (SandboxError, TmsError, TenantKeyExpired, NoOpenNdr, KeyError, ValueError):
         raise HTTPException(503, detail="The TMS sandbox did not answer. Try again in a moment.") from None
     with engine.sf() as session:

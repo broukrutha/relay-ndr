@@ -53,7 +53,7 @@ def case(client, fake, tenant_key, ops_headers, engine):
 def test_the_customer_sees_the_order_but_not_the_street(case):
     chat = case().chat()
     [item] = chat["shipment"]["items"]
-    assert (item["name"], item["qty"], item["drawing"], item["photo"]) == ("Test Kurta", 2, "kurta", None)
+    assert (item["name"], item["qty"], item["photo"], item["sample"]) == ("Test Kurta", 2, None, False)
     assert chat["shipment"]["place"] == f"Testpur {PINCODE}"
     assert chat["shipment"]["attempt_no"] == 1 and chat["shipment"]["reason"] == "CUSTOMER_NOT_REACHABLE"
     assert chat["courier"] is None

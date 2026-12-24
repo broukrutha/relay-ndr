@@ -188,8 +188,7 @@ def test_demo_brand_settings_stay_in_this_browser(public, ops_headers):
 
 def test_public_entry_and_sandbox_policies_are_separate(public, ops_headers):
     home = public.get("/").text
-    assert 'href="/desk">Try demo' in home and "No sign-in needed" in home
-    assert 'href="/ops?staff=1"' in home
+    assert 'href="/desk"' in home and "/ops" not in home  # the app leads to the demo desk, never to the staff one
     _, _, read, _ = practice_chat(public, "CUSTOMER_NOT_REACHABLE", "en")
     brand = read()["shipment"]["brand"]
     options = public.get(BASE + "/brands", headers=A).json()["items"][0]["settings"]
@@ -201,3 +200,12 @@ def test_public_entry_and_sandbox_policies_are_separate(public, ops_headers):
     assert "Demo Shop" in own()["messages"][0]["text"]
     assert brand in other()["messages"][0]["text"]
     assert public.get("/api/ops/brands", headers=ops_headers).json()["items"][0]["settings"]["display_name"] == "Private Company"
+
+
+@pytest.mark.parametrize(("picked", "word"), [("hi", "डिलीवरी"), ("hinglish", "delivery"), ("ta", "டெலிவரி"), ("en", "deliver")])
+def test_a_demo_case_opens_in_the_language_that_was_picked(public, picked, word):
+    """Customers from the TMS marked "hi" get Hinglish first. Here a person chose Hindi by name."""
+    _, _, read, _ = practice_chat(public, "CUSTOMER_NOT_REACHABLE", picked)
+    chat = read()
+    assert chat["language"] == picked
+    assert word in chat["messages"][0]["text"]

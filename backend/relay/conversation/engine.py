@@ -35,7 +35,18 @@ from relay.core.config import Settings
 from relay.core.crypto import Vault
 from relay.core.privacy import mask_payment_data
 from relay.core.tenants import TenantKeyExpired, get_or_create_tenant
-from relay.db.models import Action, BrandSetting, Conversation, Event, Message, Ndr, Notice, Presence, Tenant
+from relay.db.models import (
+    LIVE_ACTION_STATUSES,
+    Action,
+    BrandSetting,
+    Conversation,
+    Event,
+    Message,
+    Ndr,
+    Notice,
+    Presence,
+    Tenant,
+)
 from relay.ingestion.poller import upsert_ndr
 from relay.integrations.tms.client import TmsClient
 from relay.live import presence
@@ -192,7 +203,7 @@ class Engine:
     # conversation start
     # ------------------------------------------------------------------
     def start_conversation(
-        self, tms_api_key: str, awb: str, *, channel: str = "eval"
+        self, tms_api_key: str, awb: str, *, channel: str = "eval", language: str | None = None
     ) -> tuple[str, list[str]]:
         """Open (or return) the conversation for the current open NDR of `awb`.
         `channel` (eval | chat) is recorded; behaviour is identical."""
@@ -208,13 +219,16 @@ class Engine:
             raise NoOpenNdr(awb)
         item = max(candidates, key=lambda i: (i.get("attempt_no") or 0, str(i.get("attempted_at") or "")))
 
-        return self.open_case(tenant.id, item, channel=channel, source="lookup")
+        return self.open_case(tenant.id, item, channel=channel, source="lookup", language=language)
 
-    def open_case(self, tenant_id: str, item: dict[str, Any], *, channel: str, source: str) -> tuple[str, list[str]]:
-        """Open (or return) the conversation for one NDR as the TMS describes it."""
+    def open_case(
+        self, tenant_id: str, item: dict[str, Any], *, channel: str, source: str, language: str | None = None
+    ) -> tuple[str, list[str]]:
+        """Open (or return) the conversation for one NDR as the TMS describes it.
+        `language` is one a person picked by name; otherwise the TMS preference decides."""
         with self.sf.begin() as session:
             ndr, _ = upsert_ndr(session, self.vault, self.clock, tenant_id, item, source=source)
-            conv_id = self._create_conversation(session, ndr, channel=channel)
+            conv_id = self._create_conversation(session, ndr, channel=channel, language=language)
             # A duplicate start may arrive after a STOP or a desk takeover.
             conv = session.get(Conversation, conv_id, with_for_update=True)
             assert conv is not None
@@ -227,9 +241,12 @@ class Engine:
             ).first()
             return conv_id, [first.text] if first else []
 
-    def _create_conversation(self, session: Session, ndr: Ndr, *, channel: str = "chat") -> str:
+    def _create_conversation(
+        self, session: Session, ndr: Ndr, *, channel: str = "chat", language: str | None = None
+    ) -> str:
         now = self.clock.now()
-        language = opening_language(ndr.preferred_language)
+        if language not in languages.supported():
+            language = opening_language(ndr.preferred_language)
         suppressed = bool(
             ndr.contact_tag
             and session.scalar(
@@ -242,6 +259,9 @@ class Engine:
         workflow = WORKFLOWS.get(ndr.reason_code)
         automated = workflow is not None or ndr.reason_code in REATTEMPT_REASONS
         policy = self.brand_policy(session, ndr.tenant_id, ndr.brand)
+        opener = "opener_" + workflow if workflow else OPENERS.get(ndr.reason_code, "opener_other")
+        if workflow == "prepaid" and not self._policy_allows(policy, language, "prepaid"):
+            workflow, opener = None, "opener_cash"  # the brand takes cash only: offer another day
         brand_name = (policy.display_name if policy else None) or ndr.brand or "Dellivery"
         conv_id = "cnv_" + secrets.token_urlsafe(18)
         inserted = session.execute(
@@ -285,22 +305,17 @@ class Engine:
                 session, self.clock, kind="message.suppressed", reason="contact_opt_out", **self._ctx(conv)
             )
             return conv_id
-        tone = policy.tone if policy else "friendly"
-        if workflow:
-            # Address, payment and refusal cases open with the brand, the AWB tail
-            # and the courier's reason (mapped to fixed wording, never echoed raw).
-            self._say(
-                session,
-                conv,
-                "opener_" + workflow,
-                tone=tone,
-                brand=brand_name,
-                tail=ndr.awb[-4:],
-                reason=templates.remark_reason(ndr.reason_code, ndr.courier_remark, language),
-            )
-        else:
-            key = OPENERS.get(ndr.reason_code, "opener_other")
-            self._say(session, conv, key, tone=tone, brand=brand_name, tail=ndr.awb[-4:])
+        # The brand, the AWB tail and, where the text names it, the courier's
+        # reason (mapped to fixed wording, never echoed raw).
+        self._say(
+            session,
+            conv,
+            opener,
+            tone=policy.tone if policy else "friendly",
+            brand=brand_name,
+            tail=ndr.awb[-4:],
+            reason=templates.remark_reason(ndr.reason_code, ndr.courier_remark, language),
+        )
         if not automated:
             audit.record(
                 session,
@@ -494,6 +509,8 @@ class Engine:
     def _route(self, session, conv, ndr, parsed, text, heard=None):
         """`heard`: what the model made of the message, "" for nothing, None when it was not asked."""
         done_by_desk = conv.state == "closed" and conv.escalation_reason == CLOSED_BY_DESK
+        if conv.state == "resolved" and conv.workflow in ("address", "prepaid") and self._goes_on(session, conv, ndr, parsed):
+            conv.workflow, conv.state, conv.draft, conv.unclear_count = "reattempt", "collecting", {}, 0
         if done_by_desk or (conv.state == "resolved" and conv.workflow != "reattempt"):
             if not self._new_request(parsed):
                 if conv.state == "resolved" and questions.topic(parsed) == "thanks":
@@ -506,7 +523,8 @@ class Engine:
                 ).first()
                 if done is None or done.kind == "reattempt":
                     return None, {}, None
-                return "done_" + done.kind, {"action_id": done.id}, None  # said again, on the same evidence
+                again = {"action_id": done.id, "then": self._ask_time_next(conv)}
+                return "done_" + done.kind, again, None  # said again, on the same evidence
             self._escalate(session, conv, "wrote_again")
             return "handoff", {}, None
         if conv.state == "escalated" and (parsed.date or parsed.slot) and self._may_take_back(session, conv):
@@ -594,6 +612,9 @@ class Engine:
         if flow == "address" and intent != "rto":
             return self._address(session, conv, ndr, parsed, text)
         if intent == "address" and flow != "address":
+            if "address" in self._live_kinds(session, conv):  # corrected once already
+                self._escalate(session, conv, "wrote_again")
+                return "handoff", {}, None
             conv.workflow, conv.state, conv.draft = "address", "collecting", {}
             self._clear_proposal(session, conv, reason="address_change")
             return self._address(session, conv, ndr, parsed, text)
@@ -602,6 +623,8 @@ class Engine:
                 conv.workflow, conv.state, conv.draft = "reattempt", "collecting", {}
             return self._answer_too(session, conv, ndr, questions.topic(parsed), self._decide(session, conv, ndr, parsed))
         if intent == "prepaid" and flow != "prepaid":
+            if "prepaid" in self._live_kinds(session, conv):  # the link is on its way: say so, once
+                return self._answer(session, conv, ndr, "amount")
             # A new payment request always needs its own explicit confirmation.
             flow, conv.state = "prepaid", "collecting"
         if intent == "rto" or flow in ("prepaid", "refusal", "rto"):
@@ -627,6 +650,31 @@ class Engine:
             conv.workflow, conv.draft = kind, {}
             return self._offer(session, conv, kind)
         return self._decide(session, conv, ndr, parsed)
+
+    @staticmethod
+    def _live_kinds(session: Session, conv: Conversation) -> set[str]:
+        """The changes that are made, or still on their way to the TMS."""
+        return set(session.scalars(select(Action.kind).where(Action.ndr_pk == conv.ndr_pk, Action.status.in_(LIVE_ACTION_STATUSES))))
+
+    def _goes_on(self, session: Session, conv: Conversation, ndr: Ndr, parsed: Parsed) -> bool:
+        """The address or the payment is settled, but the parcel has no delivery
+        date. The customer can still choose one, or make the other change. A
+        second correction, a complaint or a finished parcel is for a person."""
+        made = self._live_kinds(session, conv)
+        if made & {"reattempt", "rto"}:
+            return False
+        intent = intents.intent(parsed)
+        if intent in ("address", "prepaid", "rto"):
+            return intent not in made and self._brand_allows(session, conv, ndr, intent)
+        waits = questions.topic(parsed) in (("time", "where") if conv.workflow == "address" else ("time",))
+        soon = any(mention.label == "now" for mention in parsed.message.mentions)
+        names_time = parsed.has_fields or parsed.slot_any or parsed.day_any or parsed.other_time or soon
+        return intent in (None, "recognised") and (names_time or waits) and self._brand_allows(session, conv, ndr, "reattempt")
+
+    @staticmethod
+    def _ask_time_next(conv: Conversation) -> tuple[tuple[str, dict[str, Any]], ...]:
+        """What follows "your address has been updated": nothing, or which day suits them."""
+        return (("ask_both", {}),) if (conv.draft or {}).get("time_next") else ()
 
     def _may_take_back(self, session: Session, conv: Conversation) -> bool:
         """Relay gave the chat up because it did not understand, nobody has
@@ -818,6 +866,8 @@ class Engine:
         return self._open_question(session, conv)
 
     def _offer(self, session, conv, kind, **kwargs):
+        if not self._permitted(session, conv, session.get(Ndr, conv.ndr_pk), kind):
+            return "handoff", {}, None
         conv.state = "awaiting_confirmation"
         conv.proposal_version += 1
         audit.record(
@@ -833,6 +883,8 @@ class Engine:
     def _address(self, session, conv, ndr, parsed, text):
         from relay.integrations.tms.client import TmsError
 
+        if not self._permitted(session, conv, ndr, "address"):
+            return "handoff", {}, None
         fields = self.vault.decrypt_json(conv.draft["sealed"]) if "sealed" in conv.draft else {}
         confirming = conv.state == "awaiting_confirmation"
         if (
@@ -903,14 +955,22 @@ class Engine:
         minutes = policy.reminder_minutes if policy else self.settings.reminder_after_minutes
         return outside_quiet_hours(now + timedelta(minutes=minutes), policy)
 
+    @staticmethod
+    def _policy_allows(policy: BrandSetting | None, language: str, kind: str) -> bool:
+        return policy is None or (
+            kind in policy.actions_enabled and (not policy.languages or language in policy.languages)
+        )
+
+    def _brand_allows(self, session: Session, conv: Conversation, ndr: Ndr, kind: str) -> bool:
+        return self._policy_allows(self.brand_policy(session, conv.tenant_id, ndr.brand), conv.language, kind)
+
     def _permitted(self, session, conv, ndr, kind):
-        policy = self.brand_policy(session, conv.tenant_id, ndr.brand)
-        if policy is None:
-            return True
-        if kind not in policy.actions_enabled or (policy.languages and conv.language not in policy.languages):
+        """Asked before a change is offered, and again before it is stored: the
+        settings may change while the customer is typing."""
+        allowed = self._brand_allows(session, conv, ndr, kind)
+        if not allowed:
             self._escalate(session, conv, "brand_policy")
-            return False
-        return True
+        return allowed
 
     def _enqueue(self, session, conv, ndr, kind, payload):
         if not self._permitted(session, conv, ndr, kind):
@@ -1167,6 +1227,8 @@ class Engine:
         return len(words) < 2 or words[0] != words[1]
 
     def _propose(self, session: Session, conv: Conversation, day: date, slot: str, key: str = "propose", **values: Any):
+        if not self._permitted(session, conv, session.get(Ndr, conv.ndr_pk), "reattempt"):
+            return "handoff", {}, None  # the team has the day and the slot in the chat
         conv.proposal_version += 1
         conv.proposal_date = day
         conv.proposal_slot = slot
@@ -1404,11 +1466,13 @@ class Engine:
                     self._escalate(session, conv, "write_not_in_timeline")
             elif not conv.opted_out and (conv.state == "booking" or self._waits_for_write(conv)):
                 conv.state = "resolved"
+                if action.kind in ("address", "prepaid"):
+                    self._beside_a_booking(session, conv)
                 audit.record(session, self.clock, kind="conversation.resolved", action_id=action.id, **ctx)
             if not action.customer_notified:
                 action.customer_notified = True
                 if self._can_message(conv) and action.kind != "reattempt":
-                    self._say(session, conv, "done_" + action.kind, action_id=action.id)
+                    self._say(session, conv, "done_" + action.kind, action_id=action.id, then=self._ask_time_next(conv))
                 elif self._can_message(conv):
                     self._say(
                         session,
@@ -1447,6 +1511,20 @@ class Engine:
                         "failed" if action.status == "failed" else "handoff",
                         action_id=action.id,
                     )
+
+    def _beside_a_booking(self, session: Session, conv: Conversation) -> None:
+        """After an address or payment change: go back to the delivery that is
+        booked, or ask which day suits the customer when none is."""
+        ndr = session.get(Ndr, conv.ndr_pk)
+        assert ndr is not None
+        booked = session.scalars(
+            select(Action).where(Action.ndr_pk == ndr.id, Action.kind == "reattempt", Action.status.in_(LIVE_ACTION_STATUSES))
+        ).first()
+        if booked:
+            conv.workflow = "reattempt"
+            conv.proposal_date, conv.proposal_slot = date.fromisoformat(booked.payload["date"]), booked.payload["slot"]
+            return
+        conv.draft = {"time_next": True} if self._brand_allows(session, conv, ndr, "reattempt") else {}
 
     @staticmethod
     def _waits_for_write(conv: Conversation) -> bool:
@@ -1705,6 +1783,10 @@ class Engine:
                 conv.state = "collecting"
             else:
                 conv.state = "resolved" if last.status in ("acknowledged", "verified") else "booking"
+                if last.kind in ("address", "prepaid"):  # which day it comes may still be open
+                    self._clear_proposal(session, conv, reason="handed_back")
+                    conv.workflow = last.kind
+                    self._beside_a_booking(session, conv)
         ndr = session.get(Ndr, conv.ndr_pk)
         assert ndr is not None
         self._schedule_followup(session, conv, ndr, self.clock.now())
@@ -1719,13 +1801,15 @@ class Engine:
         action_id: uuid.UUID | None = None,
         text: str | None = None,
         lead: Sequence[tuple[str, dict[str, Any]]] = (),
+        then: Sequence[tuple[str, dict[str, Any]]] = (),
         **kwargs: Any,
     ) -> str:
-        """`lead` is said first, in the same message: an answer, then the open question."""
+        """In the same message, `lead` is said first (an answer, then the open
+        question) and `then` last (what was done, then the next question)."""
         now = self.clock.now()
         if text is None:
             not_on = (conv.draft or {}).get("not_on", ())
-            parts = [(k, {"not_on": not_on, **values}) for k, values in (*lead, (key, kwargs))]
+            parts = [(k, {"not_on": not_on, **values}) for k, values in (*lead, (key, kwargs), *then)]
             text = " ".join(templates.render(k, conv.language, ist_now(self.clock), **values) for k, values in parts)
         message = Message(
             conversation_id=conv.id,

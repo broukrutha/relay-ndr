@@ -1,30 +1,75 @@
 # Relay architecture
 
+One FastAPI service and one PostgreSQL database. The customer's words go through rules that only extract facts. A fixed state machine decides, a plain yes confirms, and every change is stored before it is sent to the TMS.
+
+## Diagram
+
 ```mermaid
-flowchart TD
-  A[Sandbox NDR] --> B[Evaluator API]
-  C[Customer chat] --> E[Conversation engine]
-  D[Desk] --> E
-  B --> E
-  E --> F{Customer confirmed?}
-  F -->|No| G[Clarify or hand over]
-  F -->|Yes| H[Persist action and retry key]
-  H --> J[TMS write and reconciliation]
-  J --> L[Shipment timeline]
-  G --> L
-  L --> M[Live pages and notifications]
+flowchart LR
+  TMS[(Dellivery TMS)]
+  subgraph Relay
+    POLL[NDR poller] --> DB[(PostgreSQL)]
+    API[API] --> ENG[Conversation engine]
+    ENG <--> DB
+    ENG -->|confirmed change, stored first| OUT[Outbox]
+    OUT --> RUN[Write runner]
+    API --> LIVE[Live updates and notifications]
+  end
+  TMS -->|feed, 50 per page| POLL
+  RUN -->|one write, one Idempotency-Key| TMS
+  RUN -->|reply lost: read the timeline| TMS
+  APP[Company app: My orders] --> API
+  CHAT[Customer chat] --> API
+  EVAL[Evaluator] --> API
+  DESK[Operations desk] --> API
+  ENG -.->|words the rules cannot read, details hidden| LLM[Sarvam model]
 ```
+
+1. A failed delivery arrives from the TMS feed, or opens on request for a shipment number.
+2. The engine opens one conversation per failure reason, in the customer's language.
+3. Rules read each reply. If they cannot, a model picks a meaning from a fixed list. It cannot confirm or write anything.
+4. Relay reads the change back. Only a plain yes stores it, with its key, in the same transaction as the yes.
+5. The runner sends it. If the reply is lost, it looks for its own reference on the shipment timeline before it sends the same key again.
+6. The order page, the chat and the desk show the result as soon as it is known.
 
 ## Data model
 
-A tenant owns non-delivery reports. A shipment can have several attempts, so the unique report key combines the tenant and NDR ID. A conversation links a report to messages and tracks the proposed action, language, takeover and opt-out state. Actions retain retry state and a stable idempotency key. Events record changes for the timeline.
+```mermaid
+erDiagram
+  TENANT ||--o{ NDR : owns
+  NDR ||--o| CONVERSATION : opens
+  CONVERSATION ||--o{ MESSAGE : holds
+  CONVERSATION ||--o{ ACTION : confirms
+  CONVERSATION ||--o{ EVENT : records
+  TENANT ||--o{ BRAND_SETTING : "may override"
+  CONVERSATION ||--o{ NOTICE : announces
+```
+
+| Table | What it holds | Rule kept by the database |
+| --- | --- | --- |
+| `tenants` | One TMS account. The key is encrypted; the id is derived from it | One row per key |
+| `ndrs` | One failed attempt, with the customer's details encrypted | One row per tenant and NDR id, so a repeated event changes nothing |
+| `conversations` | State, language, proposed change and its version, takeover, STOP | One per NDR |
+| `messages` | Every message of the customer, Relay and the team | A message sent twice is stored once |
+| `actions` | The outbox: kind, payload, idempotency key, attempts, result | One per confirmed proposal, and one live re-attempt per NDR |
+| `events` | The timeline and the figures. No message text, no personal details | Rows are only added |
+| `brand_settings` | Tone, actions, languages, reminder timing | One per brand |
+| `notices`, `subscriptions`, `presence` | Notifications, who asked for them, read marks | One notice per message and person |
 
 ## Trade-offs
 
-- PostgreSQL persists conversations across function restarts. Cold starts check migrations under an advisory lock.
-- The evaluator waits for a bounded write attempt. Ambiguous results are reconciled before a retry. The production GitHub schedule, daily cron and active sessions share leased database work. A resident worker covers continuous ingestion. The scheduler only advances existing cases and can run late.
-- The practice desk uses a random browser capability and shipments created in the TMS sandbox. Its writes are real sandbox writes. No parcel moves, so it cannot measure real rescue rates.
-- Pages stay live with one held request each instead of a socket. It works on Vercel and behind any proxy, and one database reader per process serves every open page.
-- The private desk requires a separate bearer token. Tenant credentials stay encrypted on the server. The default language rules work without a model subscription.
+| Decision | Instead of | What it gives | What it costs |
+| --- | --- | --- | --- |
+| Rules read first, a model only helps | A model that runs the conversation | Same answer every time, no cost for most messages, personal details stay here, STOP and yes cannot be misread by a model | Unusual wording needs the model or a question back. The word lists need care in each language |
+| Fixed replies in 14 languages | Generated replies | Relay cannot promise a refund or invent a date | Less varied, and native speakers still have to review ten languages |
+| PostgreSQL as the queue | Redis or Kafka | A yes and its write are saved together; nothing to keep in step | Polling the table, and a limit far above this pilot's volume |
+| "Unknown" as a real state | Retry at once | A lost reply never books twice | The customer may read "we are confirming" for a few seconds |
+| Polling the NDR feed | The TMS webhook | Nothing is missed; the webhook drops events | A case can start a little later, within the 30 requests a minute |
+| One held request per page | WebSockets | Works on serverless and behind any proxy | One open request per page |
+| Plain HTML, CSS and JavaScript | React with a build step | Fast on cheap phones, strict content policy, nothing to build | Larger screens would need more structure |
+| Vercel and Neon | An always-on server | No operations work during the pilot | Reminders run when a page is open or on a schedule, and can be late. For strict timing run `python -m relay.worker` on a server |
+| One access token for the staff desk | Named accounts | Simple for a pilot | The record says "operator", not who. Needed before a wider rollout |
 
-[Detailed design and state transitions](docs/architecture.md) · [Deployment](docs/deploy-vercel.md)
+**Not built:** outbound WhatsApp and phone calls, named operator accounts, the NDR webhook.
+
+[Modules, write states and detailed decisions](docs/architecture.md) · [Deployment](docs/deploy-vercel.md) · [What was checked](docs/evidence.md)

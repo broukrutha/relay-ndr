@@ -45,6 +45,12 @@ ENGLISH_COMMON = frozenset(
     "bring wait see know think like make work working near in on at to of for from with by up out till until before after "
     "again also now later only just then than very some all other another same name".split()
 )
+# "Flat 12B, near the lake" does not show the language of the customer.
+PLACE_WORDS = frozenset(
+    "near opposite opp behind beside next flat house floor road street lane cross main block sector phase tower apartment "
+    "apartments building colony nagar layout plot door shop landmark pincode pin".split()
+)
+PLACE_JOINERS = frozenset("the a an of in on at to and by from no".split())
 # "My" settles a message that two languages could have written.
 ROMAN_MINE = {"te": "naa", "ta": "ennoda", "kn": "nanna", "ml": "ente", "mr": "majha", "gu": "maru", "bn": "amar", "or": "mora", "as": "mur"}
 # Verb endings that belong to one language: ravandi, pampandi, vastaru; anuppunga, varanum; kodbeku, barutte.
@@ -125,7 +131,7 @@ ROMAN_MARKERS: dict[str, frozenset[str]] = {
         "sampalyavar sutlyavar zalyavar jhalyavar alyavar nantar janyaadhi "
         "udya udyala parva sakali sakaali dupari sandhyakali sandhyakaali nako naka aahe aahet naahi pathva "
         "pathava pathvu pahije hoy chalel thik vajta wajta mala majha mazha ghari kara yeu yava kuthe kadhi kiti tumhi "
-        "mazi majhi maza aali aliye kon konta paise dya dyayche aala nahiye yenar".split()
+        "mazi majhi maza aali aliye kon konta dya dyayche aala nahiye yenar".split()
     ),
     "gu": frozenset(
         "pachi pachhi jamya pahela patya "
@@ -228,14 +234,17 @@ CORE: dict = {
     ],
     "pay_at_door": [
       "card to the delivery", "card machine", "swipe machine", "swiping machine", "pos machine",
-      "pay the delivery boy by", "upi to the delivery", "upi to delivery", "pay him by", "scan and pay",
+      "pay the delivery boy by", "upi to the delivery", "upi to delivery", "pay him by",
       "card at delivery", "card at the door", "card on delivery", "upi at delivery", "upi at the door",
       "upi on delivery", "card se de*", "swipe kar*", "कार्ड मशीन*", "स्वाइप मशीन*", "कार्ड से दे*",
       "கார்டு மெஷின்*", "கார்ட் மெஷின்*", "ஸ்வைப் மெஷின்*"
     ],
     "complaint": [
       "complain*", "complaint*", "rude", "rudely", "misbehav*", "bad behaviour", "bad behavior", "shouted at",
-      "shouting at", "unprofessional", "extra money", "demanded money", "bribe", "shikayat*", "shikaayat*",
+      "shouting at", "unprofessional", "extra money", "demanded money", "bribe", "asked me ~ transfer", "asked us ~ transfer", "asking me ~ transfer", "asking to transfer", "told me ~ transfer",
+      "money to his", "money to her", "pay to his", "pay on his", "to his own account", "to his personal", "to his phone number",
+      "apne account me maang*", "apne account mein maang*", "apne ~ paise maang*", "apne ~ paise mange", "apne ~ paise mang rah*",
+      "अपने ~ पैसे मांग*", "अपने ~ पैसे माँग*", "shikayat*", "shikaayat*",
       "shikait*", "bura bartav", "gaali di", "gali di",
       "शिकायत*", "बुरा बर्ताव*", "गाली दी*", "दुर्व्यवहार*", "कंप्लेंट*", "புகார்*",
       "கம்ப்ளைண்ட்*", "கம்ப்ளெயின்ட்*", "மரியாதை இல்லாம*", "மரியாதையா பேசல*", "pugar", "pukar",
@@ -1150,6 +1159,7 @@ CORE |= {
         "அட்ரஸ் ~ ஓகே", "அட்ரஸ் ~ அதே*", "முகவரி ~ அதே*",
     ],
     "handoff": [
+        "transfer me to", "transfer the call",
         "human", "human being", "real person", "representative", "executive", "manager", "supervisor", "customer care",
         "customer support", "customer service", "live agent", "speak to ~ agent", "speak to ~ person", "speak to someone",
         "speak with ~ agent", "speak with ~ person", "speak with someone", "speak to somebody", "talk to ~ agent",
@@ -1333,10 +1343,54 @@ CORE |= {
         "cash nahi hain", "paise nahi hain cash", "कैश नहीं है", "नकद नहीं है", "கேஷ் இல்ல*", "cash illa",
         "cash illai",
     ],
+    # "scan karke paise de du", "can I pay from my phone": paying online, without the word.
+    # Read together in intents.py: a way to pay, with money, and nobody else asking for it.
+    "pays_by": [
+        "scan", "scanning", "scaner", "scanner", "skan", "skaner", "skanner", "from my phone", "with my phone", "through my phone", "using my phone",
+        "on my phone", "from the phone", "from phone", "from my mobile", "with my mobile", "transfer", "send it to your account", "to your account",
+        "phone se", "mobile se", "phone banking", "account me", "account mein", "account mai", "khate me", "khate mein", "phone lo", "phone nunchi",
+        "phone nundi", "account lo", "phone la", "phone le", "phonela", "account la", "phone nalli", "phonalli", "phone inda", "phoninda", "account ge",
+        "phone il", "phonil", "phonilude", "phone vazhi", "phone varun", "phonevarun", "phone thi", "phonethi", "phone theke", "phone diye", "phonre", "phone ru",
+        "phoneru", "phone or pora", "phonor pora", "phonere", "phone to", "phone ton", "phone toh", "phone tho", "phone naal",
+        "स्कैन*", "स्कॅन*", "स्केन*", "फोन से", "फ़ोन से", "मोबाइल से", "खाते में", "अकाउंट में", "ट्रांसफर*", "फोनवरून", "फोन वरून", "मोबाईलवरून", "खात्यात",
+        "ஸ்கேன*", "ஸ்கேன்*", "போன்ல", "ஃபோன்ல", "போனில்", "ஃபோனில்", "போன்லேர்ந்து", "போன் மூலம்", "டிரான்ஸ்ஃபர்*", "டிரான்ஸ்பர்*",
+        "స్కాన్*", "స్కానర్*", "ఫోన్ లో", "ఫోన్‌లో", "ఫోన్లో", "ఫోన్ నుంచి", "ఫోన్ నుండి", "ట్రాన్స్ఫర్*", "ట్రాన్స్‌ఫర్*",
+        "ಸ್ಕ್ಯಾನ್*", "ಸ್ಕಾನ್*", "ಸ್ಕ್ಯಾನರ್*", "ಫೋನ್ ನಲ್ಲಿ", "ಫೋನ್‌ನಲ್ಲಿ", "ಫೋನಲ್ಲಿ", "ಫೋನ್ ನಿಂದ", "ಫೋನ್‌ನಿಂದ", "ಫೋನಿಂದ", "ಟ್ರಾನ್ಸ್‌ಫರ್*",
+        "സ്കാൻ*", "സ്കാന*", "സ്കാനർ*", "ഫോണിൽ", "ഫോൺ വഴി", "ഫോണിലൂടെ", "ട്രാൻസ്ഫർ*",
+        "સ્કેન*", "સ્કૅન*", "ફોનથી", "ફોન થી", "મોબાઇલથી", "ટ્રાન્સફર*", "স্ক্যান*", "স্কেন*", "ফোন থেকে", "ফোনে", "মোবাইল থেকে", "ট্রান্সফার*", "ফোনৰ পৰা", "ফোনেৰে",
+        "ਸਕੈਨ*", "ਫੋਨ ਤੋਂ", "ਫ਼ੋਨ ਤੋਂ", "ਮੋਬਾਈਲ ਤੋਂ", "ਟਰਾਂਸਫਰ*", "ସ୍କାନ*", "ସ୍କ୍ୟାନ*", "ଫୋନରୁ", "ଫୋନ ରୁ", "ଫୋନରେ", "ଟ୍ରାନ୍ସଫର*", "اسکین*", "سکین*", "فون سے", "موبائل سے", "ٹرانسفر*",
+    ],
+    "money": [
+        "pay", "payment", "paying", "money", "the amount", "cash", "paisa", "paise", "paisay", "paissa", "pese", "pesa", "pement", "rupaye", "rupay",
+        "de du", "de dun", "de doon", "de dunga", "de dungi", "de dein", "de dena", "de sakta", "de sakti", "de sakte", "dedu", "kar du", "kar dun", "kar doon", "kar dunga", "kar dungi", "kardu",
+        "be done", "dabbulu", "dabbu", "paisalu", "katta*", "katte*", "katto*", "kadata*", "kadatha*", "kaasu", "kasu", "panam", "hana", "duddu", "kattu*", "katti*",
+        "adakk*", "adakam", "adaykk*", "bharu", "bharto", "bharte", "chukav*", "taka", "poisa", "toka", "tanka", "raqam",
+        "पैसे*", "पैसा", "पेमेंट*", "भुगतान*", "रुपये", "रुपए", "रकम", "भरू", "भरतो", "भरते", "பணம்*", "பணத்த*", "காசு*", "காச", "கட்ட*", "கட்டு*", "பே பண்*",
+        "డబ్బు*", "పైసలు", "కట్ట*", "కట్టొ*", "కడతా*", "చెల్లి*", "పేమెంట్*", "ಹಣ*", "ದುಡ್ಡು*", "ಕಟ್ಟ*", "ಕಟ್ಬ*", "ಕಟ್ತೀ*", "ಪಾವತಿ*", "ಪೇಮೆಂಟ್*",
+        "പണം*", "പൈസ*", "കാശ*", "അടയ്ക്ക*", "അടക്ക*", "പേയ്‌മെന്റ്*", "પૈસા*", "ચૂકવ*", "ચુકવ*", "પેમેન્ટ*", "ભરી*", "ભરું", "টাকা*", "পয়সা*", "পেমেন্ট*", "টকা*", "পইচা*",
+        "ਪੈਸੇ*", "ਪੈਸਾ", "ਪੇਮੈਂਟ*", "ਭੁਗਤਾਨ*", "ପଇସା*", "ଟଙ୍କା*", "ପେମେଣ୍ଟ*", "پیسے", "پیسہ", "پیسا", "رقم", "ادائیگی", "پیمنٹ",
+    ],
+    # "send me the scanner": in India that is the QR code to pay by
+    "scanner_please": [
+        "send ~ scanner", "have ~ scanner", "got ~ scanner", "share ~ scanner", "scanner bhej*", "scanner send*", "scanner de do", "scanner dedo", "scanner do", "scanner dijiye", "scanner hai", "scanner milega",
+        "scanner pamp*", "scanner unda", "scanner undha", "scanner anup*", "scanner iruka", "scanner irukka", "scanner kalsi", "scanner kalisi", "scanner ide", "scanner ayak*", "scanner undo", "scanner path*", "scanner ahe ka", "scanner aahe ka",
+        "scanner mokl*", "scanner che", "scanner ache", "scanner ase", "scanner pothi*", "just scan", "scan something", "bank transfer", "neft", "imps",
+        "scan chesthe sarip*", "scan cheste sarip*", "స్కాన్ చేస్తే సరిప*",
+        "स्कैनर भेज*", "स्कैनर दे*", "स्कैनर है", "स्कैनर दो", "स्कॅनर पाठ*", "स्कॅनर आहे", "ஸ்கேனர் அனுப்*", "ஸ்கேனர் இருக்*", "స్కానర్ పంప*", "స్కానర్ ఉంద*", "ಸ್ಕ್ಯಾನರ್ ಕಳ*", "ಸ್ಕ್ಯಾನರ್ ಇದ*",
+        "സ്കാനർ അയ*", "സ്കാനർ ഉണ്ട*", "સ્કેનર મોકલ*", "સ્કેનર છે", "স্ক্যানার পাঠ*", "স্ক্যানার আছে", "ਸਕੈਨਰ ਭੇਜ*", "ਸਕੈਨਰ ਹੈ", "ସ୍କାନର ପଠ*", "ସ୍କାନର ଅଛି", "স্কেনাৰ পঠ*", "اسکینر بھیج*", "اسکینر ہے",
+    ],
+    # money that was asked for, or has gone already: no request to pay online
+    "money_moved": [
+        "asked", "asking", "asks", "wanted", "message", "msg", "sms", "demand*", "told me", "forced", "scam", "fraud", "already", "paid", "transferred", "deducted", "debited", "received", "credited",
+        "maang*", "mang raha", "mange", "mangi", "bola", "bole", "kaha", "kat gaye", "kat gaya", "de diya", "de diye", "de chuka", "de chuki", "kar diya", "kar diye", "bhej diya", "bhej diye", "ho gaya", "chuka", "chuki",
+        "मांग*", "माँग*", "बोला", "कहा", "कट गए", "कट गया", "दे दिया", "दे दिए", "कर दिया", "कर दिए", "भेज दिया", "भेज दिए", "हो गया", "मागितल*", "दिले", "केले", "केलं",
+        "adig*", "kattesa*", "kattanu", "ketta*", "kettan*", "kattiten", "katiten", "అడిగ*", "కట్టేశా*", "కట్టాను", "கேட்ட*", "கட்டிட்டேன்*", "கட்டினேன்*", "அனுப்பிட்டேன்*",
+        "ಕೇಳಿದ*", "ಕಟ್ಟಿದ್ದೇನೆ", "ಕಟ್ಟಿದೆ", "ചോദിച്ച*", "അടച്ചു", "માંગ*", "આપી દીધ*", "કરી દીધ*", "চেয়েছ*", "দিয়ে দিয়েছি", "দিয়েছি", "ਮੰਗ*", "ਦੇ ਦਿੱਤ*", "ମାଗ*", "ଦେଇଦେଇଛି", "বিচাৰ*", "দিলোঁ", "مانگ*", "دے دیے", "دے دیا", "کر دیا",
+    ],
     "other_links": ["location link", "map link", "maps link", "google map*", "लोकेशन लिंक", "मैप लिंक", "லொகேஷன் லிங்க்*"],
     "no_online": [
         "no online", "not online", "don't want ~ online", "don't need ~ online", "can't ~ online", "won't ~ online",
-        "don't ~ upi", "no upi", "online nahi", "online mat", "online ~ nahi", "cash only", "only cash", "cash hi", "ऑनलाइन नहीं",
+        "don't ~ upi", "no upi", "don't want ~ scan*", "can't ~ scan*", "won't ~ scan*", "not ~ scan*", "scan nahi", "scan nhi", "scan karna nahi", "स्कैन नहीं", "स्कैन करना नहीं", "online nahi", "online mat", "online ~ nahi", "cash only", "only cash", "cash hi", "ऑनलाइन नहीं",
         "ऑनलाइन ~ नहीं", "कैश ही", "ஆன்லைன்* வேண்டாம்*", "ஆன்லைன்* ~ வேண்டாம்*", "ஆன்லைன்* ~ முடியாது*", "ஆன்லைன்* ~ தெரியாது*",
     ],
     # "yes, but ...": not a plain yes

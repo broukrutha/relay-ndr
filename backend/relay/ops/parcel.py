@@ -1,8 +1,9 @@
 """What is in a parcel and who brings it, as the chat and the desk show them.
 
 The TMS sends an item's name, SKU and quantity, never a picture. A brand can
-give the address of its product pictures in the brand settings; without one,
-the pages show a drawing of that kind of product and say so.
+give the address of its product photos in the brand settings; without one, the
+pages show a plain parcel. Test orders of the demo account get a sample photo,
+labelled as one: a stock photo on a real order would show the wrong product.
 """
 
 from __future__ import annotations
@@ -15,48 +16,29 @@ from relay.core.crypto import Vault
 from relay.db.models import Ndr
 
 SKU = "{sku}"
-# The first that fits wins, so "pillow cover" is bedding and "T-shirt" is no shirt.
-_DRAWINGS = (
-    ("tshirt", r"t[ -]?shirts?|tees?|polo|jersey"),
-    ("kurta", r"kurt[ais]+|kurta set|sherwani|kameez|saree|sari|dupatta|lehenga|dress(?:es)?|gown|tunic"),
-    ("shirt", r"shirts?|jackets?|hoodies?|sweaters?|sweatshirts?|blazers?|coats?|tops?|blouses?"),
-    ("trousers", r"jeans|trousers?|pants?|joggers?|shorts?|leggings?|chinos?|pyjamas?|pajamas?"),
-    ("shoes", r"shoes?|sneakers?|sandals?|slippers?|heels?|boots?|loafers?|footwear"),
-    ("glasses", r"glasses|sunglasses|spectacles|eyeglasses|specs|goggles|lens(?:es)?|frames?"),
-    ("trimmer", r"trimmers?|shavers?|razors?|clippers?|grooming"),
-    ("earbuds", r"ear ?buds?|earphones?|air ?dopes?|tws|neckbands?"),
-    ("headphones", r"headphones?|headsets?"),
-    ("watch", r"watch(?:es)?|smart ?watch(?:es)?|bands?"),
-    ("phone", r"phones?|mobiles?|smartphones?"),
-    ("bedsheet", r"bed ?sheets?|bed ?linen|comforters?|blankets?|quilts?|duvets?|curtains?|towels?|covers?"),
-    ("pillow", r"pillows?|cushions?|mattress(?:es)?"),
-    ("lipstick", r"lipsticks?|lip ?(?:balms?|gloss|tints?|crayons?|colou?rs?)|kajal|mascara|eyeliners?"),
-    ("tube", r"face ?wash|facewash|creams?|lotions?|gels?|sunscreens?|toothpastes?|cleansers?|scrubs?|moisturi[sz]ers?"),
-    ("dropper", r"serums?|perfumes?|oils?|essential"),
-    ("bottle", r"bottles?|flasks?|shampoos?|conditioners?|tumblers?"),
-    ("bag", r"bags?|backpacks?|handbags?|totes?|luggage|wallets?|purses?"),
-    ("book", r"books?|notebooks?|diar(?:y|ies)|planners?"),
-)
-_DRAWING = [(name, re.compile(rf"(?i)\b(?:{words})\b")) for name, words in _DRAWINGS]
+# The photos in web/goods, with the words of a product name that ask for them.
+_SAMPLES = {
+    "kurta": re.compile(r"(?i)\bkurtas?\b"),
+    "bedsheet": re.compile(r"(?i)\bbed ?sheets?\b"),
+    "shoes": re.compile(r"(?i)\bshoes?\b"),
+    "bottle": re.compile(r"(?i)\bwater bottles?\b"),
+}
 
 
-def drawing(name: str | None) -> str:
-    """The drawing that suits a product name; "parcel" when none does."""
-    return next((kind for kind, words in _DRAWING if words.search(name or "")), "parcel")
+def sample_photo(name: str | None) -> str | None:
+    return next((f"/assets/goods/{kind}.webp" for kind, words in _SAMPLES.items() if words.search(name or "")), None)
 
 
-def items(ndr: Ndr, photos: str | None) -> list[dict[str, Any]]:
+def items(ndr: Ndr, photos: str | None, demo: bool = False) -> list[dict[str, Any]]:
+    """`photos` is the brand's own picture address. `demo`: a test order, which may show a sample photo."""
     listed = ndr.items or ([{"name": ndr.item}] if ndr.item else [])
-    return [
-        {
-            "name": item["name"],
-            "qty": item.get("qty") or 1,
-            "sku": item.get("sku"),
-            "drawing": drawing(item["name"]),
-            "photo": photos.replace(SKU, quote(item["sku"], safe="")) if photos and item.get("sku") else None,
-        }
-        for item in listed
-    ]
+    return [_item(item["name"], item.get("qty") or 1, item.get("sku"), photos, demo) for item in listed]
+
+
+def _item(name: str, qty: int, sku: str | None, photos: str | None, demo: bool) -> dict[str, Any]:
+    own = photos.replace(SKU, quote(sku, safe="")) if photos and sku else None
+    sample = sample_photo(name) if demo and not own else None
+    return {"name": name, "qty": qty, "sku": sku, "photo": own or sample, "sample": sample is not None}
 
 
 def photo_address(value: str | None) -> str | None:

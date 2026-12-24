@@ -18,7 +18,7 @@ let changing = ""; // the change whose form is open
 const seen = new Map(); // the last known state of each case, to show it at once
 const drafts = new Map(); // unsent text, kept per case
 const checks = new Map(); // what the TMS said when an operator asked
-const operator = () => (practice ? "desk" : localStorage.getItem("relay.operator") || "desk");
+const operator = () => (practice ? "desk" : store.getItem("relay.operator") || "desk");
 const caseUrl = (id, path) => ops + "conversations/" + encodeURIComponent(id) + (path ? "/" + path : "");
 const wide = matchMedia("(min-width: 721px)");
 const lastId = (c) => c?.messages.at(-1)?.id || 0;
@@ -40,7 +40,7 @@ const live = follow({
   apply,
   state(now, problem) {
     if (now === "refused") return signIn(problem);
-    $("status").textContent = { live: "Live", resting: "Live", lost: navigator.onLine ? "Connecting again…" : "Offline" }[now];
+    $("status").textContent = { live: "Live", resting: "Live", lost: navigator.onLine ? "Reconnecting…" : "Offline" }[now];
     $("status").className = now === "lost" ? "lost" : "live";
     $("error").hidden = now !== "lost" || !problem || !!queue;
     $("error").textContent = problem?.message || "";
@@ -83,7 +83,7 @@ function missing() {
   const id = cid;
   seen.delete(id);
   open_("");
-  toast(practice ? "That case is on the device where you started this practice desk." : "That case does not exist here.");
+  toast(practice ? "This case belongs to a demo account on another device." : "We could not find this case.");
 }
 
 /* ---- The queue ---- */
@@ -98,7 +98,7 @@ function renderQueue() {
     button.setAttribute("aria-pressed", button.dataset.view === tab);
     button.querySelector("b").textContent = queue.counts[button.dataset.view];
   }
-  document.title = (queue.counts.needs ? "(" + queue.counts.needs + ") " : "") + (practice ? "Demo desk" : "Relay desk");
+  document.title = (queue.counts.needs ? "(" + queue.counts.needs + ") " : "") + "Operations desk";
   const rows = queue.items.slice(0, LIMIT);
   // The open case stays open, whatever the list does, until the operator moves on.
   const gone = !rows.some((r) => r.conversation_id === cid);
@@ -123,8 +123,8 @@ function renderQueue() {
   );
   $("none").hidden = rows.length > 0;
   $("none").textContent = filtered()
-    ? "No shipment matches this search."
-    : { needs: "Nobody is waiting for your team.", active: "Relay has no open chats.", done: "Nothing finished yet." }[tab] ||
+    ? "No shipments match this search."
+    : { needs: "No cases need your team right now.", active: "Relay has no open chats right now.", done: "No finished cases yet." }[tab] ||
       "No failed deliveries yet. They appear here as soon as the TMS reports one.";
   $("pager").hidden = !offset && queue.items.length <= LIMIT;
   $("page").textContent = "Page " + (offset / LIMIT + 1);
@@ -173,6 +173,13 @@ $("items").onkeydown = (e) => {
 };
 
 /* ---- The numbers ---- */
+function costRow(n) {
+  const e = n.cost_estimate, name = "Cost per rescued shipment", many = (x, one) => x + " " + one + (x === 1 ? "" : "s");
+  if (n.cost_per_rescue_inr != null) return [name, "₹" + n.cost_per_rescue_inr, "Your actual spend, divided by deliveries the TMS confirmed. Target up to ₹10."];
+  const used = many(e.messages, "message") + " at ₹" + e.prices_inr.message + ", " + many(e.handovers, "case") + " with your team at ₹" + e.prices_inr.handover + (e.model_tokens ? ", " + many(e.model_tokens, "model token") : "") + ".";
+  if (e.per_rescue_inr == null) return [name, "No data yet", "Shown after the first booked delivery. Target up to ₹10."];
+  return [name, "About ₹" + e.per_rescue_inr, "Estimate: " + used + " An open booking counts as 70% delivered. Target up to ₹10."];
+}
 function renderNumbers(n) {
   const minutes = n.median_seconds == null ? "–" : n.median_seconds < 60 ? n.median_seconds + " s" : Math.round(n.median_seconds / 60) + " min";
   draw(
@@ -181,9 +188,9 @@ function renderNumbers(n) {
       ["Contacted", n.contacted],
       ["Replied", n.replied],
       ["Resolved", n.resolved],
-      ["With the team", n.escalated],
-      ["Median to resolve", minutes],
-      ["Delivered after NDR", n.rescued_pct == null ? "–" : n.rescued_pct + "%", "From " + n.final_shipments + " shipments with a final outcome in the TMS"],
+      ["Rescued", n.rescued_pct == null ? "–" : n.rescued_pct + "%", n.final_shipments ? "Delivered after a missed attempt, of " + n.final_shipments + " with a final outcome in the TMS" : "Counted once the TMS shows a delivery or a return"],
+      ["Median time to resolve", minutes],
+      ["With your team", n.escalated],
     ]
       .map(([k, v, hint]) => "<div" + (hint ? ' title="' + esc(hint) + '"' : "") + "><dt>" + k + "</dt><dd>" + esc(v) + "</dd></div>")
       .join(""),
@@ -193,8 +200,9 @@ function renderNumbers(n) {
   const pilot = [
     ["First message within 30 min", rate(n.within_30m_pct, n.within_30m, n.timed_contacts), "Contacts with a valid attempt time. Target 100%."],
     ["Return rate", rate(n.rto_pct, n.returns, n.final_shipments), "Returns among checked final shipments. Target below 24%."],
-    ["Re-attempt success", rate(n.reattempt_success_pct, n.reattempts_delivered, n.verified_reattempts),
+    ["Re-attempt success", rate(n.verified_reattempts > n.reattempts_pending_outcome ? n.reattempt_success_pct : null, n.reattempts_delivered, n.verified_reattempts),
       "Delivered out of verified bookings. " + n.reattempts_pending_outcome + " awaiting outcome. Target above 70%."],
+    costRow(n),
   ];
   draw($("pilotRates"), pilot.map(([name, result, hint]) =>
     "<div><dt>" + esc(name) + "</dt><dd>" + esc(result) + "<small>" + esc(hint) + "</small></dd></div>"
@@ -202,7 +210,7 @@ function renderNumbers(n) {
   $("subtitle").textContent =
     ({ simulator: "Local simulator", sandbox: "TMS sandbox" }[n.tms_mode] || "Connected TMS") +
     ", times in IST" +
-    (n.cost_per_rescue_inr == null ? "" : ", ₹" + n.cost_per_rescue_inr + " per rescued order");
+    (n.cost_per_rescue_inr == null ? "" : ", ₹" + n.cost_per_rescue_inr + " per rescued shipment");
   $("demo").hidden = !n.demo;
   renderSafety(n);
 }
@@ -214,16 +222,16 @@ function renderSafety(stats) {
     '<div title="' + esc(title) + '"' + (warn && n ? ' class="warn"' : "") + "><dt>" + esc(label) + "</dt><dd>" + n + "</dd></div>";
   $("safetySummary").textContent = w.needs_person
     ? w.needs_person + (w.needs_person === 1 ? " write needs" : " writes need") + " a person"
-    : w.verified + (w.verified === 1 ? " write" : " writes") + " confirmed by the TMS";
+    : w.verified + (w.verified === 1 ? " update" : " updates") + " confirmed by the TMS";
   draw($("safetyList"), [
-    item(w.verified, "Writes confirmed by the TMS", "Re-attempts, address, payment and return updates confirmed by the TMS"),
+    item(w.verified, "Updates confirmed by the TMS", "Re-attempts, address, payment and return updates confirmed by the TMS"),
     item(w.confirming, "Being confirmed", "Sent or queued; Relay is still confirming the result"),
-    item(w.needs_person, "Need a person", "Result unknown after retries, or the shipment changed: a person must check", true),
-    item(w.failed, "Refused by the TMS", "The TMS refused the change; the customer was told and the case went to the desk", true),
-    item(w.retries, "Retries with the same reference", "Extra send attempts with the same idempotency key"),
+    item(w.needs_person, "Need your team", "The result is still unknown after retries, or the shipment changed. A person must check it.", true),
+    item(w.failed, "Rejected by the TMS", "The TMS rejected the change. The customer was told and the case came to the desk.", true),
+    item(w.retries, "Safe retries", "Extra attempts sent with the same idempotency key, so nothing is applied twice"),
     item(s.lost_responses_recovered, "Lost replies recovered", "The TMS applied a write but the reply was lost; Relay found it in the timeline instead of sending it again"),
-    item(s.duplicates_blocked, "Duplicates blocked", "Repeated confirmations or a change already in place: no second write"),
-    item(s.stale_writes_blocked, "Stopped, shipment changed", "The shipment changed elsewhere (delivered, returned, opted out) before the write"),
+    item(s.duplicates_blocked, "Duplicate updates blocked", "Repeated confirmations or a change already in place: no second write"),
+    item(s.stale_writes_blocked, "Stopped because the shipment changed", "The shipment changed elsewhere (delivered, returned, opted out) before the write"),
     item(s.messages_held, "Messages held after STOP or takeover", "Automated messages not sent because the customer opted out or a person took over"),
     item(s.reminders_deferred, "Reminders held for quiet hours", "Reminders moved out of the brand's night-time quiet hours"),
     item(s.payment_data_masked, "Payment details masked", "Card numbers, CVV, OTP or PINs typed by customers, removed before storage"),
@@ -314,10 +322,10 @@ function renderWhy() {
     '<button class="button' + (strong ? " primary" : "") + '" type="button" data-do="' + kind + '">' + label + "</button>";
   draw(
     $("solve"),
-    (d.desk.recheck ? button("recheck", "Ask the TMS again", true) : "") +
+    (d.desk.recheck ? button("recheck", "Check the TMS again", true) : "") +
       order.map((kind) => button(kind, solutions[kind][0], view === "needs" && kind === first)).join("") +
-      (d.desk.courier ? button("courier", d.courier && !d.courier.example ? "Change delivery person" : "Name delivery person") : "") +
-      (view !== "done" ? button("done", "Mark done") : ""),
+      (d.desk.courier ? button("courier", d.courier && !d.courier.example ? "Change delivery person" : "Assign delivery person") : "") +
+      (view !== "done" ? button("done", "Mark as done") : ""),
   );
   if (changing && changing !== "done" && !(changing === "courier" ? d.desk.courier : d.desk.actions.includes(changing))) closeChange();
   $("solve").hidden = !!changing || !$("solve").childElementCount;
@@ -355,13 +363,14 @@ function renderThread() {
 }
 function renderRecord() {
   const d = current;
-  const made = new Set(d.timeline.filter((e) => e.kind === "action.requested" && e.actor === "agent").map((e) => e.action_id));
+  const asked = d.timeline.filter((e) => e.kind === "action.requested");
+  const source = new Map(asked.map((e) => [e.action_id, e.actor === "agent" ? "Made by an operator. " : e.detail.via === "app" ? "Chosen by the customer on the order page. " : ""]));
   const notes = d.timeline.filter((e) => e.kind === "customer.note").map((e) => d.messages.find((m) => m.id === e.detail.message)?.text);
   const facts = {
     "Customer's note": [...new Set(notes)].filter(Boolean).join("\n"),
     "Delivery issue": reasons[d.shipment.reason_code] || human(d.shipment.reason_code.toLowerCase()),
     "Courier's note": d.shipment.courier_remark,
-    "Delivery person": d.courier && [d.courier.name + (d.courier.example ? " (example)" : ""), d.courier.phone && phone(d.courier.phone)].filter(Boolean).join(", "),
+    "Delivery person": d.courier && [d.courier.name + (d.courier.example ? " (sample name)" : ""), d.courier.phone && phone(d.courier.phone)].filter(Boolean).join(", "),
     Attempt: d.shipment.attempt_no,
     Payment: d.shipment.payment_mode === "COD" ? "Cash on delivery" + (d.shipment.cod_amount ? ", ₹" + d.shipment.cod_amount.toLocaleString("en-IN") : "") : d.shipment.payment_mode && human(d.shipment.payment_mode.toLowerCase()),
     Brand: d.shipment.brand,
@@ -370,7 +379,7 @@ function renderRecord() {
   };
   draw(
     $("events"),
-    '<ul class="goods">' + d.items.map((x) => "<li>" + picture(x) + "<span><strong>" + esc(x.name) + "</strong><small>Quantity " + x.qty + (x.sku ? ", SKU " + esc(x.sku) : "") + "</small></span></li>").join("") + "</ul>" +
+    '<ul class="goods">' + d.items.map((x) => "<li>" + picture(x) + "<span><strong>" + esc(x.name) + "</strong><small>Quantity " + x.qty + (x.sku ? ", " + (/^sku/i.test(x.sku) ? "" : "SKU ") + esc(x.sku) : "") + (x.sample ? "<br>Sample photo" : "") + "</small></span></li>").join("") + "</ul>" +
       '<dl class="facts">' +
       Object.entries(facts).filter(([, v]) => v != null && v !== "").map(([k, v]) => "<dt>" + k + "</dt><dd>" + esc(v) + "</dd>").join("") +
       "</dl>" +
@@ -379,7 +388,7 @@ function renderRecord() {
           (a) =>
             '<div class="write"><b>' + esc(kinds[a.kind] || human(a.kind)) + "</b> " + tag(a.escalated && !a.settled_at ? "uncertain" : a.status) +
             (a.payload.date ? "<br>" + esc(longDay(a.payload.date) + ", " + slots[a.payload.slot]) : "") +
-            "<small>" + (made.has(a.id) ? "Made by an operator. " : "") +
+            "<small>" + (source.get(a.id) || "") +
             (a.attempts === 1 ? "Sent once." : a.attempts ? "Sent " + a.attempts + " times with one reference." : "Not sent yet.") +
             esc(trouble(a)) + " Reference " + esc(a.idempotency_key.slice(0, 8)) + ".</small></div>",
         )
@@ -389,8 +398,8 @@ function renderRecord() {
         .slice()
         .reverse()
         .map((e) => {
-          const by = e.detail.agent && e.detail.agent !== "desk" ? "By " + e.detail.agent : "";
-          const heard = e.detail.problem ? "No answer (" + e.detail.problem + "). The word lists went on alone." : e.detail.understood || "Nothing it was sure of";
+          const by = e.detail.via === "app" ? "The customer chose it on the order page" : e.detail.agent && e.detail.agent !== "desk" ? "By " + e.detail.agent : "";
+          const heard = e.detail.problem ? "No answer (" + e.detail.problem + "). Relay used its built-in rules." : e.detail.understood || "Not sure of the meaning";
           const note = e.kind === "conversation.escalated" ? why(e.detail.reason)[0] : e.kind === "model.read" ? heard : by;
           return '<li><time title="' + dayName(dateOf(e.at)) + '">' + clock(e.at) + "</time><span>" + esc(events[e.kind] || human(e.kind)) + (note ? "<small>" + esc(note) + "</small>" : "") + "</span></li>";
         })
@@ -424,11 +433,11 @@ wide.addEventListener("change", () => live.running && live.look());
 
 /* ---- Solving it ---- */
 const solutions = {
-  reattempt: ["Book a delivery", "Book delivery"],
-  address: ["Correct address", "Save address"],
+  reattempt: ["Reschedule", "Reschedule delivery"],
+  address: ["Change address", "Save address"],
   prepaid: ["Switch to prepaid", "Send payment link"],
-  rto: ["Return to sender", "Return parcel"],
-  courier: ["Name delivery person", "Save"],
+  rto: ["Return to seller", "Return to seller"],
+  courier: ["Assign delivery person", "Save"],
 };
 const suggested = { ADDRESS_ISSUE: "address", COD_NOT_READY: "prepaid" };
 function caseError(text) {
@@ -468,8 +477,8 @@ function openChange(kind) {
   $("agreed").checked = false;
   $("agreed").required = kind !== "courier";
   $("agreement").hidden = kind === "courier";
-  $("agreedText").textContent = kind === "done" ? "I checked this change in the TMS" : "The customer agreed to this";
-  $("apply").textContent = kind === "done" ? "Mark done" : solutions[kind][1];
+  $("agreedText").textContent = kind === "done" ? "I checked this change in the TMS" : "The customer agreed to this change";
+  $("apply").textContent = kind === "done" ? "Mark as done" : solutions[kind][1];
   $("changeNote").textContent = kind === "done" || kind === "courier" ? "" : "Relay tells the customer in " + (langs[d.language] || d.language) + " once the TMS accepts it.";
   $("solve").hidden = true;
   $("change").hidden = false;
@@ -490,7 +499,7 @@ $("cancelChange").onclick = closeChange;
 $("change").onsubmit = (e) => {
   e.preventDefault();
   const form = $("change").elements, kind = changing;
-  if (kind === "done") return act($("apply"), "done", { checked: true }, () => "Marked done.");
+  if (kind === "done") return act($("apply"), "done", { checked: true }, () => "Marked as done.");
   if (kind === "courier") {
     const name = $("courierName").value.trim();
     return act($("apply"), "courier", { name, phone: $("courierPhone").value.trim() }, ({ told }) => (told ? "Saved. Relay told the customer." : name ? "Saved. The customer sees it in their chat." : "The delivery person was taken off."), true);
@@ -498,7 +507,7 @@ $("change").onsubmit = (e) => {
   const body = { action: kind, customer_agreed: $("agreed").checked };
   if (kind === "reattempt") Object.assign(body, { date: form.day.value, slot: form.slot.value });
   if (kind === "address") body.address = Object.fromEntries(["line1", "landmark", "city", "pincode"].map((k) => [k, $(k).value.trim()]));
-  const said = { ...finished, reattempt: body.date && "Delivery booked for " + longDay(body.date) + ", " + body.slot }[kind];
+  const said = { ...finished, reattempt: body.date && "Delivery rescheduled for " + longDay(body.date) + ", " + body.slot }[kind];
   act($("apply"), "resolve", body, ({ status }) => outcome(status, said));
 };
 /* Only the TMS's own answer counts as done. */
@@ -512,7 +521,7 @@ $("solve").onclick = (e) => {
   const button = e.target.closest("[data-do]"), kind = button?.dataset.do;
   if (!kind) return;
   if (kind === "recheck") act(button, "recheck", {}, ({ status }) => (status === "uncertain" ? null : outcome(status, "The TMS confirmed the change")));
-  else if (kind === "done" && !current.desk.recheck) act(button, "done", {}, () => "Marked done.");
+  else if (kind === "done" && !current.desk.recheck) act(button, "done", {}, () => "Marked as done.");
   else openChange(kind);
 };
 async function act(button, path, body, says, stay) {
@@ -619,7 +628,9 @@ $("view").onclick = async () => {
     $("qr").innerHTML = code.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
     $("inviteText").textContent = practice
       ? "Scan it with your phone and answer as the customer. The desk follows as you write."
-      : "This is the customer's private link. Send it to nobody else.";
+      : "This is the customer's private link. Do not share it with anyone else.";
+    $("inApp").hidden = !practice;
+    $("inApp").href = "/#" + encodeURIComponent(current.shipment.awb);
     openDialog($("invite"));
   } catch (e) {
     caseError(e.message);
@@ -697,7 +708,7 @@ const setup = {
         headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
         body: JSON.stringify({ text: "I'm travelling. Can a person help me?", ref: "first-visit-" + id.slice(-16) }),
       });
-      if (!customer.ok) throw new Problem("Relay did not answer. Try again.", customer.status);
+      if (!customer.ok) throw new Problem("Relay did not answer. Please try again.", customer.status);
       at(3);
       tab = "";
       live.start();
@@ -732,7 +743,7 @@ function signIn(problem) {
   $("login").hidden = false;
   $("loginError").hidden = first;
   $("loginError").textContent = "Your session has ended. Sign in again.";
-  $("operator").value = localStorage.getItem("relay.operator") || "";
+  $("operator").value = store.getItem("relay.operator") || "";
   ($("operator").value ? $("token") : $("operator")).focus();
   if (problem && problem.status !== 401) {
     $("loginError").hidden = false;
@@ -745,12 +756,12 @@ $("auth").onsubmit = async (e) => {
   try {
     auth = { Authorization: "Bearer " + $("token").value.trim() };
     await request("/api/ops/session", { body: {} });
-    localStorage.setItem("relay.operator", $("operator").value.trim() || "desk");
+    store.setItem("relay.operator", $("operator").value.trim() || "desk");
     $("token").value = "";
     $("loginError").hidden = true;
     live.start();
   } catch (err) {
-    $("loginError").textContent = err.status === 401 ? "That token is not right." : err.message;
+    $("loginError").textContent = err.status === 401 ? "That token is not correct." : err.message;
     $("loginError").hidden = false;
   } finally {
     auth = {}; // from here on the session cookie, which this page cannot read
@@ -764,15 +775,9 @@ $("exit").onclick = async () => {
 $("bell").onclick = () => alerts.open();
 
 /* ---- Start ---- */
-$("label").textContent = practice ? "Demo desk" : "Delivery desk";
+$("label").textContent = practice ? "Operations desk, demo" : "Operations desk";
 if (practice) {
-  let key = localStorage.getItem("relay.practice");
-  if (!/^demo_[a-f0-9]{32}$/.test(key || "")) {
-    key = "demo_" + newRef();
-    localStorage.setItem("relay.practice", key);
-    setup.started = true; // nothing to look for: a new desk is empty
-  }
-  auth = { Authorization: "Bearer " + key };
+  if (demoAccount().fresh) setup.started = true; // nothing to look for: a new desk is empty
   $("view").textContent = "Answer as the customer";
 }
 const asked = () => location.hash.slice(1);

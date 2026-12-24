@@ -1,10 +1,48 @@
 # Relay status
 
-Updated 24 December 2026. [Product page](https://relay-ndr.vercel.app/) · [Health](https://relay-ndr.vercel.app/healthz)
+Updated 24 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
+
+## A plainer design, and what a rescue costs, 24 December
+
+The painted front door on the order page looked made up, and the type was heavy. Both are gone.
+
+- **The app looks like a shopping app.** White cards, one typeface (Inter, with Anek for the Indian scripts) and real product photos. The demo orders use catalogue photos from the Amazon Berkeley Objects collection (CC BY 4.0), marked as sample photos and [credited](../backend/relay/web/goods/CREDITS.txt). A brand's own pictures replace them.
+- **The chat, the desk and the Copilot share it.** A colour has one meaning everywhere: green for actions and finished work, amber for a case that needs a person, red for a missed delivery.
+- **Every word on the pages was read again.** "We could not deliver on Thu, 24 Dec" instead of a slogan, "Scheduled" instead of "Booked", and buttons that name what they do.
+- **A phone set to Hindi now gets the whole chat in Hindi**, from the first message. It was in Hinglish before.
+- **Cost per rescued shipment** is on the desk and in the Copilot, as an estimate from stored use: **₹5.93** on the 300 sample conversations, against a limit of ₹10 ([cost model](runbook.md#cost-model)). The minutes a person spends decide it. At six minutes a case it would be ₹10.08.
+- **The README and the architecture page** follow the submission checklist: setup, test logins, feature status, AI usage, diagram, data model and trade-offs.
+
+Checked on this branch, against a local server with the real TMS sandbox: **3,242** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). **Live TMS sandbox 13 / 13**, 32 of 32 played customers, brand settings 6 / 6, random conversations 160 / 160. Order page 25 / 25, desk buttons 37 / 37 and 40 / 40 on a phone, languages 78 / 78, no accessibility findings.
+
+## Relay inside the customer's app, and going on after a correction, 24 December
+
+Customers do not look for a delivery tool. They open **My orders**. So the first page is now the company's own app, and the missed delivery is one order in it.
+
+- **The order page** shows what happened, the days and slots still open, a form for the address, the switch to prepaid and the return. The chat opens over the same page. A change made in one place shows in the others, and the desk says who chose it.
+- **The company's app connects** with two requests from its server and one script for the chat ([your-app.md](your-app.md)). Without a key and a list of allowed pages, both stay closed.
+- **The earlier product page is gone.** On a server without the public demo, `/` leads to the staff desk.
+
+Playing 32 customers through the public evaluator routes on the live site, as the organisers will, showed a real gap: **27 of 32** ended as they should. The other five corrected their address and then named a day, and Relay passed them to a person. What changed:
+
+- **After a corrected address or a switch to prepaid, the customer goes on.** Relay asks which day suits them. A second correction, a complaint or a parcel on its way back still goes to a person.
+- **An address typed in Latin letters no longer turns a Hindi or Tamil chat into English.**
+- The random conversations then found that asking to pay online twice ended in an error. The database had refused the second write, but the customer got no answer. A related test found that a case handed back by the desk halfway could be described as booked when it was not. Both are fixed, with tests that fail without the fix.
+- **What a brand has switched off is no longer offered.** With prepaid off, Relay still asked "Switch to prepaid? Reply YES" and passed the customer to a person only after the yes. Nothing wrong reached the TMS, but the customer was offered something the brand does not do. Now a cash order opens with the days that can be chosen, and a request for a change that is off goes to a person at once.
+
+With these changes the same 32 customers pass on a local server against the real TMS sandbox. **The live site still has these gaps until this branch is merged.**
+
+Checked: **3,245** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). **Live TMS sandbox 13 / 13.** Random conversations, now also with changes from the order page: 700 / 700 after the fixes, and 400 / 400 with changes switched off by the brand. Native speakers have not reviewed the new texts.
+
+## Released and measured live, and paying by scan, 24 December
+
+The new design and the confirmation rule are on the live site. There the Sarvam model was given 29 new, unusual messages, with the right answers written first. Of the 24 that reached it, 17 were read right and one was rightly left unclear. Three got no answer and two were read as something else. No booking went wrong. On the list of the first run, 17 of 19 are now answered right, against 3 before, though Relay's rules were written with that list in view.
+
+The live run showed a gap: a customer who asks to pay by scanning a code or from the phone, without saying "online", was not understood. Relay now offers the switch to prepaid for this, by rule, in all 14 languages ("scan karke de du kya", "phone lo dabbulu veyocha"). On 56 new messages, scored once, it read 27 of 30 such wishes and left 25 of 26 other messages alone. Two more faults are fixed: "paise bhej du" no longer moves a Hinglish chat to Marathi, and the Telugu "has your vehicle left?" gets the state of the parcel. A customer who reports that the delivery person asked for money on a private phone or account now reaches the team at once, with an apology. These fixes are newer than the live measurements.
 
 ## New design for every page, 24 December
 
-The product page, the desk, the customer chat and the Copilot share one design.
+The product page (since replaced by the customer app), the desk, the customer chat and the Copilot share one design.
 
 - **The product page opens on a doorstep.** The visitor picks the slot a customer asks for. The light on the house changes to that hour, the door opens and the parcel lands on the step. The words in the scene come from the recorded sample conversation, and a test compares them.
 - **The customer chat uses the same light.** The wall behind the order is pale after a missed delivery. It turns to morning, afternoon or evening when the customer has said yes to a slot.
@@ -57,7 +95,7 @@ Checked on this branch, together with the Copilot from `main`:
 - **Browser:** 485 checks, no failures: both sides of the chat, the order card, every button on computer and phone, alerts, the Copilot, and the customer page in 14 languages and four delivery states.
 - **Live TMS sandbox:** 13 / 13 scenarios on 23 Dec 2026, about 18:01 UTC. The two-window chat (19 / 19) and the finished cases (15 / 15) also passed on it in the browser.
 
-Not shown by these checks: how well the real Sarvam model reads with the new instructions, which can only be measured on the live site after release; and whether native speakers find the wording natural. The replies, the page text and the test messages in the Indian languages were not reviewed by native speakers.
+Not shown by these checks: how well the real Sarvam model reads with the new instructions, which was measured on the live site after release (see the top of this page); and whether native speakers find the wording natural. The replies, the page text and the test messages in the Indian languages were not reviewed by native speakers.
 
 ## Reading daily life, and the first live model results, 23 December
 
@@ -81,7 +119,7 @@ Checked on this branch:
 - **Browser:** 121 checks of the chat and the desk on computer and phone.
 - **Live TMS sandbox:** 13 / 13 scenarios on 23 Dec 2026, about 11:04 UTC.
 
-Not shown by these checks: how well the model reads with the new instructions. This environment cannot reach Sarvam, so that is measured on the live site after release.
+Not shown by these checks: how well the model reads with the new instructions. That was measured on the live site after release (see the top of this page).
 
 ## Natural chat and the order card, 23 December
 
@@ -182,8 +220,8 @@ See [the verification record](evidence.md) for commands, the rubric map and earl
 | Docker image build | No Docker daemon in this environment | `docker compose build` on a machine with Docker |
 | Notifications on real devices | This environment reaches no push service and no Gmail server | On production: switch on **Updates** on a phone, enter an email address, close the chat and reply from the desk |
 | Native-language wording | No native-speaker review in any language except English | Review `relay/conversation/templates.py`, `lexicon.py`, `stop_words.py`, `packs/*.json` and `words/*.json` |
-| Live model (Sarvam) with the new instructions | Works on the live site. This environment cannot reach Sarvam, so the change is not measured yet | After release, write unusual messages in a practice chat and compare the desk's record |
-| Product photos | The TMS sends a name and a SKU, no picture. Relay shows a labelled drawing | Each brand enters its picture address in **Brand settings** |
+| Live model (Sarvam) with the new instructions | Measured on the live site on 24 December: 18 of 24 new messages right | Repeat after each change to the instructions: write unusual messages in a practice chat and compare the desk's record |
+| Product photos | The TMS sends a name and a SKU, no picture. Relay shows a plain parcel icon | Each brand enters its picture address in **Brand settings** |
 | Delivery person | The TMS sends no courier name or number | An operator enters them on the desk, or the courier system gets a feed |
 
 ## Decision: STOP acknowledgement
@@ -241,5 +279,5 @@ To rehearse the Vercel runtime locally, start the fake TMS (`python -m relay.sim
   - the reminder delay;
   - quiet hours in IST. Reminders due inside them wait until they end. Equal start and end hours turn them off.
 - Raw chat text is retained in PostgreSQL. Address drafts and address write payloads are encrypted, as are tenant TMS keys.
-- **Check in TMS** reads the shipment. The verified percentage uses unique delivered shipments divided by unique shipments with a checked terminal status. A booking alone stays pending. Set `RELAY_TOTAL_COST_INR` only if the cost matches the checked cohort. The desk divides it by confirmed deliveries after NDR. This is an observed cost per delivery, not an estimate of incremental savings.
+- **Check in TMS** reads the shipment. The verified percentage uses unique delivered shipments divided by unique shipments with a checked terminal status. A booking alone stays pending. Set `RELAY_TOTAL_COST_INR` only if the cost matches the checked cohort. The desk divides it by confirmed deliveries after NDR. Until it is set, the desk shows an estimate from stored use ([cost model](runbook.md#cost-model)). Neither is a measure of incremental savings.
 - Apply `alembic upgrade head` before starting the API and worker with Docker. On Vercel the function migrates itself on cold start. Revision 0004 adds the request window and the customer matching tag. Revision 0005 allows one platform-wide settings row per brand. Revision 0006 lets a resent customer message be recognised. Revision 0007 adds read marks, notification settings and notices. Revision 0008 adds the items of an order, the encrypted delivery person and the brand's picture address. Keep `RELAY_SECRET_KEY` stable: changing it makes stored keys and addresses unreadable.

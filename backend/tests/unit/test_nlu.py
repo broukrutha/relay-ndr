@@ -449,3 +449,19 @@ def test_assamese_is_told_from_bengali():
 @pytest.mark.parametrize("language", ["ur", "ta", "hinglish", "en"])
 def test_the_word_stop_does_not_change_the_language(language):
     assert parse("STOP", REF, language).language in (None, language)
+
+
+@pytest.mark.parametrize("hint", ["hi", "ta", "te", "mr", "hinglish"])
+@pytest.mark.parametrize("address", [
+    "Flat 12B, MG Road, near the lake, Hyderabad 500034",
+    "12 Gandhi Street, opposite the bus stand, Chennai 600041",
+    "House no 4, next to the post office, 3rd floor",
+    "behind the big temple",
+])
+def test_an_address_in_english_letters_keeps_the_customers_language(address, hint):
+    assert detect_language(address, hint) is None
+
+
+@pytest.mark.parametrize("text", ["My new address is Flat 12B, near the lake, 500034", "leave it at the door", "deliver near the school tomorrow"])
+def test_a_sentence_around_an_address_is_still_english(text):
+    assert detect_language(text, "hi") == "en"

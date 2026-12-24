@@ -4,24 +4,20 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="robots" content="noindex" />
-    <meta name="theme-color" content="#08433c" />
+    <meta name="theme-color" content="#ffffff" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Your delivery</title>
     <link rel="manifest" href="/assets/relay.webmanifest?v={{version}}" />
     <link rel="apple-touch-icon" href="/assets/icon-192.png?v={{version}}" />
     <link rel="icon" href="/assets/icon-192.png?v={{version}}" />
-    <link rel="preload" href="/assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/assets/fonts/gloock.woff2" as="font" type="font/woff2" crossorigin />
-    <link id="drawings" rel="prefetch" as="image" href="/assets/products.svg?v={{version}}" />
+    <link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/assets/fonts.css?v={{version}}" />
     <link rel="stylesheet" href="/assets/base.css?v={{version}}" />
+    <link rel="stylesheet" href="/assets/order.css?v={{version}}" />
     <link rel="stylesheet" href="/assets/chat.css?v={{version}}" />
   </head>
   <body>
     {{icons}}
-    <div id="light" data-slot="missed" aria-hidden="true">
-      <i class="light missed"></i><i class="light morning"></i><i class="light afternoon"></i><i class="light evening"></i>
-    </div>
     <main id="chat" hidden>
       <header>
         <span class="avatar" id="avatar" aria-hidden="true"></span>
@@ -30,6 +26,7 @@
           <p id="status" aria-live="polite"></p>
         </div>
         <button class="button" type="button" id="bell" data-t-label="get_updates">{{i-bell}}<span class="long" data-t="updates"></span></button>
+        <button class="round" type="button" id="leave" data-t-label="close" title="" hidden>{{i-close}}</button>
       </header>
       <section id="parcel" data-t-label="parcel"></section>
       <div id="under"><section id="details" data-t-label="order_details" tabindex="-1" hidden></section></div>
@@ -73,6 +70,7 @@
     <script type="application/json" id="languageList">{{languages}}</script>
     <script type="application/json" id="words" data-version="{{version}}">{{words}}</script>
     <script src="/assets/common.js?v={{version}}"></script>
+    <script src="/assets/order.js?v={{version}}"></script>
     <script src="/assets/speech.js?v={{version}}"></script>
     <script src="/assets/chat.js?v={{version}}"></script>
   </body>

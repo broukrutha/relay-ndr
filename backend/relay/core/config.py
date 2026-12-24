@@ -8,6 +8,7 @@ and DATABASE_URL_UNPOOLED; plain postgres:// URLs are accepted.
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
@@ -70,6 +71,10 @@ class Settings:
     tms_base_url: str
     enable_eval_endpoints: bool = False
     ops_token: str | None = None
+    # The company's own app: the key its server uses, and the web addresses that
+    # may show the chat inside their pages.
+    app_key: str | None = field(default=None, repr=False)
+    app_origins: tuple[str, ...] = ()
     tms_timeout_s: float = 10.0
     lease_seconds: int = 30
     action_max_attempts: int = 8
@@ -164,6 +169,15 @@ def public_url() -> str:
     return "https://" + host if host else LOCAL_URL
 
 
+def _origins(problems: list[str]) -> tuple[str, ...]:
+    """RELAY_APP_ORIGINS: exact addresses, separated by commas. They go into a
+    response header, so nothing else is let through."""
+    given = [x.strip().rstrip("/") for x in os.environ.get("RELAY_APP_ORIGINS", "").split(",") if x.strip()]
+    if not all(re.fullmatch(r"https://[a-z0-9.-]+(:\d+)?|http://(localhost|127\.0\.0\.1)(:\d+)?", x) for x in given):
+        problems.append("RELAY_APP_ORIGINS must list addresses such as https://www.example.com, separated by commas")
+    return tuple(given)
+
+
 def load_settings() -> Settings:
     serverless = bool(os.environ.get("VERCEL"))
     problems: list[str] = []
@@ -204,6 +218,8 @@ def load_settings() -> Settings:
     if smtp_password and smtp_host == "smtp.gmail.com":
         smtp_password = "".join(smtp_password.split())  # Google shows app passwords in groups of four
 
+    app_origins = _origins(problems)
+
     if problems:
         raise ConfigError(problems)
 
@@ -213,6 +229,8 @@ def load_settings() -> Settings:
         tms_base_url=tms_base_url,
         enable_eval_endpoints=_bool("ENABLE_EVAL_ENDPOINTS"),
         ops_token=os.environ.get("OPS_TOKEN") or None,
+        app_key=_first_env("RELAY_APP_KEY"),
+        app_origins=app_origins,
         tms_timeout_s=tms_timeout_s,
         lease_seconds=lease_seconds,
         action_max_attempts=action_max_attempts,

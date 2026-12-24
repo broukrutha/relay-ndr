@@ -221,6 +221,7 @@ def answer(desk, body):
                 k: totals[k] for k in ("total", "resolved", "delivered", "verified_reattempts", "returns")
             }
             data["metrics"]["cost"] = None if desk.practice else totals["cost_per_rescue_inr"]
+            data["metrics"]["estimate"] = totals["cost_estimate"]["per_rescue_inr"]
         elif topic in ("case", "message"):
             if not cid:
                 data["topic"] = "select"

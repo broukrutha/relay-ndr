@@ -1,9 +1,11 @@
-"""What an operator can do to a case from the desk.
+"""Changes made with a button: by an operator on the desk, or by the customer
+in the company's app.
 
-The desk never writes to the TMS itself. It stores one action, exactly like a
-customer's "yes" does, and the same runner sends it: one idempotency key, the
-shipment read before the first send, success only on the TMS's word. The
-operator states that the customer agreed; that is kept in the audit trail.
+Neither writes to the TMS itself. A button stores one action, exactly like a
+customer's "yes" in the chat does, and the same runner sends it: one
+idempotency key, the shipment read before the first send, success only on the
+TMS's word. An operator states that the customer agreed; that is kept in the
+audit trail.
 """
 
 from __future__ import annotations
@@ -24,7 +26,7 @@ from relay.conversation.policy import check_booking, eligible_dates, open_slots
 from relay.core import audit
 from relay.core.clock import Clock, ist_now
 from relay.core.tenants import TenantKeyExpired
-from relay.db.models import Action, Conversation, Ndr, Tenant
+from relay.db.models import Action, BrandSetting, Conversation, Ndr, Tenant
 from relay.integrations.tms.client import TmsError
 from relay.integrations.tms.status import is_terminal
 from relay.writeback.runner import MAX_READ_CHECKS
@@ -45,7 +47,12 @@ REFUSALS = {
 
 
 class Refused(Exception):
-    """The change is not possible now; the text is for the operator."""
+    """The change is not possible now; the text is for the operator. The app has
+    its own sentence for each `code`, in the customer's language."""
+
+    def __init__(self, text: str, code: str = "moved_on"):
+        super().__init__(text)
+        self.code = code
 
 
 class Invalid(Refused):
@@ -119,21 +126,38 @@ def _possible(conv: Conversation, ndr: Ndr, actions: list[Action]) -> list[str]:
     ]
 
 
+def customer_changes(conv: Conversation, ndr: Ndr, actions: list[Action], brand: BrandSetting | None) -> list[str]:
+    """What the customer can change alone, in the app. The brand's rules apply as
+    in the chat, and a case that is with a person stays with that person."""
+    if conv.human_takeover or conv.state == "escalated" or conv.escalation_reason == CLOSED_BY_DESK:
+        return []
+    if brand and brand.languages and conv.language not in brand.languages:
+        return []
+    coming = any(a.kind == "reattempt" and a.status in LIVE for a in actions)
+    return [
+        kind for kind in _possible(conv, ndr, actions)
+        if (brand is None or kind in brand.actions_enabled) and not (kind == "rto" and coming)
+    ]
+
+
+def open_days(clock: Clock) -> list[dict[str, Any]]:
+    now = ist_now(clock)
+    return [{"date": day.isoformat(), "slots": list(open_slots(day, now))} for day in eligible_dates(now.date(), now)]
+
+
 def options(session: Session, clock: Clock, conv: Conversation, ndr: Ndr, actions: list[Action]) -> dict[str, Any]:
     now = ist_now(clock)
     return {
         "view": session.scalar(select(view_of()).where(Conversation.id == conv.id)),
         "actions": _possible(conv, ndr, actions),
-        "dates": [
-            {"date": day.isoformat(), "slots": list(open_slots(day, now))} for day in eligible_dates(now.date(), now)
-        ],
+        "dates": open_days(clock),
         "courier": not conv.opted_out and _on_its_way(ndr, actions),
         "recheck": any(_unknown(a) for a in actions),
         "replies": {name: templates.render(key, conv.language, now) for name, key in REPLIES.items()},
     }
 
 
-# --- the operator's buttons ----------------------------------------------------
+# --- the buttons ----------------------------------------------------
 
 def _case(session: Session, cid: str) -> tuple[Conversation, Ndr, list[Action]]:
     conv = session.get(Conversation, cid, with_for_update=True)
@@ -166,22 +190,22 @@ def _booking(engine: Engine, day: str | None, slot: str | None) -> dict[str, Any
     try:
         wanted = date.fromisoformat(day or "")
     except ValueError:
-        raise Invalid("Pick a day.") from None
+        raise Invalid("Pick a day.", "slot_gone") from None
     if slot not in ("morning", "afternoon", "evening"):
-        raise Invalid("Pick a time of day.")
+        raise Invalid("Pick a time of day.", "slot_gone")
     issue = check_booking(wanted, slot, ist_now(engine.clock))
     if issue:
-        raise Invalid(REFUSALS.get(issue, "That day or time cannot be booked."))
+        raise Invalid(REFUSALS.get(issue, "That day or time cannot be booked."), "slot_gone")
     return {"date": wanted.isoformat(), "slot": slot}
 
 
 def _sealed_address(engine: Engine, cid: str, address: dict[str, str] | None) -> dict[str, Any]:
     fields = {name: str((address or {}).get(name) or "").strip() for name in ("line1", "landmark", "city", "pincode")}
     if not all(fields.values()):
-        raise Invalid("Fill in the house and street, landmark, city and PIN code.")
+        raise Invalid("Fill in the house and street, landmark, city and PIN code.", "fill_in")
     pin = fields["pincode"]
     if not (pin.isascii() and pin.isdigit() and len(pin) == 6 and pin[0] != "0"):
-        raise Invalid("The PIN code needs six digits.")
+        raise Invalid("The PIN code needs six digits.", "pin")
     with engine.sf() as session:
         conv = session.get(Conversation, cid)
         if conv is None:
@@ -192,9 +216,9 @@ def _sealed_address(engine: Engine, cid: str, address: dict[str, str] | None) ->
         with engine.tms_for_tenant(tenant) as client:
             found = client.check_pincode(pin)
     except (TmsError, TenantKeyExpired, ValueError):
-        raise Refused("The PIN code could not be checked just now. Try again.") from None
+        raise Refused("The PIN code could not be checked just now. Try again.", "pin_wait") from None
     if not isinstance(found, dict) or found.get("valid", True) is not True or found.get("serviceable") is not True:
-        raise Invalid("The courier does not deliver to this PIN code.")
+        raise Invalid("The courier does not deliver to this PIN code.", "pin")
     return {"sealed": engine.vault.encrypt_json(fields)}
 
 
@@ -203,29 +227,35 @@ def solve(
     cid: str,
     kind: str,
     *,
-    agent: str,
+    agent: str | None,
     day: str | None = None,
     slot: str | None = None,
     address: dict[str, str] | None = None,
 ) -> Action:
     """Store the change the customer agreed to and send it. Relay has the chat
-    again from here: it tells the customer the outcome, or the case comes back."""
+    again from here: it tells the customer the outcome, or the case comes back.
+    `agent` is the operator, or None when the customer chose it in the app."""
+    source = "Customer agreed with the delivery desk" if agent else "Customer chose this in the app"
     if kind == "reattempt":
         payload = _booking(engine, day, slot)
     elif kind == "address":
         payload = _sealed_address(engine, cid, address)
     else:
-        payload = {"mode": "prepaid"} if kind == "prepaid" else {"reason": "Customer agreed with the delivery desk"}
+        payload = {"mode": "prepaid"} if kind == "prepaid" else {"reason": source}
 
     with engine.sf.begin() as session:
         conv, ndr, actions = _case(session, cid)
         if kind not in _possible(conv, ndr, actions):
             raise Refused(_why_not(conv, ndr, actions, kind))
+        if not agent:
+            brand = engine.brand_policy(session, conv.tenant_id, ndr.brand)
+            if kind not in customer_changes(conv, ndr, actions, brand):
+                raise Refused("The customer cannot make this change alone.")
         now = engine.clock.now()
         action_id = uuid.uuid4()
         if kind == "reattempt":
             # The reference lets reconciliation recognise this exact write.
-            payload["note"] = f"Customer agreed with the delivery desk. Ref RL-{action_id.hex[:12]}"
+            payload["note"] = f"{source}. Ref RL-{action_id.hex[:12]}"
         conv.proposal_version += 1
         action = Action(
             id=action_id,
@@ -261,8 +291,8 @@ def solve(
             session,
             engine.clock,
             kind="action.requested",
-            actor="agent",
-            agent=agent,
+            actor="agent" if agent else "customer",
+            **({"agent": agent} if agent else {"via": "app"}),
             action_id=action.id,
             action=kind,
             customer_agreed=True,

@@ -5,18 +5,20 @@ from __future__ import annotations
 
 import re
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from relay.api.deps import get_engine
 from relay.api.routes.desk import KINDS, LANGUAGES, BrandUpdate, Scenario, brand_values, brand_view
 from relay.api.routes.ops import Desk, desk_routes, detail
+from relay.api.routes.orders import order_routes
 from relay.conversation.engine import Engine
 from relay.db.models import BrandSetting, Conversation, Ndr
 from relay.integrations.tms.client import TmsRateLimited
 from relay.integrations.tms.sandbox import SandboxError
-from relay.ops import practice
+from relay.live.updates import MAX_WAIT_S, follow
+from relay.ops import orders, practice
 
 _KEY = re.compile(r"Bearer demo_[a-f0-9]{32}")
 
@@ -51,6 +53,24 @@ def create(body: Scenario, request: Request, desk: Desk = Depends(visitor)) -> d
 
 
 router.include_router(desk_routes("/api/preview", visitor))
+router.include_router(order_routes("/api/preview", visitor))
+
+
+@router.get("/api/preview/orders")
+async def my_orders(
+    request: Request,
+    desk: Desk = Depends(visitor),
+    since: str = Query(default="", max_length=200),
+    wait: float = Query(default=0, ge=0, le=MAX_WAIT_S),
+):
+    """The demo account in the app: this browser's shipments, and a few examples."""
+
+    def build() -> dict:
+        with desk.engine.sf() as session:
+            mine = orders.orders(session, desk.engine, desk.scope) if desk.tenant_id else []
+        return {"orders": mine, "samples": orders.samples(desk.engine)}
+
+    return await follow(request, build, desk.concerns, since=since, wait=wait)
 
 
 def _seen_brands(desk: Desk):

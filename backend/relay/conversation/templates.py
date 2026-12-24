@@ -197,6 +197,12 @@ _T: dict[str, dict[str, str]] = {
         "hi": "नमस्ते! {brand} डिलीवरी सहायता की ओर से संदेश। आपका कैश-ऑन-डिलीवरी ऑर्डर (AWB के आख़िरी अंक {tail}) डिलीवर नहीं हो सका क्योंकि {reason}। क्या आप ऑनलाइन भुगतान करना चाहेंगे (डिलीवरी सेवा आधिकारिक भुगतान लिंक भेजेगी), या डिलीवरी का कोई और समय चुनेंगे?",
         "ta": "வணக்கம்! {brand} டெலிவரி உதவி மையத்திலிருந்து. {reason}, உங்கள் கேஷ்-ஆன்-டெலிவரி ஆர்டர் (AWB கடைசி இலக்கங்கள் {tail}) டெலிவரி செய்யப்படவில்லை. ஆன்லைனில் பணம் செலுத்த விரும்புகிறீர்களா (டெலிவரி சேவை அதிகாரப்பூர்வ கட்டண இணைப்பை அனுப்பும்), அல்லது வேறு டெலிவரி நேரம் வேண்டுமா?",
     },
+    "opener_cash": {  # for a brand that does not take payment online
+        "en": "Hello from {brand} delivery support. Your cash-on-delivery order (AWB ending {tail}) could not be handed over because {reason}. When should we try again? You can pick a day from {first} to {last} (no Sundays) and a slot: morning, afternoon or evening.",
+        "hinglish": "Namaste! {brand} delivery support se message hai. Aapka cash-on-delivery order (AWB ending {tail}) deliver nahi ho paaya kyunki {reason}. Dobara delivery kab karein? {first} se {last} tak koi bhi din chun sakte hain (Sunday nahi), aur slot: subah, dopahar ya shaam.",
+        "hi": "नमस्ते! {brand} डिलीवरी सहायता की ओर से संदेश। आपका कैश-ऑन-डिलीवरी ऑर्डर (AWB के आख़िरी अंक {tail}) डिलीवर नहीं हो सका क्योंकि {reason}। दोबारा डिलीवरी कब करें? आप {first} से {last} तक कोई भी दिन चुन सकते हैं (रविवार नहीं), और समय: सुबह, दोपहर या शाम।",
+        "ta": "வணக்கம்! {brand} டெலிவரி உதவி மையத்திலிருந்து. {reason}, உங்கள் கேஷ்-ஆன்-டெலிவரி ஆர்டர் (AWB கடைசி இலக்கங்கள் {tail}) டெலிவரி செய்யப்படவில்லை. மீண்டும் எப்போது டெலிவரி செய்யலாம்? {first} முதல் {last} வரை ஒரு நாளைத் தேர்ந்தெடுக்கலாம் (ஞாயிறு இல்லை), நேரம்: காலை, மதியம் அல்லது மாலை.",
+    },
     "opener_refusal": {
         "en": "Hello from {brand} delivery support. Our courier noted that your order (AWB ending {tail}) {reason}. Do you recognise this order? Would you like another delivery attempt, or should we return it to the sender?",
         "hinglish": "Namaste! {brand} delivery support se message hai. Courier ke hisaab se aapka order (AWB ending {tail}) {reason}. Kya ye order aapka hai? Dobara delivery chahiye ya ise sender ko return kar dein?",

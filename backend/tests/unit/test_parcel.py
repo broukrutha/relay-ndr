@@ -1,6 +1,5 @@
-"""Pictures of products: the brand's own where there is one, else a drawing."""
+"""Photos of products: the brand's own; a labelled sample on a test order; else none."""
 
-import re
 from pathlib import Path
 
 import pytest
@@ -9,37 +8,41 @@ from relay.db.models import Ndr
 from relay.ingestion.poller import listed
 from relay.ops import parcel
 
-WEB = Path(parcel.__file__).resolve().parents[1] / "web"
+GOODS = Path(parcel.__file__).resolve().parents[1] / "web" / "goods"
 
 
 @pytest.mark.parametrize(
     "name, kind",
     [
-        ("Kurta", "kurta"), ("Cotton T-shirt", "tshirt"), ("Men's Oversized Tee", "tshirt"), ("Formal shirt", "shirt"),
-        ("Trimmer", "trimmer"), ("Wireless earbuds", "earbuds"), ("Pillow", "pillow"), ("Pillow covers, set of 2", "bedsheet"),
-        ("Face wash", "tube"), ("Lipstick", "lipstick"), ("Vitamin C Serum", "dropper"), ("Water Bottle", "bottle"),
-        ("Blue light glasses", "glasses"), ("Running shoes", "shoes"), ("Smartwatch", "watch"), ("Slim jeans", "trousers"),
-        ("Mystery thing", "parcel"), ("", "parcel"), (None, "parcel"), ("Bookshelf", "parcel"), ("Tea", "parcel"),
+        ("Kurta", "kurta"), ("Test Kurta", "kurta"), ("Cotton bedsheet, double", "bedsheet"), ("Running shoes, size 8", "shoes"),
+        ("Copper water bottle, 900 ml", "bottle"), ("Trimmer", None), ("Shoebox", None), ("", None), (None, None),
     ],
 )
-def test_a_product_name_picks_its_drawing(name, kind):
-    assert parcel.drawing(name) == kind
+def test_a_product_name_picks_its_sample_photo(name, kind):
+    assert parcel.sample_photo(name) == (kind and f"/assets/goods/{kind}.webp")
 
 
-def test_every_drawing_exists():
-    drawn = set(re.findall(r'<symbol id="(\w+)"', (WEB / "products.svg").read_text()))
-    assert {kind for kind, _ in parcel._DRAWINGS} | {"parcel"} == drawn
+def test_every_sample_photo_exists_and_is_credited():
+    credits = (GOODS / "CREDITS.txt").read_text()
+    assert {p.stem for p in GOODS.glob("*.webp")} == set(parcel._SAMPLES)
+    assert all(f"{kind}.webp" in credits for kind in parcel._SAMPLES)
 
 
-def test_a_brand_picture_is_found_by_sku_and_the_drawing_stays_behind_it():
+def test_a_brand_photo_is_found_by_sku():
     ndr = Ndr(items=[{"name": "Kurta", "qty": 2, "sku": "A/7 b"}, {"name": "Lamp", "qty": 1, "sku": None}])
-    first, second = parcel.items(ndr, "https://img.brand.in/p/{sku}.jpg?w=200")
+    first, second = parcel.items(ndr, "https://img.brand.in/p/{sku}.jpg?w=200", demo=True)
     assert first == {
-        "name": "Kurta", "qty": 2, "sku": "A/7 b", "drawing": "kurta", "photo": "https://img.brand.in/p/A%2F7%20b.jpg?w=200",
+        "name": "Kurta", "qty": 2, "sku": "A/7 b", "photo": "https://img.brand.in/p/A%2F7%20b.jpg?w=200", "sample": False,
     }
-    assert second["photo"] is None and second["drawing"] == "parcel"
-    assert parcel.items(Ndr(item="Pillow"), None)[0]["drawing"] == "pillow"  # stored before items were kept
+    assert (second["photo"], second["sample"]) == (None, False)
     assert parcel.items(Ndr(), None) == []
+
+
+def test_a_sample_photo_never_stands_on_a_real_order():
+    ndr = Ndr(item="Kurta")  # stored before items were kept
+    assert (parcel.items(ndr, None)[0]["photo"], parcel.items(ndr, None)[0]["sample"]) == (None, False)
+    shown = parcel.items(ndr, None, demo=True)[0]
+    assert (shown["photo"], shown["sample"]) == ("/assets/goods/kurta.webp", True)
 
 
 @pytest.mark.parametrize(

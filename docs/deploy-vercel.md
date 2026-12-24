@@ -2,7 +2,7 @@
 
 Relay runs on Vercel as a single Python function backed by a Neon PostgreSQL database. The same function serves the evaluator API, the customer chat and the operations desk, and it uses the same conversation engine as local runs and tests.
 
-`/` is the product page. `/desk` is the public practice desk: each visitor gets their own test shipments in the TMS sandbox. Visitors without a staff session who open `/ops` go to the demo. Operators use `/ops?staff=1`.
+`/` is the customer app with **My orders**, and `/desk` is the operations desk for the same demo account: each visitor gets their own test shipments in the TMS sandbox. Without the public demo, `/` leads to the staff desk, because customers then use the company's own app ([how to connect it](your-app.md)). Visitors without a staff session who open `/ops` go to the demo. Operators use `/ops?staff=1`.
 
 ## What gets deployed
 
@@ -41,6 +41,7 @@ Open **Settings → Environment Variables**, add the following for Production (a
 | `ENABLE_EVAL_ENDPOINTS` | `true` while the deployment is being evaluated. Leave it unset or `false` afterwards. | For evaluation |
 | `CRON_SECRET` | A long random value. Vercel Cron sends it as a bearer token to `/api/cron/tick`. | Recommended |
 | `RELAY_STOP_ACK` | `silent` (default: STOP gets no reply) or `confirm_once` (one acknowledgement, then nothing). See the note below. | No |
+| `RELAY_APP_KEY`, `RELAY_APP_ORIGINS` | Connect the company's own app. See [Relay inside the company's app](your-app.md). | For your own app |
 | `SMTP_USER`, `SMTP_PASSWORD` | Turn on email notifications. See [Notifications](#notifications). | For email |
 | `TMS_BASE_URL` | Leave unset to use the challenge sandbox, `https://d2fx6o52qv8n2b.cloudfront.net`. | No |
 
@@ -87,6 +88,27 @@ Optional. Relay's own rules read messages without it. To let a Sarvam model help
 | `RELAY_MODEL_DAILY_LIMIT` | Optional. Messages the model may read in 24 hours, 500 by default. Practice chats share a quarter of it |
 
 Sarvam bills each call. `/healthz` shows `"model_mode":"sarvam"` once it is on. To check it, open a practice chat, write something unusual and look for **Language model read a message** in the shipment record on the desk. Set `MODEL_MODE` to `offline-rules` to switch it off.
+
+## Speech
+
+In the customer's chat, **Listen** reads the latest reply aloud and the microphone takes a spoken answer. The words appear in the message box to check before sending.
+
+The browser provides recognition and playback. Device support varies and audio may be processed by the browser's speech service. Use fictional details only. Relay receives the submitted transcript. This feature does not place outbound phone calls.
+
+Address confirmations, operator messages and replies flagged by the privacy filter can only use a local device voice. If none is available the customer can still read the text.
+
+Relay reuses the speech stack of [AI Calling Agent](https://github.com/broukrutha/Ai-Calling-Agent) with Sarvam `saaras:v4` speech-to-text and `bulbul:v3` text-to-speech. Both providers are off by default and only serve private customer chats.
+
+- **Sarvam directly.** Set `RELAY_SARVAM_SPEECH=true` and a server-side `SARVAM_API_KEY`. Voice notes are transcribed with language auto-detection (WebM or Ogg). **Listen** plays the latest reply through Sarvam, read from the database rather than sent by the browser, so languages play even where the browser has no voice for them. Sarvam has no Assamese or Urdu voice, so those chats use the browser's voice where there is one. Each reply is synthesised once per process and replays come from a small cache.
+- **AI Calling Agent.** Set the same server-only `RELAY_VOICE_TOKEN` on both services, `SARVAM_API_KEY` on the calling agent and `RELAY_CALLING_AGENT_ENABLED=true` on Relay. `RELAY_CALLING_AGENT_URL` overrides the agent address and must use https. The agent accepts WebM in English, Hindi or Tamil, so automatic language uses the chat's language.
+
+In a private chat the microphone records a voice note (up to 30 seconds, 1 MB), and the customer reviews the transcript before pressing Send. Only audio, the reply text and a locale leave Relay; never the AWB, conversation id or phone number. A transcript only fills the draft, so speech cannot trigger a write by itself. Practice and evaluator conversations cannot use the paid routes. STOP and human takeover switch voice notes off. No automatic calls are placed.
+
+## Copilot
+
+Answers are read-only snapshots in English, Hindi, Hinglish or Tamil. **Explain last message** estimates intent locally and can be uncertain. Cost per rescued shipment is an estimate until you enter your real spend ([cost model](runbook.md#cost-model)).
+
+With a server-side `GROQ_API_KEY`, GPT-OSS 20B can choose one of seven reports from a limited list of question words. The provider receives no desk records, customer transcripts or shipment identifiers. Relay computes the report itself. Local rules always read questions in Hindi, Hinglish and Tamil. They also take over when the key is missing, a limit is reached or the response is invalid. Set `RELAY_COPILOT_MODEL=off` to disable external classification. The separate customer conversation engine keeps its own configuration.
 
 ## Notifications
 

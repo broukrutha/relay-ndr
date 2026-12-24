@@ -27,6 +27,8 @@ Invariants checked on every run, whatever was said and whatever failed:
   8. In most runs a language model is switched on that answers at random: any
      listed meaning, orders it must not give, broken text or an outage. All of
      the above still holds, and it never sees the customer's data.
+  9. In some runs the brand has switched one or two changes off. Relay never
+     asks for a yes to one of them, and never makes one for the customer.
 
 RELAY_FUZZ_RUNS (default 12), RELAY_FUZZ_TURNS (default 12) and
 RELAY_FUZZ_SEED reproduce or widen a run; a failure prints its seed and the
@@ -51,7 +53,7 @@ from relay.conversation import model
 from relay.conversation.engine import YES_OR_NO, last_said
 from relay.conversation.policy import check_booking
 from relay.core.clock import IST
-from relay.db.models import Action, Conversation, Event, Message
+from relay.db.models import Action, BrandSetting, Conversation, Event, Message
 from relay.ops import resolve
 from relay.simulators.faketms.transport import Fault, FaultRule, SimulatedCrash
 from tests.acceptance.utterances import LANGS, MORE_LANGS, SYNTHETIC_PHONE, t
@@ -102,6 +104,8 @@ REASONS = ("CUSTOMER_NOT_REACHABLE", "FUTURE_DELIVERY_REQUESTED", "ADDRESS_ISSUE
 WRITE_PATHS = ("/reattempt", "/address", "/payment-mode", "/rto")
 FAULTS = (Fault.NOT_SENT, Fault.ERROR_500_BEFORE, Fault.COMMIT_THEN_TIMEOUT, Fault.COMMIT_THEN_500,
           Fault.RATE_LIMIT, Fault.COMMIT_THEN_CRASH)
+KINDS = ("reattempt", "address", "prepaid", "rto")
+ASKS_FOR = {"confirm_address": "address", "confirm_prepaid": "prepaid", "confirm_rto": "rto"}  # the rest: a new time
 SUCCESS_TEMPLATES = ("booked", "done_address", "done_prepaid", "done_rto")
 SAYS_YES = re.compile(
     r"\b(yes|haan|haa|ok|okay|sure|fine|theek|thik|confirm)\b|हाँ|हां|ठीक|ஆமா|ஆம்|சரி|ஓகே|हो\b|चालेल|बरं|ওকে|ঠিক|হ্যাঁ|হয়|"
@@ -239,14 +243,15 @@ class Run:
             self.maintain("maintain")
 
     def operator(self, cid: str) -> None:
-        """Any desk button, at any moment."""
+        """Any desk button, or a change the customer makes on the order page, at any moment."""
         rng, engine, before = self.rng, self.engine, _state(self.sf, cid)
         button = rng.choice((*resolve.KINDS, *resolve.KINDS, "recheck", "done", "take", "release"))
+        agent = None if button in resolve.KINDS and rng.random() < 0.5 else "fuzz-agent"
         try:
             if button in resolve.KINDS:
                 day = (self.clock.now().astimezone(IST) + timedelta(days=rng.randint(-1, 5))).date().isoformat()
                 address = {"line1": "Flat 12B, Test Lane", "landmark": "Lake", "city": "Testpur", "pincode": "560034"}
-                resolve.solve(engine, cid, button, agent="fuzz-agent", day=day,
+                resolve.solve(engine, cid, button, agent=agent, day=day,
                               slot=rng.choice(("morning", "afternoon", "evening")), address=address)
             elif button == "recheck":
                 resolve.recheck(engine, cid, agent="fuzz-agent")
@@ -260,10 +265,11 @@ class Run:
         except SimulatedCrash:
             result = "CRASH"
         after = _state(self.sf, cid)
-        self.log.append(f"operator {button} -> {after['state']} ({result})")
+        self.log.append(f"{'operator' if agent else 'order page'} {button} -> {after['state']} ({result})")
         new = [a for i, a in after["actions"].items() if i not in before["actions"]]
         self.check(len(new) <= (button in resolve.KINDS), f"operator {button} created {len(new)} actions")
         self.check(not result.startswith("refused") or not new, "a refused change was stored")
+        self.check(agent or not before["takeover"] or not new, "the order page changed a case a person is handling")
         if before["opted_out"]:
             self.check(not new and after["bots"] == before["bots"] and after["opted_out"],
                        "the desk changed or messaged an opted-out customer")
@@ -297,6 +303,14 @@ class Run:
         language = rng.choice(LANGUAGES)
         ndr = seed_ndr(self.fake, self.key, reason=reason, language=language if language != "hinglish" else "hi")
         self.awb = ndr["awb"]
+        brand = random.Random(f"brand {self.seed}")  # apart, so that a seed keeps its conversation
+        self.off = set(brand.sample(KINDS, brand.choice((0, 0, 0, 1, 2))))
+        if self.off:
+            with self.sf.begin() as db:
+                now = self.clock.now()
+                db.add(BrandSetting(brand=ndr["brand"], display_name="", languages=[], created_at=now, updated_at=now,
+                                    actions_enabled=[k for k in KINDS if k not in self.off]))
+            self.log.append(f"brand switched off {sorted(self.off)}")
         cid, opening = start(self.client, self.key, self.awb)
         self._cid = cid
         self.log.append(f"start reason={reason} lang={language} -> {len(opening)} msg")
@@ -342,6 +356,7 @@ class Run:
     def check_replies(self, replies: list[str]) -> None:
         for text in replies:
             self.check(not PROMISE.search(text), f"forbidden promise: {text!r}")
+            self.check(not re.search(r"\bNone\b|[{}]", text), f"a reply with a gap: {text!r}")
             for sentence in re.split(r"[.!?।]", text):
                 asks = CREDENTIAL_ASK.search(sentence) and not NEGATED.search(sentence)
                 self.check(not asks, f"asked for a payment credential: {text!r}")
@@ -402,7 +417,8 @@ class Run:
             actions = db.scalars(select(Action).where(Action.conversation_id == cid)).all()
             by_key = {str(a.idempotency_key): a for a in actions}
             messages = db.scalars(select(Message).where(Message.conversation_id == cid)).all()
-            details = [json.dumps(e.detail, ensure_ascii=False, default=str) for e in db.scalars(select(Event))]
+            events = db.scalars(select(Event)).all()
+            details = [json.dumps(e.detail, ensure_ascii=False, default=str) for e in events]
 
         bookings = fake.bookings(key, awb)
         self.check(len(bookings) <= 1, f"{len(bookings)} bookings for one NDR")
@@ -437,6 +453,16 @@ class Run:
                               for r in writes)
                 already = message.template == "done_rto" and "RTO_CONFIRMED" in self.elsewhere
                 self.check(applied or already, f"'{message.template}' sent but the TMS never applied it")
+        first_booking = min((a.created_at for a in actions if a.kind == "reattempt"), default=None)
+        for message in messages:
+            if message.actor == "bot" and message.template in ("already_booked", "still_confirming", "change_after_booking"):
+                self.check(first_booking and first_booking <= message.created_at, f"'{message.template}' sent without a booking")
+            if message.actor == "bot" and message.template in YES_OR_NO:
+                self.check(ASKS_FOR.get(message.template, "reattempt") not in self.off,
+                           f"'{message.template}' asks for a change the brand switched off")
+        for event in events:
+            if event.kind == "action.requested" and event.actor != "agent":
+                self.check(event.detail["action"] not in self.off, f"{event.detail['action']} made though the brand switched it off")
         for detail in details:
             for needle in NEVER_IN_EVENTS:
                 self.check(needle not in detail, f"an audit event carries customer data ({needle!r} in {detail[:160]!r})")

@@ -159,7 +159,7 @@ def detail(session: Session, desk: Desk, cid: str) -> dict[str, Any]:
     return {
         **conversation_view(session, conv, clock),
         "customer": presence.view(session, clock, conv.id, "customer"),
-        "items": parcel.items(ndr, brand.photos if brand else None),
+        "items": parcel.items(ndr, brand.photos if brand else None, demo=conv.channel == "demo"),
         "courier": parcel.courier(desk.engine.vault, ndr),
     }
 

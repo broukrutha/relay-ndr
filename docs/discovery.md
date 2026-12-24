@@ -8,7 +8,7 @@ About 18% of COD shipments fail the first attempt. A 40-person desk in Gurugram 
 
 ## Who needs what
 
-Customers need one clear question in their language and a way to stop contact. Operators need a timeline, an exception queue and immediate takeover. Brand managers control allowed actions and wording. The ops head needs evidence that fewer parcels come back and that savings exceed costs.
+Customers look for a missed delivery where they look for every order: under **My orders** in the company's app, or in a message. They need one clear question in their language and a way to stop contact. Operators need a timeline, an exception queue and immediate takeover. Brand managers control allowed actions and wording. The ops head needs evidence that fewer parcels come back and that savings exceed costs.
 
 ## Where to start
 
@@ -16,12 +16,22 @@ Of 2,000 failed attempts across ten brands, 38% were unreachable and 23% had add
 
 ## Pilot workflow and boundaries
 
-1. Poll the TMS and open a private web chat. Support English, Hinglish, Hindi and Tamil. Ask for the missing detail specific to the failure.
+1. Poll the TMS. Show the missed order in the customer's app, where they can pick a new time, correct the address, switch to prepaid or return it. Open a private chat from the same order in English, Hinglish, Hindi or Tamil, and ask for the detail that this failure needs.
 2. Confirm the absolute date and slot in IST, corrected address and landmark, prepaid switch or return. Check PIN serviceability. Offer dates through day three, excluding Sundays. Never guarantee a delivery time, discount or refund.
-3. On confirmation, write once and verify against the TMS timeline. If a response is lost, reconcile using the same action reference. Hand uncertain results and changes after booking to the desk.
+3. On confirmation, write once and verify against the TMS timeline. If a response is lost, reconcile using the same action reference. Hand uncertain results and a new time after a booking to the desk.
 4. Send at most one reminder. Close abusive conversations politely. Suppress further contact after STOP. The sample policy acknowledges STOP once. Agree on acknowledgement and quiet hours before rollout, since 38% of attempts occurred before 09:00 IST.
 
 The pilot excludes WhatsApp delivery, outbound calls, collecting payment and changes to the courier app. The TMS handles payment links.
+
+## Risks
+
+| Risk | What limits it |
+| --- | --- |
+| The TMS books, but its reply is lost, and the parcel is booked twice | One stored key per change. Read the shipment timeline before sending again |
+| The assistant misreads a date or takes a doubtful reply for a yes | Read the date back. Write only after a plain yes. Track wrong bookings daily |
+| Customers feel spammed, or are contacted after STOP | One reminder, then a person. STOP is decided by fixed rules, not by a model |
+| Personal data reaches an AI provider or a log | Mask names, numbers and addresses before any call. Log no message text |
+| Bookings rise but deliveries do not | Count a rescue only when the courier confirms delivery |
 
 ## Four-week decision
 
@@ -30,7 +40,7 @@ Compare similar brands, reasons and attempt numbers with a manual-call control u
 - Target RTO below 24%. Divide returns by unique NDR shipments with a final status. Track pending shipments alongside the rate.
 - Target over 70% reattempt success. Divide deliveries following verified bookings by all verified bookings, including pending ones.
 - Aim for first outreach within 30 minutes and median verified resolution under two hours from the failed attempt. Track replies separately from outreach.
-- Divide messaging, model, infrastructure and operator costs by confirmed rescues. Flag above ₹10. Report unavailable when none are confirmed. Delivery after contact alone does not establish incremental impact.
+- Divide messaging, model, infrastructure and operator costs by confirmed rescues. Flag above ₹10. Until deliveries are confirmed, show an estimate with its assumptions. Delivery after contact alone does not establish incremental impact.
 
 ## Week one
 

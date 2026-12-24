@@ -1,0 +1,115 @@
+# Paying from the phone in words that never say "online": "can I scan and pay", "phone se paise bhej du".
+# language | pays: Relay offers the prepaid switch, other: it does not | message
+
+en | pays | can i just scan something and be done
+en | pays | can i scan and pay
+en | pays | is there a code i can scan to pay
+en | pays | send me a scanner, i will pay
+en | pays | can i pay from my phone
+en | pays | can i transfer the money instead
+hinglish | pays | scan karke de du kya
+hinglish | pays | scanner bhej do paise daal deta hu
+hinglish | pays | scan karke payment ho jayega?
+hinglish | pays | phone se paise bhej du kya
+hinglish | pays | account me transfer kar du kya
+hi | pays | स्कैन करके पैसे दे सकता हूँ
+hi | pays | स्कैनर भेज दो
+hi | pays | फोन से पैसे भेज दूँ क्या
+te | pays | scan chesi kattocha
+te | pays | phone lo dabbulu veyocha
+te | pays | స్కాన్ చేసి కట్టొచ్చా
+te | pays | ఫోన్ లో డబ్బులు వేయొచ్చా
+te | pays | scanner pampandi
+ta | pays | scan panni kattalama
+ta | pays | phone la kaasu anupalama
+ta | pays | ஸ்கேன் பண்ணி பணம் கட்டலாமா
+kn | pays | scan madi pay madbahuda
+kn | pays | ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ಹಣ ಕೊಡಬಹುದಾ
+ml | pays | scan cheythu paisa tharatte
+ml | pays | സ്കാൻ ചെയ്ത് പണം അടയ്ക്കാമോ
+mr | pays | scan karun paise deu ka
+mr | pays | स्कॅन करून पैसे देऊ का
+gu | pays | scan kari ne paisa aapu
+gu | pays | સ્કેન કરીને પૈસા આપી શકું
+bn | pays | scan kore taka dite parbo
+bn | pays | স্ক্যান করে টাকা দিতে পারব
+pa | pays | scan karke paise de deva
+pa | pays | ਸਕੈਨ ਕਰਕੇ ਪੈਸੇ ਦੇ ਦਿਆਂ
+or | pays | scan kari paisa debi ki
+or | pays | ସ୍କାନ କରି ପଇସା ଦେଇପାରିବି
+as | pays | scan kori poisa dim neki
+as | pays | স্কেন কৰি পইচা দিব পাৰিম
+ur | pays | اسکین کر کے پیسے دے دوں
+en | pays | if you share a qr i will scan it and pay right now
+en | pays | could i send the money from my phone instead of cash
+en | pays | my dad will scan and pay
+en | pays | is scanning ok for payment
+en | pays | can you take a bank transfer
+hinglish | pays | mobile se payment kar sakta hu?
+hinglish | pays | main scan karke paisa bhej deta hu
+hinglish | pays | paise scan se dena hai
+hi | pays | स्कैन से पेमेंट हो जाएगा क्या
+hi | pays | पैसे ट्रांसफर कर दूँ
+te | pays | phone nunchi pampistha dabbulu
+te | pays | scan chesthe saripotunda
+te | pays | డబ్బులు ట్రాన్స్ఫర్ చేస్తాను
+ta | pays | scan panni kasu anupuren
+ta | pays | போன்ல பணம் அனுப்பலாமா
+kn | pays | phone inda duddu kalistini
+kn | pays | ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ದುಡ್ಡು ಹಾಕ್ತೀನಿ
+ml | pays | phonil ninnu paisa ayakkatte
+ml | pays | സ്കാൻ ചെയ്തു പൈസ തരാം
+mr | pays | phone varun paise pathvu ka
+mr | pays | फोनवरून पैसे पाठवू का
+gu | pays | phone thi paisa mokli dau
+gu | pays | ફોનથી પૈસા મોકલી દઉં
+bn | pays | phone theke taka pathiye dibo
+bn | pays | ফোন থেকে টাকা পাঠিয়ে দেব
+pa | pays | phone ton paise bhej deva
+pa | pays | ਫੋਨ ਤੋਂ ਪੈਸੇ ਭੇਜ ਦਿਆਂ
+or | pays | phone ru paisa pathei debi
+as | pays | phone or pora poisa pothai dim
+ur | pays | فون سے پیسے بھیج دوں
+en | other | the courier scanned the wrong parcel
+en | other | he scanned it and left
+en | other | the barcode does not scan
+en | other | did they scan it at the hub
+en | other | send me a scan of the bill
+en | other | i am at the hospital for a scan
+en | other | he only scanned the box and did not call
+hinglish | other | usne scan karke parcel wapas le liya
+hinglish | other | scan kiya aur chala gaya
+hi | other | उसने पार्सल स्कैन किया और चला गया
+te | other | scan chesi vellipoyadu
+ta | other | scan panitu poitaru
+bn | other | scan kore chole geche
+en | other | he asked me to transfer money to him, is this a scam
+en | other | the money was already transferred
+en | other | i paid from my phone already
+en | other | transfer me to someone
+hinglish | other | scanner hai kya delivery wale ke paas
+en | other | your guy wanted me to send money to his phone
+en | other | please call me on my phone before coming
+en | other | the amount was cut from my account two times
+en | other | i got a message on my phone about money
+en | other | i want my money back
+en | other | the box was scanned as delivered but i never got it
+en | other | i do not want to pay by scanning
+en | other | cash only, i cannot scan
+hinglish | other | delivery boy ne scan karke paise maange
+hinglish | other | phone se baat karna hai
+hinglish | other | paise wapas chahiye
+hinglish | other | scan nahi hota mere phone me
+hinglish | other | kitna paisa dena hai
+te | other | phone cheyandi raavadaniki mundu
+te | other | phone lo matladali
+ta | other | phone pannunga vara munnadi
+ta | other | evlo panam kattanum
+kn | other | phone madi barodakke munche
+ml | other | phone vilikku varunnathinu munpu
+mr | other | mala phone kara yaychya aadhi
+gu | other | phone karo aavta pehla
+bn | other | phone kore asben
+pa | other | phone karke aana
+hi | other | फोन करके आना
+hi | other | मेरे पैसे वापस करो

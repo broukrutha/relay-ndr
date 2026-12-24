@@ -4,12 +4,13 @@ Synthetic data only."""
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta
 
 import pytest
 from sqlalchemy import func, select
 
-from relay.conversation import languages
+from relay.conversation import languages, templates
 from relay.core.clock import IST
 from relay.db.models import BrandSetting, Conversation, Event, Message
 from relay.simulators.faketms.transport import Fault, FaultRule
@@ -242,4 +243,59 @@ def test_the_desk_counts_write_outcomes_and_safety_guards(client, fake, transpor
     assert stats["safety"]["lost_responses_recovered"] == 1
     assert stats["safety"]["messages_held"] >= 1
     assert stats["safety"]["payment_data_masked"] == 1
+    assert len(fake.bookings(tenant_key)) == 1
+
+
+# ---- What the brand has switched off is not offered ----
+
+ASKS = {
+    "prepaid": ("CUSTOMER_NOT_REACHABLE", "I will pay online"),
+    "rto": ("CUSTOMER_REFUSED", "I don't want it, return it"),
+    "address": ("CUSTOMER_NOT_REACHABLE", "My address is wrong"),
+    "reattempt": ("CUSTOMER_NOT_REACHABLE", "tomorrow evening"),
+}
+
+
+@pytest.mark.parametrize("off", ALL_ACTIONS)
+def test_a_change_the_brand_switched_off_goes_to_the_team_before_a_yes_is_asked(
+    client, fake, tenant_key, ops_headers, sf, off
+):
+    save(client, ops_headers, actions_enabled=[x for x in ALL_ACTIONS if x != off])
+    reason, words = ASKS[off]
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en", reason=reason)["awb"])
+    [reply] = say(client, cid, words)
+    assert "passed this to our delivery team" in reply
+    assert bot_templates(sf, cid)[1:] == ["handoff"]
+    with sf() as db:
+        conv = db.get(Conversation, cid)
+        assert (conv.state, conv.escalation_reason) == ("escalated", "brand_policy")
+    assert say(client, cid, "yes") == [] and fake.writes("") == []
+
+
+def test_an_address_the_team_must_correct_is_not_collected_piece_by_piece(client, fake, tenant_key, ops_headers, sf):
+    save(client, ops_headers, actions_enabled=["reattempt"])
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en", reason="ADDRESS_ISSUE")["awb"])
+    say(client, cid, "House 14, 5th Main")
+    assert bot_templates(sf, cid) == ["opener_address", "handoff"]
+
+
+@pytest.mark.parametrize("language", ALL_LANGUAGES)
+def test_paying_online_is_not_offered_when_the_brand_switched_it_off(
+    client, fake, tenant_key, ops_headers, sf, language
+):
+    save(client, ops_headers, actions_enabled=["reattempt", "address", "rto"])
+    cid, [opening] = start(client, tenant_key, seed_ndr(fake, tenant_key, language=language, reason="COD_NOT_READY")["awb"])
+    assert bot_templates(sf, cid) == ["opener_cash"]
+    offer = re.split(r"(?<=[.!।۔])\s+", templates.texts(language)["opener_prepaid"])[-1].split("(")[0].strip()
+    assert len(offer) > 10 and offer not in opening and "{" not in opening
+    with sf() as db:  # it asks for a day, and a day is what it can take
+        conv = db.get(Conversation, cid)
+        assert (conv.state, conv.workflow) == ("opened", "reattempt")
+
+
+def test_a_cash_order_is_booked_when_paying_online_is_switched_off(client, fake, tenant_key, ops_headers):
+    save(client, ops_headers, actions_enabled=["reattempt"])
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en", reason="COD_NOT_READY")["awb"])
+    say(client, cid, "tomorrow evening")
+    say(client, cid, "yes")
     assert len(fake.bookings(tenant_key)) == 1

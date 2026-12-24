@@ -12,7 +12,7 @@ from relay.conversation.engine import last_said
 from relay.core.clock import ist_now
 from relay.core.crypto import Vault
 from relay.core.privacy import local_voice_only
-from relay.db.models import Action, Conversation, Message, Ndr
+from relay.db.models import Action, BrandSetting, Conversation, Message, Ndr
 from relay.integrations.tms.status import is_delivered, is_terminal
 from relay.live import presence
 from relay.ops import parcel
@@ -58,6 +58,21 @@ def place(vault: Vault, ndr: Ndr, actions: list[Action]) -> str | None:
     return " ".join(str(address[part]) for part in ("city", "pincode") if address.get(part)) or None
 
 
+def shipment(engine: Engine, conv: Conversation, ndr: Ndr, actions: list[Action], brand: BrandSetting | None) -> dict[str, Any]:
+    return {
+        "awb": ndr.awb,
+        "brand": ndr.brand,
+        "item": ndr.item,
+        "items": parcel.items(ndr, brand.photos if brand else None, demo=conv.channel == "demo"),
+        "prepaid": (ndr.payment_mode or "").upper() == "PREPAID",
+        "cod_amount": ndr.cod_amount if (ndr.payment_mode or "").upper() == "COD" else None,
+        "reason": ndr.reason_code,
+        "attempt_no": ndr.attempt_no,
+        "attempted_at": ndr.attempted_at,
+        "place": place(engine.vault, ndr, actions),
+    }
+
+
 def chat_view(session: Session, engine: Engine, conv: Conversation) -> dict[str, Any]:
     clock = engine.clock
     ndr = session.get(Ndr, conv.ndr_pk)
@@ -79,18 +94,7 @@ def chat_view(session: Session, engine: Engine, conv: Conversation) -> dict[str,
         "agent": {"online": desk["online"], "typing": desk["typing"]} if with_team else None,
         "read": read,
         "choices": choices(conv, last_said(session, conv.id), ist_now(clock)),
-        "shipment": {
-            "awb": ndr.awb,
-            "brand": ndr.brand,
-            "item": ndr.item,
-            "items": parcel.items(ndr, brand.photos if brand else None),
-            "prepaid": (ndr.payment_mode or "").upper() == "PREPAID",
-            "cod_amount": ndr.cod_amount if (ndr.payment_mode or "").upper() == "COD" else None,
-            "reason": ndr.reason_code,
-            "attempt_no": ndr.attempt_no,
-            "attempted_at": ndr.attempted_at,
-            "place": place(engine.vault, ndr, list(actions)),
-        },
+        "shipment": shipment(engine, conv, ndr, list(actions), brand),
         "courier": parcel.courier(engine.vault, ndr),
         "delivery": delivery(ndr, list(actions)),
         "messages": [
