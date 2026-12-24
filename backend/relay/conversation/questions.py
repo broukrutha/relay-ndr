@@ -51,7 +51,7 @@ def topic(parsed: Parsed) -> str | None:
         return "note"  # but not "why didn't he ring the bell"
     if m.has("which_days"):
         return "days"
-    remark = next((name for name in REMARKS if m.has(name)), None) or ("missed_it" if m.has("leaves_home") else None)
+    remark = next((name for name in REMARKS if m.has(name)), None) or ("missed_it" if m.has("leaves_home") and not m.has("ask_where") else None)
     if remark and not (remark == "missed_it" and asked):
         return remark
     if m.has("at_fault"):

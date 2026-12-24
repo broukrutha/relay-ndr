@@ -58,6 +58,8 @@ def intent(parsed: Parsed) -> str | None:
         if m.has("no_online"):
             return None if dated else "redirect"
         return "prepaid"
+    if _pays_by_phone(m):
+        return "prepaid"
     if about_address:
         return "address"
     if m.has("help") and not (dated or parsed.yes or parsed.no or m.has("thanks")):
@@ -70,6 +72,14 @@ def wants_courier_number(parsed: Parsed) -> bool:
     m = parsed.message
     numbers = m.at("contact_words")
     return m.has("courier_person") and all(not numbers.isdisjoint(range(*span)) for span in m.spans("handoff"))
+
+
+def _pays_by_phone(m: Message) -> bool:
+    """"can I scan and pay", "phone se paise bhej du", "send me the scanner".
+    The delivery person's own QR code or machine is for the team to answer."""
+    if m.has("money_moved") or m.has("no_online") or m.has("courier_person") or m.has("pay_at_door"):
+        return False
+    return m.has("scanner_please") or (m.has("pays_by") and bool(m.at("money") - m.at("pays_by")))
 
 
 def _not_that_day(m: Message) -> set[int]:

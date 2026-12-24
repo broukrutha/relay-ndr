@@ -2,6 +2,23 @@
 
 Status values: **PASS** means executed here and the result was observed. **FAIL** means executed and did not meet the requirement. **BLOCKED** means it needs an external dependency or permission this environment does not have. **UNTESTED** means not built or not run. Offline rows use the fake TMS behind real HTTP semantics and a frozen IST clock. A green offline row says nothing about live behaviour unless a live row says so.
 
+## Live after release, and paying by scan (run on 2026-12-24)
+
+The live rows were run on https://relay-ndr.vercel.app at commit `78836d9`, about 04:05 to 04:15 UTC, in practice chats on the TMS sandbox. The scan and phone payment fix came after them, so it is not covered by a live row.
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| **Live TMS sandbox**, before the merge | `python ../tools/live_sandbox_check.py --tms https://d2fx6o52qv8n2b.cloudfront.net` | **13 / 13 scenarios** |
+| **Live model, new messages** | 29 unusual messages, right answers written first | 28 ran, one was stopped by the sandbox limit of 30 requests a minute. Four were answered by the rules. Of the 24 that reached the model: **17 right**, 1 rightly left unclear, 1 taken as a note for the delivery person, 3 without an answer, 2 read as something else. 0.9 to 2.5 s per reply. No wrong booking |
+| Live, the 20 messages of the first run | Same list as "Live model, before the change" below | **17 / 19** right, against 3 / 19 before: 4 by the model, 13 by rules written with this list in view. The new messages above are the fairer measure |
+| **Live, two windows, whole chats, Copilot** | Playwright Chromium | **19 / 19**. Three chats in English, Hindi and Telugu ended in the right booking. The Copilot answered three questions, one in Hinglish, in 0.6 to 1.0 s |
+| Paying by scan or from the phone, before the fix | 39 messages in 14 languages, written before the rule, rules only | **0 / 39** understood. 17 / 17 messages about something else left alone |
+| The same, after the fix | `pytest tests/unit/test_paying_by_phone.py` | Both sets: **69 / 69** and **43 / 43** |
+| New messages, scored once before any further change | 56 messages | **27 / 30** payment wishes understood, **25 / 26** others left alone. The miss led to a question, not to a change |
+| Money asked for on a private phone or account | `pytest tests/integration/test_everyday_messages.py` | Four wordings reach the team with an apology. "He asked for money but I had no cash" still gets the payment question |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **3,144 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
+| Conversation fuzzing in 14 languages | `RELAY_FUZZ_RUNS=40 RELAY_FUZZ_TURNS=14`, seeds 151226, 161226, 171226 and 181226 | **160 / 160** |
+
 ## New design for every page (run on 2026-12-24 IST)
 
 | Check | Command | Observed |
@@ -53,7 +70,7 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **2,677 passed**, 1 skipped (the private replay, run separately) |
 | Private 300-conversation replay | `pytest -s tests/test_replay.py` with `RELAY_SAMPLE_FILE` | **300 / 300** |
 | **Live model**, before the change | 20 unusual messages in practice chats on the live site, about 10:40 UTC. The right answers were written first | Key accepted, 0.6 to 1.9 s per reply. **3 / 19** read as meant, 11 without an answer, 5 read as something else. One message had no meaning to find and was called unclear. No wrong booking |
-| Live model, after the change | Same method, after release | **UNTESTED** |
+| Live model, after the change | Same method, after release | Run on 2026-12-24, see the first table |
 | Time told by routine, before the change | 84 new messages in 14 languages, rules only | **3 / 84** complete. The day was read, the time was not |
 | New messages, scored once before any fix | Two sets, each written before it was run | **78 / 90**, **55 / 61** read correctly. Reply language right in all 151. No wrong booking |
 | The same messages after the fixes | `pytest tests/integration/test_everyday_messages.py` | All pass. This says nothing about new messages |

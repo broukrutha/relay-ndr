@@ -181,7 +181,7 @@
       "మీ పేరు", "నీ పేరు",
       "రోబోట్*", "మనిషేనా*"
     ],
-    "ask_where": ["ఎక్కడ*", "ఎక్కడి*", "ఎంత వరకు వచ్చ*", "ఎంతవరకు వచ్చ*", "స్టేటస్*", "ట్రాక్*"],
+    "ask_where": ["బండి ~ బయలుదేర*", "బయలుదేర* ~ బండి", "మీ బండి*", "ఎక్కడ*", "ఎక్కడి*", "ఎంత వరకు వచ్చ*", "ఎంతవరకు వచ్చ*", "స్టేటస్*", "ట్రాక్*"],
     "ask_why": ["ఎందుకు*", "ఏమైంది*", "ఏమయింది*", "ఏం జరిగ*", "ఏం అయ్యింది*"],
     "ask_what": [
       "ఏం ~ ఆర్డర్*", "ఏ ఆర్డర్*", "ఏ పార్సిల్*", "ఏ వస్తువు*", "ఏం వస్తువు*", "ఆర్డర్* ~ ఏమిటి", "ఆర్డర్* ~ ఏంటి",
@@ -662,7 +662,7 @@
       "nee peru", "evaru idi", "idi evaru",
       "robot aa", "robota", "bot aa", "robot va", "manishiva*", "manisha kaadha"
     ],
-    "ask_where": ["ekkada*", "ekada", "ekkadaa", "enta varaku vacch*", "entha varaku vach*", "ekkadik*", "ekkadi*"],
+    "ask_where": ["bandi ~ bayaluder*", "bayaluder* ~ bandi", "mee bandi", "mi bandi", "ekkada*", "ekada", "ekkadaa", "enta varaku vacch*", "entha varaku vach*", "ekkadik*", "ekkadi*"],
     "ask_why": ["enduku*", "endhuku*", "yenduku*", "emaindi", "emayindi", "em jarig*", "em ayyindi", "emaindhi"],
     "ask_what": [
       "em ~ order*", "emi ~ order*", "order ~ enti", "order ~ emiti", "parcel ~ enti", "parcel ~ emundi", "ye order",

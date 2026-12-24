@@ -2,6 +2,12 @@
 
 Updated 24 December 2026. [Product page](https://relay-ndr.vercel.app/) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## Released and measured live, and paying by scan, 24 December
+
+The new design and the confirmation rule are on the live site. There the Sarvam model was given 29 new, unusual messages, with the right answers written first. Of the 24 that reached it, 17 were read right and one was rightly left unclear. Three got no answer and two were read as something else. No booking went wrong. On the list of the first run, 17 of 19 are now answered right, against 3 before, though Relay's rules were written with that list in view.
+
+The live run showed a gap: a customer who asks to pay by scanning a code or from the phone, without saying "online", was not understood. Relay now offers the switch to prepaid for this, by rule, in all 14 languages ("scan karke de du kya", "phone lo dabbulu veyocha"). On 56 new messages, scored once, it read 27 of 30 such wishes and left 25 of 26 other messages alone. Two more faults are fixed: "paise bhej du" no longer moves a Hinglish chat to Marathi, and the Telugu "has your vehicle left?" gets the state of the parcel. A customer who reports that the delivery person asked for money on a private phone or account now reaches the team at once, with an apology. These fixes are newer than the live measurements.
+
 ## New design for every page, 24 December
 
 The product page, the desk, the customer chat and the Copilot share one design.
@@ -57,7 +63,7 @@ Checked on this branch, together with the Copilot from `main`:
 - **Browser:** 485 checks, no failures: both sides of the chat, the order card, every button on computer and phone, alerts, the Copilot, and the customer page in 14 languages and four delivery states.
 - **Live TMS sandbox:** 13 / 13 scenarios on 23 Dec 2026, about 18:01 UTC. The two-window chat (19 / 19) and the finished cases (15 / 15) also passed on it in the browser.
 
-Not shown by these checks: how well the real Sarvam model reads with the new instructions, which can only be measured on the live site after release; and whether native speakers find the wording natural. The replies, the page text and the test messages in the Indian languages were not reviewed by native speakers.
+Not shown by these checks: how well the real Sarvam model reads with the new instructions, which was measured on the live site after release (see the top of this page); and whether native speakers find the wording natural. The replies, the page text and the test messages in the Indian languages were not reviewed by native speakers.
 
 ## Reading daily life, and the first live model results, 23 December
 
@@ -81,7 +87,7 @@ Checked on this branch:
 - **Browser:** 121 checks of the chat and the desk on computer and phone.
 - **Live TMS sandbox:** 13 / 13 scenarios on 23 Dec 2026, about 11:04 UTC.
 
-Not shown by these checks: how well the model reads with the new instructions. This environment cannot reach Sarvam, so that is measured on the live site after release.
+Not shown by these checks: how well the model reads with the new instructions. That was measured on the live site after release (see the top of this page).
 
 ## Natural chat and the order card, 23 December
 
@@ -182,7 +188,7 @@ See [the verification record](evidence.md) for commands, the rubric map and earl
 | Docker image build | No Docker daemon in this environment | `docker compose build` on a machine with Docker |
 | Notifications on real devices | This environment reaches no push service and no Gmail server | On production: switch on **Updates** on a phone, enter an email address, close the chat and reply from the desk |
 | Native-language wording | No native-speaker review in any language except English | Review `relay/conversation/templates.py`, `lexicon.py`, `stop_words.py`, `packs/*.json` and `words/*.json` |
-| Live model (Sarvam) with the new instructions | Works on the live site. This environment cannot reach Sarvam, so the change is not measured yet | After release, write unusual messages in a practice chat and compare the desk's record |
+| Live model (Sarvam) with the new instructions | Measured on the live site on 24 December: 18 of 24 new messages right | Repeat after each change to the instructions: write unusual messages in a practice chat and compare the desk's record |
 | Product photos | The TMS sends a name and a SKU, no picture. Relay shows a labelled drawing | Each brand enters its picture address in **Brand settings** |
 | Delivery person | The TMS sends no courier name or number | An operator enters them on the desk, or the courier system gets a feed |
 
