@@ -347,6 +347,33 @@ footer {
 #recorder.working :is(.dot, select, #recorderDone) {
   display: none;
 }
+/* On a phone the conversation gets the space: the answers to tap stay on one line that slides. */
+@media (max-width: 699px) {
+  #choices {
+    flex-wrap: nowrap;
+    margin: -4px -12px 4px;
+    padding: 4px 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 12px;
+    scrollbar-width: none;
+  }
+  .choice {
+    flex: none;
+    white-space: nowrap;
+  }
+  #parcel {
+    padding-block: 10px;
+  }
+  #more .photo {
+    width: 56px;
+    height: 56px;
+  }
+  #parcel .courier {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+}
 @media (max-width: 420px) {
   .long {
     display: none;
