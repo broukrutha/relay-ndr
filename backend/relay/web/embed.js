@@ -34,7 +34,7 @@ window.Relay ??= (() => {
     root.adoptedStyleSheets = [look];
     dialog = root.appendChild(document.createElement("dialog"));
     frame = dialog.appendChild(document.createElement("iframe"));
-    frame.allow = "microphone";
+    frame.allow = "microphone; autoplay";
     frame.onload = () => frame.classList.add("ready");
     dialog.addEventListener("cancel", (e) => (e.preventDefault(), close()));
     dialog.addEventListener("click", (e) => e.target === dialog && close()); // beside the chat
@@ -68,7 +68,7 @@ window.Relay ??= (() => {
       frame.classList.remove("ready");
       // Not an entry of the browser's history: "back" leaves the page, as it did before.
       frame.contentWindow.location.replace(to.href);
-    }
+    } else frame.contentWindow.postMessage("relay:opened", home);
     frame.title = title;
     dialog.showModal();
     slide();
@@ -81,6 +81,7 @@ window.Relay ??= (() => {
       dialog.close();
       dialog.getAnimations().forEach((a) => a.cancel());
       dialog.inert = false;
+      frame.contentWindow.postMessage("relay:closed", home);
       closed?.();
     });
   }

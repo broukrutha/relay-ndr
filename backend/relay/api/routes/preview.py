@@ -121,7 +121,7 @@ def _change_brand(desk: Desk, brand: str, body: BrandUpdate | None):
             values = brand_values(body, now)
             db.execute(
                 insert(BrandSetting)
-                .values(brand=brand, tenant_id=desk.tenant_id, voice_enabled=False, created_at=now, **values)
+                .values(brand=brand, tenant_id=desk.tenant_id, created_at=now, **values)
                 .on_conflict_do_update(constraint="uq_brand_settings_tenant_brand", set_=values)
             )
     return demo_brands(desk)

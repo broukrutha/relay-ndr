@@ -20,6 +20,7 @@ function brandFill() {
     .map((l) => '<label class="check"><input type="checkbox" name="lang" value="' + l + '"' + (st.languages.includes(l) ? " checked" : "") + "> " + esc(langs[l] || l) + "</label>")
     .join("");
   $("brandreminder").value = st.reminder_minutes;
+  $("brandremind").value = st.remind_by;
   const quiet = st.quiet_start_hour !== st.quiet_end_hour;
   $("brandquiet").checked = quiet;
   $("brandfrom").value = quiet ? st.quiet_start_hour : 21;
@@ -63,6 +64,7 @@ $("brandform").onsubmit = async (ev) => {
     actions_enabled: picked("action"),
     languages: picked("lang"),
     reminder_minutes: Number($("brandreminder").value),
+    remind_by: $("brandremind").value,
     quiet_start_hour: quiet ? Number($("brandfrom").value) : 0,
     quiet_end_hour: quiet ? Number($("brandto").value) : 0,
   };

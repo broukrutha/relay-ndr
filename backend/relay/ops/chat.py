@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from relay.conversation.calls import view as call_view
 from relay.conversation.choices import choices
 from relay.conversation.engine import last_said
 from relay.core.clock import ist_now
@@ -85,6 +86,7 @@ def chat_view(session: Session, engine: Engine, conv: Conversation) -> dict[str,
     with_team = conv.human_takeover or (conv.state == "escalated" and (desk["online"] or desk["typing"]))
     answered = max((m.id for m in messages if m.actor != "customer"), default=0)
     read = max(desk["seen"], answered) if conv.human_takeover or conv.state == "escalated" else max((m.id for m in messages), default=0)
+    calls = engine.calls.of(session, conv.id)
     return {
         "practice": conv.channel == "demo",
         "opted_out": conv.opted_out,
@@ -94,6 +96,8 @@ def chat_view(session: Session, engine: Engine, conv: Conversation) -> dict[str,
         "agent": {"online": desk["online"], "typing": desk["typing"]} if with_team else None,
         "read": read,
         "choices": choices(conv, last_said(session, conv.id), ist_now(clock)),
+        "can_call": engine.calls.why_not(session, conv, ndr, "customer") is None,
+        "calls": [call_view(call) for call in calls],
         "shipment": shipment(engine, conv, ndr, list(actions), brand),
         "courier": parcel.courier(engine.vault, ndr),
         "delivery": delivery(ndr, list(actions)),

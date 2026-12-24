@@ -28,11 +28,14 @@ from relay.api.schemas import (
     SolveRequest,
     TakeoverRequest,
 )
+from relay.conversation.calls import OPEN as OPEN_CALL
+from relay.conversation.calls import NoCall
+from relay.conversation.calls import view as call_view
 from relay.conversation.engine import ConversationNotFound, Engine
 from relay.core import audit
 from relay.core.capability import chat_path
 from relay.core.tenants import TenantKeyExpired
-from relay.db.models import Action, Conversation, Message, Ndr, Presence, Tenant
+from relay.db.models import Action, Call, Conversation, Message, Ndr, Presence, Tenant
 from relay.db.session import snapshot
 from relay.integrations.tms.client import TmsError
 from relay.integrations.tms.status import is_terminal, normalise
@@ -131,8 +134,11 @@ def queue(session: Session, wanted: QueueFilter, scope) -> dict[str, Any]:
             .order_by(Message.conversation_id, Message.id.desc())
         )
     }
+    calls = dict(
+        session.execute(select(Call.conversation_id, Call.status).where(Call.conversation_id.in_(list(last)), Call.status.in_(OPEN_CALL))).all()
+    )
     items = [
-        {**conversation_summary(conv, ndr, by_ndr[ndr.id]), "view": view, "last": last.get(conv.id)}
+        {**conversation_summary(conv, ndr, by_ndr[ndr.id]), "view": view, "last": last.get(conv.id), "call": calls.get(conv.id)}
         for conv, ndr, view in rows
     ]
     return {"items": items, "counts": resolve.counts(session, *where)}
@@ -156,8 +162,12 @@ def detail(session: Session, desk: Desk, cid: str) -> dict[str, Any]:
     clock = desk.engine.clock
     ndr = session.get(Ndr, conv.ndr_pk)
     brand = desk.engine.brand_policy(session, conv.tenant_id, ndr.brand)
+    calls = desk.engine.calls.of(session, conv.id)
     return {
         **conversation_view(session, conv, clock),
+        "call": next((call.status for call in calls if call.status in OPEN_CALL), None),
+        "calls": [call_view(call) for call in calls],
+        "can_call": desk.engine.calls.why_not(session, conv, ndr, "desk") is None,
         "customer": presence.view(session, clock, conv.id, "customer"),
         "items": parcel.items(ndr, brand.photos if brand else None, demo=conv.channel == "demo"),
         "courier": parcel.courier(desk.engine.vault, ndr),
@@ -171,7 +181,7 @@ def _press(button: Callable):
         raise HTTPException(status_code=404) from None
     except resolve.Invalid as why:
         raise HTTPException(status_code=422, detail=str(why)) from None
-    except resolve.Refused as why:
+    except (resolve.Refused, NoCall) as why:
         raise HTTPException(status_code=409, detail=str(why)) from None
 
 
@@ -257,6 +267,12 @@ def desk_routes(prefix: str, access: Callable[..., Desk]) -> APIRouter:
     @router.post("/conversations/{cid}/release")
     def release(cid: str, body: TakeoverRequest, desk: Desk = Depends(owned)) -> dict:
         _press(lambda: desk.engine.set_takeover(cid, body.agent, False))
+        return with_case(desk, cid)
+
+    @router.post("/conversations/{cid}/call")
+    def call(cid: str, body: TakeoverRequest, desk: Desk = Depends(owned)) -> dict:
+        """Relay rings the customer inside the company's app."""
+        _press(lambda: desk.engine.calls.ring(cid, body.agent))
         return with_case(desk, cid)
 
     @router.post("/conversations/{cid}/resolve")

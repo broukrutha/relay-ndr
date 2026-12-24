@@ -8,6 +8,7 @@ Key invariants enforced by the database, not only by application code:
 - every action has a unique, persistent idempotency key
 - one brand setting per (tenant, brand)
 - one notification per (subscription, message, kind)
+- one open call per conversation
 """
 
 from __future__ import annotations
@@ -142,6 +143,8 @@ class Message(Base):
     channel: Mapped[str] = mapped_column(String(20), nullable=False, default="chat", server_default="chat")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     client_ref: Mapped[str | None] = mapped_column(String(64))
+    # How the message is said aloud, for messages sent during a call. No personal data.
+    spoken: Mapped[str | None] = mapped_column(Text)
 
 
 class Action(Base):
@@ -233,6 +236,7 @@ class BrandSetting(Base):
     reminder_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=120)
     quiet_start_hour: Mapped[int] = mapped_column(Integer, nullable=False, default=21)
     quiet_end_hour: Mapped[int] = mapped_column(Integer, nullable=False, default=9)
+    # Remind by a call inside the company's app instead of a chat message.
     voice_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     photos: Mapped[str | None] = mapped_column(String(300))  # address of product pictures, with {sku} in it
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
@@ -275,6 +279,40 @@ class Presence(Base):
     changed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+
+
+class Call(Base):
+    """One voice call inside the company's app. No audio is kept: what was said
+    is in the conversation, as text."""
+
+    __tablename__ = "calls"
+    __table_args__ = (
+        Index(
+            "uq_calls_open",
+            "conversation_id",
+            unique=True,
+            postgresql_where=text("status IN ('ringing','live')"),
+        ),
+        Index("ix_calls_conversation", "conversation_id", "rang_at"),
+        Index("ix_calls_voiced", "rang_at", postgresql_where=text("voiced")),
+    )
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), nullable=False)
+    conversation_id: Mapped[str] = mapped_column(ForeignKey("conversations.id"), nullable=False)
+    by: Mapped[str] = mapped_column(String(10), nullable=False)  # customer | relay | desk
+    status: Mapped[str] = mapped_column(String(10), nullable=False)  # ringing | live | ended | missed | declined | cancelled
+    reason: Mapped[str | None] = mapped_column(String(20))  # why it ended
+    voiced: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)  # by the speech service, not the browser
+    rang_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    received_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # a page showed it
+    answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    alive_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    said_id: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)  # last message said aloud
+    turns: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    silent: Mapped[int] = mapped_column(Integer, nullable=False, default=0)  # times nothing was heard in a row
+    closing: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)  # "anything else?" was asked
 
 
 class Subscription(Base):
@@ -320,7 +358,7 @@ class Notice(Base):
     subscription_id: Mapped[str] = mapped_column(ForeignKey("subscriptions.id"), nullable=False)
     conversation_id: Mapped[str | None] = mapped_column(ForeignKey("conversations.id"))
     message_id: Mapped[int | None] = mapped_column(ForeignKey("messages.id"))
-    kind: Mapped[str] = mapped_column(String(20), nullable=False)  # message | escalated | wrote | code | hello
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)  # message | call | escalated | wrote | code | hello
     status: Mapped[str] = mapped_column(String(10), nullable=False)  # waiting | sending | sent | seen | dropped | failed
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -59,7 +59,7 @@ def test_brands_are_listed_with_defaults_then_saved_once_and_reset(client, fake,
     start(client, tenant_key, seed_ndr(fake, tenant_key)["awb"])
     listed = item(client.get("/api/ops/brands", headers=ops_headers).json())
     assert listed["custom"] is False and listed["conversations"] == 1
-    assert listed["settings"]["actions_enabled"] == ALL_ACTIONS
+    assert listed["settings"]["actions_enabled"] == ALL_ACTIONS and listed["settings"]["remind_by"] == "message"
 
     saved = save(
         client,
@@ -70,6 +70,7 @@ def test_brands_are_listed_with_defaults_then_saved_once_and_reset(client, fake,
         reminder_minutes=45,
         quiet_start_hour=21,
         quiet_end_hour=9,
+        remind_by="call",
     )
     assert saved.status_code == 200, saved.text
     assert item(saved.json()) == {
@@ -82,6 +83,7 @@ def test_brands_are_listed_with_defaults_then_saved_once_and_reset(client, fake,
             "languages": ["en"],
             "actions_enabled": ["reattempt"],
             "reminder_minutes": 45,
+            "remind_by": "call",
             "quiet_start_hour": 21,
             "quiet_end_hour": 9,
             "photos": None,
@@ -107,6 +109,7 @@ def test_brands_are_listed_with_defaults_then_saved_once_and_reset(client, fake,
         {"languages": ["fr"]},
         {"actions_enabled": ["refund"]},
         {"reminder_minutes": 1},
+        {"remind_by": "sms"},
         {"quiet_start_hour": 24},
     ],
 )

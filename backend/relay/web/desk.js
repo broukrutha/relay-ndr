@@ -176,7 +176,7 @@ $("items").onkeydown = (e) => {
 function costRow(n) {
   const e = n.cost_estimate, name = "Cost per rescued shipment", many = (x, one) => x + " " + one + (x === 1 ? "" : "s");
   if (n.cost_per_rescue_inr != null) return [name, "₹" + n.cost_per_rescue_inr, "Your actual spend, divided by deliveries the TMS confirmed. Target up to ₹10."];
-  const used = many(e.messages, "message") + " at ₹" + e.prices_inr.message + ", " + many(e.handovers, "case") + " with your team at ₹" + e.prices_inr.handover + (e.model_tokens ? ", " + many(e.model_tokens, "model token") : "") + ".";
+  const used = many(e.messages, "message") + " at ₹" + e.prices_inr.message + ", " + many(e.handovers, "case") + " with your team at ₹" + e.prices_inr.handover + (e.model_tokens ? ", " + many(e.model_tokens, "model token") : "") + (e.speech_inr ? ", ₹" + e.speech_inr + " of speech in calls" : "") + ".";
   if (e.per_rescue_inr == null) return [name, "No data yet", "Shown after the first booked delivery. Target up to ₹10."];
   return [name, "About ₹" + e.per_rescue_inr, "Estimate: " + used + " An open booking counts as 70% delivered. Target up to ₹10."];
 }
@@ -235,6 +235,7 @@ function renderSafety(stats) {
     item(s.messages_held, "Messages held after STOP or takeover", "Automated messages not sent because the customer opted out or a person took over"),
     item(s.reminders_deferred, "Reminders held for quiet hours", "Reminders moved out of the brand's night-time quiet hours"),
     item(s.payment_data_masked, "Payment details masked", "Card numbers, CVV, OTP or PINs typed by customers, removed before storage"),
+    item(stats.calls.answered + " of " + stats.calls.made, "Calls answered", "Calls Relay made in the app, for a brand that reminds by call or for an operator"),
     item(s.resends_ignored, "Repeated messages ignored", "A customer message sent again after a lost reply was recognised and not processed twice"),
   ].join(""));
 }
@@ -316,13 +317,14 @@ function renderWhy() {
     "<strong>" + esc(d.state === "escalated" || !who ? what : who) + "</strong>" +
       (view === "needs" ? ' <span class="wait">' + waited(d.updated_at) + "</span>" : "") + (next ? "<p>" + esc(next) + "</p>" : ""),
   );
-  const first = d.desk.actions.includes(suggested[d.shipment.reason_code]) ? suggested[d.shipment.reason_code] : "reattempt";
+  const first = d.can_call ? "" : d.desk.actions.includes(suggested[d.shipment.reason_code]) ? suggested[d.shipment.reason_code] : "reattempt";
   const order = [...d.desk.actions].sort((a, b) => (b === first) - (a === first));
   const button = (kind, label, strong) =>
     '<button class="button' + (strong ? " primary" : "") + '" type="button" data-do="' + kind + '">' + label + "</button>";
   draw(
     $("solve"),
     (d.desk.recheck ? button("recheck", "Check the TMS again", true) : "") +
+      (d.can_call ? button("call", icon("i-call") + "Call customer", view === "needs") : "") +
       order.map((kind) => button(kind, solutions[kind][0], view === "needs" && kind === first)).join("") +
       (d.desk.courier ? button("courier", d.courier && !d.courier.example ? "Change delivery person" : "Assign delivery person") : "") +
       (view !== "done" ? button("done", "Mark as done") : ""),
@@ -353,7 +355,9 @@ function renderWhy() {
 function renderThread() {
   if (!current) return;
   const written = out.of(cid).map((m) => ({ ...m, actor: "agent" }));
-  const rows = lines([...current.messages, ...written], {
+  const said = (c) =>
+    ({ missed: "Call not answered", declined: "Call declined", ended: "Voice call, " + lasted(c.seconds || 0) })[c.status];
+  const rows = lines([...withCalls(current.messages, current.calls, said), ...written], {
     mine: (m) => m.actor !== "customer",
     read: current.customer.seen,
     name: (m) => ({ bot: "Relay", agent: "Team" })[m.actor],
@@ -400,7 +404,8 @@ function renderRecord() {
         .map((e) => {
           const by = e.detail.via === "app" ? "The customer chose it on the order page" : e.detail.agent && e.detail.agent !== "desk" ? "By " + e.detail.agent : "";
           const heard = e.detail.problem ? "No answer (" + e.detail.problem + "). Relay used its built-in rules." : e.detail.understood || "Not sure of the meaning";
-          const note = e.kind === "conversation.escalated" ? why(e.detail.reason)[0] : e.kind === "model.read" ? heard : by;
+          const call = [e.kind === "call.answered" && { customer: "The customer called", relay: "Relay called", desk: "Relay called for an operator" }[e.detail.by], endings[e.detail.reason], e.detail.seconds != null && lasted(e.detail.seconds)].filter(Boolean).join(", ");
+          const note = e.kind === "conversation.escalated" ? why(e.detail.reason)[0] : e.kind === "model.read" ? heard : e.kind.startsWith("call.") && call ? call : by;
           return '<li><time title="' + dayName(dateOf(e.at)) + '">' + clock(e.at) + "</time><span>" + esc(events[e.kind] || human(e.kind)) + (note ? "<small>" + esc(note) + "</small>" : "") + "</span></li>";
         })
         .join("") +
@@ -521,6 +526,7 @@ $("solve").onclick = (e) => {
   const button = e.target.closest("[data-do]"), kind = button?.dataset.do;
   if (!kind) return;
   if (kind === "recheck") act(button, "recheck", {}, ({ status }) => (status === "uncertain" ? null : outcome(status, "The TMS confirmed the change")));
+  else if (kind === "call") act(button, "call", {}, () => "Relay is calling the customer in the app.", true);
   else if (kind === "done" && !current.desk.recheck) act(button, "done", {}, () => "Marked as done.");
   else openChange(kind);
 };

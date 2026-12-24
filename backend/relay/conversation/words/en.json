@@ -158,5 +158,21 @@
   "fill_in": "Please fill in every field.",
   "app_language": "Language",
   "close": "Close",
-  "try_again": "Try again"
+  "try_again": "Try again",
+  "call_us": "Voice call",
+  "call_incoming": "We are calling about your delivery",
+  "call_answer": "Answer",
+  "call_decline": "Decline",
+  "call_end": "End call",
+  "call_mute": "Mute",
+  "call_unmute": "Unmute",
+  "call_type": "Type instead",
+  "call_note": "This is an automated voice. What you say is turned into text. The recording is not kept.",
+  "call_speaking": "Speaking",
+  "call_tap": "Tap to answer now",
+  "call_connecting": "Connecting…",
+  "call_moment": "One moment…",
+  "call_muted": "Microphone off",
+  "call_missed": "Missed call",
+  "call_done": "Voice call, {time}"
 }

@@ -158,5 +158,21 @@
   "fill_in": "সকলো ঠাই পূৰাওক।",
   "app_language": "ভাষা",
   "close": "বন্ধ কৰক",
-  "try_again": "আকৌ চেষ্টা কৰক"
+  "try_again": "আকৌ চেষ্টা কৰক",
+  "call_us": "ভইচ কল",
+  "call_incoming": "আপোনাৰ ডেলিভাৰীৰ বিষয়ে কল কৰিছোঁ",
+  "call_answer": "ধৰক",
+  "call_decline": "কাটক",
+  "call_end": "কল শেষ কৰক",
+  "call_mute": "মাইক বন্ধ কৰক",
+  "call_unmute": "মাইক চালু কৰক",
+  "call_type": "টাইপ কৰক",
+  "call_note": "এয়া স্বয়ংক্ৰিয় মাত। আপুনি কোৱা কথা লেখালৈ সলনি হয়। ৰেকৰ্ডিং ৰখা নহয়।",
+  "call_speaking": "কৈ আছে",
+  "call_tap": "এতিয়াই উত্তৰ দিবলৈ টেপ কৰক",
+  "call_connecting": "সংযোগ হৈ আছে…",
+  "call_moment": "এক মুহূৰ্ত ৰওক…",
+  "call_muted": "মাইক বন্ধ আছে",
+  "call_missed": "মিছড কল",
+  "call_done": "ভইচ কল, {time}"
 }

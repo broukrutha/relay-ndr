@@ -389,6 +389,7 @@ def finish(engine: Engine, cid: str, *, agent: str, checked: bool = False) -> No
                 session, engine.clock, kind="action.checked_by_desk", actor="agent", agent=agent,
                 action_id=action.id, status=action.status, **engine._ctx(conv),
             )
+        engine.calls.stop(session, conv, "closed")
         conv.human_takeover = False
         conv.followup_due_at = None
         conv.updated_at = now

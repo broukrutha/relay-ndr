@@ -28,6 +28,11 @@ class ChatInput(ReplyInput):
     dictated: bool = False
 
 
+class CallTurn(ReplyInput):
+    text: str = Field(default="", max_length=4000)  # empty: nothing was heard
+    typed: bool = False  # on the keyboard or a button, during the call
+
+
 class DeskReply(ReplyInput):
     agent: str = Field(default="desk", max_length=80)
 

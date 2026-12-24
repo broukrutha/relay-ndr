@@ -158,5 +158,21 @@
   "fill_in": "Sab jagah bharein.",
   "app_language": "Bhasha",
   "close": "Band karein",
-  "try_again": "Dobara try karein"
+  "try_again": "Dobara try karein",
+  "call_us": "Voice call",
+  "call_incoming": "Aapki delivery ke baare mein call hai",
+  "call_answer": "Uthaiye",
+  "call_decline": "Kaat dijiye",
+  "call_end": "Call khatam karein",
+  "call_mute": "Mic band karein",
+  "call_unmute": "Mic chalu karein",
+  "call_type": "Type karein",
+  "call_note": "Yeh automatic awaaz hai. Aapki baat text mein badli jaati hai. Recording rakhi nahi jaati.",
+  "call_speaking": "Bol rahe hain",
+  "call_tap": "Abhi jawab dene ke liye tap karein",
+  "call_connecting": "Connect ho raha hai…",
+  "call_moment": "Ek minute rukiye…",
+  "call_muted": "Mic band hai",
+  "call_missed": "Missed call",
+  "call_done": "Voice call, {time}"
 }

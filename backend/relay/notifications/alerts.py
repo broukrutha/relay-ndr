@@ -30,7 +30,7 @@ from relay.core.capability import chat_path
 from relay.core.clock import Clock, ist_now
 from relay.core.config import Settings
 from relay.core.crypto import Vault
-from relay.db.models import Conversation, Message, Ndr, Notice, Presence, Subscription
+from relay.db.models import Call, Conversation, Message, Ndr, Notice, Presence, Subscription
 from relay.notifications.delivery import DeliveryError, Gone, TryLater
 from relay.notifications.mailer import Mailer
 from relay.notifications.webpush import WebPush, check_subscription
@@ -60,7 +60,7 @@ NEEDS = {
     "requested_agent": "The customer asked for a person.",
     "complaint": "The customer has a complaint.",
     "not_understood": "Relay could not understand the customer.",
-    "no_reply": "No reply after one reminder.",
+    "no_reply": "The customer has not replied, after one reminder.",
     "brand_policy": "Brand settings send this change to your team.",
     "change_after_booking": "The customer wants to change a booked delivery.",
     "duplicate_write_blocked": "A change is already recorded for this shipment.",
@@ -140,6 +140,12 @@ class Alerts:
             session.flush()
             self._queue(session, chat_scope(conv.id), conv.id, "message", message.id, GRACE)
 
+    def calling(self, session: Session, conv: Conversation) -> None:
+        """Relay rings. An open chat rings by itself; other devices get a notification at once."""
+        presence = session.get(Presence, conv.id)
+        near = presence and presence.customer_at and presence.customer_at > self.clock.now() - WATCHING
+        self._queue(session, chat_scope(conv.id), conv.id, "call", None, GRACE if near else timedelta(0), channel="push")
+
     def needs_person(self, session: Session, conv: Conversation) -> None:
         self._queue(session, self._desk_of(conv), conv.id, "escalated", None, GRACE)
 
@@ -152,10 +158,19 @@ class Alerts:
         return desk_scope(conv.tenant_id if conv.channel == "demo" else None)
 
     def _queue(
-        self, session: Session, scope: str, conversation_id: str | None, kind: str, message_id: int | None, wait: timedelta
+        self,
+        session: Session,
+        scope: str,
+        conversation_id: str | None,
+        kind: str,
+        message_id: int | None,
+        wait: timedelta,
+        channel: str | None = None,
     ) -> None:
         now = self.clock.now()
         targets = select(Subscription.id).where(Subscription.scope == scope, Subscription.status == "active")
+        if channel:
+            targets = targets.where(Subscription.channel == channel)
         for subscription_id in session.scalars(targets):
             session.execute(
                 insert(Notice)
@@ -232,9 +247,13 @@ class Alerts:
         if notice.kind == "hello":
             return None
         assert conv is not None
-        for_customer = notice.kind == "message"
+        for_customer = notice.kind in ("message", "call")
         if for_customer and conv.opted_out:
             return "customer_stop"
+        if notice.kind == "call":
+            call = session.scalars(select(Call).where(Call.conversation_id == conv.id, Call.status == "ringing")).first()
+            if call is None or call.received_at:
+                return "seen" if call else "handled"
         presence = session.get(Presence, conv.id)
         if presence and notice.message_id:
             read = presence.customer_seen if for_customer else presence.desk_seen
@@ -273,12 +292,14 @@ class Alerts:
             return "Alerts are on", "You will hear about cases that need a person.", self.base_url + "/desk"
         ndr = session.get(Ndr, conv.ndr_pk)
         assert ndr is not None
-        if notice.kind in ("message", "hello"):
+        if notice.kind in ("message", "call", "hello"):
             url = self.base_url + chat_path(self.vault, conv.id)
             name = phrase("title_brand", conv.language, brand=ndr.brand) if ndr.brand else phrase("title", conv.language)
             title = f"{name}, {ndr.awb}"
             if notice.kind == "hello":
                 return title, phrase("notice_on", conv.language), url
+            if notice.kind == "call":
+                return title, phrase("call_incoming", conv.language), url
             message = session.get(Message, notice.message_id)
             if message.template == "confirm_address":  # the address itself stays in the chat
                 return title, templates.render("confirm_address", message.language, ist_now(self.clock), summary="…"), url

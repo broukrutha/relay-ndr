@@ -125,7 +125,7 @@
             </form>
             <p id="caseError" role="alert" hidden></p>
           </div>
-          <div id="scroll">
+          <div id="scroll" role="group" aria-label="Messages" tabindex="0">
             <div id="stream" role="log" aria-label="Messages"></div>
             <div id="typing" hidden><i></i><i></i><i></i><span class="hide">The customer is writing</span></div>
             <div id="end"></div>
@@ -224,6 +224,11 @@
           <legend>Reminders</legend>
           <label for="brandreminder">Send one reminder after (minutes)</label>
           <input type="number" id="brandreminder" min="5" max="1440" required />
+          <label for="brandremind">Remind by</label>
+          <select id="brandremind">
+            <option value="message">Chat message</option>
+            <option value="call">Voice call in the app, a message if no device rings</option>
+          </select>
           <label class="check"><input type="checkbox" id="brandquiet" /> Hold reminders at night (IST)</label>
           <div class="hours" id="brandhours">
             From <select id="brandfrom" aria-label="Quiet hours start"></select> until

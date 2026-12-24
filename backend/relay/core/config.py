@@ -87,9 +87,7 @@ class Settings:
     sarvam_base_url: str = "https://api.sarvam.ai"
     sarvam_timeout_s: float = 8.0
     model_daily_limit: int = 500  # messages read by the model in 24 hours
-    # Voice channel (browser demo and telephony gateway). Off unless enabled.
-    enable_voice: bool = False
-    voice_gateway_token: str | None = None
+    call_daily_limit: int = 60  # calls in 24 hours that may use the speech service; later ones use the browser's own
     # STOP handling. "silent" honours the strict brief (default); "confirm_once"
     # sends one acknowledgement and nothing more (the sample gold behaviour).
     stop_acknowledgement: str = "silent"
@@ -213,6 +211,7 @@ def load_settings() -> Settings:
     smtp_port = num.integer("SMTP_PORT", "465", 1)
     mail_daily_limit = num.integer("RELAY_MAIL_DAILY_LIMIT", "200", 0)
     model_daily_limit = num.integer("RELAY_MODEL_DAILY_LIMIT", "500", 0)
+    call_daily_limit = num.integer("RELAY_CALL_DAILY_LIMIT", "60", 0)
     smtp_host = _first_env("SMTP_HOST") or "smtp.gmail.com"
     smtp_password = _first_env("SMTP_PASSWORD")
     if smtp_password and smtp_host == "smtp.gmail.com":
@@ -240,8 +239,7 @@ def load_settings() -> Settings:
         sarvam_api_key=os.environ.get("SARVAM_API_KEY") or None,
         sarvam_base_url=os.environ.get("SARVAM_BASE_URL", "https://api.sarvam.ai"),
         sarvam_timeout_s=sarvam_timeout_s,
-        enable_voice=_bool("ENABLE_VOICE"),
-        voice_gateway_token=os.environ.get("VOICE_GATEWAY_TOKEN") or None,
+        call_daily_limit=call_daily_limit,
         stop_acknowledgement=stop_ack,
         reminder_after_minutes=reminder_after_minutes,
         escalate_after_minutes=escalate_after_minutes,
