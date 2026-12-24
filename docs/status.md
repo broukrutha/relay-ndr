@@ -9,11 +9,11 @@ The painted front door on the order page looked made up, and the type was heavy.
 - **The app looks like a shopping app.** White cards, one typeface (Inter, with Anek for the Indian scripts) and real product photos. The demo orders use catalogue photos from the Amazon Berkeley Objects collection (CC BY 4.0), marked as sample photos and [credited](../backend/relay/web/goods/CREDITS.txt). A brand's own pictures replace them.
 - **The chat, the desk and the Copilot share it.** A colour has one meaning everywhere: green for actions and finished work, amber for a case that needs a person, red for a missed delivery.
 - **Every word on the pages was read again.** "We could not deliver on Thu, 24 Dec" instead of a slogan, "Scheduled" instead of "Booked", and buttons that name what they do.
-- **A phone set to Hindi now opens the chat in Hindi.** It opened in Hinglish before.
+- **A phone set to Hindi now gets the whole chat in Hindi**, from the first message. It was in Hinglish before.
 - **Cost per rescued shipment** is on the desk and in the Copilot, as an estimate from stored use: **₹5.93** on the 300 sample conversations, against a limit of ₹10 ([cost model](runbook.md#cost-model)). The minutes a person spends decide it. At six minutes a case it would be ₹10.08.
 - **The README and the architecture page** follow the submission checklist: setup, test logins, feature status, AI usage, diagram, data model and trade-offs.
 
-Checked on this branch, against a local server with the real TMS sandbox: **3,238** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). **Live TMS sandbox 13 / 13**, 32 of 32 played customers, brand settings 6 / 6, random conversations 160 / 160. Order page 25 / 25, desk buttons 37 / 37 and 40 / 40 on a phone, languages 78 / 78, no accessibility findings.
+Checked on this branch, against a local server with the real TMS sandbox: **3,242** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). **Live TMS sandbox 13 / 13**, 32 of 32 played customers, brand settings 6 / 6, random conversations 160 / 160. Order page 25 / 25, desk buttons 37 / 37 and 40 / 40 on a phone, languages 78 / 78, no accessibility findings.
 
 ## Relay inside the customer's app, and going on after a correction, 24 December
 

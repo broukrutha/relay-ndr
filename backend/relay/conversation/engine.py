@@ -203,7 +203,7 @@ class Engine:
     # conversation start
     # ------------------------------------------------------------------
     def start_conversation(
-        self, tms_api_key: str, awb: str, *, channel: str = "eval"
+        self, tms_api_key: str, awb: str, *, channel: str = "eval", language: str | None = None
     ) -> tuple[str, list[str]]:
         """Open (or return) the conversation for the current open NDR of `awb`.
         `channel` (eval | chat) is recorded; behaviour is identical."""
@@ -219,13 +219,16 @@ class Engine:
             raise NoOpenNdr(awb)
         item = max(candidates, key=lambda i: (i.get("attempt_no") or 0, str(i.get("attempted_at") or "")))
 
-        return self.open_case(tenant.id, item, channel=channel, source="lookup")
+        return self.open_case(tenant.id, item, channel=channel, source="lookup", language=language)
 
-    def open_case(self, tenant_id: str, item: dict[str, Any], *, channel: str, source: str) -> tuple[str, list[str]]:
-        """Open (or return) the conversation for one NDR as the TMS describes it."""
+    def open_case(
+        self, tenant_id: str, item: dict[str, Any], *, channel: str, source: str, language: str | None = None
+    ) -> tuple[str, list[str]]:
+        """Open (or return) the conversation for one NDR as the TMS describes it.
+        `language` is one a person picked by name; otherwise the TMS preference decides."""
         with self.sf.begin() as session:
             ndr, _ = upsert_ndr(session, self.vault, self.clock, tenant_id, item, source=source)
-            conv_id = self._create_conversation(session, ndr, channel=channel)
+            conv_id = self._create_conversation(session, ndr, channel=channel, language=language)
             # A duplicate start may arrive after a STOP or a desk takeover.
             conv = session.get(Conversation, conv_id, with_for_update=True)
             assert conv is not None
@@ -238,9 +241,12 @@ class Engine:
             ).first()
             return conv_id, [first.text] if first else []
 
-    def _create_conversation(self, session: Session, ndr: Ndr, *, channel: str = "chat") -> str:
+    def _create_conversation(
+        self, session: Session, ndr: Ndr, *, channel: str = "chat", language: str | None = None
+    ) -> str:
         now = self.clock.now()
-        language = opening_language(ndr.preferred_language)
+        if language not in languages.supported():
+            language = opening_language(ndr.preferred_language)
         suppressed = bool(
             ndr.contact_tag
             and session.scalar(

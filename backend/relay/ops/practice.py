@@ -80,7 +80,7 @@ def create(engine: Engine, tag: str, reason: str, language: str, *, transport: h
                 session.get(Tenant, tenant_id).practice_tag = "retired:" + tenant_id[:48]
             tenant_id, key = _open(engine, tag, sandbox, now)
             item = sandbox.shipment(key, reason, language)
-    cid = engine.open_case(tenant_id, item, channel="demo", source="sandbox")[0]
+    cid = engine.open_case(tenant_id, item, channel="demo", source="sandbox", language=language)[0]
     with engine.sf.begin() as session:  # the sandbox names nobody, so practice shows an example, labelled as one
         ndr = session.get(Ndr, session.get(Conversation, cid).ndr_pk)
         ndr.courier_enc = ndr.courier_enc or engine.vault.encrypt_json(EXAMPLE_COURIER)

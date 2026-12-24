@@ -26,7 +26,7 @@ Run on a local server with the real TMS sandbox, 05:50 to 06:35 UTC.
 
 | Check | Command | Observed |
 | --- | --- | --- |
-| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **3,238 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **3,242 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
 | **Live TMS sandbox** | `python ../tools/live_sandbox_check.py --tms https://d2fx6o52qv8n2b.cloudfront.net` | **13 / 13 scenarios** |
 | 32 customers through the evaluator routes, then the TMS | Local script | **32 / 32** |
 | Brand settings, real TMS sandbox | Local script | **6 / 6** |
