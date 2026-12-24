@@ -768,7 +768,7 @@ CORE: dict = {
         "*ாதீர்கள்", "*ாதிங்க", "*ாதே", "*atheenga", "*athinga",
     ],
     "no_alone": ["na", "naa", "ना", "n", "நா"],  # a softener inside a sentence ("bhej do na")
-    "yes_alone": ["ya", "k", "y"],  # "ya" is "or" and "k" is "ke" inside a sentence
+    "yes_alone": ["ya", "k", "y", "எஸ்"],  # "ya" is "or" and "k" is "ke" inside a sentence; "எஸ்" may be an initial
     # "not now", "let it be": a no to what is proposed, though not yet a return
     "leave_it": [
         "leave it for now", "leave it for today", "leave it then", "let it be", "forget it", "never mind", "not now", "not yet",
