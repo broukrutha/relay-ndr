@@ -85,12 +85,15 @@ def test_a_day_after_relay_gave_up_is_still_booked(chat, fake, tenant_key, kinds
     assert say("yes")[1] == "booked" and len(fake.bookings(tenant_key)) == 1
 
 
-def test_only_a_day_or_a_slot_brings_relay_back(chat):
+def test_relay_comes_back_only_for_a_delivery(chat):
     say = chat()
     say(*GIVE_UP)
     for text in ("yes", "hello", "ok", "cancel it", "what is this"):
-        conv, _, reply = say(text)
-        assert conv.state == "escalated" and reply == ""
+        conv, asked, _ = say(text)
+        assert (conv.state, asked) == ("escalated", "with_team_day")
+        assert say.taps()[0].startswith("Wed")  # a tap on a day books it
+    conv, asked, _ = say("I want my delivery")
+    assert conv.state == "collecting" and conv.escalation_reason is None and asked == "when"
 
 
 def test_a_chat_a_person_has_stays_with_that_person(chat, engine, sf):
@@ -102,8 +105,8 @@ def test_a_chat_a_person_has_stays_with_that_person(chat, engine, sf):
         session.add(Message(conversation_id=answered.id, actor="agent", text="One moment, I am checking.", created_at=engine.clock.now()))
     asked_for("let me talk to a person")
     complained("your delivery boy was very rude")
-    for say in (taken, answered, asked_for, complained):
-        assert say("tomorrow evening")[2] == ""
+    for say, said in ((taken, None), (answered, None), (asked_for, "with_team"), (complained, "with_team")):
+        assert say("tomorrow evening")[1] == said and say.taps() == []
         with sf() as session:
             assert session.scalar(select(Action.id).where(Action.conversation_id == say.id)) is None
 

@@ -53,7 +53,7 @@ const events = {
   "conversation.escalated": "Passed to the team",
   "conversation.takeover": "Operator took over",
   "conversation.released": "Handed back to Relay",
-  "conversation.taken_back": "The customer named a day, so Relay went on",
+  "conversation.taken_back": "The customer wrote again, so Relay went on",
   "conversation.closed": "Marked as done by an operator",
   "conversation.opted_out": "Customer opted out",
   "agent.replied": "Operator replied",

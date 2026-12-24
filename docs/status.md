@@ -2,6 +2,19 @@
 
 Updated 24 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## Every message gets an answer, 24 December
+
+On the live site a customer came back to a chat in Telugu after the reminder and wrote four messages. None got an answer. The reminder had passed the case to the delivery team, and Relay kept silent for as long as the team had it. Playing nine kinds of message in 13 situations showed how wide the gap was: **80 of 117** got no answer.
+
+- **Relay stays silent in three cases only:** after STOP, while a person has taken the case over, and after a person has replied in it. In every other case the customer gets an answer.
+- **A customer who comes back after the reminder is served at once.** Relay goes on where the chat stopped. If it had asked "Shall I book this?", a late yes still books it. The desk's timeline shows that Relay went on.
+- **When a person is needed, the customer is told so.** Relay says that the team has the message and still answers what it knows, such as the booked time. If it can still book a delivery, it offers that too.
+- **A finished or closed chat answers too,** and so does a language Relay cannot read.
+- **"I want my delivery" is understood by rule in all 14 languages,** in their own script and in Latin letters ("naaku delivery kavali"). "I don't want the delivery" is still a refusal. In a chat in English, the Bengali, Odia and Assamese forms in Latin letters still go to the language model.
+- **On a phone the quick answers stay on one line that slides,** so the conversation has more room.
+
+Checked on this branch, against a local server: **3,701** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). All 117 pairs are answered. Random conversations now have the rule "no message without an answer". They pass 240 / 240, and the same rule fails on the version before. On the real TMS sandbox: 32 of 32 played customers, brand settings, and opening an account 11 / 11 on a computer and on a phone. In the browser: calls 51 / 51, desk buttons 37 / 37 and 40 / 40 on a phone, two windows 19 / 19, languages 78 / 78, alerts 15 / 15, inside another website 8 / 8.
+
 ## Voice calls in the app, and the whole TMS feed on the desk, 24 December
 
 A strict reading of the brief left three gaps on the live link: no call to customers who do not answer, no sign of the TMS feed being read, and an evaluator who opened a chat through the API could not see it on the desk.

@@ -228,7 +228,7 @@ def test_done_clears_the_case_and_a_new_request_brings_it_back(client, fake, ten
     desk.post(cid, "takeover")
     desk.post(cid, "done")
     assert (desk.get(cid)["state"], desk.queue(view="needs")["items"]) == ("closed", [])
-    assert say(client, cid, "thanks") == []
+    assert say(client, cid, "thanks") == ["You're welcome."]
     assert desk.queue(view="needs")["items"] == []
     assert say(client, cid, "please deliver tomorrow evening")  # not silence
     [case] = desk.queue(view="needs")["items"]

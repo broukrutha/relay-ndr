@@ -20,6 +20,20 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
 | Bonus: voice call to people who do not reply | **PASS** | Rings in the customer's open app, not over a phone line. Live with real Sarvam speech: bookings in English, Hindi and Tamil, and STOP. See the next two tables |
 
+## Every message gets an answer (run on 2026-12-24)
+
+Found on the live site: four messages after the reminder, no answer. Run on a local server. "Real sandbox" means the live TMS sandbox.
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Nine kinds of message in 13 situations | `pytest tests/integration/test_always_answered.py` | Before: **80 of 117** without an answer. Now **117 / 117** answered. Silent only after STOP, during a takeover and after a person replied |
+| The same Telugu chat | The same file, and Playwright Chromium on a phone | Each message answered, and the chat ends in a booking |
+| Wanting or refusing the parcel, 14 languages | `pytest tests/unit/test_wants_it.py` | Pass. A refusal is never read as wanting it |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **3,701 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
+| Conversation fuzzing in 14 languages, now with "no message without an answer" | `RELAY_FUZZ_RUNS=60 RELAY_FUZZ_TURNS=14`, seeds 810000, 820000, 830000 and 840000 | **240 / 240**. The version before fails the new rule |
+| 32 customers through the evaluator routes, brand settings, opening an account, real sandbox | Local scripts and Playwright Chromium | **32 / 32**, all brand settings, **11 / 11** on a computer and on a phone |
+| Everything else on the pages | Playwright Chromium | Calls **51**, desk buttons **37** and **40** (phone), two windows **19**, alerts **15**, finished cases **15**, Copilot **11**, languages **78**, inside another website **8**, all passed |
+
 ## Voice calls and the TMS feed (run on 2026-12-24)
 
 Run on a local server with the real TMS sandbox. Speech in the calls comes from a stand-in for Sarvam, so these rows say nothing about how well real speech is understood.

@@ -21,6 +21,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from relay.conversation import templates
+from relay.conversation.calls import waits_for_team
 from relay.conversation.engine import CLOSED_BY_DESK, ConversationNotFound, Engine
 from relay.conversation.policy import check_booking, eligible_dates, open_slots
 from relay.core import audit
@@ -129,7 +130,7 @@ def _possible(conv: Conversation, ndr: Ndr, actions: list[Action]) -> list[str]:
 def customer_changes(conv: Conversation, ndr: Ndr, actions: list[Action], brand: BrandSetting | None) -> list[str]:
     """What the customer can change alone, in the app. The brand's rules apply as
     in the chat, and a case that is with a person stays with that person."""
-    if conv.human_takeover or conv.state == "escalated" or conv.escalation_reason == CLOSED_BY_DESK:
+    if waits_for_team(conv) or conv.escalation_reason == CLOSED_BY_DESK:
         return []
     if brand and brand.languages and conv.language not in brand.languages:
         return []

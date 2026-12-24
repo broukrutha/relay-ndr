@@ -65,6 +65,9 @@
     "change_after_booking": "तुमची डिलिव्हरी बुक आहे: {date}, {slot}. बदलासाठी आमच्या डिलिव्हरी टीमला कळवले आहे; ते इथेच उत्तर देतील.",
     "reconfirm": "या वेळेसाठी डिलिव्हरी बुक करू का: {date}, {slot}? 'हो' किंवा 'नाही' लिहा.",
     "handoff": "आमच्या डिलिव्हरी टीमला कळवले आहे. ते इथेच तुम्हाला उत्तर देतील.",
+    "with_team": "तुमचा संदेश आमच्या डिलिव्हरी टीमला मिळाला आहे. ते इथेच उत्तर देतील.",
+    "with_team_day": "तुमचा संदेश आमच्या डिलिव्हरी टीमला मिळाला आहे. ते इथेच उत्तर देतील. नवीन डिलिव्हरी आत्ताच बुक करायची असेल तर दिवस सांगा.",
+    "anything_else": "या डिलिव्हरीबद्दल अजून काही हवे असल्यास इथेच लिहा.",
     "still_confirming": "तुमचे बुकिंग ({date}, {slot}) अजून कुरिअर सिस्टीममध्ये निश्चित होत आहे. इथेच कळवू.",
     "reminder_proposal": "आठवण म्हणून: {date}, {slot}, या वेळी पुन्हा डिलिव्हरी करू का? ठीक असेल तर 'हो' लिहा, किंवा दुसरा दिवस किंवा वेळ सांगा.",
     "opt_out_ack": "ठीक आहे, या डिलिव्हरीबद्दल तुम्हाला आता कोणताही संदेश पाठवला जाणार नाही.",
@@ -117,7 +120,11 @@
     "any_day": ["कोणत्याही दिवशी", "कोणताही दिवस", "कुठल्याही दिवशी", "कधीही", "या आठवड्यात"],
     "any_alone": ["कोणताही", "कोणतीही", "कधीही"],
     "at_fault": ["काय चुक*", "काय चूक*"],
-    "wants_it": ["पार्सल हवं*", "पार्सल हवे*", "पार्सल पाहिजे*", "ऑर्डर हवी*", "ऑर्डर पाहिजे*"],
+    "wants_it": [
+      "पार्सल हवं*", "पार्सल हवे*", "पार्सल पाहिजे*", "ऑर्डर हवी*", "ऑर्डर पाहिजे*", "डिलिव्हरी हवी*",
+      "डिलिव्हरी पाहिजे*", "डिलीव्हरी हवी*", "डिलीव्हरी पाहिजे*", "मला हवं*", "मला हवे*", "मला हवी*", "मला पाहिजे*",
+      "पार्सल पाठवा*", "डिलिव्हरी करा"
+    ],
     "unhappy": [
       "किती वेळा*", "प्रत्येक वेळी*", "पुन्हा पुन्हा*", "परत परत*", "तिसऱ्यांदा*", "किती दिवसांपासून*", "खूप उशीर*"
     ],
@@ -455,6 +462,7 @@
       "पोहोच* ~ फोन*", "पोहोच* ~ कॉल*", "पोचल्यावर ~ फोन*"
     ],
     "rto": [
+      "डिलिव्हरी नको*",
       "ऑर्डर केली नाही*", "ऑर्डर ~ केली नाही*", "ऑर्डर केलेली नाही*", "ऑर्डर ~ केलेली नाही*", "ऑर्डर ~ केलीच नाही*",
       "मी केली नाही*", "मी ~ केलीच नाही*", "ऑर्डर दिली नाही*", "ऑर्डर ~ दिली नाही*", "ऑर्डर ~ दिलेली नाही*",
       "मागवलं नाही*", "मागवले नाही*", "मागवलेलं नाही*", "मागवलेले नाही*", "मागवली नाही*", "मागवला नाही*",
@@ -549,7 +557,11 @@
       "barobar aahe", "barobar ahe", "chan"
     ],
     "any_day": ["kontyahi divshi", "konatyahi divashi", "kadhihi", "kadhi pan"],
-    "wants_it": ["parcel pahije", "order pahije", "parcel hava", "parcel have"],
+    "wants_it": [
+      "parcel pahije", "order pahije", "parcel hava", "parcel have", "delivery havi", "delivery pahije",
+      "delivery hava", "delivery have", "mala pahije", "mala hava", "mala have", "mala havi", "parcel pathva",
+      "parcel pathava", "delivery kara"
+    ],
     "unhappy": ["kiti vela*", "punha punha*", "parat parat*"],
     "missed_it": [
       "baher hoto", "baher hote", "baaher hoto", "ghari navhto", "ghari navhte", "zoplo hoto", "jhoplo hoto",
@@ -697,6 +709,7 @@
     "receives": ["asel", "astil", "asnar", "gheil", "ghetil", "dya", "aahe", "ahe", "aahet"],
     "prepaid": ["online*"],
     "rto": [
+      "delivery nako*",
       "order keli nahi*", "order ~ keli nahi*", "magavla nahi*", "magavle nahi*", "parat ghya", "parat nya",
       "parat kara", "cancel kara", "cancel karun*", "parcel nako*", "order nako*", "mazi order nahi*",
       "ghyaycha nahi*", "ghenar nahi*"

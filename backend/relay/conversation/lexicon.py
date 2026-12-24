@@ -193,7 +193,17 @@ CORE: dict = {
     "wants_it": [
       "parcel chahiye", "order chahiye", "saman chahiye", "chahiye mujhe", "पार्सल चाहिए", "ऑर्डर चाहिए",
       "सामान चाहिए", "चाहिए मुझे", "பார்சல் வேணும்*", "பார்சல் வேண்டும்*", "ஆர்டர் வேணும்*", "ஆர்டர் வேண்டும்*",
-      "parcel venum", "order venum"
+      "parcel venum", "order venum", "delivery chahiye", "delivery karwa do", "delivery karwa dijiye", "delivery kara do",
+      "parcel bhej do", "parcel bhejo", "parcel bhej dijiye", "parcel bhejiye", "order bhej do", "order bhejo", "saman bhej do",
+      "parcel de do", "order de do", "डिलीवरी चाहिए", "डिलिवरी चाहिए", "डिलीवरी करवा दो", "डिलीवरी करवा दीजिए", "पार्सल भेज दो",
+      "पार्सल भेजो", "पार्सल भेज दीजिए", "पार्सल भेजिए", "ऑर्डर भेज दो", "ऑर्डर भेज दीजिए", "सामान भेज दो", "पार्सल दे दो",
+      "டெலிவரி வேணும்*", "டெலிவரி வேண்டும்*", "டெலிவரி வேண்டுமே", "பார்சல் அனுப்புங்க*", "பார்சல் கொடுங்க*", "ஆர்டர் அனுப்புங்க*",
+      "delivery venum", "delivery vendum", "parcel vendum", "order vendum", "enakku vendum", "parcel anuppunga", "parcel anupunga",
+      "parcel kudunga", "please deliver", "deliver it please", "delivery please", "deliver my parcel", "deliver my order",
+      "deliver my package", "send my parcel", "send my order", "send my package", "want to receive it", "want to receive my parcel",
+      "want to receive my order", "want it delivered", "want my order delivered", "want my parcel delivered", "still want it",
+      *(f"{verb} {whose}{goods}" for verb in ("want", "need") for whose in ("", "my ", "the ", "this ", "a ", "our ")
+        for goods in ("delivery", "redelivery", "parcel", "order", "package"))
     ],
     "unhappy": [
       "third time", "second time", "fourth time", "again and again", "every time", "everytime", "so many times",
@@ -1231,7 +1241,8 @@ CORE |= {
         "don't want this", "don't want that", "don't want the parcel", "don't want the order", "don't want the package",
         "don't want the product", "don't want ~ order", "don't want ~ parcel", "don't need it", "don't need this",
         "no longer need", "no longer want", "not interested", "won't accept", "refuse to", "cancel the order", "cancel my order",
-        "cancel this order", "cancel order", "cancel it", "cancel the delivery", "cancel ~ parcel", "order cancel*",
+        "cancel this order", "cancel order", "cancel it",
+        "want ~ cancelled", "want ~ canceled", "need ~ cancelled", "want ~ returned", "want ~ sent back", "no delivery needed", "no need ~ delivery", "cancel the delivery", "cancel ~ parcel", "order cancel*",
         "order ~ cancel kar*", "parcel ~ cancel kar*", "order nahi kiya", "order ~ nahi kiya", "maine nahi kiya",
         "maine ye nahi kiya", "humne nahi kiya", "nahi kiya ~ order", "nahi mangwaya", "mangwaya nahi", "wapas bhej*", "wapas kar*", "wapas le jao",
         "wapas le jaiye", "wapas lo", "return kar*", "return bhej*", "nahi chahiye ye", "order nahi chahiye", "parcel nahi chahiye",
@@ -1330,7 +1341,8 @@ CORE |= {
         "order pannadhu", "order pannaanga", "order pannanga", "order pottanga", "मंगाया", "मंगवाया", "मंगवाई", "ऑर्डर किया",
         "ऑर्डर कर*", "ऑर्डर दिया", "ஆர்டர் பண்ண*", "ஆர்டர் போட்ட*", "ஆர்டர் செய்த*", "ஆர்டர் செஞ்ச*",
     ],
-    "not_wanted": ["nahi chahiye", "chahiye nahi", "nahi mangwaya", "nahi kiya", "नहीं चाहिए", "चाहिए नहीं", "नहीं किया",
+    "not_wanted": ["want ~ cancelled", "want ~ canceled", "need ~ cancelled", "want ~ returned", "want ~ sent back",
+                   "chai na", "lagbe na", "lage na", "nahi chahiye", "chahiye nahi", "nahi mangwaya", "nahi kiya", "नहीं चाहिए", "चाहिए नहीं", "नहीं किया",
                    "नहीं मंगाया", "नहीं मंगवाया", "வேண்டாம்*", "பண்ணல*", "செய்யல*", "செய்யவில்லை*", "போடல*", "don't want",
                    "didn't", "never", "nobody", "no one", "haven't"],
     "prepaid": [
