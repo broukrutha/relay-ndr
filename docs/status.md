@@ -2,6 +2,20 @@
 
 Updated 24 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## The language they type, and days that are taken, 24 December
+
+After the release below, 32 quickly typed messages and stories in 14 languages were sent to the live site, and every answer was read. Five were weak, and looking for their cause showed two wider faults.
+
+- **Relay follows the language a customer types in English letters,** whatever language the chat opened in. "kindaki raalenu" in a Tamil chat is answered in Telugu, "jaldi chahiye yaar" in Hinglish. Each language now has more telling words, and one word that no other language has is enough. A word that many share ("yaar", "ok") moves no chat.
+- **"Tomorrow I am out whole day" no longer offers tomorrow.** "All day" was read as "any time suits me". What fills the day (work, travel, a move) is now kept apart from being there to take the parcel ("home all day", "office is open all day").
+- **No bare question after what someone told.** When the model reads a wish for the delivery and offers no kind sentence, Relay thanks them first.
+
+On 80 new messages in ten languages, written before the last words were added, the right language was found for **71** in an English chat (64 before) and **59** in a Tamil chat (48 before). The others kept the language of the chat, except four that went to a third language (8 and 6 before).
+
+Checked on this branch, against a local server: **4,447** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). Random conversations **480 / 480**. In 499 messages of the pilot chats the language read did not change. In the browser: the two chats 28 / 28, languages 78 / 78, finished cases 15 / 15, desk buttons 40 / 40 on a phone.
+
+**Not shown by these checks:** these replies on the live site. They are measured again after release.
+
 ## Kind replies, quick typing, and Groq measured, 24 December
 
 With the release below live, stories in 14 languages were sent to the real models, and 180 quickly typed messages were read with the rules alone. Groq was fast, but it answered only the first few, and some plain remarks got a cold reply or "Sorry, I didn't catch that".
@@ -15,7 +29,7 @@ With the release below live, stories in 14 languages were sent to the real model
 
 Checked on this branch, against a local server: **4,354** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). Random conversations **480 / 480**. In the browser: the two chats 28 / 28, languages 78 / 78, desk buttons 37 / 37 and 40 / 40 on a phone, finished cases 15 / 15, no-answer cases 6 / 6, two windows 19 / 19, alerts 15 / 15, Copilot 11 / 11, calls 51 / 51.
 
-**Not shown by these checks:** the new replies on the live site. They are measured again after release.
+**Released and checked live** (commit `ebb1ba4`, 24 December, 17:12 to 17:16 UTC). 32 quickly typed messages: all answered, half of them within 0.6 s, the slowest in 2.6 s. Stories in 14 languages: each got a fitting kind sentence. 9 messages of the whole test needed a model: Groq answered 8 in 0.4 to 0.8 s and Sarvam stood in once. 32 of 32 played customers, brand settings, desk buttons 37 / 37 and 40 / 40 on a phone, two windows 19 / 19, Copilot 11 / 11. No page asks for a password. No errors in the server log. Five of the answers were weak; the section above is about them.
 
 ## Replies that react, spelling mistakes, and Groq, 24 December
 

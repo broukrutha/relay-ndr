@@ -20,6 +20,20 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
 | Bonus: voice call to people who do not reply | **PASS** | Rings in the customer's open app, not over a phone line. Live with real Sarvam speech: bookings in English, Hindi and Tamil, and STOP. See the next two tables |
 
+## The language they type, and days that are taken (run on 2026-12-24)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Messages in English letters in ten languages, each in chats opened in five; "all day" in ten languages; a day that is taken | `pytest tests/integration/test_customers_language.py` | **91** pass |
+| No bare question after a model's reading | `pytest tests/integration/test_groq.py` | Pass |
+| 80 messages written before the last words were added | Script, no model | Right language in an English chat **71** (64 before), in a Tamil chat **59** (48 before) |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **4,447 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
+| Conversation fuzzing in 14 languages | `RELAY_FUZZ_RUNS=120 RELAY_FUZZ_TURNS=14`, seeds 36300, 46300, 56300 and 66300 | **480 / 480** |
+| The language read in 499 messages of the private pilot chats, in three chat languages | Local script, totals only | No change |
+| The pages | Playwright Chromium, local server | Two chats **28**, languages **78**, finished cases **15**, desk buttons **40** (phone), all passed |
+| Release `ebb1ba4` on the live site, 17:12 to 17:16 UTC | 32 quickly typed messages, stories in 14 languages | All answered, median **0.58 s**, slowest 2.6 s. 9 needed a model: Groq answered **8** in 0.4 to 0.8 s, Sarvam 1 |
+| The same release: evaluator routes and pages | 32 played customers, brand settings, Playwright Chromium | **32 / 32**, desk buttons **37** and **40** (phone), two windows **19**, Copilot **11**, no page asks for a password |
+
 ## Kind replies, quick typing, and Groq on the live site (run on 2026-12-24)
 
 | Check | Command | Observed |
