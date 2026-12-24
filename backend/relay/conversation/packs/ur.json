@@ -287,6 +287,8 @@
       "اندھیرا ہو*", "سورج ڈوب*", "سورج ڈھل*"
     ],
     "night": ["رات", "رات کو", "رات میں", "رات گئے", "نائٹ*", "عشاء*", "عشا"],
+    "whole_day": ["سارا دن", "پورا دن", "پورے دن", "سارے دن", "دن بھر"],
+    "engaged": ["باہر*"],
     "any_slot": [
       "کبھی بھی", "کسی بھی وقت", "کسی بھی ٹائم", "کسی وقت بھی", "کسی ٹائم بھی", "جب چاہیں", "جب چاہو", "جب مرضی",
       "جب بھی", "جس وقت بھی", "سارا دن", "پورا دن", "پورے دن", "سارے دن", "دن بھر", "صبح سے شام تک",
@@ -575,6 +577,7 @@
     "afternoon": ["dopeher*", "dopehar*", "dopahar*", "zuhr*", "zohar ke baad", "seh pehar*", "sehpehar*"],
     "evening": ["maghrib*", "asr ke baad*", "shaam ko"],
     "night": ["isha ke baad*"],
+    "whole_day": ["sara din", "pura din"],
     "any_slot": ["jab marzi", "kisi bhi waqt", "kisi waqt bhi", "jab chahen", "sara din", "pura din"],
     "yes": [
       "ji haan", "jee haan", "jee", "theek hai", "bilkul", "zaroor", "inshallah", "inshaallah", "insha allah",

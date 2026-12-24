@@ -28,6 +28,7 @@ from relay.conversation.lexicon import (
     ROMAN_ENDINGS,
     ROMAN_MARKERS,
     ROMAN_MINE,
+    SAID_EVERYWHERE,
 )
 from relay.conversation.scripts import normalise, script_counts
 from relay.conversation.vocabulary import Tokens, matcher
@@ -195,6 +196,8 @@ def typed_in_roman(tokens: list[str], hint: str | None) -> tuple[str | None, boo
         code: {t for t in tokens if t in words or (code in ROMAN_ENDINGS and ROMAN_ENDINGS[code].search(t))}
         for code, words in _roman_markers().items()
     }
+    # "yaar" is Tamil for "who", and "mate" in every other language.
+    found = {code: words if words - SAID_EVERYWHERE else set() for code, words in found.items()}
     weight = {code: len(words) + (ROMAN_MINE.get(code, "") in words) for code, words in found.items()}
     most = max(weight.values())
     if not most:
@@ -208,5 +211,6 @@ def typed_in_roman(tokens: list[str], hint: str | None) -> tuple[str | None, boo
     # against it. "order", "evening" and "please" are used in every language.
     plain = ENGLISH_COMMON if leading[0] in NORTHERN else ENGLISH_COMMON | HINGLISH_MARKERS
     others = [t for t in tokens if t in plain and t not in found[leading[0]]]
-    # One word does not move a chat from Gujarati to Marathi.
-    return leading[0], most >= 2 or not (others or hint in REGIONAL)
+    # A short word does not move a chat from Gujarati to Marathi. "teliyadu" is Telugu and nothing else.
+    certain = any(len(t) >= 6 for t in found[leading[0]])
+    return leading[0], most >= 2 or not (others or (hint in REGIONAL and not certain))

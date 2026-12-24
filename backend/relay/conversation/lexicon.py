@@ -24,13 +24,20 @@ HINGLISH_MARKERS = {
     "apna", "apne", "samajh", "pata", "wale", "lena", "lelo", "kitna", "kitne", "kitni", "kidhar", "kaha", "hua", "hui",
     "mila", "mili", "milega", "milegi", "aaya", "aayi", "aayega", "aayegi", "gaya", "gayi", "dunga", "lunga", "namaste", "shukriya",
     "dhanyavad", "dhanyawad", "saman", "cheez", "thoda", "thodi", "bhaiya", "isme", "andar", "kam",
+    "uthaya", "bataya", "aaoge", "aaogi",
 }
 # Words of that list that the other languages use too. They say nothing about
 # the language of a chat that is already in one of them.
 SAID_EVERYWHERE = frozenset("haan hoon ji bhai bhaiya yaar namaste dhanyavad dhanyawad ye".split())
+FRIENDLY = frozenset("ji bhai bhaiya yaar".split())
 SHARED_WITH_HINDI = SAID_EVERYWHERE | frozenset(
     "kal aaj parso nahi ghar theek hai din paas bahar paise paisa ki ka koi baje mera meri baad kam jaldi sahi shaam aao saman bilkul "
     "galat hum tak shukriya kar karo kab andar aana".split()
+)
+# Words that only Hindi has: one is enough, also beside Marathi or Gujarati.
+HINDI_ALONE = frozenset(
+    "tha thi sakta sakte sakti abhi mujhe humein chahiye kijiye dijiye raha rahi rahe aaoge aaogi aayega aayegi milega milegi hoga hogi "
+    "uthaya bataya rahunga rahungi maine humne kyun".split()
 )
 ENGLISH_STRONG = {
     "tomorrow", "today", "morning", "afternoon", "evening", "please", "deliver", "delivery", "monday",
@@ -43,7 +50,7 @@ ENGLISH_COMMON = frozenset(
     "is am are was were be been do does did done have has had will would can could should may must "
     "what when where who why how which come coming go going get got give send sent called tell said say want need take "
     "bring wait see know think like make work working near in on at to of for from with by up out till until before after "
-    "again also now later only just then than very some all other another same name".split()
+    "again also now later only just then than very some all other another same name never came nobody someone".split()
 )
 # "Flat 12B, near the lake" does not show the language of the customer.
 PLACE_WORDS = frozenset(
@@ -55,10 +62,13 @@ PLACE_JOINERS = frozenset("the a an of in on at to and by from no".split())
 ROMAN_MINE = {"te": "naa", "ta": "ennoda", "kn": "nanna", "ml": "ente", "mr": "majha", "gu": "maru", "bn": "amar", "or": "mora", "as": "mur"}
 # Verb endings that belong to one language: ravandi, pampandi, vastaru; anuppunga, varanum; kodbeku, barutte.
 ROMAN_ENDINGS = {
-    "te": re.compile(r"^(?!grandi|sugandi)[a-z]{3,}(?:andi|taaru|staru|tharu|aledu|aaledu|unnaru|tunnaru)$"),
-    "ta": re.compile(r"^[a-z]{3,}(?:unga|aanga|anum|enga|reenga|uvinga|dhinga|thinga)$"),
-    "kn": re.compile(r"^[a-z]{3,}(?:beku|bekku|utte|atte|bedi|thare|taare|lilla)$"),
-    "ml": re.compile(r"^[a-z]{3,}(?:unnathu|unnu|kkanam|namo|unnilla|iyilla)$"),
+    "te": re.compile(r"^(?!grandi|sugandi)[a-z]{3,}(?:andi|taaru|staru|tharu|aledu|aaledu|unnaru|tunnaru|lenu|lemu|sthanu|taanu|tunna|tunnanu|unnanu|atledu|kondi|lekapoya)$"),
+    "ta": re.compile(r"^[a-z]{3,}(?:unga|aanga|anum|enga|reenga|uvinga|dhinga|thinga|iruken|irukken|irukku|iruku|mudiyala)$"),
+    "kn": re.compile(r"^[a-z]{3,}(?:beku|bekku|utte|atte|bedi|thare|taare|lilla|teeni|thini|ddini|theera|lokke|agolla|galla)$"),
+    "ml": re.compile(r"^[a-z]{3,}(?:unnathu|unnu|kkanam|ttanam|namo|unnilla|iyilla|thilla|unnundu?)$"),
+    "mr": re.compile(r"^[a-z]{3,}(?:aycha|aychi|ayche|nyasathi)$"),
+    "bn": re.compile(r"^[a-z]{2,}(?:chilam|chhilam|echilo|echhilo|iyechi|iyechhi|echhe)$"),
+    "pa": re.compile(r"^[a-z]*(?:aavanga|aavangi|avange|aavange)$"),
 }
 # Words that tell apart the languages written in Devanagari. A word that two of
 # them share is in both lists or in none, so it decides nothing.
@@ -95,6 +105,12 @@ ASSAMESE_MARKERS = [
 # that Hindi, English or place names also use are left out.
 ROMAN_MARKERS: dict[str, frozenset[str]] = {
     "ta": frozenset(
+        "kizha keezha kizhe keezhe nethu neththu yaarum edukala edukkala theriyathu theriyadhu theriyum veliya veliyila "
+        "velila ippo ippa kaasu kitta ooruku oorla oorula poiten poitten poiruken poren varen vandhen vanthen vanthanga "
+        "vandhanga mudila mudiyum maathanum mathanum maathunga sonnen sonnanga solren pannala pannanga vaanganum vangala "
+        "vaangala avanga ivanga inga enge yenga kadhavu kathavu pakkathu pakathula thambi paiyan kandippa kandipa "
+        "seekiram seekram sikiram nalla aprom apuram innum mattum podhum pothum thevai vendame edhuku ethuku yethukku "
+        "ungaluku engaluku adhu idhu ithu athu oru namma "
         "mudinju mudinjathum velai saaptathuku saapta apram piragu munnadi pidikala thirumba eduthutu ponga "
         "naalai innaikku kaalai maalai mathiyam vendam illa aama aamaa aamam sari seri naan enakku unga enga "
         "veetla veetula veedu varunga vaanga vanga anuppunga anupunga pannunga pannidunga eppo enna romba konjam "
@@ -105,6 +121,12 @@ ROMAN_MARKERS: dict[str, frozenset[str]] = {
         "sollunga solunga theriyala inimel anupadhinga anuppadhinga thirupi eduthukonga maari maaritten mudiyala mudiyuma evlavu".split()
     ),
     "te": frozenset(
+        "kindaki paiki lenu inti daggara oorlo ooru vellanu vellali velthunna veltunna vastanu vasthanu vasta vachanu "
+        "vacharu ravatledu ravatle teliyadu teliyaledu telusu levu unna unnam ippudu ippude ninna monna bayata bayataku "
+        "bayatiki chelli thammudu tammudu annayya cheyyali marchali marchandi chesanu chesaru cheppanu chepparu adigaru "
+        "istanu isthanu isthe kaavala konchem koncham chaala bagundi andaru andaram evvaru evariki lopala pakkana "
+        "pakkinti talupu thalupu ayithe ayite ayindi aindi ayyindi poyindi poyanu teesukondi tisukondi teesuko avasaram untundi untadi "
+        "vellipoyanu vellipoya tondaraga tondara twaraga malla naadi naadhi vaallu panilo entandi poyi "
         "vachaka ayyaka ayipoyaka tarvata taruvata bhojanam tinnaka nundi nunchi manasu nachaledu venakki panulu "
         "repu ellundi ivala eeroju udayam udayaanne podduna poddunne madhyahnam madhyanam sayantram saayantram ravali randi ravandi "
         "raavali raavaddu raavadu ravaddu pampandi pampinchandi pampakandi vaddu ledu avunu sare cheyandi cheyakandi cheyali "
@@ -114,6 +136,12 @@ ROMAN_MARKERS: dict[str, frozenset[str]] = {
         "theesukuntanu tisukuntanu cheppandi matladali namaskaram kudaradu parledu parvaledu emaindi ivvala inkoka roju".split()
     ),
     "kn": frozenset(
+        "iddene hatra nalli barlilla "
+        "kelage kelagade baralu agalla aagalla agolla aagolla baralla nenne ninne yaru iralilla irlilla barteeni gottilla "
+        "gothilla gottu horage horgade iddini iddeeni iddivi idini idde bartira bartheera duddu eega madbeku tagolokke "
+        "tagoloke oorige hogidde hogthini hogtini hogiddini hogiddivi namma nimma nimge avaru ivaru amele aamele swalpa "
+        "beega bega yaako yake yaakandre hegide hege alli illi manege bagilu baagilu helidde helbeku sigalilla sikkilla "
+        "bandru bandide tumba ondu hesaru ooru ninna "
         "kelasa mugida oota munche nantara "
         "naale nale naaladdu nadiddu indu ivattu beligge belagge belige madhyahna madhyana sanje beda bedi illa "
         "houdu haudu sari aythu aaytu kalisi kalsi kalisbedi banni barabedi madi maadi maadbedi gantege nanage "
@@ -121,6 +149,12 @@ ROMAN_MARKERS: dict[str, frozenset[str]] = {
         "barthini bartini kodi namaskara beligge nanna baralilla bandilla".split()
     ),
     "ml": frozenset(
+        "ithra aarumilla aniyan "
+        "thazhe thaazhe varan varaan innale aarum varam varaam eduthilla ariyilla purathanu purathaanu purathu thirakkanu "
+        "thirakkaanu thirakkilanu vaangan vaangaan maattanam maatanam naattil nattil poyi poyirunnu kayyil kodukku "
+        "kodukkoo njangal njangalude ningalude enne ennodu evideyanu enthanu enthaanu enthaa enthu enthina ippol ippo "
+        "pinne vannu vannirunnu cheythu cheythilla cheyyam cheyyan parayu paranju parayam kandilla aanu aano undu "
+        "undayirunnu ayirunnu veettilanu vendi mathram oru ithu athu onnum pettennu vegam chettan chechi "
         "joli kazhinju oonu munpu shesham vannittu "
         "naale nale mattannal mattanaal innu ravile raavile uchakku uchaykku vaikittu vaikunneram vaikunnerathu "
         "venda vendaa illa athe sheri shari ayakku ayakkoo ayakkaruthu varoo varu varanda manikku enikku "
@@ -128,34 +162,59 @@ ROMAN_MARKERS: dict[str, frozenset[str]] = {
         "enthukondu ethra aaranu vannilla kittiyilla kitti namaskaram tharu nanni varum ravile uchakku vaikittu".split()
     ),
     "mr": frozenset(
+        "madhe gharat alach evdha ushir ushira gheil "
+        "shakat shakto shakte shakla shaklo shakle koni navhta navhte navhti navto navhto yein yeil yeto yete yetay "
+        "uchalla mahit mahiti ahe ahet nahit gheta gheun ghya ghyaycha ghyayla ghetla badlaycha gavi gavala gelo gele "
+        "geli gelay hoto kade karaycha karayla zala zhala zali zhali jhala jhali kaahi kaay amhi aamhi amcha amchya "
+        "tumcha tumchi tumhala mazya majhya tyala tyanna punha lavkar laukar sagla sagle ithe tithe "
         "sampalyavar sutlyavar zalyavar jhalyavar alyavar nantar janyaadhi "
         "udya udyala parva sakali sakaali dupari sandhyakali sandhyakaali nako naka aahe aahet naahi pathva "
         "pathava pathvu pahije hoy chalel thik vajta wajta mala majha mazha ghari kara yeu yava kuthe kadhi kiti tumhi "
         "mazi majhi maza aali aliye kon konta dya dyayche aala nahiye yenar".split()
     ),
     "gu": frozenset(
+        "aatlu modu mahina "
+        "aavi avi shakto shakyo shakyu nahotu nhotu nahoto nahta nahoti aavish avish upadyo upadyu chu chhu chiye chhiye "
+        "aavsho avsho aavso aapjo apjo aapo atyare atyaare hamna lai badalvu badalvanu sarnamu sarnaamu gaam gayo hatu "
+        "karvu karvanu karyu thayu thayo thase thashe joyu kevu tamne tamaru tamari ame amaru etle haju fari farithi "
+        "ahiya jaish mokaljo kahyu kidhu lidhu didhu aavyo aavya avyo "
         "pachi pachhi jamya pahela patya "
         "aaje kaale kale aavtikale parmdivse savare savaare bapore sanje saanje nathi naa mokli moklo moklavo "
         "moklajo joie joiye chhe che hu maru amne vagye vage karjo aavjo barabar chalse ghare kyare ketla kyan tame "
         "mane avyu aavyu mari maro ketlu shu nathi moklo sanje savare bapore hato hati hata aavse aavshe avse kem".split()
     ),
     "bn": frozenset(
+        "eto nebe "
+        "namte parbo parbona parini parchi parchina nei keu chilo chhilo chhilam asbo ashbo ashbe esheche eseche dhorini "
+        "janina baire ekhon byasto niyechi nebo nibo thikana bodlate bodlabo gechilam gechhilam gechi giyechilam giyechi "
+        "dao amra amader apnar apnara apnader kintu jonno jonne shudhu sudhu ektu bhalo kichu kichhu bolechi bolben bolun "
+        "koreni korechi korbo korchi korte hoyeche hoyni hoini hochche hocche gelo "
         "theke phire sesh jawar jabar kheye khawar kaj kaaj ferot lagbena "
         "aajke aagamikal agamikal kalke porshu porsu sokale shokale sokal dupure bikele bikale sondhay sondhe "
         "sondhyay pathan pathiye pathaben paathan thakbo thakbona bari barite korun korben hobe hobena naa ami "
         "amar amake lagbe lagbena darkar asun asben ashun tay thik ache kothay kokhon koto keno apni taka dite hobe niye pathan bikele sondhay sokale asbe aseni chilam dhonnobad dhonyobad".split()
     ),
     "as": frozenset(
+        "nuwaru nuarilu nuwarilu nuarilo noarilu asilu asilo asil hoise hoisil etiya tetiya bahirot bahiroloi ghoror kunu "
+        "najanu najano kalike ahim gosilu goisilu thikona lagise korim korilu koribo pathabo "
         "kaile pisot juwar agote "
         "apuni aapuni apunar kailoi kaliloi aajiloi porhiloi ratipua puwa duporiya godhuli sandhiya abeli pothiyaok pathiyabo nalage "
         "nelage moi mok mur ghorot thakim lagibo korok aahok bojat dibo kot kiman ketiya ahibo".split()
     ),
     "or": frozenset(
+        "parilini parilinahin paribini paribi nathilu nathila nahanti kemiti keuthi kouthu tume apananka achhanti thila "
+        "thilu asibe asila bahare tanka ebe emiti kahinki kahiki kichhi janini jibi jauchi jauchhi heba helani diantu "
+        "diyantu neba darakar sabu "
         "sariba khaiba agaru "
         "aaji kali aasantakali paradina sakale sakala dipahare dwiprahare sandhyare sandhya pathantu pathaantu "
         "pathaibe darkar nahin nahi haba asantu mo ghare rahibi achhi karantu tharu baje kouthi keunthi kebe kete achi asiba mora dhanyabad gharare thili nathili".split()
     ) - {"nahi", "baje", "kali", "sandhya", "mo"},
     "pa": frozenset(
+        "inni inna bhra lavega laavega "
+        "thalle thale sakda sakdi sakde sakya sakiya sakeya aavanga aavangi aaunga jaavanga jawanga chukkya chukya "
+        "chakkeya chakya lai pind pindh siga sigi kujh kuj ohnu ohna ohda sadda saade saada sadde tuhanu tuhade tuhadi "
+        "twada twade twanu kidda kiddan kivein kiven vich vicho othe ethe janda jandi jande kehnda kehnde aunda aundi "
+        "dasso dasna karange karanga karangi rahanga milya milea kade ithe "
         "ton magron pehlan "
         "ajj kallh bhalke parson savere sawere dupehre dupehar shaami shami bhejo bhejdo ghalo karo nahin haanji "
         "tusi tuhada mainu sanu saanu vajje chahida chahidi hove aayo leke hega haiga nu si san deo kithe kithey kitthe ghallo kadon kinne aauga".split()
@@ -764,6 +823,24 @@ CORE: dict = {
         "whenever", "when ever", "no preference", "you decide", "your choice", "as you like", "up to you", "jab bhi",
         "jab marzi", "जब भी", "जब मर्जी", "जब मर्ज़ी", "எப்ப வேணா", "எப்போ வேணா", "eppo vena", "eppa vena",
         "eppo venumnalum",
+    ],
+    # of those, the ones that tell how long: "running around full day" asks for nothing
+    "whole_day": [
+        "whole day", "all day", "full day", "entire day", "din bhar", "pura din", "poora din", "pure din", "subah se shaam",
+        "morning to evening", "morning till evening", "पूरे दिन", "पूरा दिन", "दिन भर", "सुबह से शाम", "நாள் முழுக்க",
+        "நாள் முழுவதும்", "நாள் பூரா*", "முழு நாளும்",
+    ],
+    # still there to take a parcel: "working from home all day", "office is open full day"
+    "there_all_day": [
+        "from home", "wfh", "at home", "ghar se kaam*", "ghar se hi kaam*", "घर से काम*", "open", "khula", "khuli", "khulla", "खुला", "खुली",
+        "available", "free", "we are there", "i am there", "someone is there", "somebody is there", "koi rahega", "koi rehta hai", "koi hoga",
+    ],
+    # what fills it, beside `busy`
+    "engaged": [
+        "running around", "running", "rushing", "outside", "out", "away", "shifting", "moving", "packing", "cleaning", "painting",
+        "working", "travelling", "traveling", "driving", "standing", "waiting", "waited", "studying", "tuition", "hospital", "bank",
+        "bhag daud", "bhaag daud", "bhagdaud", "bhaagdaud", "bahar", "baahar", "safar", "kaam*", "भागदौड़", "भाग दौड़", "बाहर", "सफर", "सफ़र",
+        "velai*", "veliya*", "வெளிய*", "அலைச்சல்*", "pani untundi", "pani lo", "panilo", "bayata*", "kelasa*", "horage", "joli*", "purathu*",
     ],
     # words that contain a day or slot but ask for neither
     "decoys": [

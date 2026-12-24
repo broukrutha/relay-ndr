@@ -299,6 +299,8 @@
       "અંધારું થ*", "અંધારું પડ*"
     ],
     "night": ["રાત*", "રાત્રે", "રાત્રી*", "રાત્રિ*", "નાઇટ*", "નાઈટ*", "મોડી રાત*"],
+    "whole_day": ["આખો દિવસ", "આખો દી", "આખો દિ", "આખો દહાડો"],
+    "engaged": ["બહાર*"],
     "any_slot": [
       "ગમે ત્યારે", "ગમ્મે ત્યારે", "ગમે તે સમયે", "ગમે તે ટાઇમે", "ગમે તે ટાઈમે", "ગમે તે ટાઇમ", "ગમે તે ટાઈમ",
       "કોઈ પણ સમયે", "કોઈપણ સમયે", "કોઇ પણ સમયે", "કોઇપણ સમયે", "કોઈ પણ ટાઇમે", "કોઈ પણ ટાઈમે", "કોઈપણ ટાઇમે",
@@ -679,6 +681,7 @@
     "afternoon": ["bapore", "baporna", "bapor", "bapor pachi*", "bapor pachhi*", "baporpachi", "bapoore"],
     "evening": ["sanje", "saanje", "sanjna", "saanjna", "saanj", "sanj", "andharu th*", "andharu pad*"],
     "night": ["raatre", "ratre", "raate", "raatna"],
+    "whole_day": ["aakho divas", "akho divas"],
     "any_slot": [
       "game tyare", "gamme tyare", "gme tyare", "koi pan samaye", "koi pan time*", "koipan time*", "aakho divas",
       "akho divas", "game te time*"

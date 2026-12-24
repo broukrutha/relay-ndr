@@ -30,6 +30,8 @@ from relay.conversation.lexicon import (
     CORE,
     ENGLISH_COMMON,
     ENGLISH_STRONG,
+    FRIENDLY,
+    HINDI_ALONE,
     HINGLISH_MARKERS,
     PLACE_JOINERS,
     PLACE_WORDS,
@@ -569,6 +571,15 @@ class Message:
             backward = self._backward(unit, forward)
             if backward:
                 unit.status, unit.found = backward, "before"
+        for unit in units:  # "tomorrow i am out whole day": tomorrow is taken as well
+            if unit.status == "busy" and unit.day() is None and self._all_day(unit):
+                clause = self.clause(unit.start)
+                days = [other for other in units if other.day() and other.start in clause]
+                if any(day.status for day in days) or any(self.is_(i, "deliver_verbs", "do_it") for i in clause):
+                    continue  # "aaj din bhar busy hu kal aana"
+                for day in ([day for day in days if day.end <= unit.start][-1:] or days[:1]):
+                    if day.end <= unit.start or self._forward(day) != "ask":
+                        day.status, day.found = "busy", unit.found
         # "tomorrow and monday not possible", "not tomorrow or monday"
         for first, second in zip(units, units[1:], strict=False):
             gap = range(first.end, second.start)
@@ -600,6 +611,10 @@ class Message:
                     last.label, last.value, last.end = keep.label, keep.value, mention.end
                     mention.status = "merged"
                     continue
+                told = last.label == "any_slot" and self.is_(last.start, "whole_day") and any(unit.day() for unit in units[:-1])
+                if told:  # "today I am out whole day, tomorrow evening ok" without the comma
+                    units.append(Unit([mention]))
+                    continue
                 if mention.kind not in {m.kind for m in previous.mentions} and all(
                     self.is_(i, "filler", "hour_at", "but") and self.word(i) not in ("so", "if", ",") for i in gap
                 ):
@@ -628,10 +643,13 @@ class Message:
                 return None  # "monday bola tha": I said Monday
             if self.is_(i, "since") and i == unit.end and unit.day() is None:
                 return "past"  # "subah se wait kar raha hoon"
-            if self.is_(i, "busy") and unit.day() is None and self._nothing_asked(i):
+            if self.is_(i, "busy") and unit.day() is None and self._nothing_asked(i) and not self.is_(unit.start - 1, "deliver_verbs"):
                 return "negated"  # "evening I have class"
             if self.is_(i, "events", "weather", "unwell", "loss") and self._nothing_asked(i):
                 return "busy"  # "kal shaadi hai"
+            if self.is_(i, "busy", "engaged") and self._all_day(unit) and self._nothing_asked(i):
+                self.used.add(i)
+                return "busy"  # "din bhar bahar rehta hoon"
             if self.is_(i, "not_past"):
                 return "past"
             after, before = self.is_(i, "not_after"), self.is_(i, "not_before") or word == "no"
@@ -652,6 +670,12 @@ class Message:
                 return "past"
             i += 1
         return None
+
+    def _all_day(self, unit: Unit) -> bool:
+        """"All day" tells how long something takes, unless they are there to take the parcel."""
+        if any(self.is_(i, "there_all_day") for i in self.clause(unit.start)):
+            return False
+        return any(self.is_(m.start, "whole_day") for m in unit.mentions if m.label == "any_slot")
 
     def _nothing_asked(self, index: int) -> bool:
         """"kal shaadi hai" only tells us about the day; "kal shaadi ke baad aana" asks for it."""
@@ -707,6 +731,10 @@ class Message:
             if self.is_(i, "events", "weather", "unwell", "loss") and forward is None and not verbs and self._nothing_asked(i):
                 if unit.mentions[0].label != "hour":  # "office till 5" is after 5 already
                     return "busy"  # "I have an exam tomorrow"
+            told = forward is None and all(self.is_(v, "be") for v in verbs)
+            if told and self.is_(i, "busy", "engaged") and self._all_day(unit) and self._nothing_asked(i):
+                self.used.add(i)
+                return "busy"  # "new job, running around full day"
             if self.is_(i, "not_past"):
                 if not future:
                     return "past"
@@ -1096,12 +1124,15 @@ def _latin_language(text: str, words: list[str], hint: str | None) -> tuple[str 
     hindi = [t for t in tokens if t in HINGLISH_MARKERS]
     if "hai" in hindi and re.search(r"\bhe\b", text.lower()):
         hindi.remove("hai")  # "what time will he come" is English
+        tokens = ["he" if t == "hai" else t for t in tokens]
     if hindi and hint in languages.REGIONAL:  # a Gujarati customer also says "haan ji" and "kal"
         own = SHARED_WITH_HINDI if hint in languages.NORTHERN else SAID_EVERYWHERE
         clear = {t for t in hindi if t not in own}
-        if len(clear) < (2 if hint in languages.NORTHERN else 1):
+        if hint not in languages.NORTHERN and "hoon" in tokens and {"main", "mein", "me"} & set(tokens):
+            clear.add("hoon")  # "main office me hu"
+        if len(clear) < (2 if hint in languages.NORTHERN and (hint == "ur" or not clear & HINDI_ALONE) else 1):
             return None, None
-    if hindi:
+    if hindi and not (set(hindi) <= FRIENDLY and set(tokens) & (ENGLISH_STRONG | ENGLISH_COMMON)):  # "bring it yaar" is English
         return "hinglish", None
     if len(tokens) == 1 and hint in languages.REGIONAL:
         return None, None  # "evening", "please" and "delivery" are said in every language

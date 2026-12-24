@@ -314,6 +314,8 @@
       "अंधार पड*", "अंधार झाल*"
     ],
     "night": ["रात्र", "रात्री", "रात्रीच", "रात्रीचा", "रात्रीची", "रात्रीचे", "रात्रीच्या", "नाईट*"],
+    "whole_day": ["दिवसभर", "दिवसभरात", "पूर्ण दिवस", "संपूर्ण दिवस"],
+    "engaged": ["बाहेर*"],
     "any_slot": [
       "कधीही", "केव्हाही", "कधी पण", "केव्हा पण", "कोणत्याही वेळी", "कोणत्याही वेळेला", "कोणत्याही वेळेत",
       "कोणतीही वेळ", "कुठल्याही वेळी", "कुठलीही वेळ", "दिवसभर", "दिवसभरात", "पूर्ण दिवस", "संपूर्ण दिवस"
@@ -670,6 +672,7 @@
       "andhar pad*", "andhar zal*", "andhar jhal*"
     ],
     "night": ["ratri", "raatri"],
+    "whole_day": ["divasbhar"],
     "any_slot": ["kadhihi", "kevhahi", "kadhi pan", "divasbhar"],
     "hour_words": [
       "vajta", "wajta", "vajata", "wajata", "vajeparyant", "wajeparyant", "vajlyanantar", "wajlyanantar",

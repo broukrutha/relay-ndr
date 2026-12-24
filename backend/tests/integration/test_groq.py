@@ -198,6 +198,14 @@ def test_a_proposal_after_a_story_still_needs_a_yes(chat, models, fake, tenant_k
     assert send("yes")[-1].startswith("Done.") and len(fake.bookings(tenant_key)) == 1
 
 
+@pytest.mark.parametrize("text", ["my kids school function is there", "my cousin came from village by train"])
+def test_never_the_bare_question_after_what_they_told(chat, models, text):
+    """The model read a wish for the delivery and offered no opening."""
+    models.queue["groq"].append(reading("deliver_again"))
+    [reply] = chat()[1](text)
+    assert reply.startswith("Thanks for letting me know. ") and len(models.asked) == 1
+
+
 def test_the_same_opening_is_not_shown_twice_in_a_row(chat, models):
     models.queue["groq"] += [reading("unclear", opening=KIND), reading("unclear", opening=KIND)]
     _, send = chat()

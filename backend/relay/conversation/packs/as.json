@@ -259,6 +259,8 @@
       "সন্ধিয়া*", "সন্ধ্যা*", "গধূলি*", "গধুলি*", "ইভিনিং*", "ইভনিং*", "অফিচৰ পিছত", "অফিচৰ পাছত", "আন্ধাৰ হ*"
     ],
     "night": ["ৰাতি", "ৰাতিৰ", "ৰাতিলৈ", "ৰাতিত", "নিশা*", "নাইট*"],
+    "whole_day": ["গোটেই দিন*", "গোটেই দিনটো*"],
+    "engaged": ["বাহিৰত*"],
     "any_slot": [
       "যিকোনো সময়*", "যি কোনো সময়*", "যেতিয়াই ইচ্ছা", "যেতিয়াই মন যায়", "যেতিয়াই সুবিধা", "গোটেই দিন*",
       "গোটেই দিনটো*", "দিনটোৰ যিকোনো সময়*"
@@ -538,6 +540,7 @@
     "afternoon": ["duporia*", "duporiya*", "dupor*", "dupore", "abeli*", "aabeli*"],
     "evening": ["sandhiya*", "sondhiya*", "hondhia*", "godhuli*", "gudhuli*", "xondhiya*", "xandhiya*", "gadhuli*"],
     "night": ["rati", "nixa", "nisha"],
+    "whole_day": ["gutei din*"],
     "any_slot": ["jikunu homoy*", "jikono somoy*", "gutei din*"],
     "weekdays": [
       ["hombar*", "sombar*", "xombar*"],
