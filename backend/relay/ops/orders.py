@@ -62,7 +62,7 @@ def _order(engine: Engine, conv: Conversation, ndr: Ndr, actions: list[Action], 
         "unread": 0 if conv.opted_out else unread,
         "opted_out": conv.opted_out,
         "with_team": not conv.opted_out and (conv.human_takeover or conv.state == "escalated"),
-        "shipment": chat.shipment(engine, ndr, actions, brand),
+        "shipment": chat.shipment(engine, conv, ndr, actions, brand),
         "courier": parcel.courier(engine.vault, ndr),
         "delivery": chat.delivery(ndr, actions),
         "changes": possible,
@@ -89,12 +89,12 @@ def samples(engine: Engine) -> list[dict[str, Any]]:
     return [
         _sample("DLV00418825", "Kinara Home", "Cotton bedsheet, double", 1, 1249, weekday(2), "moving"),
         _sample("DLV00290617", "Strido", "Running shoes, size 8", 1, None, weekday(-5), "delivered"),
-        _sample("DLV00951140", "Neem Lane", "Neem face wash, 100 ml", 2, 398, weekday(-12), "delivered"),
+        _sample("DLV00951140", "Neem Lane", "Copper water bottle, 900 ml", 1, 899, weekday(-12), "delivered"),
     ]
 
 
 def _sample(awb: str, brand: str, item: str, qty: int, cod: int | None, day: datetime, state: str) -> dict[str, Any]:
-    goods = [{"name": item, "qty": qty, "sku": None, "drawing": parcel.drawing(item), "photo": None}]
+    goods = [{"name": item, "qty": qty, "sku": None, "photo": parcel.sample_photo(item), "sample": True}]
     return {
         "awb": awb, "sample": True, "chat": None, "unread": 0, "opted_out": False, "with_team": False,
         "shipment": {

@@ -2,6 +2,7 @@
    shipment, the delivery and the courier, as the server sends them. */
 "use strict";
 const rupees = (n) => "₹" + n.toLocaleString("en-IN");
+const marks = { moving: "i-truck", missed: "i-missed", confirming: "i-wait", booked: "i-sent", delivered: "i-sent", returning: "i-return" };
 const tones = { moving: "", missed: "stopped", confirming: "person", booked: "done", delivered: "done", returning: "" };
 const when = (d) => (d.date ? longDay(d.date) + (d.slot ? words.comma + words.slots[d.slot] : "") : "");
 const stateName = (d) => t(d.state === "moving" ? "on_the_way" : "label_" + d.state);
@@ -32,10 +33,11 @@ function courierRow({ courier: c, delivery }) {
 function goodsList({ shipment: s }) {
   const one = (x) =>
     "<li>" + picture(x) + '<span><strong dir="auto">' + esc(x.name) + "</strong><small>" + esc(t("quantity", { n: x.qty })) + (x.sku ? words.comma + "<bdi>" + esc(x.sku) + "</bdi>" : "") + "</small>" +
-    (x.photo && !noPhoto.has(x.photo) ? "" : "<small>" + esc(t("drawing")) + "</small>") + "</span></li>";
+    (x.sample ? "<small>" + esc(t("sample_photo")) + "</small>" : "") + "</span></li>";
   return s.items.length ? '<ul class="goods">' + s.items.map(one).join("") + "</ul>" : "";
 }
-/* What happened to the parcel, and what comes next. `todo` tells how to choose a new time. */
+/* What happened to the parcel, and what comes next. In the chat `todo` tells how
+   to choose a new time; the app shows the courier's note at the top instead. */
 function stepList({ shipment: s, delivery: d, sample }, todo) {
   const steps = (
     sample
@@ -45,7 +47,7 @@ function stepList({ shipment: s, delivery: d, sample }, todo) {
           d.state === "moving" ? ["", t("step_end"), []] : ["done", t("label_delivered"), [when(d)]],
         ]
       : [
-          ["missed", s.attempt_no > 1 ? t("attempt_n", { n: s.attempt_no }) : t("attempt"), [missedOn(s), words.noted[s.reason]]],
+          ["missed", s.attempt_no > 1 ? t("attempt_n", { n: s.attempt_no }) : t("attempt"), [missedOn(s), (todo || d.state !== "missed") && words.noted[s.reason]]],
           {
             missed: ["now", t("step_new"), [todo]],
             confirming: ["now", t("step_new"), [when(d), t("step_wait")]],

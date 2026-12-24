@@ -7,10 +7,11 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, true
 
 from relay.core.clock import IST
 from relay.db.models import Conversation, Message
+from relay.ops import metrics
 from tests.support.factories import seed_ndr
 
 START = datetime(2027, 1, 4, 10, 30, tzinfo=IST)  # Monday
@@ -94,6 +95,9 @@ def test_replay(engine, fake, sf, clock):
         result = score(gold, outcome, body, requests)
         for group in ("all", sample["language"], gold["action"]):
             counts[group][result] += 1
+    with sf() as session:
+        cost = metrics.totals(session, true())["cost_estimate"]
     print(json.dumps(counts, sort_keys=True))
+    print(json.dumps(cost, sort_keys=True))
     accuracy = counts["all"]["pass"] / len(samples)
     assert accuracy >= float(os.getenv("RELAY_MIN_ACCURACY", "0.90"))

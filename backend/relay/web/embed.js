@@ -21,13 +21,13 @@ window.Relay ??= (() => {
     look.replaceSync(`
       dialog {
         position: fixed; inset: auto 0 0; box-sizing: border-box; width: 100%; max-width: none; height: var(--high, 94dvh); max-height: none;
-        margin: 0; padding: 0; border: 0; overflow: hidden; border-radius: 20px 20px 0 0; background: #08433c; will-change: transform;
+        margin: 0; padding: 0; border: 0; overflow: hidden; border-radius: 20px 20px 0 0; background: #fff; will-change: transform;
       }
-      dialog::backdrop { background: rgb(10 40 37 / 0.5); animation: dim 0.3s; }
+      dialog::backdrop { background: rgb(23 26 31 / 0.5); animation: dim 0.3s; }
       iframe { display: block; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity 0.25s; }
       iframe.ready { opacity: 1; }
       @media (min-width: 700px) {
-        dialog { inset: 16px 16px 16px auto; width: 440px; height: auto; border-radius: 22px; box-shadow: 0 24px 64px rgb(10 40 37 / 0.35); }
+        dialog { inset: 16px 16px 16px auto; width: 440px; height: auto; border-radius: 22px; box-shadow: 0 24px 64px rgb(23 26 31 / 0.3); }
       }
       @keyframes dim { from { opacity: 0; } }
       @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }`);

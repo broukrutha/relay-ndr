@@ -2,6 +2,19 @@
 
 Updated 24 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## A plainer design, and what a rescue costs, 24 December
+
+The painted front door on the order page looked made up, and the type was heavy. Both are gone.
+
+- **The app looks like a shopping app.** White cards, one typeface (Inter, with Anek for the Indian scripts) and real product photos. The demo orders use catalogue photos from the Amazon Berkeley Objects collection (CC BY 4.0), marked as sample photos and [credited](../backend/relay/web/goods/CREDITS.txt). A brand's own pictures replace them.
+- **The chat, the desk and the Copilot share it.** A colour has one meaning everywhere: green for actions and finished work, amber for a case that needs a person, red for a missed delivery.
+- **Every word on the pages was read again.** "We could not deliver on Thu, 24 Dec" instead of a slogan, "Scheduled" instead of "Booked", and buttons that name what they do.
+- **A phone set to Hindi now opens the chat in Hindi.** It opened in Hinglish before.
+- **Cost per rescued shipment** is on the desk and in the Copilot, as an estimate from stored use: **₹5.93** on the 300 sample conversations, against a limit of ₹10 ([cost model](runbook.md#cost-model)). The minutes a person spends decide it. At six minutes a case it would be ₹10.08.
+- **The README and the architecture page** follow the submission checklist: setup, test logins, feature status, AI usage, diagram, data model and trade-offs.
+
+Checked on this branch, against a local server with the real TMS sandbox: **3,238** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). **Live TMS sandbox 13 / 13**, 32 of 32 played customers, brand settings 6 / 6, random conversations 160 / 160. Order page 25 / 25, desk buttons 37 / 37 and 40 / 40 on a phone, languages 78 / 78, no accessibility findings.
+
 ## Relay inside the customer's app, and going on after a correction, 24 December
 
 Customers do not look for a delivery tool. They open **My orders**. So the first page is now the company's own app, and the missed delivery is one order in it.
@@ -208,7 +221,7 @@ See [the verification record](evidence.md) for commands, the rubric map and earl
 | Notifications on real devices | This environment reaches no push service and no Gmail server | On production: switch on **Updates** on a phone, enter an email address, close the chat and reply from the desk |
 | Native-language wording | No native-speaker review in any language except English | Review `relay/conversation/templates.py`, `lexicon.py`, `stop_words.py`, `packs/*.json` and `words/*.json` |
 | Live model (Sarvam) with the new instructions | Measured on the live site on 24 December: 18 of 24 new messages right | Repeat after each change to the instructions: write unusual messages in a practice chat and compare the desk's record |
-| Product photos | The TMS sends a name and a SKU, no picture. Relay shows a labelled drawing | Each brand enters its picture address in **Brand settings** |
+| Product photos | The TMS sends a name and a SKU, no picture. Relay shows a plain parcel icon | Each brand enters its picture address in **Brand settings** |
 | Delivery person | The TMS sends no courier name or number | An operator enters them on the desk, or the courier system gets a feed |
 
 ## Decision: STOP acknowledgement
@@ -266,5 +279,5 @@ To rehearse the Vercel runtime locally, start the fake TMS (`python -m relay.sim
   - the reminder delay;
   - quiet hours in IST. Reminders due inside them wait until they end. Equal start and end hours turn them off.
 - Raw chat text is retained in PostgreSQL. Address drafts and address write payloads are encrypted, as are tenant TMS keys.
-- **Check in TMS** reads the shipment. The verified percentage uses unique delivered shipments divided by unique shipments with a checked terminal status. A booking alone stays pending. Set `RELAY_TOTAL_COST_INR` only if the cost matches the checked cohort. The desk divides it by confirmed deliveries after NDR. This is an observed cost per delivery, not an estimate of incremental savings.
+- **Check in TMS** reads the shipment. The verified percentage uses unique delivered shipments divided by unique shipments with a checked terminal status. A booking alone stays pending. Set `RELAY_TOTAL_COST_INR` only if the cost matches the checked cohort. The desk divides it by confirmed deliveries after NDR. Until it is set, the desk shows an estimate from stored use ([cost model](runbook.md#cost-model)). Neither is a measure of incremental savings.
 - Apply `alembic upgrade head` before starting the API and worker with Docker. On Vercel the function migrates itself on cold start. Revision 0004 adds the request window and the customer matching tag. Revision 0005 allows one platform-wide settings row per brand. Revision 0006 lets a resent customer message be recognised. Revision 0007 adds read marks, notification settings and notices. Revision 0008 adds the items of an order, the encrypted delivery person and the brand's picture address. Keep `RELAY_SECRET_KEY` stable: changing it makes stored keys and addresses unreadable.

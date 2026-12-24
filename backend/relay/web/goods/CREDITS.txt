@@ -1,0 +1,21 @@
+Product photos for the demo account
+===================================
+
+These photos are shown only on test orders and are labelled "Sample photo".
+A real order shows the brand's own photo, or a plain parcel.
+
+kurta.webp      image 81CGGKXEscL
+bedsheet.webp   image 71HJ1ns+bJL
+shoes.webp      image 91VsDWkfYXL
+bottle.webp     image 71C8SJKlxhL
+
+Source: Amazon Berkeley Objects (ABO) dataset
+        https://amazon-berkeley-objects.s3.amazonaws.com/index.html
+Images: credit Amazon.com
+Dataset: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora
+         (Amazon.com), Jasmine Collins, Jitendra Malik (UC Berkeley)
+Licence: Creative Commons Attribution 4.0 International (CC BY 4.0)
+         https://creativecommons.org/licenses/by/4.0/
+Changes: cropped, placed on a white square, resized and saved as WebP.
+
+The credit does not mean that the authors endorse this product.

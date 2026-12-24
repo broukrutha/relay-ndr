@@ -3,14 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
-    <meta name="theme-color" content="#08433c" />
+    <meta name="theme-color" content="#ffffff" />
     <title>Operations desk · Dellivery</title>
     <link rel="manifest" href="/assets/relay.webmanifest?v={{version}}" />
     <link rel="apple-touch-icon" href="/assets/icon-192.png?v={{version}}" />
     <link rel="icon" href="/assets/icon-192.png?v={{version}}" />
-    <link rel="preload" href="/assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/assets/fonts/gloock.woff2" as="font" type="font/woff2" crossorigin />
-    <link id="drawings" rel="prefetch" as="image" href="/assets/products.svg?v={{version}}" />
+    <link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/assets/fonts.css?v={{version}}" />
     <link rel="stylesheet" href="/assets/base.css?v={{version}}" />
     <link rel="stylesheet" href="/assets/desk.css?v={{version}}" />
@@ -48,11 +46,11 @@
     </section>
 
     <section id="welcome" hidden>
-      <h1>Preparing your demo desk</h1>
-      <p>Try a delivery from both sides. Choose “Answer as the customer” to chat, or take over as an operator. Only sample shipments are affected.</p>
+      <h1>Setting up your demo</h1>
+      <p>See both sides of a delivery: chat as the customer, or take over as the team. Only test shipments are used.</p>
       <ol id="setup">
         <li>Create two failed deliveries in the TMS sandbox</li>
-        <li>Relay writes to both customers</li>
+        <li>Relay messages both customers</li>
         <li>One customer asks for a person</li>
       </ol>
       <p id="setupError" role="alert" hidden></p>
@@ -106,7 +104,7 @@
               <p id="customer" aria-live="polite"></p>
             </div>
             <div id="controls" hidden>
-              <button class="button" type="button" id="askInline" aria-haspopup="dialog">✦ Ask</button>
+              <button class="button" type="button" id="askInline" aria-haspopup="dialog">{{i-chat}}Ask Relay</button>
               <button class="button" type="button" id="take">Take over</button>
               <button class="button" type="button" id="check">Check in TMS</button>
               <button class="button" type="button" id="view">Customer's chat</button>
@@ -118,7 +116,7 @@
             <div id="solve" role="group" aria-label="Solve this case"></div>
             <form id="change" hidden>
               <div id="changeFields"></div>
-              <label class="check" id="agreement"><input type="checkbox" id="agreed" /> <span id="agreedText">The customer agreed to this</span></label>
+              <label class="check" id="agreement"><input type="checkbox" id="agreed" /> <span id="agreedText">The customer agreed to this change</span></label>
               <div class="tools">
                 <button class="button primary" id="apply"></button>
                 <button class="button" type="button" id="cancelChange">Cancel</button>
@@ -150,14 +148,13 @@
           <div id="events"></div>
         </aside>
       </div>
-      <button id="askRelay" type="button" aria-haspopup="dialog"><span aria-hidden="true">✦</span> Ask Relay</button>
+      <button id="askRelay" type="button" aria-haspopup="dialog">{{i-chat}}Ask Relay</button>
     </main>
     <dialog id="copilot" aria-labelledby="coTitle">
       <div class="coHead">
-        <div class="coMark" aria-hidden="true"><i>✦</i></div>
         <div><h2 id="coTitle">Relay Copilot</h2><small id="coScope"></small></div>
         <button type="button" id="coClear" aria-label="Clear questions">Clear</button>
-        <button type="button" data-close aria-label="Close copilot" autofocus>×</button>
+        <button type="button" data-close aria-label="Close copilot" autofocus>{{i-close}}</button>
       </div>
       <div class="coOptions">
         <span>Read only</span>
@@ -169,8 +166,8 @@
       <div id="coLog" role="log" aria-live="polite" aria-label="Questions and answers"></div>
       <div id="coPicks" aria-label="Suggested questions"></div>
       <form id="coForm">
-        <input id="coInput" aria-label="Ask Relay" placeholder="Ask about this desk…" required maxlength="320" autocomplete="off" />
-        <button class="button primary" aria-label="Ask question" id="coSend">↑</button>
+        <input id="coInput" aria-label="Ask Relay" placeholder="Ask about your cases" required maxlength="320" autocomplete="off" />
+        <button class="button primary" aria-label="Ask question" id="coSend">{{i-send}}</button>
       </form>
       <small class="coNote">Keep personal details out of questions.</small>
     </dialog>
@@ -181,7 +178,7 @@
       <form id="create">
         <h2 id="dialogTitle">New test shipment</h2>
         <p>Creates a failed delivery in the TMS sandbox. Relay writes to the customer at once, and you can answer from any phone.</p>
-        <label for="issue">What went wrong at the door</label>
+        <label for="issue">Reason for the missed delivery</label>
         <select id="issue"></select>
         <label for="lang">Customer's language</label>
         <select id="lang"></select>
@@ -219,7 +216,7 @@
         <select id="brandtone"><option value="friendly">Friendly</option><option value="concise">Concise</option></select>
         <label for="brandname">Name shown to customers</label>
         <input type="text" id="brandname" maxlength="60" autocomplete="off" />
-        <label for="brandphotos">Product pictures (web address, with {sku} where the SKU goes)</label>
+        <label for="brandphotos">Product photo address (use {sku} in place of the SKU)</label>
         <input type="text" id="brandphotos" inputmode="url" maxlength="300" autocomplete="off" spellcheck="false" placeholder="https://images.example.com/{sku}.jpg" />
         <fieldset id="brandactions"></fieldset>
         <fieldset id="brandlangs"></fieldset>

@@ -8,7 +8,7 @@
     silent: "No replies|जवाब नहीं मिला|Reply nahi aaya|பதில் இல்லை",
     performance: "Desk stats|कितने केस हैं?|Kitne resolved?|எத்தனை பதிவுகள்?",
     message: "Explain last message|अंतिम संदेश समझाएँ|Last message samjhao|கடைசி செய்தி என்ன?",
-    cost: "Cost per rescue|खर्च कितना है?|Kitne paise bache?|செலவு என்ன?",
+    cost: "Cost per rescued shipment|हर बचाई गई डिलीवरी का खर्च|Har rescue ka kharcha|மீட்கப்பட்ட ஒரு டெலிவரிக்கான செலவு",
     guide: "Select a shipment to see why delivery failed. Use Take over to reply. Check in TMS verifies the latest result.|केस चुनें। Take over से जवाब दें। Check in TMS से नतीजा जाँचें।|Case chunein. Take over karein. Check in TMS se result dekhein.|ஒரு பதிவைத் தேர்ந்தெடுக்கவும். Take over மூலம் உதவவும். Check in TMS மூலம் முடிவைப் பார்க்கவும்.",
     period: "Only all-time desk totals are available here. Choose Desk stats to see them.|यहाँ सिर्फ कुल आँकड़े हैं।|Sirf all-time stats hain.|மொத்த புள்ளிவிவரங்கள் மட்டுமே உள்ளன.",
     readonly: "I can explain a case. Changes require confirmation on the desk.|बदलाव के लिए डेस्क इस्तेमाल करें।|Changes desk se karein.|மாற்றங்களுக்கு டெஸ்க்கைப் பயன்படுத்தவும்.",
@@ -20,7 +20,8 @@
     verified_reattempts: "Verified reattempts|दोबारा डिलीवरी तय|Reattempts booked|மறுமுயற்சி உறுதி",
     delivered: "Delivered after NDR|बाद में डिलीवर हुए|Baad mein delivered|பின்னர் வழங்கப்பட்டவை",
     returns: "Returns|वापसी|Returns|திரும்பியவை",
-    unknown: "Cost per rescue is unavailable. It requires actual costs and confirmed deliveries.|खर्च और डिलीवरी की पुष्टि चाहिए।|Cost aur confirmed deliveries chahiye.|செலவும் உறுதியான டெலிவரியும் தேவை.",
+    unknown: "There is no booked delivery to work out a cost from yet.|अभी कोई डिलीवरी तय नहीं हुई है, इसलिए खर्च नहीं बता सकते।|Abhi koi delivery book nahi hui, isliye kharcha nahi bata sakte.|இன்னும் எந்த டெலிவரியும் பதிவாகவில்லை. அதனால் செலவைக் கணக்கிட முடியாது.",
+    estimate: "This is an estimate from messages, model use and your team’s time. An open booking counts as 70% delivered.|यह अनुमान है: संदेश, मॉडल और टीम के समय का खर्च। तय डिलीवरी को 70% गिना गया है।|Yeh estimate hai: messages, model aur team ka time. Booked delivery 70% gini gayi hai.|இது ஒரு மதிப்பீடு: செய்திகள், மாடல், குழுவின் நேரம். பதிவான டெலிவரி 70% எனக் கணக்கிடப்படுகிறது.",
     CUSTOMER_NOT_REACHABLE: "The courier couldn’t reach the customer.|ग्राहक से संपर्क नहीं हुआ।|Customer se contact nahi hua.|வாடிக்கையாளரைத் தொடர்பு கொள்ள முடியவில்லை.",
     ADDRESS_ISSUE: "The courier flagged an address problem.|पते में समस्या थी।|Address mein issue tha.|முகவரியில் சிக்கல் இருந்தது.",
     COD_NOT_READY: "Cash was unavailable at delivery.|नकद तैयार नहीं था।|Cash ready nahi tha.|பணம் தயாராக இல்லை.",
@@ -56,22 +57,6 @@
     el.className = cls;
     return el;
   };
-  function artwork() {
-    const ns = "http://www.w3.org/2000/svg";
-    const art = document.createElementNS(ns, "svg");
-    art.setAttribute("viewBox", "0 0 400 100");
-    art.setAttribute("aria-hidden", "true");
-    art.classList.add("coWave");
-    for (let i=0; i<18; i++) {
-      const path=document.createElementNS(ns,"path");
-      const a=i*2.8;
-      path.setAttribute("d", "M-12 53 C90 "+(55-a)+" 106 "+(125-a*2.25)+" 194 "+(62-a/2)+" S298 "+(6+a*2)+" 416 50");
-      path.setAttribute("stroke", i<6 ? "#d43a74" : i<12 ? "#0d5c53" : "#ffffff");
-      path.setAttribute("opacity", ".6");
-      art.append(path);
-    }
-    return art;
-  }
   function bubble(str, mine=false) {
     const el = make("article",str,mine ? "coMe" : "");
     log.append(el);
@@ -81,7 +66,11 @@
   }
   function render(d) {
     if (d.metrics) {
-      if (d.topic === "cost") return d.metrics.cost == null ? t("unknown") : t("cost")+" · ₹"+d.metrics.cost;
+      if (d.topic === "cost") {
+        const { cost, estimate } = d.metrics;
+        if (cost == null && estimate == null) return t("unknown");
+        return t("cost") + " · ₹" + (cost ?? estimate) + (cost == null ? "\n" + t("estimate") : "");
+      }
       return ["total","resolved","verified_reattempts","delivered","returns"].map(k=>t(k)+" · "+d.metrics[k]).join("\n");
     }
     if (d.count !== undefined) return (d.topic === "silent" ? t("quiet") : t("waiting"))+" · "+d.count;
@@ -104,18 +93,17 @@
     if (log.querySelector(".coHello")) log.replaceChildren();
     bubble(q,true);
     const el = bubble("Checking the desk…");
-    const pulse = move() && gsap.to(".coMark i",{rotation:180,repeat:-1,ease:"power2.inOut",duration:1.1});
     try {
       const d = await request(ops+"copilot",{body:{question:q,conversation_id:cid || null},signal:controller.signal});
       if (pending !== controller || cid !== lastCase) return;
       el.textContent = render(d);
       for (const row of d.links) {
-        const b = make("button","••"+row.tail+" · "+(t(row.reason)||"Open shipment")+" →");
+        const b = make("button","••"+row.tail+" · "+(t(row.reason)||"Open shipment"));
         b.onclick = () => {box.close(); showTab("all"); open_(row.cid);};
         el.append(b);
       }
-      const source = d.step ? "Shipment record" : d.count !== undefined ? "Queue · up to 5 shown" : d.metrics ? "All desk cases" : "Desk guide";
-      el.append(make("small",(d.model ? "GPT-OSS 20B" : "Local")+" · "+source));
+      const source = d.step ? "the shipment record" : d.count !== undefined ? "the queue, up to 5 shown" : d.metrics ? "all desk cases" : "the desk guide";
+      el.append(make("small","From "+source+(d.model ? ". Question read by GPT-OSS 20B" : "")));
       enter(el, {transform:"translateY(5px)"});
     } catch {
       el.textContent = "Unable to check the desk. Please try again.";
@@ -124,7 +112,6 @@
       el.append(retry);
     } finally {
       clearTimeout(timer);
-      if (pulse) pulse.revert();
       if (pending === controller) {
         pending = null;
         lock(false);
@@ -136,14 +123,14 @@
     pending?.abort();
     pending = null;
     input.value = "";
-    log.replaceChildren(artwork(),make("div",t("welcome"),"coHello"));
+    log.replaceChildren(make("div",t("welcome"),"coHello"));
     picks.replaceChildren();
     const highlight = cid ? ["case","priority","message"] : ["priority","performance","silent"];
     for (const k of [...highlight,...(cid ? ["silent","performance","cost"] : ["cost","guide"])]) {
       const q = k==="guide" ? "How to use the demo" : t(k);
       const tile = highlight.includes(k);
       const b = make("button",q,tile?"coTile":"");
-      if (tile) b.append(make("span","", "coArrow"));
+      if (tile) b.insertAdjacentHTML("beforeend",icon("i-more"));
       b.onclick = () => ask(q);
       (tile ? log : picks).append(b);
     }
@@ -179,11 +166,10 @@
     if (wide.matches) input.focus();
     if (move()) {
       motion = gsap.timeline({defaults:{ease:"power3.out",clearProps:"transform,opacity"}});
-      motion.from(box,{y:22,scale:.94,opacity:0,duration:.36});
+      motion.from(box,{y:16,scale:.98,opacity:0,duration:.3});
       const cards = log.querySelectorAll(".coTile");
       if (cards.length) {
-        motion.from(cards,{y:12,opacity:0,duration:.29,stagger:.055},.1)
-          .from(".coWave path",{scaleY:.2,transformOrigin:"50% 50%",stagger:.018,duration:.64},.05);
+        motion.from(cards,{y:8,opacity:0,duration:.26,stagger:.04},.08);
       }
     }
   }
@@ -198,9 +184,6 @@
   box.addEventListener("close",()=>{
     motion?.progress(1).kill();
     if (pending) reset();
-  });
-  $("askRelay").addEventListener("pointerenter",()=>{
-    if (move()) gsap.fromTo("#askRelay span",{rotation:0},{rotation:180,duration:.5,ease:"power3.out",overwrite:true});
   });
   new MutationObserver(() => {
     if ($("main").hidden) { if (box.open) box.close(); reset(); }

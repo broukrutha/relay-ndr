@@ -4,7 +4,7 @@ let brandData = null;
 const hours = Array.from({ length: 24 }, (_, h) => [h, String(h).padStart(2, "0") + ":00"]);
 for (const id of ["brandfrom", "brandto"])
   $(id).innerHTML = hours.map(([h, t]) => '<option value="' + h + '">' + t + "</option>").join("");
-const actionNames = { reattempt: "Re-attempt delivery", address: "Correct the address", prepaid: "Switch to prepaid", rto: "Return to origin" };
+const actionNames = { reattempt: "Reschedule delivery", address: "Change the address", prepaid: "Switch to prepaid", rto: "Return to seller" };
 function brandFill() {
   const item = brandData.items.find((b) => b.brand === $("brandpick").value);
   if (!item) return;

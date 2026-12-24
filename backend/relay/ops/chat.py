@@ -58,12 +58,12 @@ def place(vault: Vault, ndr: Ndr, actions: list[Action]) -> str | None:
     return " ".join(str(address[part]) for part in ("city", "pincode") if address.get(part)) or None
 
 
-def shipment(engine: Engine, ndr: Ndr, actions: list[Action], brand: BrandSetting | None) -> dict[str, Any]:
+def shipment(engine: Engine, conv: Conversation, ndr: Ndr, actions: list[Action], brand: BrandSetting | None) -> dict[str, Any]:
     return {
         "awb": ndr.awb,
         "brand": ndr.brand,
         "item": ndr.item,
-        "items": parcel.items(ndr, brand.photos if brand else None),
+        "items": parcel.items(ndr, brand.photos if brand else None, demo=conv.channel == "demo"),
         "prepaid": (ndr.payment_mode or "").upper() == "PREPAID",
         "cod_amount": ndr.cod_amount if (ndr.payment_mode or "").upper() == "COD" else None,
         "reason": ndr.reason_code,
@@ -94,7 +94,7 @@ def chat_view(session: Session, engine: Engine, conv: Conversation) -> dict[str,
         "agent": {"online": desk["online"], "typing": desk["typing"]} if with_team else None,
         "read": read,
         "choices": choices(conv, last_said(session, conv.id), ist_now(clock)),
-        "shipment": shipment(engine, ndr, list(actions), brand),
+        "shipment": shipment(engine, conv, ndr, list(actions), brand),
         "courier": parcel.courier(engine.vault, ndr),
         "delivery": delivery(ndr, list(actions)),
         "messages": [

@@ -14,7 +14,7 @@ Run it on the deployment. Open [the app](https://relay-ndr.vercel.app/) in a nar
 | 0:45 | Customer: `haan` → desk timeline | "One confirmed proposal, one stored idempotency key, one TMS write. The timeline shows the TMS entry carrying our `RL-…` reference." |
 | 1:10 | App → **Add a test order** → *Address was not complete*, language *Hindi* → chat. Customer: `फ्लैट 9, टेस्ट रोड, पिन 11004` | "A five-digit PIN is refused locally in Hindi, and nothing goes to the courier. A six-digit PIN is checked against the TMS pincode service before we propose the address." |
 | 1:40 | Terminal: `pytest tests/integration/test_writeback.py -k commit_then_500 -v` | "The TMS applied the booking and the reply was lost. Relay marks it uncertain, checks the timeline for its own reference after a restart and finds the booking. It never sends a second one." |
-| 2:10 | Same chat, customer: `किसी इंसान से बात करनी है` → desk, **Needs action** → **Correct address** → fill in the four fields → **Save address** | "The customer asked for a person, so the case is first in the queue with the reason. The operator makes the change through the same single write. Relay tells the customer in Hindi, and the phone shows it at once." |
+| 2:10 | Same chat, customer: `किसी इंसान से बात करनी है` → desk, **Needs action** → **Change address** → fill in the four fields → **Save address** | "The customer asked for a person, so the case is first in the queue with the reason. The operator makes the change through the same single write. Relay tells the customer in Hindi, and the phone shows it at once." |
 | 2:35 | Customer: `STOP` | "STOP is immediate. Unsent writes are cancelled, the opt-out is recorded in the TMS and nothing more is sent, including reminders." |
 
 ## Incident: a wrong booking
@@ -36,16 +36,23 @@ Run it on the deployment. Open [the app](https://relay-ndr.vercel.app/) in a nar
 
 ## Cost model
 
-Relay computes cost per rescue only from figures you supply. It never estimates one. The desk divides `RELAY_TOTAL_COST_INR` by shipments that the TMS **confirms delivered** after an NDR. A booking alone is not a rescue. With no confirmed deliveries the desk shows the cost as unavailable rather than dividing by zero.
+The desk shows **Cost per rescued shipment** under **Pilot targets**, and the Copilot answers it. Until you enter your real spend it is an estimate, and it says so.
 
-| Component | In this build | What to enter |
+**Estimate** = (messages × message price + model tokens × token price + cases with a person × desk time) ÷ (deliveries the TMS confirmed + 70% of the re-attempts still open). Every chat counts, also those that end without a booking.
+
+| Part | Price used | Where it comes from |
 | --- | --- | --- |
-| Language model | `offline-rules`: no model calls. With `MODEL_MODE=sarvam`, only messages the rules cannot read call the model: at most 8 per chat and `RELAY_MODEL_DAILY_LIMIT` (500) in 24 hours. Each call is on the case record with its tokens. | The provider's invoice for the period |
-| Messaging channel | Web chat link only. WhatsApp and voice are not connected. | Per-conversation channel fees once a channel exists |
-| Infrastructure | One Vercel function and one Neon database, or one container and PostgreSQL | Plan fees for the period |
-| Human desk time | Escalations, takeovers and replies are all on the timeline | Desk minutes on Relay cases × loaded cost per minute |
+| Message to the customer | ₹0.145 | A WhatsApp utility message in India, the higher of two published resale prices ([₹0.145](https://m.aisensy.com/blog/whatsapp-pricing-update-october-2026/), others list ₹0.115), before GST. Check it against Meta's own rate card. The web chat in use today costs nothing per message |
+| Language model | ₹25 per million tokens | Sarvam 105B, [price of output tokens](https://docs.sarvam.ai/api/pricing), used for all tokens. Input is cheaper |
+| Case with a person | ₹6 | **An assumption:** three minutes at ₹2 a minute. Replace it with your own figure |
+| Open re-attempt | 70% of a delivery | The brief's target. **An assumption** until outcomes are in |
+| Hosting | Not included | A fixed monthly fee, not a cost per case |
 
-Compare against the ₹10 threshold only for a mature cohort, where every shipment has a final TMS status. To measure incremental rescues, compare that cohort with a matched control group handled the current way.
+**On the 300 sample conversations:** 831 messages (₹120) and 47 cases with a person (₹282) for 97 re-attempts, 68 of them assumed delivered: **₹5.93 per rescued shipment**, against a limit of ₹10. Corrected addresses and switches to prepaid also rescue shipments but are left out of the count. At six minutes per case the figure is ₹10.08, so the desk's time decides it, not messages or the model. Run it with `RELAY_SAMPLE_FILE=<the file> pytest -s tests/test_replay.py`.
+
+**Actual cost.** Set `RELAY_TOTAL_COST_INR` to the spend for the same cases. The desk then divides it by the deliveries the TMS confirmed and shows that figure instead.
+
+Judge the ₹10 limit only when every shipment in the group has a final status. To know how many deliveries Relay added, compare with a matched group handled the old way.
 
 ## Day-one tradeoffs
 

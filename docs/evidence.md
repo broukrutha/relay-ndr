@@ -14,11 +14,29 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | M4 Write-back and timeline | **PASS** | Each of the 32 ended with at most one write of each kind in the TMS. The desk shows every step |
 | M5 Operations console | **PASS** | Live: 37 / 37 buttons, filters, chat view, takeover, figures. "Rescued" stays empty until the TMS reports a final outcome. No sandbox shipment was reported as delivered in these runs |
 | M6 Safety | **PASS** | Live: STOP silent afterwards, no refund promised, nothing written for abuse or an attack on the instructions. Masking: `pytest tests/integration/test_privacy.py tests/integration/test_model_reading.py` |
-| G1 Evaluation and cost | **PASS**, cost **BLOCKED** | 300 / 300 sample conversations, used during development. Cost per rescue needs real spend and real deliveries |
+| G1 Evaluation and cost | **PASS**, cost is an **estimate** | 300 / 300 sample conversations, used during development. Estimated ₹5.93 per rescued shipment on the same set. The real figure needs real spend and real deliveries |
 | G2 Brand settings | **Live FAIL in part, branch PASS** | Live: the brand's own name is used and settings can be saved and reset. With prepaid switched off, the live site still offered it and went to a person only after the yes; nothing wrong reached the TMS. Branch: not offered, 6 / 6 on the real sandbox. Languages, reminder time and quiet hours: `pytest tests/integration/test_brand_settings.py` |
 | Bonus: PIN code check | **PASS** | Checked with the TMS before an address is offered |
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
 | Bonus: voice call to people who do not reply | **UNTESTED** | Not built. Voice notes and read-aloud work in the chat. Calling needs a phone service, consent and approval |
+
+## Plainer design and cost per rescue (run on 2026-12-24)
+
+Run on a local server with the real TMS sandbox, 05:50 to 06:35 UTC.
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **3,238 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
+| **Live TMS sandbox** | `python ../tools/live_sandbox_check.py --tms https://d2fx6o52qv8n2b.cloudfront.net` | **13 / 13 scenarios** |
+| 32 customers through the evaluator routes, then the TMS | Local script | **32 / 32** |
+| Brand settings, real TMS sandbox | Local script | **6 / 6** |
+| Cost per rescued shipment | `pytest tests/integration/test_cost.py`, and `RELAY_SAMPLE_FILE=<the file> pytest -s tests/test_replay.py` | 4 tests pass. On the 300 samples: 831 messages, 47 cases with a person, 97 re-attempts: **₹5.93, an estimate** ([prices and assumptions](runbook.md#cost-model)) |
+| Order page and chat | Playwright Chromium | **25 / 25**, and 10 / 10 when things go wrong. 14 languages at four widths, 320 to 1,280 px, nothing over the edge |
+| Desk, live chat, alerts, Copilot | Playwright Chromium | Buttons **37** and **40** (phone), two windows **19**, order card **19** and **6**, alerts **15**, finished cases **15**, Copilot **11**, languages **78**, all passed |
+| Accessibility | axe-core on six views, phone and computer | No violations, after one on the order page was fixed |
+| Work per frame | Chromium metrics, computer size | Under 0.7 ms of main-thread work per frame. **Not measured on a real 120 Hz screen** |
+| Conversation fuzzing in 14 languages | `RELAY_FUZZ_RUNS=40 RELAY_FUZZ_TURNS=14`, seeds 251226, 261226, 271226 and 281226 | **160 / 160** |
+| Secrets | Search of every commit on every branch for key formats, `.env` files and private data | None. Only test placeholders |
 
 ## The customer's app (run on 2026-12-24)
 
@@ -235,7 +253,7 @@ An earlier full run passed 8 of 9 scenarios. The sandbox injected a 500 on the P
 | Ops (15) | Desk: queue, filters, transcript, timeline, takeover, metrics | API tests above; browser smoke above | PASS (local) |
 | | Brand configuration that changes behaviour (actions, languages, name, reminder delay, quiet hours) | `tests/integration/test_brand_settings.py` (7 of its tests fail on the previous engine) | PASS |
 | | An operator can finish a case: book, correct the address, switch to prepaid, return, ask the TMS again, mark done | `tests/integration/test_desk_actions.py`; live scenarios "operator on the desk" | PASS (fake TMS and **live**) |
-| | Order picture, amount, destination, steps and delivery person in the chat and on the desk | `tests/integration/test_order_card.py`, `tests/unit/test_parcel.py` | PASS. The TMS sends no picture and no courier, so a drawing or the brand's picture is shown and an operator names the person |
+| | Order picture, amount, destination, steps and delivery person in the chat and on the desk | `tests/integration/test_order_card.py`, `tests/unit/test_parcel.py` | PASS. The TMS sends no picture and no courier, so a parcel icon or the brand's picture is shown and an operator names the person |
 | | Two operators, or an operator and the customer, never make two bookings | `test_desk_actions.py`; the fuzzer presses operator buttons at random | PASS |
 | | Relay answers again after hand back | `test_desk_actions.py` | PASS |
 | | Pages update live; typing, read marks, who is there; one database reader for eighty open chats | `tests/integration/test_live.py`; browser runs above | PASS |

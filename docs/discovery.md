@@ -40,7 +40,7 @@ Compare similar brands, reasons and attempt numbers with a manual-call control u
 - Target RTO below 24%. Divide returns by unique NDR shipments with a final status. Track pending shipments alongside the rate.
 - Target over 70% reattempt success. Divide deliveries following verified bookings by all verified bookings, including pending ones.
 - Aim for first outreach within 30 minutes and median verified resolution under two hours from the failed attempt. Track replies separately from outreach.
-- Divide messaging, model, infrastructure and operator costs by confirmed rescues. Flag above ₹10. Report unavailable when none are confirmed. Delivery after contact alone does not establish incremental impact.
+- Divide messaging, model, infrastructure and operator costs by confirmed rescues. Flag above ₹10. Until deliveries are confirmed, show an estimate with its assumptions. Delivery after contact alone does not establish incremental impact.
 
 ## Week one
 

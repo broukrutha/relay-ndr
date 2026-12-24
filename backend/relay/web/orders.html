@@ -4,14 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <title>My orders · Dellivery</title>
-    <meta name="description" content="Track your Dellivery parcels, choose a new delivery time, correct an address or chat with the delivery team." />
-    <meta name="theme-color" content="#08433c" />
+    <meta name="description" content="Track your Dellivery parcels, choose a new delivery time, change the address or chat with the delivery team." />
+    <meta name="theme-color" content="#ffffff" />
     <link rel="manifest" href="/assets/relay.webmanifest?v={{version}}" />
     <link rel="apple-touch-icon" href="/assets/icon-192.png?v={{version}}" />
     <link rel="icon" href="/assets/icon-192.png?v={{version}}" />
-    <link rel="preload" href="/assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/assets/fonts/gloock.woff2" as="font" type="font/woff2" crossorigin />
-    <link id="drawings" rel="prefetch" as="image" href="/assets/products.svg?v={{version}}" />
+    <link rel="preload" href="/assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/assets/fonts.css?v={{version}}" />
     <link rel="stylesheet" href="/assets/base.css?v={{version}}" />
     <link rel="stylesheet" href="/assets/order.css?v={{version}}" />
@@ -21,14 +19,14 @@
     {{icons}}
     <aside id="demo" aria-label="Demo account">
       <div class="inner">
-        <p><b>Demo account.</b> <span>Sample orders, no real parcels.</span></p>
+        <p><b>Demo<i> account</i></b> <span>Sample orders, no real parcels.</span></p>
         <select id="add" aria-label="Add a test order">
           <option value="">Add a test order</option>
-          <option value="CUSTOMER_NOT_REACHABLE">Nobody answered the door</option>
-          <option value="FUTURE_DELIVERY_REQUESTED">Asked for a later day</option>
-          <option value="ADDRESS_ISSUE">Address was not complete</option>
-          <option value="COD_NOT_READY">Cash was not ready</option>
-          <option value="CUSTOMER_REFUSED">Parcel was refused</option>
+          <option value="CUSTOMER_NOT_REACHABLE">The customer could not be reached</option>
+          <option value="FUTURE_DELIVERY_REQUESTED">The customer asked for a later day</option>
+          <option value="ADDRESS_ISSUE">The address was incomplete</option>
+          <option value="COD_NOT_READY">The cash was not ready</option>
+          <option value="CUSTOMER_REFUSED">The parcel was refused</option>
         </select>
         <a href="/desk">Operations desk</a>
       </div>
@@ -57,17 +55,14 @@
         </section>
         <article id="order" aria-labelledby="state" tabindex="-1" hidden>
           <a class="quiet" id="back" href="#">{{i-back}}<span data-t="my_orders"></span></a>
-          <div class="where">
-            <div id="front" data-slot="missed">
-              <i class="light missed"></i><i class="light morning"></i><i class="light afternoon"></i><i class="light evening"></i>
-              <i class="dado"></i><i class="pavement"></i>
-              {{doorway}}
-              <div class="news" role="status"><span id="label"></span><h1 id="state"></h1></div>
-            </div>
-            <section class="sheet" id="progress"></section>
-          </div>
-          <div class="todo">
-            <section class="sheet" id="product"></section>
+          <div class="main">
+            <section class="sheet" id="summary">
+              <div class="news" role="status">
+                <span id="mark" aria-hidden="true"></span>
+                <div><span id="label"></span><h1 id="state"></h1><p id="why" hidden></p></div>
+              </div>
+              <div id="product"></div>
+            </section>
             <p id="note" hidden></p>
             <div id="changes">
               <details data-change="reattempt">
@@ -113,12 +108,16 @@
                 </form>
               </details>
             </div>
-            <a id="talk" data-relay-chat>{{i-chat}}<span><strong data-t="chat_with_us"></strong><small data-t="chat_text"></small></span><b id="unread" hidden></b></a>
+          </div>
+          <div class="side">
+            <a id="talk" data-relay-chat>{{i-chat}}<span><strong data-t="chat_with_us"></strong><small data-t="chat_text"></small></span><b id="unread" hidden></b>{{i-more}}</a>
+            <section class="sheet" id="progress"></section>
             <section class="sheet" id="about"></section>
           </div>
         </article>
       </main>
     </div>
+    <footer id="credits">Sample product photos: <a href="/assets/goods/CREDITS.txt">credits and licence</a></footer>
     <div id="toast" role="status" hidden></div>
     <script type="application/json" id="languageList">{{languages}}</script>
     <script type="application/json" id="words" data-version="{{version}}">{{words}}</script>

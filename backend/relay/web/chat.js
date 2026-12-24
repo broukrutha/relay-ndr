@@ -133,8 +133,6 @@ function parcel() {
       courierRow(chat),
   );
   draw($("details"), goodsList(chat) + stepList(chat, t("step_choose")) + factRows(chat));
-  /* The wall behind the order takes the light of the agreed slot. A payment switch or a return has none. */
-  $("light").dataset.slot = d.slot || (d.state === "delivered" ? "morning" : "missed");
   if (changed && answered) enter($("parcel"), { opacity: 0.35, transform: "none" });
 }
 function unfold(open) {

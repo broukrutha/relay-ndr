@@ -1,5 +1,5 @@
 /* My orders: a list, and one order at a time. A phone app first; on a computer
-   the order has its front door on one side and what to do on the other. */
+   the order has what to do on one side, and its history and details beside it. */
 html {
   overflow-y: scroll; /* the list and an order are as wide */
 }
@@ -19,72 +19,90 @@ select,
 .chips span {
   font-family: "Relay Names", "Relay", system-ui, sans-serif;
 }
+/* Not a part of the app: whose orders these are, and the way to the desk. */
 #demo {
-  background: var(--night);
-  color: #c3dcd5;
-  font-size: 14px;
+  background: var(--ink);
+  color: #c9ced6;
+  font-size: 13.5px;
 }
 #demo .inner {
   gap: 18px;
-  min-height: 42px;
+  min-height: 40px;
 }
 #demo p {
   flex: 1;
   white-space: nowrap;
 }
 #demo b {
+  margin-inline-end: 6px;
   color: #fff;
   font-weight: 600;
+}
+#demo i {
+  font-style: normal;
 }
 #demo :is(a, select) {
   flex: none;
   color: #fff;
 }
 #demo select {
-  width: 150px;
+  width: 148px;
   min-height: 32px;
   padding: 0 4px;
   border: 0;
-  background: var(--night);
+  background: var(--ink);
   font: inherit;
   text-decoration: underline;
   text-underline-offset: 0.2em;
   cursor: pointer;
 }
+#demo :focus-visible {
+  outline-color: #fff;
+}
 header {
-  background: var(--door-deep);
-  color: #fff;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
 }
 header .inner {
   gap: 24px;
-  min-height: 68px;
+  min-height: 64px;
 }
-header :focus-visible,
-#demo :focus-visible {
-  outline-color: var(--wall);
+header .brand {
+  min-height: 44px;
+}
+header .brand svg {
+  color: var(--brand);
 }
 #find {
   display: flex;
   flex: 1;
+  min-width: 0;
   max-width: 420px;
   margin-inline-start: auto;
-  border-radius: 22px;
-  background: #fff;
-  color: var(--ink);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--bench);
+  transition:
+    background-color 0.16s,
+    border-color 0.16s;
+}
+#find:focus-within {
+  border-color: var(--brand);
+  background: var(--paper);
 }
 #number {
   flex: 1;
   min-width: 0;
   min-height: 42px;
-  padding-inline: 18px 4px;
+  padding-inline: 14px 4px;
   border: 0;
-  border-radius: 22px;
+  border-radius: var(--radius);
   background: none;
   font-size: 16px;
-  outline-offset: -2px;
+  outline: none; /* the whole field shows it */
 }
 #number::placeholder {
-  color: #56655f;
+  color: var(--ink-soft);
 }
 #number::-webkit-search-cancel-button {
   display: none;
@@ -95,13 +113,10 @@ header :focus-visible,
   width: 46px;
   padding: 0;
   border: 0;
-  border-radius: 22px;
+  border-radius: var(--radius);
   background: none;
-  color: var(--door-deep);
+  color: var(--ink-soft);
   cursor: pointer;
-}
-#find :focus-visible {
-  outline-color: var(--door);
 }
 #language {
   field-sizing: content;
@@ -110,34 +125,37 @@ header :focus-visible,
   padding: 0 6px;
   border: 0;
   border-radius: var(--radius);
-  background: var(--door-deep);
-  color: #fff;
+  background: var(--paper);
+  font-size: 15px;
   font-weight: 500;
   cursor: pointer;
 }
 #lost {
   padding: 7px 16px;
-  background: var(--yellow);
-  color: var(--yellow-ink);
+  background: var(--warn-wash);
+  color: var(--warn);
   font-size: 14px;
   text-align: center;
 }
 main {
   max-width: 1080px;
   margin: 0 auto;
-  padding: 0 16px calc(56px + env(safe-area-inset-bottom));
-}
-h1 {
-  font-family: var(--display);
+  padding: 0 16px 24px;
 }
 h1:focus,
 #order:focus {
   outline: none;
 }
+.sheet,
+#orders li,
+#changes,
+#talk {
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
 .sheet {
   padding: 18px;
-  border-radius: 20px;
-  background: var(--paper);
+  border-radius: var(--card);
 }
 
 /* ---- The list ---- */
@@ -146,18 +164,18 @@ h1:focus,
   margin: 0 auto;
 }
 #listTitle {
-  padding: 30px 0 18px;
-  font-size: 38px;
-  line-height: 1.15;
+  padding: 28px 0 16px;
+  font-size: 26px;
+  line-height: 1.25;
 }
 #missing,
 #trouble,
 #note {
   margin-bottom: 14px;
   padding: 13px 18px;
-  border-radius: 16px;
-  background: var(--yellow);
-  color: var(--yellow-ink);
+  border-radius: 12px;
+  background: var(--warn-wash);
+  color: var(--warn);
 }
 #trouble {
   display: flex;
@@ -165,37 +183,28 @@ h1:focus,
   justify-content: space-between;
   gap: 16px;
 }
+#orders {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
 #orders li {
-  background: var(--paper);
-}
-#orders li + li {
-  border-top: 1px solid var(--line);
-}
-#orders li:first-child,
-#orders .act + li:not(.act) {
-  border-radius: 20px 20px 0 0;
-}
-#orders li:last-child {
-  border-radius: 0 0 20px 20px;
-}
-#orders li:only-child,
-#orders .act + li:last-child {
-  border-radius: 20px;
+  border-radius: var(--card);
 }
 #orders a {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 16px 18px;
+  padding: 16px;
   border-radius: inherit;
   color: inherit;
   text-decoration: none;
   outline-offset: -3px;
 }
 #orders .photo {
-  width: 72px;
-  height: 72px;
-  border-radius: 14px;
+  align-self: flex-start;
+  width: 76px;
+  height: 76px;
 }
 #orders .words {
   flex: 1;
@@ -206,20 +215,18 @@ h1:focus,
 }
 #orders .label {
   width: fit-content;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
 }
 #orders strong {
-  overflow: hidden;
-  font-size: 17px;
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.35;
 }
 #orders .line {
   margin: 0;
-  color: #2f3b35;
+  font-size: 15px;
 }
 #orders small {
+  margin-top: 2px;
   color: var(--ink-soft);
   font-size: 14px;
 }
@@ -230,49 +237,36 @@ h1:focus,
 [dir="rtl"] #orders a > .icon {
   transform: rotate(90deg);
 }
-#orders b {
+#orders b,
+#unread {
   display: inline-block;
   min-width: 22px;
   margin-inline-start: 6px;
   padding: 0 6px;
   border-radius: 11px;
-  background: var(--pink-ink);
+  background: var(--bad);
   color: #fff;
   font-size: 13px;
   font-weight: 600;
+  line-height: 22px;
   text-align: center;
 }
 @media (hover: hover) {
-  #orders a:hover strong {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
+  #orders li {
+    transition: border-color 0.16s;
   }
-}
-/* An order that waits for the customer stands on the marigold wall. */
-#orders li.act {
-  margin-bottom: 14px;
-  border: 0;
-  border-radius: 20px;
-  background: radial-gradient(130% 160% at 6% 0, #fff1b8, #fbd166 46%, #f6bd45);
+  #orders li:hover {
+    border-color: var(--field);
+  }
 }
 #orders .act a {
   flex-wrap: wrap;
 }
-#orders .act small {
-  color: #413713;
-}
-#orders .act .photo {
-  background: #fffaf0;
-}
-#orders .ghost {
-  height: 104px;
-}
-.ghost i {
+#orders .ghost i {
   display: block;
-  height: 72px;
-  margin: 16px 18px;
-  border-radius: 14px;
-  background: linear-gradient(var(--bench), var(--bench)) no-repeat 0 0 / 72px 72px, linear-gradient(var(--bench), var(--bench)) no-repeat 88px 12px / 46% 18px, linear-gradient(var(--bench), var(--bench)) no-repeat 88px 42px / 62% 14px;
+  height: 76px;
+  margin: 16px;
+  background: linear-gradient(var(--bench), var(--bench)) no-repeat 0 0 / 76px 76px, linear-gradient(var(--bench), var(--bench)) no-repeat 92px 12px / 46% 18px, linear-gradient(var(--bench), var(--bench)) no-repeat 92px 44px / 62% 14px;
   animation: wait 1.4s infinite alternate ease-in-out;
 }
 [dir="rtl"] .ghost i {
@@ -290,184 +284,97 @@ h1:focus,
 /* ---- One order ---- */
 #order {
   display: grid;
-  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
 }
 #back {
   justify-self: start;
   min-height: 44px;
-  margin: 8px 0 -8px -6px;
+  margin: 8px 0 -6px -6px;
   font-size: 15px;
   text-decoration: none;
 }
 [dir="rtl"] #back .icon {
   transform: scaleX(-1);
 }
-.where,
-.todo {
+.main,
+.side {
   display: grid;
   align-content: start;
-  gap: 14px;
+  gap: 12px;
   min-width: 0;
 }
-/* The customer's front door, in the light of the chosen part of the day. */
-#front {
-  --tall: 268px;
-  position: relative;
-  min-height: 280px;
-  overflow: hidden;
-  border-radius: 20px;
-  background: #dfd3ae;
-}
-#front .light {
-  transition: opacity 0.9s cubic-bezier(0.45, 0, 0.55, 1);
-}
-#front[data-slot="missed"] .missed,
-#front[data-slot="morning"] .morning,
-#front[data-slot="afternoon"] .afternoon,
-#front[data-slot="evening"] .evening {
-  opacity: 1;
-}
-.dado,
-.pavement {
-  position: absolute;
-  right: 0;
-  left: 0;
-}
-.dado {
-  bottom: calc(var(--tall) * 0.105);
-  height: calc(var(--tall) * 0.205);
-  background: linear-gradient(var(--door), var(--door-deep));
-  box-shadow: inset 0 4px 0 #fff3d1, inset 0 9px 0 var(--door-deep);
-}
-.pavement {
-  bottom: 0;
-  height: calc(var(--tall) * 0.105);
-  background: linear-gradient(#cdb58a, #dcc69d);
-}
+/* Where the parcel is, before anything else. */
 .news {
-  position: relative;
-  width: 52%;
-  padding: 20px 0 calc(var(--tall) * 0.31 + 12px);
-  padding-inline-start: 20px;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding-bottom: 18px;
+}
+.news > div {
+  flex: 1;
+  min-width: 0;
+}
+#mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #eceef1;
+  color: #464e59;
+}
+#mark .icon {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2;
+}
+[data-state="missed"] #mark {
+  background: var(--bad);
+  color: #fff;
+}
+[data-state="missed"] #mark .icon {
+  width: 26px;
+  height: 26px;
+}
+[data-state="confirming"] #mark {
+  background: var(--warn-wash);
+  color: var(--warn);
+}
+:is([data-state="booked"], [data-state="delivered"]) #mark {
+  background: var(--brand);
+  color: #fff;
+}
+/* A change the courier accepted is ticked off once, as it happens. */
+#mark.fresh .icon {
+  stroke-dasharray: 24;
+  animation: tick 0.5s 0.12s both var(--settle);
+}
+@keyframes tick {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 #state {
-  margin-top: 10px;
-  font-size: 25px;
-  line-height: 1.2;
+  margin-top: 6px;
+  font-size: 21px;
+  line-height: 1.3;
 }
 [dir="rtl"] #state {
-  line-height: 1.7;
+  line-height: 1.8;
 }
-.scene {
-  position: absolute;
-  inset-inline-end: calc(var(--tall) * -0.12);
-  bottom: calc(var(--tall) * 0.033);
-  width: calc(var(--tall) * 620 / 720);
-  height: var(--tall);
+#why {
+  margin-top: 4px;
+  color: var(--ink-soft);
+  font-size: 15px;
 }
-.scene > svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.scene .rangoli {
-  inset: auto auto -2.5% 50%;
-  width: 62%;
-  height: auto;
-  margin-left: -31%;
-  transform: perspective(420px) rotateX(66deg);
-  transform-origin: 50% 100%;
-}
-.leaves {
-  position: absolute;
-  top: 36.39%;
-  left: 30.645%;
-  width: 38.71%;
-  height: 50.56%;
-  perspective: 900px;
-}
-.leaf {
-  position: absolute;
-  top: 0;
-  width: 50%;
-  height: 100%;
-  transition: transform 1.1s var(--settle);
-}
-.leaf.l {
-  left: 0;
-  transform-origin: 0 50%;
-}
-.leaf.r {
-  left: 50%;
-  transform-origin: 100% 50%;
-}
-[data-state="delivered"] .leaf.l {
-  transform: rotateY(68deg);
-}
-[data-state="delivered"] .leaf.r {
-  transform: rotateY(-68deg);
-}
-.slip {
-  position: absolute;
-  top: 34%;
-  left: 18%;
-  width: 62%;
-  overflow: visible;
-  transform: rotate(-5deg);
-  transform-origin: 45% 0;
-  transition:
-    transform 0.9s cubic-bezier(0.5, 0, 0.75, 0),
-    opacity 0.5s 0.35s;
-}
-#front:not([data-state="missed"]) .slip {
-  opacity: 0;
-  transform: translate(26%, 210%) rotate(38deg);
-}
-.shade {
-  opacity: 0;
-  transition: opacity 0.9s cubic-bezier(0.45, 0, 0.55, 1);
-}
-[data-slot="missed"] .shade.missed,
-[data-slot="morning"] .shade.morning,
-[data-slot="afternoon"] .shade.afternoon,
-[data-slot="evening"] .shade.evening {
-  opacity: 1;
-}
-.scene > .parcel {
-  inset: auto auto 7.6% 52%;
-  width: 23%;
-  height: auto;
-  opacity: 0;
-  transform: translateY(-14%);
-  transition:
-    transform 0.7s 0.3s var(--settle),
-    opacity 0.3s 0.3s;
-}
-.parcel-shadow {
-  position: absolute;
-  bottom: 6.8%;
-  left: 51%;
-  width: 24%;
-  height: 2.4%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(60 30 0 / 0.55), transparent);
-  opacity: 0;
-  transition: opacity 0.4s 0.5s;
-}
-[data-state="delivered"] :is(.parcel, .parcel-shadow) {
-  opacity: 1;
-  transform: none;
-}
-/* Another order is another door: it is simply there, without a change. */
-#front.still *,
-#front.still {
-  transition: none !important;
-}
-
 #product {
-  padding: 16px 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
 }
 .thing {
   display: flex;
@@ -475,34 +382,28 @@ h1:focus,
   gap: 16px;
 }
 .thing .photo {
-  width: 76px;
-  height: 76px;
-  border-radius: 14px;
+  width: 88px;
+  height: 88px;
 }
 .thing h2 {
-  font-size: 19px;
-  line-height: 1.3;
+  font-size: 17px;
+  letter-spacing: -0.012em;
+  line-height: 1.35;
 }
 .thing p {
   color: var(--ink-soft);
   font-size: 15px;
 }
 #product .courier {
-  margin-top: 14px;
-  padding-top: 14px;
-  border-color: var(--line);
-}
-#product .face {
-  margin: 0 20px;
-  background: var(--door-wash);
+  margin-top: 18px;
+  padding-top: 16px;
 }
 #note {
   margin: 0;
 }
 #changes {
   display: grid;
-  border-radius: 20px;
-  background: var(--paper);
+  border-radius: var(--card);
 }
 #changes details:not([hidden]) ~ details {
   border-top: 1px solid var(--line);
@@ -511,9 +412,9 @@ summary {
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: 58px;
+  min-height: 56px;
   padding: 7px 18px;
-  border-radius: 20px;
+  border-radius: var(--card);
   font-weight: 600;
   list-style: none;
   cursor: pointer;
@@ -526,10 +427,9 @@ summary span {
   flex: 1;
 }
 summary .icon {
-  color: var(--door);
+  color: var(--ink-soft);
 }
 summary .icon:last-child {
-  color: var(--ink-soft);
   transition: transform 0.36s var(--settle);
 }
 [open] > summary .icon:last-child {
@@ -538,7 +438,11 @@ summary .icon:last-child {
 #changes form {
   display: grid;
   gap: 16px;
-  padding: 4px 18px 20px;
+  padding: 2px 18px 18px;
+}
+#changes form > p:not(.bad) {
+  color: var(--ink-soft);
+  font-size: 15px;
 }
 fieldset {
   min-width: 0;
@@ -552,7 +456,8 @@ legend,
   margin-bottom: 7px;
   padding: 0;
   color: var(--ink-soft);
-  font-size: 14.5px;
+  font-size: 14px;
+  font-weight: 500;
 }
 .chips {
   display: grid;
@@ -577,14 +482,14 @@ legend,
   display: grid;
   align-content: center;
   justify-items: center;
-  min-height: 62px;
+  min-height: 48px;
   margin: 0;
   padding: 6px 4px;
-  border: 1.5px solid var(--line);
-  border-radius: 14px;
+  border: 1px solid var(--field);
+  border-radius: var(--radius);
   color: var(--ink);
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.35;
   text-align: center;
   transition:
@@ -592,42 +497,33 @@ legend,
     border-color 0.16s,
     color 0.16s;
 }
+#days span {
+  min-height: 60px !important;
+}
 .chips small {
   color: var(--ink-soft);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 400;
 }
-/* The light of that part of the day. */
-.chips i {
-  width: 22px;
-  height: 22px;
-  margin-bottom: 4px;
-  border-radius: 50%;
-}
-.chips .morning {
-  background: linear-gradient(#fff1b8 48%, #f3b43c 50%);
-}
-.chips .afternoon {
-  background: #f9b92c;
-}
-.chips .evening {
-  background: linear-gradient(#ee8f58 48%, #7f3f5c 50%);
-}
-.chips input:checked + span {
-  border-color: var(--door);
-  background: var(--door-wash);
-  color: var(--door-deep);
+#changes .chips input:checked + span {
+  border-color: var(--brand);
+  background: var(--brand-wash);
+  box-shadow: inset 0 0 0 1px var(--brand);
+  color: var(--brand-deep);
 }
 .chips input:checked + span small {
-  color: var(--door-deep);
+  color: var(--brand-deep);
 }
 .chips input:focus-visible + span {
-  outline: 2px solid var(--door);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
-.chips input:disabled + span {
-  opacity: 0.42;
+#changes .chips input:disabled + span {
+  border-color: var(--line);
+  background: var(--bench);
+  color: #9aa2ad;
   cursor: default;
+  text-decoration: line-through;
 }
 #changes label:not(.chips label) {
   display: block;
@@ -637,8 +533,8 @@ legend,
   width: 100%;
   min-height: 48px;
   padding: 0 14px;
-  border: 1px solid #a9b6ae;
-  border-radius: 12px;
+  border: 1px solid var(--field);
+  border-radius: var(--radius);
   background: var(--paper);
   font-size: 16px;
 }
@@ -655,57 +551,61 @@ legend,
 #changes .button {
   min-height: 48px;
   padding-block: 6px;
+  font-weight: 600;
   white-space: normal;
+}
+#changes .button.primary:disabled {
+  border-color: #eceef1;
+  background: #eceef1;
+  color: #666e7a;
+  opacity: 1;
 }
 #changes .busy {
   cursor: progress;
 }
 .button.stop {
-  border-color: var(--pink-ink);
-  color: var(--pink-ink);
+  border-color: var(--bad);
+  color: var(--bad);
 }
 #talk {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 15px 18px;
-  border-radius: 20px;
-  background: var(--door);
-  color: #fff;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: var(--card);
+  color: inherit;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.16s;
+  transition: border-color 0.16s;
 }
 #talk:hover {
-  background: var(--door-deep);
+  border-color: var(--field);
 }
-#talk > .icon {
-  width: 28px;
-  height: 28px;
+#talk > .icon:first-child {
+  width: 24px;
+  height: 24px;
+  color: var(--brand);
+}
+#talk > .icon:last-child {
+  color: var(--ink-soft);
+  transform: rotate(-90deg);
+}
+[dir="rtl"] #talk > .icon:last-child {
+  transform: rotate(90deg);
 }
 #talk span {
   flex: 1;
 }
 #talk :is(strong, small) {
   display: block;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 #talk strong {
-  font-size: 17px;
   font-weight: 600;
 }
 #talk small {
-  color: #cde8df;
-  font-size: 14.5px;
-}
-#unread {
-  min-width: 28px;
-  padding: 2px 8px;
-  border-radius: 14px;
-  background: var(--wall);
-  color: var(--ink);
-  font-weight: 600;
-  text-align: center;
+  color: var(--ink-soft);
+  font-size: 14px;
 }
 #progress .steps {
   margin: 0;
@@ -720,8 +620,17 @@ legend,
 #about dl > div:last-child {
   padding-bottom: 0;
 }
-[dir="rtl"] :is(#orders *, .thing p, .courier small, .goods small, .steps *, #talk *, #changes .chips span) {
+[dir="rtl"] :is(#orders *, .thing p, .courier small, .goods small, .steps *, #talk *, #why, #changes .chips span) {
   line-height: 1.85;
+}
+#credits {
+  padding: 0 16px calc(24px + env(safe-area-inset-bottom));
+  color: var(--ink-soft);
+  font-size: 13px;
+  text-align: center;
+}
+#credits a {
+  color: inherit;
 }
 
 /* The photo of a parcel travels between the list and its order. */
@@ -742,64 +651,41 @@ legend,
 
 @media (min-width: 860px) {
   #listTitle {
-    padding-top: 44px;
-    font-size: 46px;
+    padding-top: 40px;
+    font-size: 30px;
   }
   #orders a {
-    gap: 22px;
-    padding: 20px 24px;
+    gap: 20px;
+    padding: 20px;
+  }
+  #orders .photo {
+    width: 88px;
+    height: 88px;
   }
   #order {
-    grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
-    gap: 14px 22px;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 16px;
+  }
+  .main,
+  .side {
+    gap: 16px;
   }
   #back {
     grid-column: 1 / -1;
+    margin-top: 14px;
   }
-  .where {
-    position: sticky;
-    top: 16px;
-  }
-  #front {
-    --tall: 420px;
-    min-height: 440px;
-  }
-  .news {
-    width: 48%;
-    padding-top: 30px;
-    padding-inline-start: 30px;
+  .sheet {
+    padding: 22px;
   }
   #state {
-    font-size: 36px;
-    line-height: 1.12;
+    font-size: 24px;
   }
-}
-@media (max-width: 859px) {
-  /* What to do comes before the history of the parcel. */
-  .where,
-  .todo {
-    display: contents;
+  #changes form {
+    padding: 2px 22px 22px;
   }
-  #front {
-    order: 1;
-  }
-  #product {
-    order: 2;
-  }
-  #note {
-    order: 3;
-  }
-  #changes {
-    order: 4;
-  }
+  summary,
   #talk {
-    order: 5;
-  }
-  #progress {
-    order: 6;
-  }
-  #about {
-    order: 7;
+    padding-inline: 22px;
   }
 }
 @media (max-width: 640px) {
@@ -808,17 +694,18 @@ legend,
   }
   #demo .inner {
     gap: 10px;
-    font-size: 13.5px;
+    font-size: 13px;
   }
   #demo select {
-    width: 132px;
+    width: 128px;
   }
   header .inner {
     flex-wrap: wrap;
     gap: 0 12px;
-    padding-block: calc(6px + env(safe-area-inset-top)) 12px;
+    padding-block: calc(4px + env(safe-area-inset-top)) 12px;
   }
   #language {
+    margin-inline-end: -6px;
     margin-inline-start: auto;
   }
   #find {
@@ -827,11 +714,16 @@ legend,
     max-width: none;
   }
   #listTitle {
-    padding: 22px 0 14px;
-    font-size: 32px;
+    padding: 20px 0 12px;
+    font-size: 24px;
   }
   #orders .act .button {
     flex: 1 0 100%;
     min-height: 46px;
+  }
+}
+@media (max-width: 380px) {
+  #demo i {
+    display: none;
   }
 }

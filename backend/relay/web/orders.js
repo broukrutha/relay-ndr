@@ -37,7 +37,6 @@ function list() {
 }
 
 /* ---- One order ---- */
-const front = $("front");
 const boxes = [...document.querySelectorAll("#changes details")];
 const urgent = { ADDRESS_ISSUE: "address", COD_NOT_READY: "prepaid" };
 function order(o) {
@@ -45,16 +44,19 @@ function order(o) {
   const same = shown.split(" ")[0] === o.awb;
   if (!same) {
     choice = {};
-    front.classList.add("still");
     for (const form of document.querySelectorAll("#changes form")) form.reset();
     document.querySelector('[name="city"]').value = (s.place || "").replace(/\s*\d+$/, "");
   }
   if (!o.changes.includes("reattempt")) choice = {};
   draw($("label"), stateLabel(d));
   draw($("state"), esc(stateLine(o)));
-  front.dataset.state = d.state;
-  front.dataset.slot = choice.slot || d.slot || { delivered: "morning", moving: "morning" }[d.state] || "missed";
-  if (!same) front.offsetWidth, front.classList.remove("still"); // from here on, changes are seen
+  $("why").textContent = (d.state === "missed" && words.noted[s.reason]) || "";
+  $("why").hidden = !$("why").textContent;
+  if ($("summary").dataset.state !== d.state || !same) {
+    $("summary").dataset.state = d.state;
+    $("mark").innerHTML = icon(marks[d.state]);
+    $("mark").classList.toggle("fresh", same && d.state === "booked"); // agreed just now, on this page
+  }
   draw(
     $("product"),
     '<div class="thing">' + picture(s.items[0]) + '<div><h2><bdi>' + esc(s.item || t("parcel")) + "</bdi></h2><p>" + [s.brand, ...facts(o)].filter(Boolean).map(esc).join(" · ") + "</p></div></div>" + courierRow(o),
@@ -79,13 +81,15 @@ function order(o) {
   shown = now;
   times(o);
 }
-/* The chat opens in the language picked here, once: after that the chat decides. */
+/* The chat opens in the language picked here, once: after that the chat decides.
+   A phone set to an Indian language counts as a choice. English is only what most phones come with. */
+const wanted = () => store.getItem("relay.language") || (language === "en" ? "" : language);
 function chatLink(o) {
-  const picked = store.getItem("relay.language");
+  const picked = wanted();
   const passed = store.getItem("relay.passed." + o.awb);
   return picked && picked !== o.language && passed !== picked ? o.chat.replace("#", "?language=" + picked + "#") : o.chat;
 }
-$("talk").addEventListener("click", () => store.setItem("relay.passed." + asked(), store.getItem("relay.language") || ""));
+$("talk").addEventListener("click", () => store.setItem("relay.passed." + asked(), wanted()));
 
 /* ---- Choosing a day and a part of the day ---- */
 function times(o) {
@@ -101,18 +105,16 @@ function times(o) {
   };
   const chip = (name, value, html, off) => '<label><input type="radio" name="' + name + '" value="' + value + '"' + (off ? " disabled" : "") + "><span>" + html + "</span></label>";
   draw($("days"), open.map((d) => chip("day", d.date, esc(dayText(d.date)[0]) + "<small>" + esc(dayText(d.date)[1]) + "</small>")).join(""));
-  draw($("slots"), ["morning", "afternoon", "evening"].map((slot) => chip("slot", slot, '<i class="' + slot + '"></i>' + esc(capital(words.slots[slot])), !slots.includes(slot))).join(""));
+  draw($("slots"), ["morning", "afternoon", "evening"].map((slot) => chip("slot", slot, esc(capital(words.slots[slot])), !slots.includes(slot))).join(""));
   for (const input of $("changes").querySelectorAll(".chips input")) input.checked = input.value === choice[input.name];
-  $("book").textContent = t("confirm_time", { when: when({ date: choice.day, slot: choice.slot }) });
+  $("book").textContent = choice.slot ? t("confirm_time", { when: when({ date: choice.day, slot: choice.slot }) }) : t("confirm");
   $("book").disabled = !choice.slot || $("book").classList.contains("busy");
 }
 $("changes").addEventListener("change", (e) => {
   if (e.target.type !== "radio") return;
   choice[e.target.name] = e.target.value;
   say(e.target.form);
-  const o = find(asked());
-  times(o);
-  front.dataset.slot = choice.slot || o.delivery.slot || "missed"; // the light of that part of the day
+  times(find(asked()));
 });
 
 /* ---- Making a change ---- */
@@ -202,13 +204,13 @@ addEventListener("hashchange", () => {
   if (!document.startViewTransition || calm.matches || document.hidden) return go();
   const name = (awb, on) => photoOf(awb)?.style.setProperty("view-transition-name", on ? "thing" : "none");
   if (find(to)) name(to, true);
-  document
-    .startViewTransition(() => {
-      name(to, false);
-      go();
-      if (!find(to)) name(from, true);
-    })
-    .finished.finally(() => name(from, false));
+  const change = document.startViewTransition(() => {
+    name(to, false);
+    go();
+    if (!find(to)) name(from, true);
+  });
+  change.ready.catch(() => {}); // the window changed size on the way: the page is right, it only did not glide
+  change.finished.finally(() => name(from, false));
 });
 history.scrollRestoration = "manual";
 $("find").onsubmit = (e) => {

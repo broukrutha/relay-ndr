@@ -11,9 +11,9 @@ const reasons = {
 const events = {
   "ndr.ingested": "Failed delivery received",
   "conversation.started": "Chat started",
-  "message.sent": "Relay wrote to the customer",
+  "message.sent": "Relay messaged the customer",
   "message.received": "Customer replied",
-  "message.suppressed": "Relay stayed quiet",
+  "message.suppressed": "Message held back",
   "message.deferred": "Reminder held for quiet hours",
   "message.duplicate_ignored": "Repeated message ignored",
   "proposal.created": "Change read back to the customer",
@@ -26,7 +26,7 @@ const events = {
   "action.acknowledged": "Accepted by the TMS",
   "action.verified": "Confirmed on the TMS timeline",
   "action.uncertain": "Reply lost, result unknown",
-  "action.failed": "Refused by the TMS",
+  "action.failed": "Rejected by the TMS",
   "action.already_applied": "Already in place, nothing sent",
   "action.reconcile_started": "Checking the TMS timeline",
   "action.reconciled_found": "Found on the TMS timeline",
@@ -41,11 +41,11 @@ const events = {
   "action.precheck_deferred": "Shipment check postponed",
   "action.rate_limited": "The TMS asked Relay to slow down",
   "action.reconciled_not_found": "Not on the TMS timeline yet",
-  "action.rejected": "Refused by the TMS",
-  "action.rejected_after_uncertain": "Refused on a retry, checking the timeline",
+  "action.rejected": "Rejected by the TMS",
+  "action.rejected_after_uncertain": "Rejected on a retry, checking the timeline",
   "action.stale_result_dropped": "Late result ignored",
   "action.verify_pending": "Waiting to see it on the TMS timeline",
-  "action.recheck": "Operator asked the TMS again",
+  "action.recheck": "Operator checked the TMS again",
   "action.checked_by_desk": "Operator checked it in the TMS",
   "stop.write_already_sent": "Customer opted out after the change was sent",
   "shipment.delivered": "Delivered",
@@ -54,16 +54,16 @@ const events = {
   "conversation.takeover": "Operator took over",
   "conversation.released": "Handed back to Relay",
   "conversation.taken_back": "The customer named a day, so Relay went on",
-  "conversation.closed": "Marked done by an operator",
+  "conversation.closed": "Marked as done by an operator",
   "conversation.opted_out": "Customer opted out",
   "agent.replied": "Operator replied",
   "customer.note": "Note for the delivery person",
   "customer.silent": "No reply from the customer",
   "language.switched": "Customer changed language",
   "attempt.disputed": "Customer says nobody came",
-  "model.asked": "Asked the language model, names and numbers hidden",
-  "model.read": "What the language model made of it",
-  "courier.named": "Delivery person named",
+  "model.asked": "Sent to the language model with names and numbers hidden",
+  "model.read": "How the language model read it",
+  "courier.named": "Delivery person assigned",
   "courier.removed": "Delivery person removed",
   "language.unsupported": "Language needs a person",
   "privacy.payment_data_masked": "Payment details masked",
@@ -88,25 +88,25 @@ const names = {
   human: "With an operator", assistant: "Relay", opted_out: "Opted out",
   needs: "Needs action", active: "With Relay", done: "Done",
   uncertain: "Checking the TMS", in_flight: "Sending", pending: "Waiting to send",
-  acknowledged: "Accepted by the TMS", verified: "Confirmed", failed: "Refused", cancelled: "Cancelled",
+  acknowledged: "Accepted by the TMS", verified: "Confirmed", failed: "Rejected", cancelled: "Cancelled",
 };
 const tag = (s) =>
   '<span class="label ' + (tones[s] || "") + '">' + esc(names[s] || human(s)) + "</span>";
 /* Why a case needs a person, and what to do about it. */
-const askAgain = "Ask the TMS again. Relay uses the same reference, so nothing is sent twice.";
+const askAgain = "Check the TMS again. Relay uses the same reference, so nothing is sent twice.";
 const whys = {
   requested_agent: ["The customer asked for a person", "Reply below, or make the change for them."],
   complaint: ["The customer has a complaint", "Read what happened and reply below."],
   not_understood: ["Relay could not understand the customer", "Read the last message, then reply or make the change."],
-  no_reply: ["No reply after one reminder", "Relay will not write again. Reach the customer another way, or mark this done."],
+  no_reply: ["No reply after one reminder", "Relay will not write again. Reach the customer another way, or mark this as done."],
   brand_policy: ["Brand settings send this change to your team", "If the request is fine, make the change here."],
-  change_after_booking: ["The customer wants to change a booked delivery", "Change the date in the TMS, tell the customer, then mark this done."],
+  change_after_booking: ["The customer wants to change a booked delivery", "Change the date in the TMS, tell the customer, then mark this as done."],
   duplicate_write_blocked: ["A change is already recorded for this shipment", "Check the shipment record, then reply."],
   reason_not_automated_yet: ["This delivery issue always goes to your team", "Reply to the customer, or make the change they need."],
   asked_again: ["The customer asked the same question twice", "Read the question and answer it."],
   wrote_again: ["The customer wrote again after the case was finished", "Read the last message and reply."],
   shipment_state_changed: ["The shipment changed in the TMS, so nothing was sent", "Check it in the TMS, then tell the customer."],
-  write_failed: ["The TMS refused the change", "Try another option, or fix it in the TMS."],
+  write_failed: ["The TMS rejected the change", "Try another option, or fix it in the TMS."],
   write_unconfirmed: ["The TMS never confirmed the change", askAgain],
   write_not_in_timeline: ["The TMS accepted the change but does not show it", askAgain],
 };
@@ -122,21 +122,21 @@ const tabOf = (r) => r.view || r.desk?.view;
 /* One sentence that says where any case stands, and one that says what to do. */
 function standing(r) {
   if (tabOf(r) === "needs") {
-    if (r.opted_out) return ["The TMS did not record this customer's opt-out", "Record it in the TMS, then mark this done."];
+    if (r.opted_out) return ["The TMS did not record this customer's opt-out", "Record it in the TMS, then mark this as done."];
     if (r.state === "escalated") return why(r.escalation_reason);
     return ["An operator has this chat", "Relay stays silent until you hand it back or finish the case."];
   }
   if (r.opted_out) return ["The customer opted out", "Relay sends nothing more."];
   const last = r.actions.filter((a) => a.kind !== "opt_out" && !["failed", "cancelled"].includes(a.status)).at(-1);
   if (r.state === "resolved" && last)
-    return [(last.kind === "reattempt" ? "Delivery booked for " + longDay(last.payload.date) + ", " + slots[last.payload.slot] : finished[last.kind]), "Relay answers if the customer writes again."];
+    return [(last.kind === "reattempt" ? "Delivery rescheduled for " + longDay(last.payload.date) + ", " + slots[last.payload.slot] : finished[last.kind]), "Relay answers if the customer writes again."];
   if (r.state === "resolved") return ["Resolved", ""];
-  if (r.state === "closed") return [r.escalation_reason === "closed_by_desk" ? "Marked done by an operator" : "Closed politely by Relay", ""];
+  if (r.state === "closed") return [r.escalation_reason === "closed_by_desk" ? "Marked as done by an operator" : "Closed politely by Relay", ""];
   if (r.state === "booking") return ["Being confirmed with the TMS", "Relay tells the customer as soon as the TMS accepts it."];
   if (r.state === "opened" && !r.replied) return ["Waiting for the customer's first reply", "Relay sends one reminder, then passes the case to you."];
   if (r.state === "awaiting_confirmation") return ["Waiting for the customer to say yes", "Nothing is changed before that."];
   return [asking[r.workflow] || "Relay is asking for a day and time", "Step in at any time."];
 }
-const finished = { address: "Address corrected", prepaid: "Switched to prepaid, payment link sent", rto: "Return to sender confirmed" };
+const finished = { address: "Address updated", prepaid: "Switched to prepaid, payment link sent", rto: "Return to seller confirmed" };
 const statuses = { ndr: "Not delivered yet", reattempt_scheduled: "New attempt booked", out_for_delivery: "Out for delivery", delivered: "Delivered", rto_confirmed: "Returning to sender" };
 const inTms = (s) => statuses[String(s).toLowerCase()] || human(String(s).toLowerCase());

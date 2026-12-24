@@ -3,9 +3,9 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: 11px;
-  padding-top: 10px;
-  border-top: 1px solid rgb(19 33 31 / 0.16);
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
 }
 .courier > span:nth-child(2) {
   flex: 1;
@@ -37,12 +37,11 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 36px;
-  height: 36px;
-  margin: 0 13px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
-  background: #fff;
-  color: var(--ink);
+  background: #eceef1;
+  color: #464e59;
   font-size: 14px;
   font-weight: 600;
 }
@@ -94,18 +93,18 @@
   background: var(--line);
 }
 .steps .done::before {
-  border-color: var(--door);
-  background: var(--door);
+  border-color: var(--brand);
+  background: var(--brand);
 }
 .steps .missed::before {
-  border-color: var(--pink-ink);
-  background: var(--pink-ink);
+  border-color: var(--bad);
+  background: var(--bad);
 }
 .steps .now::before {
-  border-color: var(--door);
+  border-color: var(--brand);
 }
 .steps .done::after {
-  background: var(--door);
+  background: var(--brand);
 }
 dl.rows > div {
   display: flex;

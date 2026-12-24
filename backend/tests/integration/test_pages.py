@@ -50,7 +50,7 @@ def test_the_demo_is_only_offered_where_it_is_switched_on(client, public):
     home = client.get("/", follow_redirects=False)
     assert (home.status_code, home.headers["location"]) == (307, "/ops")  # a real company has its own app
     assert client.get("/api/preview/orders").status_code == 404
-    assert "Demo account." in public.get("/").text
+    assert 'id="demo"' in public.get("/").text  # the bar that says it is a demo account
     assert 'data-practice="true"' in public.get("/desk").text
     assert 'data-practice="false"' in public.get("/ops").text
 

@@ -124,10 +124,10 @@ function patch(list, rows, { animate = true, moves = false } = {}) {
   }
   return added;
 }
-/* A product: the brand's own picture, over a drawing of that kind of product. */
+/* A product's photo, over a plain parcel for when there is none. */
 const noPhoto = new Set(); // addresses that gave no picture
 const picture = (item) =>
-  '<span class="photo"><svg aria-hidden="true"><use href="' + esc($("drawings").getAttribute("href")) + "#" + esc(item?.drawing || "parcel") + '"></use></svg>' +
+  '<span class="photo">' + icon("i-box") +
   (item?.photo && !noPhoto.has(item.photo) ? '<img src="' + esc(item.photo) + '" alt="' + esc(item.name) + '" decoding="async">' : "") + "</span>";
 addEventListener("error", (e) => {
   if (!e.target.matches?.(".photo img")) return;
