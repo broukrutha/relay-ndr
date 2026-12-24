@@ -27,7 +27,7 @@ Run on a local server. A stand-in plays Groq and Sarvam, so these rows say nothi
 | Check | Command | Observed |
 | --- | --- | --- |
 | Everyday messages while the team has the case, after a booking, a return and a finished chat | `pytest tests/integration/test_keeps_helping.py` | **134** cases pass. Each message gets an answer to what was said |
-| Spelling mistakes, and real words that look like one | `pytest tests/unit/test_typing_mistakes.py` | Pass. Correcting a word never produces a yes. "yess" counts because it is on the list |
+| Spelling mistakes, and real words that look like one | `pytest tests/unit/test_typing_mistakes.py` | Pass. A yes is never guessed: "yess" is on the list and counts, "yez" is not and does not |
 | Why the delivery was missed, 14 languages | The same file | Pass |
 | Groq first, Sarvam standing in for a refusal, an error, a slow or an unreadable answer | `pytest tests/integration/test_groq.py tests/integration/test_model_outage.py` | Pass. With neither, the rules answer |
 | The model's kind sentence | `pytest tests/unit/test_opening.py` | Sentences with a day, money, a promise, a request or another language are left out |
