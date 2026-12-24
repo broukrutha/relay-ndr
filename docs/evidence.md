@@ -2,6 +2,67 @@
 
 Status values: **PASS** means executed here and the result was observed. **FAIL** means executed and did not meet the requirement. **BLOCKED** means it needs an external dependency or permission this environment does not have. **UNTESTED** means not built or not run. Offline rows use the fake TMS behind real HTTP semantics and a frozen IST clock. A green offline row says nothing about live behaviour unless a live row says so.
 
+## New design for every page (run on 2026-12-24 IST)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **3,141 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
+| The product page tells the truth | `pytest tests/integration/test_pages.py` | The four example replies do what the page says, and the words at the door are those of the recorded conversation. Every font and picture named in a style sheet loads |
+| Every button and flow, simulated TMS | Playwright Chromium, computer and phone | Two windows **19**, finished cases **15**, order card **19** and **6**, buttons **37** and **40** (phone), alerts **15**, Copilot **11** and **11** (phone), all passed |
+| The customer's page in 14 languages at 360 px, Urdu from right to left | Playwright Chromium | **78 / 78** |
+| Product page at nine widths, 320 to 2,560 px | Playwright Chromium | No sideways scrolling, nothing overlaps. It also shows the finished scene when the device asks for less motion |
+| Work per frame | Chromium trace on a machine without a graphics card | Page standing still: no repaint and no layout in 2 seconds. Main thread 0.7 to 2.2 ms per frame, against 8.3 ms available at 120 frames per second. **Not measured on a real 120 Hz screen** |
+| Contrast of 34 text and background pairs, at the darkest point of each wall | Script with the WCAG formula | 4.6 : 1 or better. Steps of the booking diagram that are not yet reached are dimmed on purpose |
+| Product page, first visit | Sum of compressed files | About 160 KB with fonts, before Indian scripts, which load when they are shown |
+
+## Only a plain yes changes a shipment (run on 2026-12-23)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **3,139 passed**, 1 skipped (the private replay, run separately) |
+| Private 300-conversation replay | `pytest -s tests/test_replay.py` with `RELAY_SAMPLE_FILE` | **300 / 300** |
+| 927 replies through the engine, code before the change | The same script on commit `c727d72` | An unclear reply changed nothing in 630 of 1,472 readings: address 171 / 360, prepaid 169 / 363, delivery 105 / 357, return 185 / 392. A natural yes was accepted in 1,291 of 1,417 |
+| The same replies now | `pytest tests/unit/test_consent.py tests/integration/test_confirmations.py`, and the same script | **1,472 / 1,472** and **1,417 / 1,417**. The rule was written with most of these replies in view |
+| New replies, scored once before any fix | Four sets, each written before it was run | Unclear, changed nothing: 360 / 366, 53 / 55, 204 / 204, 149 / 149. Natural yes accepted: 231 / 242, 256 / 334, 147 / 165, 168 / 174 |
+| A yes in front of each of the 1,357 everyday messages | `test_a_yes_in_front_of_an_everyday_message_is_not_a_yes` | Pass |
+| Copilot without a model | `test_the_desks_own_questions_are_answered_without_a_model` | 36 questions, all answered with the right report. Four of the six reported ones went wrong before |
+| Conversation fuzzing in 14 languages | `RELAY_FUZZ_RUNS=75 RELAY_FUZZ_TURNS=16`, seeds 101226, 111226, 121226 and 131226; just before the last added phrases `60` and `14`, seeds 61226 to 91226 | **300 / 300**, **240 / 240** |
+| **Live TMS sandbox** | `python ../tools/live_sandbox_check.py --tms https://d2fx6o52qv8n2b.cloudfront.net` | **13 / 13 scenarios**, about 18:47 UTC |
+| Browser, simulated TMS | Playwright Chromium: two windows, finished cases, Copilot | **19**, **15** and **11**, all passed |
+
+## Whole chats, languages and the Copilot (run on 2026-12-23)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **3,059 passed**, 1 skipped (the private replay, run separately) |
+| Private 300-conversation replay | `pytest -s tests/test_replay.py` with `RELAY_SAMPLE_FILE` | **300 / 300** |
+| Whole chats, read by hand | 90 chats in 14 languages in three sets, each written before it was run | Sets two and three: every booking was the one asked for. Gaps in the talk around it were fixed and became tests (`test_whole_chats.py`) |
+| Everyday messages after the fixes | `pytest tests/integration/test_everyday_messages.py` | All **1,357** pass. Of the first 138 new ones, 117 failed before the change |
+| A chat keeps its language | `test_short_words_shared_with_hindi_keep_the_chat_in_its_language` | Pass for Gujarati, Punjabi, Odia, Bengali and Telugu |
+| Copilot: scope, limits, no writes, what is sent | `pytest tests/integration/test_copilot.py` | Pass, with an offline stand-in |
+| Copilot on the live site, before this change | Three questions in a practice desk, about 18:07 UTC | Groq answered in about 1 s. Two English questions were right. "customer kya bol raha hai" got the demo guide, which this branch fixes. The fix on the live site is **UNTESTED** until release |
+| Conversation fuzzing in 14 languages | `RELAY_FUZZ_RUNS=120 RELAY_FUZZ_TURNS=16`, seeds 12026, 22026, 32026 and 42026; before the last wording fixes `150` and `14`, seeds 10777, 20777, 30777 and 40777 | **480 / 480**, **600 / 600** |
+| **Live TMS sandbox** | `python ../tools/live_sandbox_check.py --tms https://d2fx6o52qv8n2b.cloudfront.net` | **13 / 13 scenarios**, about 18:01 UTC. In the browser on the same sandbox: two windows **19 / 19**, finished cases **15 / 15** |
+| Browser, simulated TMS | Playwright Chromium: two windows, order card, reported chat, every button on computer and phone, alerts, finished cases, Copilot on computer and phone | **19**, **19**, **6**, **37**, **40**, **15**, **15**, **11** and **11**, all passed |
+| Customer page in 14 languages | Playwright Chromium, for a booked, confirming, delivered and returning parcel | **78** checks each, all passed |
+
+## Daily routines and the live model (run on 2026-12-23)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **2,677 passed**, 1 skipped (the private replay, run separately) |
+| Private 300-conversation replay | `pytest -s tests/test_replay.py` with `RELAY_SAMPLE_FILE` | **300 / 300** |
+| **Live model**, before the change | 20 unusual messages in practice chats on the live site, about 10:40 UTC. The right answers were written first | Key accepted, 0.6 to 1.9 s per reply. **3 / 19** read as meant, 11 without an answer, 5 read as something else. One message had no meaning to find and was called unclear. No wrong booking |
+| Live model, after the change | Same method, after release | **UNTESTED** |
+| Time told by routine, before the change | 84 new messages in 14 languages, rules only | **3 / 84** complete. The day was read, the time was not |
+| New messages, scored once before any fix | Two sets, each written before it was run | **78 / 90**, **55 / 61** read correctly. Reply language right in all 151. No wrong booking |
+| The same messages after the fixes | `pytest tests/integration/test_everyday_messages.py` | All pass. This says nothing about new messages |
+| A day and a question in one message | `pytest tests/integration/test_day_and_question.py` | Pass |
+| What may reach the model | `pytest tests/integration/test_model_reading.py`, and a comparison with public name lists | Pass. Of about 6,800 names and places, those that can pass are everyday words too |
+| Conversation fuzzing in 14 languages | `RELAY_FUZZ_RUNS=60 RELAY_FUZZ_TURNS=18`, seeds 630000, 640000, 650000 and 660000; then 40 runs of 14 turns, seeds 710000 to 740000 | **240 / 240**, **160 / 160** |
+| **Live TMS sandbox** | `python ../tools/live_sandbox_check.py --tms https://d2fx6o52qv8n2b.cloudfront.net` | **13 / 13 scenarios**, about 11:04 UTC |
+| Browser | Playwright Chromium, computer and phone: two windows, order card, reported chat, every button | **19**, **19**, **6**, **37** and **40**, all passed |
+
 ## Natural chat and order card (run on 2026-12-23)
 
 Same machine and database as below.
@@ -14,7 +75,7 @@ Same machine and database as below.
 | The same messages after the fixes | `pytest tests/integration/test_everyday_messages.py` | All pass. This guards against going back and says nothing about new messages |
 | The reported chat, in every language | `pytest tests/integration/test_open_slots.py` | Pass |
 | Order card, delivery person, language menu | `pytest tests/integration/test_order_card.py tests/unit/test_parcel.py` | Pass |
-| Model reading, with an offline stand-in | `pytest tests/integration/test_model_reading.py` | Pass. The live model is **UNTESTED** |
+| Model reading, with an offline stand-in | `pytest tests/integration/test_model_reading.py` | Pass. The live model is recorded above |
 | Conversation fuzzing in 14 languages | `RELAY_FUZZ_RUNS=60 RELAY_FUZZ_TURNS=14`, seeds 920000, 930000, 940000 and 950000 | **240 / 240** |
 | **Live TMS sandbox** | `python ../tools/live_sandbox_check.py --tms https://d2fx6o52qv8n2b.cloudfront.net` | **13 / 13 scenarios**, about 08:35 UTC. In the browser on the same sandbox: two windows **19 / 19**, the reported chat **6 / 6**, about 08:45 UTC |
 | Browser, order card and delivery person | Playwright Chromium, computer and phone | **19 / 19**, and **6 / 6** for Urdu, the desk form on a phone and the reported chat |
@@ -106,7 +167,7 @@ An earlier full run passed 8 of 9 scenarios. The sandbox injected a 500 on the P
 | | Opener uses preferred language, reason and courier remark | `test_openers_explain_the_courier_reason`, `test_openers_render_in_every_language` | PASS |
 | | One configurable reminder on silence, then ops | `test_silence_timer_reminds_once_then_escalates`, `test_empty_turn_gets_one_reminder_then_goes_to_the_desk`, acceptance 27–28 | PASS |
 | | Real configurable model with safe fallback | Sarvam adapter behind `MODEL_MODE=sarvam`; `tests/integration/test_model_reading.py`: a closed list of meanings, only listed words sent, limits, outages; acceptance 30 captures model input | PASS (offline); live model **UNTESTED** (no key used) |
-| | Everyday typing in 14 languages: short forms, slips, Latin letters, questions, small talk | `tests/integration/test_everyday_messages.py`, `test_open_slots.py`; first-run scores above | PASS (offline rules), 90% on the latest unseen set |
+| | Everyday typing in 14 languages: short forms, slips, Latin letters, questions, small talk | `tests/integration/test_everyday_messages.py`, `test_open_slots.py`; first-run scores above | PASS (offline rules), 90% on the latest unseen set (55 / 61) |
 | | Random multilingual conversations under faults keep every safety invariant | `tests/integration/test_fuzz.py`; 1,300 / 1,300 in the third round | PASS (fake TMS) |
 | | STOP in ten more Indian languages; other scripts handed to a person with one notice in that language | `test_stop_in_other_indian_languages`, `test_the_script_and_the_words_name_the_language`, `test_unsupported_language_gets_one_notice_and_goes_to_a_person` | PASS |
 | | Sarvam voice on production | **Listen** and **Record voice note** in a private chat, tried by the owner on 22 Dec 2026 | Reported working by the owner; not measured |

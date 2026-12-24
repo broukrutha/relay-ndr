@@ -5,8 +5,21 @@ html {
 body {
   height: 100%;
   overflow: hidden;
-  background: #e3e6ee;
+  background: #dfd3ae;
   overscroll-behavior: none;
+}
+#light {
+  position: fixed;
+  inset: 0;
+}
+#light .light {
+  transition: opacity 1.4s cubic-bezier(0.45, 0, 0.55, 1);
+}
+#light[data-slot="missed"] .missed,
+#light[data-slot="morning"] .morning,
+#light[data-slot="afternoon"] .afternoon,
+#light[data-slot="evening"] .evening {
+  opacity: 1;
 }
 #chat {
   display: flex;
@@ -16,14 +29,14 @@ body {
   height: 100vh;
   height: var(--room, 100dvh);
   margin: 0 auto;
-  background: var(--bench);
 }
 header {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
-  background: var(--paper);
+  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+  background: var(--door-deep);
+  color: #fff;
 }
 .avatar {
   display: grid;
@@ -31,11 +44,11 @@ header {
   flex: none;
   width: 42px;
   height: 42px;
-  border-radius: 8px;
-  background: var(--carbon);
-  color: #fff;
-  font-size: 20px;
-  font-weight: 600;
+  border-radius: 50%;
+  background: var(--wall);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 22px;
 }
 .who {
   flex: 1;
@@ -43,14 +56,16 @@ header {
 }
 h1 {
   overflow: hidden;
-  font-size: 17px;
+  font-family: var(--display);
+  font-size: 19px;
+  font-weight: 600;
   line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 #status {
   overflow: hidden;
-  color: var(--ink-soft);
+  color: #c3dcd5;
   font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -60,21 +75,26 @@ h1 {
   display: inline-block;
   width: 8px;
   height: 8px;
-  margin-right: 6px;
+  margin-inline-end: 6px;
   border-radius: 50%;
-  background: #14804a;
+  background: #58d39a;
+}
+#bell {
+  border-color: rgb(255 255 255 / 0.35);
+  background: none;
+  color: #fff;
+}
+#bell:hover {
+  border-color: #fff;
 }
 #bell.on {
-  border-color: var(--carbon);
-  color: var(--carbon-deep);
+  border-color: var(--wall);
+  color: var(--wall);
 }
-/* The consignment note, torn off along its lower edge. */
+/* The order stands on the wall; the messages are a sheet in front of it. */
 #parcel {
-  padding: 10px 16px 14px;
-  background: var(--paper);
-  border-top: 1px solid var(--line);
-  -webkit-mask: radial-gradient(circle at 6px 100%, #0000 4px, #000 4.5px) 0 0 / 12px 100%;
-  mask: radial-gradient(circle at 6px 100%, #0000 4px, #000 4.5px) 0 0 / 12px 100%;
+  --ink-soft: #2f3b35;
+  padding: 14px 16px 12px;
 }
 #more {
   display: flex;
@@ -104,6 +124,8 @@ h1 {
 }
 .top strong {
   overflow: hidden;
+  font-family: var(--display);
+  font-size: 20px;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -112,25 +134,28 @@ h1 {
   font-size: 15px;
   line-height: 1.35;
 }
+/* The product stands in an arched niche, like the one over the door. */
+#more .photo {
+  width: 62px;
+  height: 74px;
+  border: 3px solid #fff;
+  border-radius: 31px 31px 9px 9px;
+  background: #fffaf0;
+}
 .what .facts {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 8px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
   color: var(--ink-soft);
   font-size: 13.5px;
 }
-.facts i {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: currentColor;
-}
 .facts b {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 2px;
-  color: var(--carbon);
+  color: var(--door-deep);
   font-weight: 600;
 }
 .facts .icon {
@@ -145,9 +170,9 @@ h1 {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: 10px;
+  margin-top: 11px;
   padding-top: 10px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid rgb(19 33 31 / 0.16);
 }
 .courier > span:nth-child(2) {
   flex: 1;
@@ -181,15 +206,19 @@ h1 {
   flex: none;
   width: 36px;
   height: 36px;
-  margin: 0 10px;
+  margin: 0 13px;
   border-radius: 50%;
-  background: var(--yellow);
-  color: var(--yellow-ink);
+  background: #fff;
+  color: var(--ink);
   font-size: 14px;
   font-weight: 600;
 }
 .courier .button {
   text-decoration: none;
+}
+/* Nastaliq letters hang below the line. */
+[dir="rtl"] :is(h1, #status, .top strong, .line, .facts, .courier small, .goods small, .steps strong, .steps small) {
+  line-height: 1.9;
 }
 /* With the keyboard open there is room for the parcel and the messages only. */
 @media (max-height: 520px) {
@@ -203,14 +232,14 @@ h1 {
 }
 #details {
   position: absolute;
-  inset: -4px 0 auto;
+  inset: 0 0 auto;
   max-height: calc(var(--room, 100dvh) * 0.62);
   padding: 14px 16px 18px;
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--paper);
-  border-radius: 0 0 14px 14px;
-  box-shadow: 0 18px 32px -14px rgb(20 22 29 / 0.32);
+  border-radius: 22px;
+  box-shadow: 0 18px 32px -14px rgb(10 40 37 / 0.32);
 }
 .goods li {
   display: flex;
@@ -229,7 +258,8 @@ h1 {
 }
 .steps li {
   position: relative;
-  padding: 0 0 12px 26px;
+  padding-block-end: 12px;
+  padding-inline-start: 26px;
 }
 .steps li:last-child {
   padding-bottom: 0;
@@ -238,7 +268,7 @@ h1 {
   content: "";
   position: absolute;
   z-index: 1;
-  left: 3px;
+  inset-inline-start: 3px;
   top: 4px;
   width: 12px;
   height: 12px;
@@ -249,25 +279,25 @@ h1 {
 .steps li:not(:last-child)::after {
   content: "";
   position: absolute;
-  left: 8px;
+  inset-inline-start: 8px;
   top: 12px;
   bottom: -6px;
   width: 2px;
   background: var(--line);
 }
 .steps .done::before {
-  border-color: var(--carbon);
-  background: var(--carbon);
+  border-color: var(--door);
+  background: var(--door);
 }
 .steps .missed::before {
   border-color: var(--pink-ink);
   background: var(--pink-ink);
 }
 .steps .now::before {
-  border-color: var(--carbon);
+  border-color: var(--door);
 }
 .steps .done::after {
-  background: var(--carbon);
+  background: var(--door);
 }
 #details dl > div {
   display: flex;
@@ -297,7 +327,7 @@ h1 {
   border: 0;
   border-radius: var(--radius);
   background: none;
-  color: var(--carbon);
+  color: var(--door);
   font-size: 14px;
   font-weight: 600;
 }
@@ -311,7 +341,9 @@ h1 {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 14px 14px 4px;
+  padding: 16px 14px 4px;
+  border-radius: 22px 22px 0 0;
+  background: var(--bench);
   overscroll-behavior: contain;
   contain: strict;
 }
@@ -329,8 +361,8 @@ h1 {
 #newest {
   position: absolute;
   z-index: 2;
-  right: 14px;
-  bottom: 150px;
+  inset-inline-end: 14px;
+  bottom: calc(100% + 10px);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -343,6 +375,7 @@ h1 {
   cursor: pointer;
 }
 footer {
+  position: relative;
   padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
   background: var(--paper);
   border-top: 1px solid var(--line);
@@ -371,16 +404,16 @@ footer {
 .choice {
   min-height: 42px;
   padding: 0 15px;
-  border: 1.5px solid var(--carbon);
+  border: 1.5px solid var(--door);
   border-radius: 21px;
   background: var(--paper);
-  color: var(--carbon-deep);
+  color: var(--door-deep);
   font-family: "Relay Names", "Relay", system-ui, sans-serif;
   font-weight: 500;
   cursor: pointer;
 }
 .choice:hover {
-  background: var(--carbon-wash);
+  background: var(--door-wash);
 }
 #composer {
   display: flex;
@@ -399,7 +432,7 @@ footer {
   resize: none;
 }
 #input::placeholder {
-  color: #5c6274;
+  color: #56655f;
 }
 .round {
   display: grid;
@@ -418,15 +451,18 @@ footer {
   color: var(--ink);
 }
 .round.primary {
-  background: var(--carbon);
+  background: var(--door);
   color: #fff;
 }
 .round.primary:hover {
-  background: var(--carbon-deep);
+  background: var(--door-deep);
 }
 .round .icon {
   width: 22px;
   height: 22px;
+}
+[dir="rtl"] #send .icon {
+  transform: scaleX(-1);
 }
 #recorder {
   display: grid;
@@ -462,7 +498,7 @@ footer {
 #recorder.working :is(.dot, select, #recorderDone) {
   display: none;
 }
-@media (max-width: 359px) {
+@media (max-width: 420px) {
   .long {
     display: none;
   }
@@ -482,17 +518,30 @@ footer {
   text-align: center;
 }
 #nothing {
+  position: relative;
   max-width: 420px;
   margin: 24vh auto 0;
   padding: 0 24px;
 }
 #nothing h1 {
   margin-bottom: 8px;
-  font-size: 25px;
+  font-size: 34px;
+  line-height: 1.1;
   white-space: normal;
 }
 #nothing p {
-  color: var(--ink-soft);
+  color: #35413a;
+}
+/* On a computer the chat is a card on the wall. */
+@media (min-width: 700px) and (min-height: 640px) {
+  #chat {
+    height: calc(100dvh - 48px);
+    margin-top: 24px;
+    overflow: hidden;
+    border-radius: 26px;
+    background: rgb(255 255 255 / 0.34);
+    box-shadow: 0 30px 70px -20px rgb(80 45 0 / 0.45);
+  }
 }
 /* With the keyboard open on a small phone, the conversation gets the space. */
 @media (max-height: 470px) {

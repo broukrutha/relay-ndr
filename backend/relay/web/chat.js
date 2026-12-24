@@ -8,6 +8,33 @@ let dictated = false;
 let playing = null; // the voice that is reading a reply aloud
 let answered = 0; // the newest message this page has shown
 
+/* ---- The page is written in the language of the conversation ---- */
+const books = { en: english };
+let written = "en";
+async function learn(code) {
+  for (let tries = 0; !books[code] && tries < 2; tries++)
+    try {
+      const res = await fetch("/chat/words/" + code + "?v=" + $("words").dataset.version, { signal: AbortSignal.timeout?.(4000) });
+      if (res.ok) books[code] = await res.json();
+    } catch {}
+  books[code] ||= english; // the chat matters more than its language
+}
+function write(code) {
+  if (code === written) return;
+  written = code;
+  words = books[code];
+  const { locale, rtl } = words === english ? byCode.en : byCode[code];
+  document.documentElement.lang = locale;
+  for (const id of ["chat", "nothing", "alerts", "toast"]) $(id).dir = rtl ? "rtl" : "ltr";
+  localStorage.setItem("relay.language." + cid, code);
+  dress();
+  hint();
+}
+
+$("alertsTitle").dataset.t = "get_updates";
+$("alertsText").dataset.t = "alerts_text";
+dress();
+
 const alerts = notifications({ base: () => home, scope: () => cid, button: $("bell") });
 const fit = growing($("input"), $("composer"));
 const end = atTheEnd($("scroll"), $("end"), $("newest"));
@@ -29,7 +56,7 @@ const live = follow({
   state(now, problem) {
     if (now === "refused") return nothing(problem);
     $("lost").hidden = now !== "lost";
-    $("lost").textContent = navigator.onLine ? "Connecting again…" : "You are offline. Messages you write are sent when you are back.";
+    $("lost").textContent = t(navigator.onLine ? "connecting" : "offline_queue");
     if (now !== "lost") out.retry();
   },
 });
@@ -45,6 +72,12 @@ function nothing(problem) {
 /* ---- What the page shows ---- */
 function show(next) {
   if (chat && lastId(next) < lastId(chat)) return; // an older answer that arrived late
+  if (books[next.language]) write(next.language);
+  else {
+    const ready = learn(next.language);
+    if (!chat) return ready.then(() => show(next)); // first of all in the right language
+    ready.then(() => show(chat));
+  }
   const before = chat;
   chat = next;
   out.stored(new Set(chat.messages.map((m) => m.ref)));
@@ -63,19 +96,17 @@ function show(next) {
 }
 function header() {
   const { brand } = chat.shipment;
-  $("title").textContent = brand ? brand + " delivery" : "Your delivery";
+  $("title").textContent = brand ? t("title_brand", { brand }) : t("title");
   if (!document.hidden) document.title = $("title").textContent;
   $("avatar").textContent = (brand || "R").trim().charAt(0).toUpperCase();
   $("practice").hidden = !chat.practice;
   const team = chat.agent;
-  const text = chat.opted_out
-    ? "Chat closed"
+  const now = chat.opted_out
+    ? "closed"
     : team
-      ? team.typing ? "The team is writing…" : team.online ? "The delivery team, online" : "The delivery team"
-      : chat.waiting_for_team
-        ? "Waiting for our team"
-        : "Relay, automatic assistant";
-  $("status").textContent = text;
+      ? team.typing ? "writing" : team.online ? "online" : "team"
+      : chat.waiting_for_team ? "waiting" : "relay";
+  $("status").textContent = t("status_" + now);
   $("status").classList.toggle("online", !!team?.online || (!team && !chat.waiting_for_team && !chat.opted_out));
   writing();
 }
@@ -92,36 +123,26 @@ function writing() {
     if (end.there) end.go();
   }
 }
-const labels = {
-  missed: ["Missed", "stopped"],
-  confirming: ["Checking", "person"],
-  booked: ["Booked", "done"],
-  delivered: ["Delivered", "done"],
-  returning: ["Returning", ""],
-};
+const tones = { missed: "stopped", confirming: "person", booked: "done", delivered: "done", returning: "" };
+const when = (d) => (d.date ? longDay(d.date) + (d.slot ? words.comma + words.slots[d.slot] : "") : "");
 function parcel() {
   const s = chat.shipment, d = chat.delivery;
-  const [label, tone] = labels[d.state];
-  const slot = d.slot ? ", " + d.slot : "";
-  const line = {
-    missed: s.attempted_at ? "We could not deliver it on " + longDay(dateOf(s.attempted_at)) + "." : "We could not deliver it.",
-    confirming: d.date ? "Checking " + longDay(d.date) + slot + " with the courier." : "Checking your change with the courier.",
-    booked: d.date ? "Coming " + longDay(d.date) + slot + "." : "A new delivery is booked.",
-    delivered: "It has reached you.",
-    returning: "It is going back to the seller.",
-  }[d.state];
+  const dated = { missed: s.attempted_at && longDay(dateOf(s.attempted_at)), confirming: when(d), booked: when(d) }[d.state];
+  const line = dated ? t(d.state + "_on", { date: dated, when: dated }) : t(d.state);
   const facts = [
-    d.payment_link ? "Payment link sent" : s.cod_amount && !["delivered", "returning"].includes(d.state) ? rupees(s.cod_amount) + " cash on delivery" : s.prepaid ? "Paid" : "",
-    d.address_updated ? "Address updated" : "",
+    d.payment_link ? t("link_sent") : s.cod_amount && !["delivered", "returning"].includes(d.state) ? t("cod", { amount: rupees(s.cod_amount) }) : s.prepaid ? t("paid") : "",
+    d.address_updated ? t("address_updated") : "",
   ].filter(Boolean);
   const changed = draw(
     $("parcel"),
     '<button type="button" id="more" aria-controls="details" aria-expanded="' + !$("details").hidden + '">' + picture(s.items[0]) +
-      '<span class="what"><span class="top"><strong>' + esc(s.item || "Your parcel") + '</strong><span class="label ' + tone + '">' + label + "</span></span>" +
-      '<span class="line">' + esc(line) + '</span><span class="facts">' + facts.map((f) => esc(f) + "<i></i>").join("") + '<b>Details' + icon("i-more") + "</b></span></span></button>" +
+      '<span class="what"><span class="top"><strong dir="auto">' + esc(s.item || t("parcel")) + '</strong><span class="label ' + tones[d.state] + '">' + esc(t("label_" + d.state)) + "</span></span>" +
+      '<span class="line">' + esc(line) + '</span><span class="facts">' + "<span>" + facts.map(esc).join(" · ") + "</span><b>" + esc(t("details")) + icon("i-more") + "</b></span></span></button>" +
       (["delivered", "returning"].includes(d.state) ? "" : courier()),
   );
   details();
+  /* The wall behind the order takes the light of the agreed slot. A payment switch or a return has none. */
+  $("light").dataset.slot = d.slot || (d.state === "delivered" ? "morning" : "missed");
   if (changed && answered) enter($("parcel"), { opacity: 0.35, transform: "none" });
 }
 const rupees = (n) => "₹" + n.toLocaleString("en-IN");
@@ -132,39 +153,38 @@ function courier() {
   const letters = c.name.split(" ").map((w) => [...w][0]).slice(0, 2).join("");
   return (
     '<div class="courier"><span class="face" aria-hidden="true">' + esc(letters) + "</span><span><strong>" + esc(c.name) + "</strong><small>" +
-    (c.example ? "Delivery person (example name)" : "Your delivery person") + "</small></span>" +
-    (c.phone ? '<a class="button" href="tel:' + esc(c.phone) + '" aria-label="Call ' + esc(c.name) + '">' + icon("i-call") + "Call</a>" : "") + "</div>"
+    esc(t(c.example ? "person_example" : "person")) + "</small></span>" +
+    (c.phone ? '<a class="button" href="tel:' + esc(c.phone) + '" aria-label="' + esc(t("call_name", { name: c.name })) + '">' + icon("i-call") + esc(t("call")) + "</a>" : "") + "</div>"
   );
 }
-const happened = {
-  CUSTOMER_NOT_REACHABLE: "The courier noted that you could not be reached.",
-  FUTURE_DELIVERY_REQUESTED: "The courier noted that you asked for another day.",
-  ADDRESS_ISSUE: "The courier could not find the address.",
-  COD_NOT_READY: "The courier noted that the cash was not ready.",
-  CUSTOMER_REFUSED: "The courier noted that the parcel was not accepted.",
-};
 function details() {
   const s = chat.shipment, d = chat.delivery;
-  const day = d.date ? longDay(d.date) + ", " + d.slot : "";
   const steps = [
-    ["missed", "Delivery attempt" + (s.attempt_no > 1 ? " " + s.attempt_no : ""), [s.attempted_at && longDay(dateOf(s.attempted_at)) + ".", happened[s.reason]].filter(Boolean).join(" ")],
-    d.state === "returning"
-      ? ["now", "Going back to the seller", ""]
-      : { missed: ["now", "New delivery", "Choose a day and time in this chat."], confirming: ["now", "New delivery", day ? day + ". Waiting for the courier's answer." : "Waiting for the courier's answer."], booked: ["done", "New delivery booked", day], delivered: ["done", "Out for delivery", day] }[d.state],
-    d.state === "returning" ? null : [d.state === "delivered" ? "done" : "", "Delivered", ""],
+    ["missed", s.attempt_no > 1 ? t("attempt_n", { n: s.attempt_no }) : t("attempt"), [s.attempted_at && longDay(dateOf(s.attempted_at)), words.noted[s.reason]]],
+    {
+      missed: ["now", t("step_new"), [t("step_choose")]],
+      confirming: ["now", t("step_new"), [when(d), t("step_wait")]],
+      booked: ["done", t("step_booked"), [when(d)]],
+      delivered: ["done", t("step_out"), [when(d)]],
+      returning: ["now", t("returning"), []],
+    }[d.state],
+    d.state === "delivered" ? ["done", t("label_delivered"), []] : d.state !== "returning" && ["", t("step_end"), []],
   ].filter(Boolean);
-  const rows = {
-    "Tracking number": s.awb,
-    Seller: s.brand,
-    Payment: d.payment_link ? "Payment link sent" : s.cod_amount ? rupees(s.cod_amount) + ", cash on delivery" : s.prepaid ? "Already paid" : "",
-    "Going to": s.place && s.place + (d.address_updated ? " (updated)" : ""),
-    "Delivery person": chat.courier ? "" : "Shown here once our team names one",
-  };
+  const rows = [
+    ["tracking", s.awb],
+    ["seller", s.brand],
+    ["payment", d.payment_link ? t("link_sent") : s.cod_amount ? t("cod", { amount: rupees(s.cod_amount) }) : s.prepaid ? t("paid") : ""],
+    ["going_to", s.place && (d.address_updated ? t("updated", { place: s.place }) : s.place)],
+    ["row_person", chat.courier ? "" : t("person_later")],
+  ].filter(([, value]) => value);
+  const goods = (x) =>
+    "<li>" + picture(x) + '<span><strong dir="auto">' + esc(x.name) + "</strong><small>" + esc(t("quantity", { n: x.qty })) + (x.sku ? words.comma + "<bdi>" + esc(x.sku) + "</bdi>" : "") + "</small>" +
+    (x.photo && !noPhoto.has(x.photo) ? "" : "<small>" + esc(t("drawing")) + "</small>") + "</span></li>";
   draw(
     $("details"),
-    (s.items.length ? '<ul class="goods">' : "<ul hidden>") + s.items.map((x) => "<li>" + picture(x) + "<span><strong>" + esc(x.name) + "</strong><small>Quantity " + x.qty + (x.sku ? ", " + esc(x.sku) : "") + (x.photo && !noPhoto.has(x.photo) ? "" : ". Drawing, not a photo") + "</small></span></li>").join("") + "</ul>" +
-      '<ol class="steps">' + steps.map(([state, title, text]) => '<li class="' + state + '"><strong>' + title + "</strong>" + (text ? "<small>" + esc(text) + "</small>" : "") + "</li>").join("") + "</ol>" +
-      "<dl>" + Object.entries(rows).filter(([, v]) => v).map(([k, v]) => "<div><dt>" + k + "</dt><dd>" + esc(v) + "</dd></div>").join("") + "</dl>",
+    (s.items.length ? '<ul class="goods">' + s.items.map(goods).join("") + "</ul>" : "") +
+      '<ol class="steps">' + steps.map(([state, title, notes]) => '<li class="' + state + '"><strong>' + esc(title) + "</strong>" + notes.filter(Boolean).map((note) => "<small>" + esc(note) + "</small>").join("") + "</li>").join("") + "</ol>" +
+      "<dl>" + rows.map(([name, value]) => "<div><dt>" + esc(t(name)) + "</dt><dd><bdi>" + esc(value) + "</bdi></dd></div>").join("") + "</dl>",
   );
 }
 function unfold(open) {
@@ -198,11 +218,11 @@ function thread() {
   const rows = lines([...chat.messages, ...written], {
     mine: (m) => m.actor === "customer",
     read: chat.read,
-    name: (m) => (m.actor === "agent" ? "Delivery team" : ""),
+    name: (m) => (m.actor === "agent" ? t("status_team") : ""),
     lang: byCode[chat.language]?.locale || "en-IN",
     more: (m) =>
       m === newest && canPlay(m)
-        ? '<button class="quiet" type="button" data-listen>' + icon(playing ? "i-stop" : "i-listen") + (playing ? "Stop" : "Listen") + "</button>"
+        ? '<button class="quiet" type="button" data-listen>' + icon(playing ? "i-stop" : "i-listen") + t(playing ? "stop" : "listen") + "</button>"
         : "",
   });
   end.after(patch($("stream"), rows), "mine");
@@ -252,7 +272,8 @@ $("composer").onsubmit = (e) => {
 };
 const typed = typist(() => request(home + "/presence", { body: { typing: true } }).catch(() => {}));
 $("input").addEventListener("input", () => $("input").value && typed());
-const hint = (text) => ($("hint").textContent = text || "Reply STOP to opt out.");
+const hint = (text) => ($("hint").textContent = text || t("stop_hint"));
+hint();
 const gone = () => chat && live.running && request(home + "/presence", { body: { left: true }, keepalive: true }).catch(() => {});
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) gone();
@@ -296,7 +317,7 @@ async function listen() {
     mine.stop = voice.stop;
     await voice.done;
   } catch {
-    hint("This phone has no voice for this language.");
+    hint(t("no_voice"));
   } finally {
     if (playing === mine) playing = null;
     thread();
@@ -310,7 +331,7 @@ const voice = {
     $("recorder").hidden = !on;
     $("composer").hidden = on || chat.opted_out;
     $("recorderText").textContent = text || "";
-    $("recorder").classList.toggle("working", text === "Reading it…");
+    $("recorder").classList.toggle("working", text === t("hearing"));
     if (on) enter($("recorder"), { transform: "none" });
   },
   async start() {
@@ -318,7 +339,7 @@ const voice = {
     const note = voice.own && chat.calling_agent && canRecord();
     const locale = $("spoken").value;
     const mine = (voice.busy = { cancel() {}, stop() {} });
-    voice.bar(true, "Listening…");
+    voice.bar(true, t("listening"));
     let text = "", trouble = "";
     try {
       const ears = note ? await recordNote() : hear(locale === "auto" ? byCode[chat.language]?.locale || "hi-IN" : locale);
@@ -327,7 +348,7 @@ const voice = {
       const heard = await ears.done;
       if (voice.busy !== mine) return;
       if (note && heard) {
-        voice.bar(true, "Reading it…");
+        voice.bar(true, t("hearing"));
         const res = await fetch(home + "/transcribe?language=" + encodeURIComponent(locale), {
           method: "POST", headers: { ...auth, "Content-Type": heard.type }, body: heard,
         });
@@ -337,14 +358,12 @@ const voice = {
         }
         text = (await res.json()).text;
       } else text = heard || "";
-      if (!text) trouble = "Nothing was heard. Try again, or type.";
+      if (!text) trouble = t("heard_nothing");
     } catch (e) {
       trouble =
         e.message === "service"
-          ? "Voice notes are not available now. " + (Recognizer ? "Press the microphone again, or type." : "Type your answer.")
-          : ["NotAllowedError", "NotFoundError"].includes(e.name) || e.message === "not-allowed"
-            ? "The microphone is not available. Allow it in your browser, or type."
-            : "That did not work. Try again, or type.";
+          ? t(Recognizer ? "voice_failed" : "voice_off")
+          : t(["NotAllowedError", "NotFoundError"].includes(e.name) || e.message === "not-allowed" ? "no_mic" : "voice_failed");
     }
     if (voice.busy !== mine) return;
     voice.end();
@@ -355,7 +374,7 @@ const voice = {
       fit();
       box.focus();
     }
-    hint(text ? "Check the words, then send." : trouble);
+    hint(text ? t("check_words") : trouble);
   },
   end() {
     voice.busy = null;
@@ -372,7 +391,7 @@ const voice = {
   },
 };
 $("spoken").innerHTML =
-  '<option value="auto">Chat language</option>' +
+  '<option value="auto" data-t="chat_language">' + esc(t("chat_language")) + "</option>" +
   languages.filter((l) => l.code !== "hinglish").map((l) => '<option value="' + l.locale + '">' + esc(l.native) + "</option>").join("");
 $("mic").onclick = () => voice.start();
 $("spoken").onchange = () => {
@@ -392,5 +411,7 @@ $("nudgeNo").onclick = () => {
 };
 
 addEventListener("hashchange", () => location.reload()); // another chat's link in the same tab
+const before = localStorage.getItem("relay.language." + cid); // most likely still the language
+if (byCode[before]) learn(before).then(() => chat || write(before));
 if (cid && key) live.start();
 else nothing();

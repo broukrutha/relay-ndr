@@ -26,7 +26,16 @@ from functools import cached_property, lru_cache
 from typing import Any
 
 from relay.conversation import languages, optout
-from relay.conversation.lexicon import CORE, ENGLISH_COMMON, ENGLISH_STRONG, HINGLISH_MARKERS, ROMAN
+from relay.conversation.lexicon import (
+    CORE,
+    ENGLISH_COMMON,
+    ENGLISH_STRONG,
+    HINGLISH_MARKERS,
+    ROMAN,
+    SAID_EVERYWHERE,
+    SHARED_WITH_HINDI,
+)
+from relay.conversation.policy import MAX_DAYS_AHEAD
 from relay.conversation.scripts import normalise
 from relay.conversation.stop_words import STOP_WORDS
 from relay.conversation.vocabulary import Tokens, longest, matcher
@@ -34,6 +43,14 @@ from relay.conversation.vocabulary import Tokens, longest, matcher
 SLOTS = ("morning", "afternoon", "evening")
 _RELATIVE = {"today": 0, "now": 0, "tomorrow": 1, "day_after": 2, "next_week": 7}
 _PARTS = (*SLOTS, "night", "any_slot")
+# What a customer does in a day, and the part of the day after and before it
+_ROUTINES = {
+    "work": {"after": "evening", "before": "morning"},
+    "school": {"after": "afternoon", "before": "morning"},
+    "breakfast": {"after": "morning", "before": "morning"},
+    "meal": {"after": "afternoon", "before": "morning"},
+    "dinner": {"after": "night", "before": "evening"},
+}
 _PRESENCE = ("not_after", "not_before", "no", "not_past")
 _DAY = re.compile(r"\d{1,2}")
 _NUMERIC_DATE = re.compile(r"(\d{1,2})([/.-])(\d{1,2})(?:\2(\d{4}|\d{2}))?")
@@ -58,6 +75,7 @@ class Parsed:
     past_day: bool = False  # asks for a day that is gone ("book it for yesterday")
     slot: str | None = None
     slot_any: bool = False
+    day_any: bool = False  # "any day", "whenever you can"
     slot_unavailable: bool = False
     hour_ambiguous: bool = False
     excludes: tuple[Any, ...] = ()  # days and slots that were ruled out
@@ -261,10 +279,43 @@ class Message:
             earlier = [m for m in found if m.kind == "date" and m.end <= start and m.value]
             if earlier:
                 add(start, end, "date", "that_day", max(earlier, key=lambda m: m.start).value)
+        for m in found:  # "kal" is both: "kal se wait kar raha hoon" is since yesterday
+            started = self.is_(m.end, "since") or self.is_(m.end - 1, "from_day")
+            if m.label == "tomorrow" and started and any(self.is_(i, "waiting") for i in self.clause(m.start)):
+                m.label, m.value = "yesterday", None
         found.sort(key=lambda m: m.start)
         decoys = {i for start, (end, name) in (*named.items(), *parts.items()) if name == "decoys" for i in range(start, end)}
         found += self._times(taken["date"] | taken["slot"] | decoys, found)
+        found += self._routines([m for m in found if m.kind == "slot"])
         return sorted(found, key=lambda m: m.start)
+
+    def _routines(self, said: list[Mention]) -> list[Mention]:
+        """"after work", "office jaane se pehle", "భోజనం తర్వాత": a part of the day
+        told by what the customer does then. A time in the same clause says it better."""
+        found = [(start, end, slot) for slot in SLOTS for start, end in self.spans(f"routine_{slot}")]
+        for doing, slots in _ROUTINES.items():
+            for start, end in self.spans(doing):
+                for relation, slot in slots.items():
+                    before = [(s, e) for s, e in self.spans(f"{relation}_doing_pre") if start - 5 <= e <= start]
+                    after = [(s, e) for s, e in self.spans(f"{relation}_doing") if end <= s <= end + 3]
+                    if before and self._together(before[-1][1], start):
+                        found.append((before[-1][0], end, slot))
+                    if after and self._together(end, after[0][0]):
+                        stop = after[0][1]
+                        for s, e in after:  # "முடிஞ்சு வந்ததும்", "khatam karke aane ke baad"
+                            stop = e if s <= stop else stop
+                        found.append((start, stop, slot))
+        out: list[Mention] = []
+        for start, end, slot in sorted(found, key=lambda f: (f[0] - f[1], f[0])):
+            clause = self.clause(start)
+            named = any(m.start in clause or m.start < end and start < m.end for m in (*said, *out))
+            if not named and not self._names_place(start, end):
+                out.append(Mention(start, end, "slot", slot, slot if slot in SLOTS else None))
+        return out
+
+    def _together(self, start: int, end: int) -> bool:
+        """No comma and no "am", "is" or "in" between them: "I am in office, come later"."""
+        return not any(self.word(i) == "," or self.is_(i, "still_doing") for i in range(start, end))
 
     def _names_place(self, start: int, end: int) -> bool:
         """"near evening market", "evening star hotel ke paas": a name, not a time."""
@@ -417,6 +468,8 @@ class Message:
             if first is None:
                 continue
             after, before = self._relation(start, end)
+            if not any(m.kind == "date" for m in days) and any(self.is_(j, "leaves_home") for j in self.clause(start)):
+                continue  # "I leave for work at 9" is no wish for 9
             if before[0] and (self._busy_until(start, before[1]) or self._home_by(start, before[1])):
                 after, before = (True, before[1], before[2]), (False, end, start)
             end = max(end, after[1], before[1])
@@ -430,6 +483,8 @@ class Message:
                 i = end
                 continue
             placed = after[0] or before[0] or self._before(start, "hour_at") or last is not None
+            if end >= len(self) and 1 <= first[0] <= 12:  # "tomorrow 11", but not "friday 25"
+                placed = placed or any(m.kind == "date" and m.end == start and m.value and m.value.day != first[0] for m in days)
             if not (sure or (placed and self._closes(end, starts))):
                 continue
             slot, opposite, label = _slot_for(first, last, relation)
@@ -438,6 +493,11 @@ class Message:
             out.append(Mention(begin, end, "slot", label, slot, opposite))
             i = end
         return out
+
+    def only(self, name: str) -> bool:
+        """The message is one entry of a list and nothing else."""
+        words = [i for i, word in enumerate(self.words) if word != "," and not self.is_(i, "vocatives", "filler")]
+        return bool(words) and self.at(name).issuperset(words)
 
     def _between(self, start: int) -> bool:
         return self.word(start - 1) == "between"
@@ -572,7 +632,7 @@ class Message:
                 if self.is_(i, "softeners") and not self.is_(i + 1, "ask"):
                     i += 1  # "kal aana na": please do
                     continue
-                following = i + 1
+                following = self.end_of(i, "not_before") or i + 1  # "evening instead of morning"
                 while following < len(self) and following not in self._owner and self.is_(following, "filler"):
                     following += 1
                 if not after and word != "no" and following in self._owner:
@@ -591,6 +651,8 @@ class Message:
         i = self.end_of(index, "events", "weather") or index + 1
         if self.is_(i, "hour_after_post", "hour_before_post"):
             return False
+        if any(self.is_(j, "after_doing_pre", "before_doing_pre") for j in (index - 1, index - 2)):
+            return False  # "tomorrow after my meeting"
         while i < len(self) and self.words[i] != "," and i not in self._owner and not self.is_(i, "but"):
             if self.is_(i, "deliver_verbs", "do_it"):
                 return False
@@ -708,6 +770,8 @@ class Message:
         neither refuse anything nor ask for a change."""
         out: set[int] = set()
         for start, end in self.spans("change"):
+            if start in self.at("rto_weak") or self.word(end - 1) == "changed":
+                continue  # "mann badal gaya, nahi lena", "my plan changed, I don't need it"
             first, last = start, self.negator(end)
             if last is None:
                 last, first = end - 1, start - 1
@@ -745,6 +809,20 @@ class Message:
                     return True  # "but my father will"
                 return any(self.is_(i, "receives") for i in range(end, len(self)))
         return False
+
+    def away(self, mention: Mention, today: date) -> tuple[date, ...]:
+        """Every day a ruled-out day stands for. "Away from tomorrow" means the days
+        after it too, "till friday" the days before it, "not before friday" only those."""
+        day, last = mention.value, mention.end - 1
+        lead = self.word(mention.start - 1)
+        days = [today + timedelta(days=i) for i in range(MAX_DAYS_AHEAD + 1)]
+        if self.is_(mention.end, "until_day") or self.is_(last, "until_day") or lead in ("till", "until", "upto"):
+            return (*(d for d in days if d < day), day)
+        if self.is_(mention.end, "hour_before_post") or lead == "before":
+            return tuple(d for d in days if d < day) or (day,)
+        if self.is_(mention.end, "from_day") or self.is_(last, "from_day") or lead in ("from", "starting"):
+            return (day, *(d for d in days if d > day))
+        return (day,)
 
     def _apply(self, unit: Unit) -> None:
         for mention in unit.mentions:
@@ -891,18 +969,20 @@ def _read_fields(message: Message, now: datetime, parsed: Parsed) -> None:
             m.label == "yesterday" and not any(message.is_(i, "past", "not_past") for i in message.clause(m.start))
             for m in days  # "I was out yesterday" only explains
         )
+        parsed.day_any = message.has("any_day") and not parsed.date_negated and not parsed.past_day
     named = [m for m in slots if m.value]
     if named:
         parsed.slot = named[-1].value
     else:
         labels = {m.label for m in slots}
-        parsed.slot_any = "any_slot" in labels
+        parsed.slot_any = "any_slot" in labels or message.only("any_alone")
         parsed.slot_unavailable = bool(labels & {"night", "unavailable"})
         parsed.hour_ambiguous = "ambiguous" in labels
-    parsed.excludes = tuple(
-        m.value for m in message.mentions
-        if m.status == "negated" and m.label != "now" and m.value not in (None, parsed.date, parsed.slot)
-    )
+    ruled_out = [
+        value for m in message.mentions if m.status == "negated" and m.label != "now" and m.value
+        for value in (message.away(m, now.date()) if m.kind == "date" else (m.value,))
+    ]
+    parsed.excludes = tuple(value for value in dict.fromkeys(ruled_out) if value not in (parsed.date, parsed.slot))
 
 
 def _read_answer(message: Message, parsed: Parsed) -> None:
@@ -914,6 +994,8 @@ def _read_answer(message: Message, parsed: Parsed) -> None:
         bool(refusing) and all(i in refusing or message.is_(i, "filler", "vocatives") for i in spoken)
     )
     agreed = message.at("yes") | (message.at("yes_alone") if alone or len(spoken) == 2 else set())
+    # Punjabi "ਹਾਂ" is "yes" in front and "am" at the end: "I am outside" agrees to nothing.
+    agreed = {i for i in agreed if not message.is_(i, "am") or message.word(i - 1) == "," or message.is_(i - 1, "yes", "vocatives")}
     for start, _end in message.spans("do_it"):
         before = start - 1
         while before >= 0 and message.is_(before, "filler", "yes", "do_it"):
@@ -947,8 +1029,15 @@ def _latin_language(text: str, words: list[str], hint: str | None) -> tuple[str 
     hindi = [t for t in tokens if t in HINGLISH_MARKERS]
     if "hai" in hindi and re.search(r"\bhe\b", text.lower()):
         hindi.remove("hai")  # "what time will he come" is English
+    if hindi and hint in languages.REGIONAL:  # a Gujarati customer also says "haan ji" and "kal"
+        own = SHARED_WITH_HINDI if hint in languages.NORTHERN else SAID_EVERYWHERE
+        clear = {t for t in hindi if t not in own}
+        if len(clear) < (2 if hint in languages.NORTHERN else 1):
+            return None, None
     if hindi:
         return "hinglish", None
+    if len(tokens) == 1 and hint in languages.REGIONAL:
+        return None, None  # "evening", "please" and "delivery" are said in every language
     if any(t in ENGLISH_STRONG for t in tokens) or (len(tokens) >= 3 and any(t in ENGLISH_COMMON for t in tokens)):
         return "en", None
     return None, None

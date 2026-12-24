@@ -154,7 +154,8 @@ def _devanagari_markers() -> dict[str, re.Pattern[str]]:
     return {code: matcher(words) for code, words in DEVANAGARI_MARKERS.items()}
 
 
-_NORTHERN = frozenset({"mr", "gu", "pa", "bn", "or", "as", "ur"})  # share everyday words with Hindi
+NORTHERN = frozenset({"mr", "gu", "pa", "bn", "or", "as", "ur"})  # share everyday words with Hindi
+REGIONAL = NORTHERN | {"ta", "te", "kn", "ml"}
 
 
 @lru_cache(maxsize=1)
@@ -205,6 +206,7 @@ def typed_in_roman(tokens: list[str], hint: str | None) -> tuple[str | None, boo
         return leading[0], False
     # English grammar (or, beside a language of the south, Hinglish) speaks
     # against it. "order", "evening" and "please" are used in every language.
-    plain = ENGLISH_COMMON if leading[0] in _NORTHERN else ENGLISH_COMMON | HINGLISH_MARKERS
+    plain = ENGLISH_COMMON if leading[0] in NORTHERN else ENGLISH_COMMON | HINGLISH_MARKERS
     others = [t for t in tokens if t in plain and t not in found[leading[0]]]
-    return leading[0], most >= 2 or not others
+    # One word does not move a chat from Gujarati to Marathi.
+    return leading[0], most >= 2 or not (others or hint in REGIONAL)

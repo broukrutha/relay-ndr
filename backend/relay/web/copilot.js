@@ -66,8 +66,8 @@
       const path=document.createElementNS(ns,"path");
       const a=i*2.8;
       path.setAttribute("d", "M-12 53 C90 "+(55-a)+" 106 "+(125-a*2.25)+" 194 "+(62-a/2)+" S298 "+(6+a*2)+" 416 50");
-      path.setAttribute("stroke", i<6 ? "#e19634" : i<12 ? "#7a5bd9" : "#2840c9");
-      path.setAttribute("opacity", ".48");
+      path.setAttribute("stroke", i<6 ? "#d43a74" : i<12 ? "#0d5c53" : "#ffffff");
+      path.setAttribute("opacity", ".6");
       art.append(path);
     }
     return art;

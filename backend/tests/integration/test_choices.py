@@ -60,6 +60,15 @@ def test_tapping_no_books_nothing_and_offers_the_days_again(practice, language):
     assert resolved() == 0
 
 
+def test_a_question_nobody_answered_after_the_booking_can_go_to_the_team(practice):
+    _, send, tap, _ = practice(HOURS["morning"], "en")
+    send("tomorrow evening")
+    assert send("yes")["choices"] == []
+    assert len(send("does the box have a warranty card?")["choices"]) == 1
+    asked = tap(0)
+    assert asked["waiting_for_team"] and asked["choices"] == []
+
+
 def test_no_answers_to_tap_when_relay_is_not_asking(practice):
     read, send, _, _ = practice(HOURS["morning"], "en", "ADDRESS_ISSUE")
     assert read()["choices"] == []  # an address has to be written

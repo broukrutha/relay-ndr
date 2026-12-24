@@ -30,12 +30,14 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select, text
 
 from relay.api.app import create_app
+from relay.conversation.phrases import phrase
 from relay.core.capability import chat_key
 from relay.db.models import Event, Notice, Subscription
 from relay.notifications import alerts as rules
 from relay.notifications.delivery import Gone, Rejected, TryLater
 from relay.notifications.mailer import Mailer
 from relay.notifications.webpush import WebPush, b64, check_subscription, encrypt, unb64
+from tests.acceptance.utterances import t
 from tests.support.factories import practice_chat, seed_ndr
 
 OPS = {"Authorization": "Bearer ops-test-token"}
@@ -304,6 +306,26 @@ def test_an_address_is_never_put_in_a_notification(client, fake, tenant_key, ser
     later(client, clock)
     body = service.to(browser)[-1]["body"]
     assert "Test Lane" in shown and "Test Lane" not in body and "500001" not in body and body
+
+
+@pytest.mark.parametrize("language", ("te", "ur"))
+def test_notifications_and_emails_are_in_the_customers_language(client, fake, tenant_key, service, mailbox, clock, language):
+    chat = open_chat(client, fake, tenant_key, language=language)
+    browser, path = Browser(), f"/api/chat/{chat[0]}"
+    push_on(client, path, chat[1], browser)
+    email_on(client, path, chat[1], "a@example.com", mailbox)
+    say(client, chat, t("01.request", language))
+    later(client, clock)
+    name = phrase("title_brand", language, brand="Acme Test")
+    hello, news = service.to(browser)[0], service.to(browser)[-1]
+    assert hello["title"].startswith(name) and hello["body"] == phrase("notice_on", language)
+    assert news["title"].startswith(name)
+    code, mail = mailbox.sent[0], mailbox.sent[-1]
+    assert code["heading"] == phrase("mail_code_title", language) and code["footer"] == phrase("mail_code_note", language)
+    assert mail["footer"] == phrase("mail_footer", language) and mail["label"] == phrase("mail_open", language)
+    assert mail["unsubscribe_label"] == phrase("mail_stop", language)
+    page = client.get(mail["unsubscribe"].removeprefix("https://relay.example.com")).text
+    assert phrase("stop_title", language) in page and ('dir="rtl"' in page) == (language == "ur")
 
 
 def test_evaluator_conversations_never_notify(client, fake, tenant_key, sf):

@@ -25,10 +25,12 @@ def yes_no(language: str) -> tuple[str, str]:
 
 def choices(conv: Conversation, asked: str | None, now_ist: datetime) -> list[dict[str, str]]:
     """`asked` is the template of Relay's last message: the answers fit that question."""
-    if conv.opted_out or conv.human_takeover or conv.state not in ACTIVE_STATES:
-        return []
     language = conv.language
     stuck = [_chip(render("team", language, now_ist))] if conv.unclear_count else []  # a way out of a misunderstanding
+    if conv.opted_out or conv.human_takeover:
+        return []
+    if conv.state not in ACTIVE_STATES:
+        return stuck if conv.state == "resolved" and conv.workflow == "reattempt" else []
     if conv.state == "awaiting_confirmation":
         if asked not in YES_OR_NO:
             return []
@@ -42,7 +44,7 @@ def choices(conv: Conversation, asked: str | None, now_ist: datetime) -> list[di
         words = [slot_label(s, language) for s in SLOTS if s in open_slots(day, now_ist) and s not in ruled_out]
         return [_chip(word) for word in words] + stuck
     today = now_ist.date()
-    offered = eligible_dates(today, now_ist, draft.get("slot"))
+    offered = eligible_dates(today, now_ist, draft.get("slot"), draft.get("not_on", ()))
     if asked == "clarify_kal":  # "today or tomorrow?"
         offered = [day for day in offered if (day - today).days < 2]
     days = [format_date(day, language, today) for day in offered]

@@ -9,7 +9,7 @@ Native-speaker review is still pending (tracked in docs/status.md).
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Mapping, Sequence
 from datetime import date, datetime
 
 from relay.conversation.languages import pack, supported
@@ -235,16 +235,16 @@ _T: dict[str, dict[str, str]] = {
         "ta": "இந்த ஆர்டரை அறிவீர்களா? மீண்டும் டெலிவரி வேண்டுமா அல்லது திருப்பி அனுப்பவா?",
     },
     "confirm_prepaid": {
-        "en": "Switch to prepaid? The delivery service will send a payment link. Please confirm.",
-        "hinglish": "Prepaid mein badlein? Payment link aayega. Confirm karein.",
-        "hi": "प्रीपेड में बदलें? भुगतान का लिंक आएगा। कृपया पुष्टि करें।",
-        "ta": "முன்பணம் செலுத்தும் முறைக்கு மாற்றவா? கட்டண இணைப்பு வரும். உறுதிப்படுத்தவும்.",
+        "en": "Switch to prepaid? The delivery service will send a payment link. Reply YES to confirm.",
+        "hinglish": "Prepaid mein badlein? Payment link aayega. Theek hai to HAAN likhiye.",
+        "hi": "प्रीपेड में बदलें? भुगतान का लिंक आएगा। ठीक है तो 'हाँ' लिखें।",
+        "ta": "முன்பணம் செலுத்தும் முறைக்கு மாற்றவா? கட்டண இணைப்பு வரும். சரி என்றால் 'ஆம்' என்று பதில் அனுப்புங்கள்.",
     },
     "confirm_rto": {
-        "en": "Return this parcel to the sender? Please confirm.",
-        "hinglish": "Parcel wapas bhej dein? Confirm karein.",
-        "hi": "पार्सल वापस भेज दें? पुष्टि करें।",
-        "ta": "பார்சலை அனுப்பியவருக்குத் திருப்பி அனுப்பவா? உறுதிப்படுத்தவும்.",
+        "en": "Return this parcel to the sender? Reply YES to confirm.",
+        "hinglish": "Parcel wapas bhej dein? Theek hai to HAAN likhiye.",
+        "hi": "पार्सल वापस भेज दें? ठीक है तो 'हाँ' लिखें।",
+        "ta": "பார்சலை அனுப்பியவருக்குத் திருப்பி அனுப்பவா? சரி என்றால் 'ஆம்' என்று பதில் அனுப்புங்கள்.",
     },
     "confirm_address": {
         "en": "Use this corrected address? {summary}",
@@ -433,6 +433,24 @@ _T: dict[str, dict[str, str]] = {
         "hi": "इसका जवाब मैं यहाँ नहीं दे सकता, लेकिन हमारी डिलीवरी टीम दे सकती है।",
         "ta": "இதற்கு என்னால் இங்கே பதில் சொல்ல முடியாது, ஆனால் எங்கள் டெலிவரி குழு சொல்லும்.",
     },
+    "noted": {
+        "en": "Noted. Our delivery team can see this with your order.",
+        "hinglish": "Note kar liya. Hamari delivery team yeh aapke order ke saath dekh sakti hai.",
+        "hi": "नोट कर लिया। हमारी डिलीवरी टीम इसे आपके ऑर्डर के साथ देख सकती है।",
+        "ta": "குறித்துக்கொண்டேன். எங்கள் டெலிவரி குழு இதை உங்கள் ஆர்டருடன் பார்க்க முடியும்.",
+    },
+    "sorry": {
+        "en": "I'm sorry about that.",
+        "hinglish": "Iske liye maafi chahte hain.",
+        "hi": "इसके लिए हम माफ़ी चाहते हैं।",
+        "ta": "இதற்காக வருந்துகிறோம்.",
+    },
+    "no_problem": {
+        "en": "No problem.",
+        "hinglish": "Koi baat nahi.",
+        "hi": "कोई बात नहीं।",
+        "ta": "பரவாயில்லை.",
+    },
     "why_unreachable": {
         "en": "The courier noted that you could not be reached.",
         "hinglish": "Courier ne likha hai ki aapse sampark nahi ho paaya.",
@@ -571,12 +589,19 @@ def _comma(language: str | None) -> str:
     return "، " if supported()[_lang(language)].rtl else ", "
 
 
-def format_date(value: date, language: str | None, today: date) -> str:
+def calendar(language: str | None) -> tuple[Sequence[str], Sequence[str], Mapping[str, str], str]:
+    """Days from Monday, months, parts of the day and the comma between them."""
     lang, added = _lang(language), pack(language)
-    days, months, relative = (
-        (added.days, added.months, added.relative) if added else (_DAY[lang], _MONTH[lang], _RELATIVE[lang])
-    )
-    text = f"{days[value.weekday()]}{_comma(language)}{value.day} {months[value.month - 1]}"
+    if added:
+        return added.days, added.months, added.slots, _comma(lang)
+    return _DAY[lang], _MONTH[lang], _SLOT[lang], _comma(lang)
+
+
+def format_date(value: date, language: str | None, today: date) -> str:
+    days, months, _, comma = calendar(language)
+    added = pack(language)
+    relative = added.relative if added else _RELATIVE[_lang(language)]
+    text = f"{days[value.weekday()]}{comma}{value.day} {months[value.month - 1]}"
     delta = (value - today).days
     if delta in (0, 1):
         text += f" ({relative[delta]})"
@@ -584,12 +609,13 @@ def format_date(value: date, language: str | None, today: date) -> str:
 
 
 def slot_label(slot: str, language: str | None) -> str:
-    added = pack(language)
-    return (added.slots if added else _SLOT[_lang(language)])[slot]
+    return calendar(language)[2][slot]
 
 
-def options_text(today: date, language: str | None, now_ist: datetime | None = None, slot: str | None = None) -> str:
-    return _comma(language).join(format_date(d, language, today) for d in eligible_dates(today, now_ist, slot))
+def options_text(
+    today: date, language: str | None, now_ist: datetime | None = None, slot: str | None = None, not_on: Collection[str] = ()
+) -> str:
+    return _comma(language).join(format_date(d, language, today) for d in eligible_dates(today, now_ist, slot, not_on))
 
 
 def either(slots: Sequence[str], language: str | None) -> str:
@@ -617,14 +643,15 @@ def unsupported_notice(code: str) -> str:
 def render(key: str, language: str | None, as_of: date | datetime, **kwargs: object) -> str:
     """Render template `key`. `as_of` is the IST date or, better, the IST
     datetime: with a time, today is only offered while a slot is still open.
-    Date-valued kwargs are formatted in the language; `slots` and `open` are lists of slot names."""
+    Date-valued kwargs are formatted in the language; `slots` and `open` are lists of slot names.
+    `not_on` are days the customer ruled out: they are not offered again."""
     lang = _lang(language)
     now_ist = as_of if isinstance(as_of, datetime) else None
     today = as_of.date() if isinstance(as_of, datetime) else as_of
     eligible = eligible_dates(today, now_ist)
     wanted = kwargs.get("slot")
     values: dict[str, object] = {
-        "options": options_text(today, lang, now_ist, wanted if wanted in SLOTS else None),
+        "options": options_text(today, lang, now_ist, wanted if wanted in SLOTS else None, kwargs.pop("not_on", ())),
         "open": either(SLOTS, lang),
         "first": format_date(eligible[0], lang, today),
         "last": format_date(last_allowed(today), lang, today),

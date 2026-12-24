@@ -7,6 +7,7 @@ decides anything: after an answer the engine repeats its open question.
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -17,6 +18,11 @@ if TYPE_CHECKING:
 # happened to my order" about the reason, not the contents.
 _TOPICS = ("about", "time", "amount", "why", "where", "what")
 _ABOUT_US = ("my_order", "parcel", "delivery_talk", "deliver_verbs", "calls", "booking", "prepaid", "address")
+_HAND = ("give", "hand", "handover", "leave", "drop", "deliver")  # "give it to my neighbour"
+_ASKING = re.compile(  # how a question opens when nobody types the "?"
+    r"(is|are|can|could|will|would|do|does|did|has|have|should|may|shall)"
+    r" (it|you|u|i|we|they|he|she|this|that|the|there|my|your|any|anyone|someone)\b"
+)
 _SHORT = 6  # words: "how much?", "ekkada undi" need no mention of the parcel
 WHY = {
     "CUSTOMER_NOT_REACHABLE": "why_unreachable",
@@ -27,21 +33,36 @@ WHY = {
 }
 # Topics that need no second thought when they come up again.
 SMALL_TALK = ("greeting", "thanks")
+# Not questions, so nothing to answer twice: "my phone was on silent", "third time this happens".
+REMARKS = ("missed_it", "unhappy")
+# Asked beside a day, these still want an answer. "When" and "where" then get the day itself.
+WITH_A_DAY = ("courier", "amount", "what", "note")
 
 
 def topic(parsed: Parsed) -> str | None:
-    """greeting, thanks, confused, courier, one of _TOPICS, "other" for a question Relay
-    has no answer to, or None when nothing is asked."""
+    """greeting, thanks, confused, courier, days, a remark, one of _TOPICS, "note" for the delivery person,
+    "other" for a question Relay has no answer to, or None when nothing is asked."""
     m = parsed.message
     spoken = [i for i, word in enumerate(m.words) if word != ","]
-    asked = "?" in m.text or "؟" in m.text or m.has("questions")
+    asked = "?" in m.text or "؟" in m.text or m.has("questions") or asks(m)
     if m.has("nobody_came"):
         return "why"  # "I was at home, nobody came"
+    if is_note(m) and not (asked and m.has("ask_why")):
+        return "note"  # but not "why didn't he ring the bell"
+    if m.has("which_days"):
+        return "days"
+    remark = next((name for name in REMARKS if m.has(name)), None) or ("missed_it" if m.has("leaves_home") else None)
+    if remark and not (remark == "missed_it" and asked):
+        return remark
+    if m.has("at_fault"):
+        return "why"  # "what is wrong with my address"
+    if spoken and all(m.is_(i, "who", "greeting", "vocatives") for i in spoken) and m.has("who"):
+        return "about"  # "kaun?"
     if m.has("ask_courier") or _names_courier(m, spoken):
         return "courier"
     if m.has("ask_about"):
         return "about"
-    if m.has("confused") or (asked and spoken and len(spoken) <= 2 and all(m.is_(i, "questions") for i in spoken)):
+    if m.has("confused") or (asked and len(spoken) <= 2 and all(m.is_(i, "questions") for i in spoken)):
         return "confused"  # "what do you mean?", "what?"
     if len(spoken) <= _SHORT or any(m.has(name) for name in _ABOUT_US):
         found = next((name for name in _TOPICS if m.has("ask_" + name)), None)
@@ -49,15 +70,42 @@ def topic(parsed: Parsed) -> str | None:
             return found
     if m.has("not_received"):
         return "where"
-    if m.has("call_ahead"):
-        return "other"  # "call me before you come": the team can arrange it
     if m.has("thanks"):
         return "thanks"
     if m.has("greeting"):
         rest = [i for i in spoken if not m.is_(i, "greeting", "vocatives", "filler")]
         if len(rest) <= (0 if asked else 2):
             return "greeting"
-    return "other" if asked else None
+    return "other" if asked or m.has("pay_at_door") else None
+
+
+def asks(m: Message) -> bool:
+    """A question, with or without its "?": "is it fragile", "card machine hai kya"."""
+    if m.text.rstrip().endswith(("?", "؟")) or m.has("pay_at_door"):
+        return True
+    said = [i for i in range(len(m)) if m.words[i] != "," and not m.is_(i, "greeting", "vocatives")]
+    if said and _ASKING.match(" ".join(m.words[said[0]:])):
+        return True
+    said = [i for i in said if not m.is_(i, "filler")]
+    return len(said) > 1 and any(m.is_(i, "questions") for i in (said[0], said[-1]))
+
+
+def is_note(m: Message) -> bool:
+    """Something the person at the door should know: "call before you come",
+    "leave it with security", "my brother will take it"."""
+    if m.has("note") or (m.has("call_ahead") and not m.has("not_past")):
+        return True
+    for start, end in m.spans("receivers"):
+        clause = m.clause(start)
+        if any(m.is_(i, "receives") for i in clause if i >= end) or any(m.words[i] in _HAND for i in clause if i < start):
+            return True
+    return False
+
+
+def agrees_first(m: Message) -> bool:
+    """"yes, and leave it with security", but not "giving it to security is fine"."""
+    first = next((i for i in range(len(m)) if not m.is_(i, "filler", "vocatives")), None)
+    return first is not None and m.is_(first, "yes", "do_it")
 
 
 def _names_courier(m: Message, spoken: list[int]) -> bool:
@@ -75,6 +123,10 @@ def answer(name: str, ndr: Ndr, courier: dict[str, Any] | None) -> tuple[str, di
         return "hello", {}
     if name == "thanks":
         return "welcome", {}
+    if name == "note":
+        return "noted", {}
+    if name in REMARKS:
+        return ("no_problem" if name == "missed_it" else "sorry"), {}
     if name == "about":
         return "about", {}
     if name == "time":

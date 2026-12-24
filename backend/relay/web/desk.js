@@ -356,7 +356,9 @@ function renderThread() {
 function renderRecord() {
   const d = current;
   const made = new Set(d.timeline.filter((e) => e.kind === "action.requested" && e.actor === "agent").map((e) => e.action_id));
+  const notes = d.timeline.filter((e) => e.kind === "customer.note").map((e) => d.messages.find((m) => m.id === e.detail.message)?.text);
   const facts = {
+    "Customer's note": [...new Set(notes)].filter(Boolean).join("\n"),
     "Delivery issue": reasons[d.shipment.reason_code] || human(d.shipment.reason_code.toLowerCase()),
     "Courier's note": d.shipment.courier_remark,
     "Delivery person": d.courier && [d.courier.name + (d.courier.example ? " (example)" : ""), d.courier.phone && phone(d.courier.phone)].filter(Boolean).join(", "),
@@ -388,7 +390,8 @@ function renderRecord() {
         .reverse()
         .map((e) => {
           const by = e.detail.agent && e.detail.agent !== "desk" ? "By " + e.detail.agent : "";
-          const note = e.kind === "conversation.escalated" ? why(e.detail.reason)[0] : by;
+          const heard = e.detail.problem ? "No answer (" + e.detail.problem + "). The word lists went on alone." : e.detail.understood || "Nothing it was sure of";
+          const note = e.kind === "conversation.escalated" ? why(e.detail.reason)[0] : e.kind === "model.read" ? heard : by;
           return '<li><time title="' + dayName(dateOf(e.at)) + '">' + clock(e.at) + "</time><span>" + esc(events[e.kind] || human(e.kind)) + (note ? "<small>" + esc(note) + "</small>" : "") + "</span></li>";
         })
         .join("") +

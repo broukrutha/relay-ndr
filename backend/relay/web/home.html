@@ -8,16 +8,19 @@
       name="description"
       content="Relay rebooks failed deliveries over chat, in fourteen languages, and writes the result to the TMS."
     />
-    <link rel="preload" href="/assets/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content="#f6bd45" />
+    <link rel="preload" href="/assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/gloock.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/assets/fonts.css?v={{version}}" />
     <link rel="stylesheet" href="/assets/base.css?v={{version}}" />
     <link rel="stylesheet" href="/assets/home.css?v={{version}}" />
   </head>
   <body>
+    <i id="edge" aria-hidden="true"></i>
     <header class="top">
       <a class="brand" href="/">
         <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M3 6h11a6 6 0 0 1 0 12H5m4-4-4 4 4 4" fill="none" stroke="#1f36c7" stroke-width="2.6" />
+          <path d="M3 6h11a6 6 0 0 1 0 12H5m4-4-4 4 4 4" fill="none" stroke="currentColor" stroke-width="2.6" />
         </svg>
         Dellivery Relay
       </a>
@@ -30,9 +33,16 @@
     </header>
 
     <main>
-      <section class="intro">
-        <h1>Failed deliveries, rebooked over chat</h1>
-        <div>
+      <section class="front" id="front" data-slot="missed">
+        <div class="light missed"></div>
+        <div class="light morning"></div>
+        <div class="light afternoon"></div>
+        <div class="light evening"></div>
+        <div class="dado"></div>
+        <div class="pavement"></div>
+        {{doorway}}
+        <div class="copy">
+          <h1><span>Failed</span> <span>deliveries,</span> <span>rebooked</span> <span>over chat</span></h1>
           <p>
             Relay messages the customer in their own language, agrees what to
             change and writes it to the TMS. Your desk sees every step.
@@ -40,10 +50,25 @@
           <a class="button primary" href="/desk">{{demoAction}}</a>
           <small class="demo-note">{{demoNote}}</small>
         </div>
+        <div class="slots" role="group" aria-label="Slot the customer asks for">
+          <span>The customer asks for</span>
+          <button type="button" data-slot="morning">Morning</button>
+          <button type="button" data-slot="afternoon">Afternoon</button>
+          <button type="button" data-slot="evening">Evening</button>
+        </div>
+        <div class="talk" aria-hidden="true">
+          <p class="asks">Can you send it tomorrow <b>morning</b>?</p>
+          <p class="told">Done. Your re-delivery is booked for Sat, 9 Jan (tomorrow), <b>morning</b>.</p>
+        </div>
       </section>
 
       <section class="stage" aria-label="A sample conversation and its shipment">
+        <div class="stage-head">
+          <h2>The same delivery, settled in <span id="spoken">English</span></h2>
+          <p>Relay answers in fourteen languages, and customers can change language in the middle of a chat.</p>
+        </div>
         <div class="bench">
+          <div class="languages" role="group" aria-label="Language of the sample" id="languages"></div>
           <div class="chat">
             <div class="chat-head">
               <strong>Customer chat</strong>
@@ -56,7 +81,7 @@
             <div class="sheet">
               <div class="sheet-head">
                 <div>
-                  <h2>Shipment ending 4127</h2>
+                  <h3>Shipment ending 4127</h3>
                   <p>Sample, brand Acme</p>
                 </div>
                 <svg id="barcode" aria-hidden="true"></svg>
@@ -67,12 +92,12 @@
               </dl>
             </div>
             <div class="feed">
-              <div class="slip" id="slip">
+              <div class="slip-note" id="slip">
                 <dl>
                   <dt>Attempt 2</dt>
                   <dd>Sat, 9 Jan, morning <span class="label done">Booked</span></dd>
                   <dt>Agreed by</dt>
-                  <dd>Customer, in <span id="slipLanguage">English</span></dd>
+                  <dd><span>Customer, in <span id="slipLanguage">English</span></span></dd>
                   <dt>TMS</dt>
                   <dd>Written once and found on the shipment timeline</dd>
                 </dl>
@@ -80,7 +105,6 @@
             </div>
           </div>
         </div>
-        <div class="languages" role="group" aria-label="Language of the sample" id="languages"></div>
       </section>
 
       <section class="fixes" id="fixes">
@@ -95,29 +119,29 @@
           </thead>
           <tbody>
             <tr>
-              <th>Customer unreachable</th>
-              <td>A day and a slot that are still open</td>
-              <td>New attempt</td>
+              <th><span>Customer unreachable</span></th>
+              <td><span>A day and a slot that are still open</span></td>
+              <td><b class="sent">New attempt</b></td>
             </tr>
             <tr>
-              <th>Later delivery requested</th>
-              <td>The date, checked against Sundays and the booking window</td>
-              <td>New attempt</td>
+              <th><span>Later delivery requested</span></th>
+              <td><span>The date, checked against Sundays and the booking window</span></td>
+              <td><b class="sent">New attempt</b></td>
             </tr>
             <tr>
-              <th>Address problem</th>
-              <td>House number, landmark and a PIN code the courier serves</td>
-              <td>Corrected address</td>
+              <th><span>Address problem</span></th>
+              <td><span>House number, landmark and a PIN code the courier serves</span></td>
+              <td><b class="sent">Corrected address</b></td>
             </tr>
             <tr>
-              <th>Cash not ready</th>
-              <td>A switch to paying online, never card details in chat</td>
-              <td>Prepaid order</td>
+              <th><span>Cash not ready</span></th>
+              <td><span>A switch to paying online, never card details in chat</span></td>
+              <td><b class="sent">Prepaid order</b></td>
             </tr>
             <tr>
-              <th>Order refused</th>
-              <td>Whether the order is really unwanted</td>
-              <td>Return, or a new attempt</td>
+              <th><span>Order refused</span></th>
+              <td><span>Whether the order is really unwanted</span></td>
+              <td><b class="sent">Return, or a new attempt</b></td>
             </tr>
           </tbody>
         </table>
@@ -150,38 +174,54 @@
 
       <section class="control" id="control">
         <h2>Your team sets the limits</h2>
-        <dl>
-          <div>
-            <dt>Nothing changes without a yes</dt>
-            <dd>Relay reads the change back and waits. A yes to a different day is asked again.</dd>
-          </div>
-          <div>
-            <dt>STOP is final</dt>
-            <dd>Messages end, unsent work is cancelled and the opt-out goes to the TMS.</dd>
-          </div>
-          <div>
-            <dt>Anyone can take over</dt>
-            <dd>When an operator steps in, Relay goes quiet until they hand the chat back.</dd>
-          </div>
-          <div>
-            <dt>Rules per brand</dt>
-            <dd>Choose the actions, languages, reminder time and quiet hours for each brand.</dd>
-          </div>
-          <div>
-            <dt>Both sides see it live</dt>
-            <dd>Messages, read marks and TMS results appear in the chat and on the desk as they happen.</dd>
-          </div>
-          <div>
-            <dt>Nobody has to keep a page open</dt>
-            <dd>Customers and operators can ask for a phone notification or an email when there is news.</dd>
-          </div>
-        </dl>
+        <div class="cards">
+          <article class="card yes">
+            <h3>Nothing changes without a yes</h3>
+            <p>Relay reads the change back and waits. A yes with anything else beside it is asked again.</p>
+            <ul class="replies" aria-label="Replies to: Return this parcel?">
+              <li><q>Yes, let me ask my wife</q> <em>Nothing written</em></li>
+              <li><q lang="hi">हाँ, मम्मी से पूछ लूँ</q> <em>Nothing written</em></li>
+              <li><q>Ok, tell me more</q> <em>Nothing written</em></li>
+              <li class="go"><q>Yes, please return it</q> <em>Written once</em></li>
+            </ul>
+          </article>
+          <article class="card stop">
+            <b aria-hidden="true">STOP</b>
+            <h3>STOP is final</h3>
+            <p>Messages end, unsent work is cancelled and the opt-out goes to the TMS.</p>
+          </article>
+          <article class="card take">
+            <h3>Anyone can take over</h3>
+            <p>When an operator steps in, Relay goes quiet until they hand the chat back.</p>
+            <div class="bar" aria-hidden="true"><span>Relay is paused</span><b>Hand back</b></div>
+          </article>
+          <article class="card brand-rules">
+            <h3>Rules per brand</h3>
+            <p>Choose the actions, languages, reminder time and quiet hours for each brand.</p>
+            <ul aria-hidden="true">
+              <li>Switch to prepaid<i></i></li>
+              <li class="off">Return to sender<i></i></li>
+              <li>Hold reminders at night<i></i></li>
+            </ul>
+          </article>
+          <article class="card both">
+            <h3>Both sides see it live</h3>
+            <p>Messages, read marks and TMS results appear in the chat and on the desk as they happen.</p>
+            <div class="pair" aria-hidden="true"><span>Tomorrow morning is fine</span><b>Booked in the TMS</b></div>
+          </article>
+          <article class="card news">
+            <h3>Nobody has to keep a page open</h3>
+            <p>Customers and operators can ask for a phone notification or an email when there is news.</p>
+            <div class="push" aria-hidden="true"><i></i><span><b>Acme delivery</b> Your re-delivery is booked for Sat, 9 Jan, morning.</span></div>
+          </article>
+        </div>
       </section>
 
       <section class="close">
+        {{kolam}}
         <h2>Run a failed delivery yourself</h2>
         <p>{{demoFooter}}</p>
-        <a class="button" href="/desk">{{demoAction}}</a>
+        <a class="button primary" href="/desk">{{demoAction}}</a>
         <a class="staff-link" href="/ops?staff=1">Staff sign-in</a>
       </section>
     </main>

@@ -4,13 +4,17 @@ import json
 import os
 import re
 import tomllib
+from datetime import datetime
+from urllib.parse import urljoin
 
 import pytest
 from fastapi.testclient import TestClient
 
 from relay.api.app import create_app
 from relay.api.routes import pages
-from relay.conversation import languages
+from relay.conversation import consent, languages
+from relay.conversation.nlu import parse
+from relay.core.clock import IST
 from tests.acceptance.utterances import t
 from tests.support.factories import say, seed_ndr, start
 
@@ -46,6 +50,18 @@ def test_pages_and_their_files_load(client):
             asset = client.get(file)
             assert asset.status_code == 200, file
             assert "immutable" in asset.headers["cache-control"]
+            if file.split("?")[0].endswith(".css"):  # fonts and pictures named in a style sheet
+                for inner in re.findall(r'url\("(?!data:)([^"]+)"\)', asset.text):
+                    assert client.get(urljoin(file, inner)).status_code == 200, inner
+
+
+def test_the_chat_page_gets_its_words_in_every_language(client):
+    for code in languages.supported():
+        book = client.get(f"/chat/words/{code}")
+        assert "immutable" in book.headers["cache-control"] and "<" not in book.text
+        assert book.json()["text"]["send"]
+    assert client.get("/chat/words/xx").status_code == 404
+    assert f'data-version="{pages.version()}"' in client.get("/chat").text  # a new wording gets a new address
 
 
 def test_the_open_desk_is_only_offered_where_it_is_switched_on(settings, sf, clock, client):
@@ -100,3 +116,20 @@ def test_every_file_the_pages_need_is_in_the_installed_package():
     packed = {file for pattern in listed for file in root.glob(pattern)}
     needed = {f for f in root.rglob("*") if f.is_file() and f.suffix not in (".py", ".pyc", ".mako") and "__pycache__" not in f.parts}
     assert needed <= packed, sorted(str(f.relative_to(root)) for f in needed - packed)
+
+
+def test_the_replies_on_the_product_page_do_what_the_page_says(client):
+    """"Nothing changes without a yes": each example is read by the real rules."""
+    block = re.search(r'<ul class="replies".*?</ul>', client.get("/").text, re.S).group()
+    shown = re.findall(r"<q(?: lang=\"(\w+)\")?>(.*?)</q> <em>(.*?)</em>", block)
+    assert {result for _, _, result in shown} == {"Nothing written", "Written once"}
+    for language, reply, result in shown:
+        said = parse(reply, datetime(2026, 12, 23, 7, 30, tzinfo=IST), language or "en")
+        assert consent.agrees(said, "rto") == (result == "Written once"), reply
+
+
+def test_the_door_on_the_product_page_quotes_the_recorded_conversation(client):
+    page = client.get("/").text
+    asks, told = (re.sub(r"<.*?>", "", re.search(rf'<p class="{name}">(.*?)</p>', page).group(1)) for name in ("asks", "told"))
+    said = json.loads(SAMPLES.read_text(encoding="utf-8"))["en"]
+    assert asks in said[1][1] and told == said[-1][1]

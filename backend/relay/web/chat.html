@@ -4,13 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="robots" content="noindex" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#08433c" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Your delivery</title>
     <link rel="manifest" href="/assets/relay.webmanifest?v={{version}}" />
     <link rel="apple-touch-icon" href="/assets/icon-192.png?v={{version}}" />
     <link rel="icon" href="/assets/icon-192.png?v={{version}}" />
-    <link rel="preload" href="/assets/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/gloock.woff2" as="font" type="font/woff2" crossorigin />
     <link id="drawings" rel="prefetch" as="image" href="/assets/products.svg?v={{version}}" />
     <link rel="stylesheet" href="/assets/fonts.css?v={{version}}" />
     <link rel="stylesheet" href="/assets/base.css?v={{version}}" />
@@ -18,6 +19,9 @@
   </head>
   <body>
     {{icons}}
+    <div id="light" data-slot="missed" aria-hidden="true">
+      <i class="light missed"></i><i class="light morning"></i><i class="light afternoon"></i><i class="light evening"></i>
+    </div>
     <main id="chat" hidden>
       <header>
         <span class="avatar" id="avatar" aria-hidden="true"></span>
@@ -25,48 +29,49 @@
           <h1 id="title"></h1>
           <p id="status" aria-live="polite"></p>
         </div>
-        <button class="button" type="button" id="bell" aria-label="Get updates">{{i-bell}}<span class="long">Updates</span></button>
+        <button class="button" type="button" id="bell" data-t-label="get_updates">{{i-bell}}<span class="long" data-t="updates"></span></button>
       </header>
-      <section id="parcel" aria-label="Your parcel"></section>
-      <div id="under"><section id="details" aria-label="Order details" tabindex="-1" hidden></section></div>
+      <section id="parcel" data-t-label="parcel"></section>
+      <div id="under"><section id="details" data-t-label="order_details" tabindex="-1" hidden></section></div>
       <p id="lost" role="alert" hidden></p>
       <div id="scroll">
-        <p id="practice" hidden>Practice chat. This shipment is in the TMS sandbox, so no parcel moves. For a new address, use PIN 560034, 110017 or 411014.</p>
-        <div id="stream" role="log" aria-label="Messages"></div>
-        <div id="typing" hidden><i></i><i></i><i></i><span class="hide">Writing</span></div>
+        <p id="practice" data-t="practice" hidden></p>
+        <div id="stream" role="log" data-t-label="messages"></div>
+        <div id="typing" hidden><i></i><i></i><i></i><span class="hide" data-t="writing"></span></div>
         <div id="end"></div>
       </div>
-      <button id="newest" type="button" hidden>{{i-down}}<span>New message</span></button>
       <footer>
+        <button id="newest" type="button" hidden>{{i-down}}<span data-t="new_message"></span></button>
         <div id="nudge" hidden>
-          <span>Hear about changes when this page is closed?</span>
-          <button class="button" type="button" id="nudgeYes">Get updates</button>
-          <button class="quiet" type="button" id="nudgeNo" aria-label="No, thanks">{{i-close}}</button>
+          <span data-t="nudge"></span>
+          <button class="button" type="button" id="nudgeYes" data-t="get_updates"></button>
+          <button class="quiet" type="button" id="nudgeNo" data-t-label="no_thanks">{{i-close}}</button>
         </div>
-        <div id="choices" role="group" aria-label="Quick answers" hidden></div>
+        <div id="choices" role="group" data-t-label="quick" hidden></div>
         <form id="composer">
-          <button class="round" type="button" id="mic" aria-label="Speak your answer" title="Speak your answer" hidden>{{i-mic}}</button>
-          <textarea id="input" rows="1" placeholder="Write a message" aria-label="Message" dir="auto" maxlength="4000" enterkeyhint="send" autocomplete="off"></textarea>
-          <button class="round primary" id="send" aria-label="Send" title="Send">{{i-send}}</button>
+          <button class="round" type="button" id="mic" data-t-label="speak" title="" hidden>{{i-mic}}</button>
+          <textarea id="input" rows="1" data-t-hint="placeholder" data-t-label="placeholder" dir="auto" maxlength="4000" enterkeyhint="send" autocomplete="off"></textarea>
+          <button class="round primary" id="send" data-t-label="send" title="">{{i-send}}</button>
         </form>
         <div id="recorder" hidden>
           <span class="dot" aria-hidden="true"></span>
           <span id="recorderText" role="status"></span>
-          <select id="spoken" aria-label="Language you speak"></select>
-          <button class="button" type="button" id="recorderCancel">Cancel</button>
-          <button class="button primary" type="button" id="recorderDone">Done</button>
+          <select id="spoken" data-t-label="spoken_language"></select>
+          <button class="button" type="button" id="recorderCancel" data-t="cancel"></button>
+          <button class="button primary" type="button" id="recorderDone" data-t="done"></button>
         </div>
-        <div id="last"><p id="hint">Reply STOP to opt out.</p><select id="language" aria-label="Language of this chat"></select></div>
-        <p id="closed" hidden>You asked us to stop, so this chat is closed. We will not message you about this delivery again.</p>
+        <div id="last"><p id="hint"></p><select id="language" data-t-label="chat_language"></select></div>
+        <p id="closed" data-t="closed" hidden></p>
       </footer>
     </main>
     <main id="nothing" hidden>
-      <h1 id="nothingTitle">This link does not open a chat</h1>
-      <p id="nothingText">Open it again from the message you received. If part of the address is missing, copy the whole link.</p>
+      <h1 data-t="nothing_title"></h1>
+      <p id="nothingText" data-t="nothing_text"></p>
     </main>
     <div id="toast" role="status" hidden></div>
     {{alerts}}
     <script type="application/json" id="languageList">{{languages}}</script>
+    <script type="application/json" id="words" data-version="{{version}}">{{words}}</script>
     <script src="/assets/common.js?v={{version}}"></script>
     <script src="/assets/speech.js?v={{version}}"></script>
     <script src="/assets/chat.js?v={{version}}"></script>

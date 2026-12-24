@@ -26,6 +26,9 @@
     "courier_unknown": "ਡਿਲੀਵਰੀ ਕਰਮਚਾਰੀ ਹਾਲੇ ਤੈਅ ਨਹੀਂ ਹੋਇਆ। ਸਾਡੀ ਟੀਮ ਦੇ ਤੈਅ ਕਰਦੇ ਹੀ ਨਾਮ ਅਤੇ ਫ਼ੋਨ ਨੰਬਰ ਇੱਥੇ ਦਿਸੇਗਾ।",
     "what_time": "ਦਿਨ ਅਤੇ ਸਮਾਂ ਤੁਸੀਂ ਚੁਣ ਸਕਦੇ ਹੋ। ਪੱਕਾ ਘੰਟਾ ਮੈਂ ਨਹੀਂ ਦੱਸ ਸਕਦਾ।",
     "cant_answer": "ਇਸਦਾ ਜਵਾਬ ਮੈਂ ਇੱਥੇ ਨਹੀਂ ਦੇ ਸਕਦਾ, ਪਰ ਸਾਡੀ ਡਿਲੀਵਰੀ ਟੀਮ ਦੇ ਸਕਦੀ ਹੈ।",
+    "noted": "ਨੋਟ ਕਰ ਲਿਆ। ਸਾਡੀ ਡਿਲੀਵਰੀ ਟੀਮ ਇਹ ਤੁਹਾਡੇ ਆਰਡਰ ਨਾਲ ਦੇਖ ਸਕਦੀ ਹੈ।",
+    "sorry": "ਇਸ ਲਈ ਅਸੀਂ ਮਾਫ਼ੀ ਚਾਹੁੰਦੇ ਹਾਂ।",
+    "no_problem": "ਕੋਈ ਗੱਲ ਨਹੀਂ।",
     "why_unreachable": "ਕੋਰੀਅਰ ਨੇ ਲਿਖਿਆ ਹੈ ਕਿ ਤੁਹਾਡੇ ਨਾਲ ਸੰਪਰਕ ਨਹੀਂ ਹੋ ਸਕਿਆ।",
     "why_address": "ਪਤੇ ਵਿੱਚ ਕੁਝ ਦਿੱਕਤ ਸੀ।",
     "why_payment": "ਨਕਦ ਭੁਗਤਾਨ ਨਹੀਂ ਹੋ ਸਕਿਆ।",
@@ -66,8 +69,8 @@
     "address": "ਮਕਾਨ ਨੰਬਰ, ਗਲੀ, ਨੇੜੇ ਦਾ ਲੈਂਡਮਾਰਕ, ਸ਼ਹਿਰ ਅਤੇ 6 ਅੰਕਾਂ ਦਾ ਪਿੰਨ ਭੇਜੋ।",
     "prepaid": "ਆਨਲਾਈਨ ਭੁਗਤਾਨ ਕਰੋਗੇ, ਜਾਂ ਡਿਲੀਵਰੀ ਲਈ ਕੋਈ ਹੋਰ ਸਮਾਂ ਚੁਣੋਗੇ?",
     "refusal": "ਕੀ ਇਹ ਤੁਹਾਡਾ ਆਰਡਰ ਹੈ? ਦੁਬਾਰਾ ਡਿਲੀਵਰੀ ਚਾਹੀਦੀ ਹੈ, ਜਾਂ ਵਾਪਸ ਭੇਜਣਾ ਹੈ?",
-    "confirm_prepaid": "ਕੀ ਪ੍ਰੀਪੇਡ ਵਿੱਚ ਬਦਲੀਏ? ਡਿਲੀਵਰੀ ਸੇਵਾ ਪੇਮੈਂਟ ਲਿੰਕ ਭੇਜੇਗੀ। ਕਿਰਪਾ ਕਰਕੇ ਪੱਕਾ ਕਰੋ।",
-    "confirm_rto": "ਕੀ ਪਾਰਸਲ ਭੇਜਣ ਵਾਲੇ ਨੂੰ ਵਾਪਸ ਭੇਜੀਏ? ਕਿਰਪਾ ਕਰਕੇ ਪੱਕਾ ਕਰੋ।",
+    "confirm_prepaid": "ਕੀ ਪ੍ਰੀਪੇਡ ਵਿੱਚ ਬਦਲੀਏ? ਡਿਲੀਵਰੀ ਸੇਵਾ ਪੇਮੈਂਟ ਲਿੰਕ ਭੇਜੇਗੀ। ਠੀਕ ਹੋਵੇ ਤਾਂ 'ਹਾਂ' ਭੇਜੋ।",
+    "confirm_rto": "ਕੀ ਪਾਰਸਲ ਭੇਜਣ ਵਾਲੇ ਨੂੰ ਵਾਪਸ ਭੇਜੀਏ? ਠੀਕ ਹੋਵੇ ਤਾਂ 'ਹਾਂ' ਭੇਜੋ।",
     "confirm_address": "ਕੀ ਇਹ ਪਤਾ ਸਹੀ ਹੈ? {summary}",
     "pin": "ਇਹ ਪਿੰਨ ਗਲਤ ਹੈ, ਜਾਂ ਇੱਥੇ ਡਿਲੀਵਰੀ ਨਹੀਂ ਹੁੰਦੀ। ਕੋਈ ਹੋਰ 6 ਅੰਕਾਂ ਦਾ ਪਿੰਨ ਭੇਜੋ।",
     "house": "ਧੰਨਵਾਦ। ਮਕਾਨ ਜਾਂ ਫਲੈਟ ਨੰਬਰ ਕੀ ਹੈ?",
@@ -97,10 +100,65 @@
     "refused_other": "ਡਿਲੀਵਰੀ ਵੇਲੇ ਇਨਕਾਰ ਕੀਤਾ ਗਿਆ"
   },
   "understand": {
-    "nobody_came": ["ਕੋਈ ਨਹੀਂ ਆਇਆ*", "ਕੋਈ ਆਇਆ ਨਹੀਂ*", "ਕੋਈ ਆਇਆ ਹੀ ਨਹੀਂ*"],
+    "beside_return": ["ਵਾਪਸ", "ਵਾਪਸ ਕਰ ਦਿਓ", "ਵਾਪਸ ਲੈ ਜਾਓ", "ਲੈ ਜਾਓ"],
+    "beside_payment": [
+      "ਕਰ ਦਿਆਂਗਾ", "ਕਰ ਦਿਆਂਗੀ", "ਕਰ ਦੇਵਾਂਗਾ", "ਕਰ ਦੇਵਾਂਗੀ", "ਕਰਾਂਗਾ", "ਕਰਾਂਗੀ", "ਦੇ ਦਿਆਂਗਾ", "ਦੇ ਦਿਆਂਗੀ", "ਭੇਜੋ",
+      "ਭੇਜ ਦਿਓ", "ਬਦਲ ਦਿਓ", "ਮੈਂ ਆਨਲਾਈਨ"
+    ],
+    "beside_address": ["ਇਹੀ ਪਤਾ", "ਉਹੀ ਪਤਾ", "ਪਤਾ ਸਹੀ ਹੈ", "ਪਤਾ ਠੀਕ ਹੈ", "ਐਡਰੈੱਸ ਸਹੀ ਹੈ", "ਭੇਜ ਦਿਓ"],
+    "beside_booking": [
+      "ਮੈਂ ਘਰ ਹੋਵਾਂਗਾ", "ਮੈਂ ਘਰ ਹੋਵਾਂਗੀ", "ਮੈਂ ਘਰ ਹੀ ਹੋਵਾਂਗਾ", "ਮੈਂ ਘਰ ਹੀ ਹੋਵਾਂਗੀ", "ਘਰ ਹੋਵਾਂਗਾ", "ਘਰ ਹੋਵਾਂਗੀ",
+      "ਮੈਂ ਘਰ ਰਹਾਂਗਾ", "ਮੈਂ ਘਰ ਰਹਾਂਗੀ", "ਘਰ ਰਹਾਂਗਾ", "ਘਰ ਰਹਾਂਗੀ", "ਉਸ ਦਿਨ", "ਉਸੇ ਦਿਨ", "ਉਸ ਵੇਲੇ", "ਉਸੇ ਵੇਲੇ",
+      "ਲੈ ਲਵਾਂਗਾ", "ਲੈ ਲਵਾਂਗੀ"
+    ],
+    "beside_yes": [
+      "ਇਹੀ", "ਉਹੀ", "ਇਹ", "ਉਹ", "ਪੱਕਾ", "ਵਧੀਆ", "ਮੇਰੇ ਵੱਲੋਂ", "ਮੈਨੂੰ ਮਨਜ਼ੂਰ", "ਮੈਨੂੰ ਮਨਜ਼ੂਰ ਹੈ", "ਹੈ", "ਆ",
+      "ਅੱਗੇ ਵਧੋ", "ਸਭ"
+    ],
+    "any_day": ["ਕਿਸੇ ਵੀ ਦਿਨ", "ਕੋਈ ਵੀ ਦਿਨ", "ਜਦੋਂ ਮਰਜ਼ੀ", "ਜਦੋਂ ਵੀ", "ਇਸ ਹਫ਼ਤੇ"],
+    "any_alone": ["ਕੋਈ ਵੀ", "ਕਦੇ ਵੀ"],
+    "at_fault": ["ਕੀ ਗਲਤ*", "ਕੀ ਗ਼ਲਤ*"],
+    "wants_it": ["ਪਾਰਸਲ ਚਾਹੀਦਾ*", "ਆਰਡਰ ਚਾਹੀਦਾ*"],
+    "unhappy": ["ਕਿੰਨੀ ਵਾਰ*", "ਵਾਰ ਵਾਰ*", "ਹਰ ਵਾਰ*", "ਤੀਜੀ ਵਾਰ*", "ਕਿੰਨੇ ਦਿਨਾਂ ਤੋਂ*", "ਬਹੁਤ ਲੇਟ*"],
+    "missed_it": [
+      "ਬਾਹਰ ਸੀ", "ਬਾਹਰ ਸਾਂ", "ਬਾਹਰ ਗਿਆ ਸੀ", "ਬਾਹਰ ਗਈ ਸੀ", "ਸਾਈਲੈਂਟ*", "ਸਾਇਲੈਂਟ*", "ਮੀਟਿੰਗ ਵਿੱਚ*", "ਮੀਟਿੰਗ ਚ*",
+      "ਸੌਂ ਰਿਹਾ ਸੀ", "ਸੁੱਤਾ ਸੀ", "ਸੁੱਤੀ ਸੀ", "ਘਰ ਨਹੀਂ ਸੀ", "ਘਰੇ ਨਹੀਂ ਸੀ", "ਦਫ਼ਤਰ ਸੀ", "ਫ਼ੋਨ ਚੁੱਕ ਨਹੀਂ*",
+      "ਫੋਨ ਚੁੱਕ ਨਹੀਂ*", "ਫ਼ੋਨ ਬੰਦ ਸੀ",
+      "ਮਿਸ ਹੋ ਗ*"
+    ],
+    "complaint": [
+      "ਸ਼ਿਕਾਇਤ*", "ਮਾੜਾ ਵਤੀਰਾ*", "ਮਾੜਾ ਵਰਤਾਓ*", "ਬਦਤਮੀਜ਼ੀ*", "ਟੁੱਟਿਆ*", "ਟੁੱਟੀ*", "ਟੁੱਟਾ*", "ਫਟਿਆ*", "ਪਾਟਿਆ*",
+      "ਡੈਮੇਜ*", "ਬਦਲ ਕੇ*", "ਐਕਸਚੇਂਜ*"
+    ],
+    "which_days": ["ਕਿਹੜੇ ਦਿਨ*", "ਕਿਹੜੇ ਕਿਹੜੇ ਦਿਨ*", "ਕਿਹੜੀਆਂ ਤਰੀਕਾਂ*"],
+    "who": ["ਕੌਣ", "ਕੌਣ ਹੋ", "ਤੁਸੀਂ ਕੌਣ", "ਕੌਣ ਹੋ ਤੁਸੀਂ"],
+    "sooner_later": ["ਥੋੜ੍ਹਾ ਲੇਟ", "ਥੋੜ੍ਹਾ ਜਲਦੀ", "ਥੋੜ੍ਹਾ ਪਹਿਲਾਂ", "ਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ", "ਥੋੜ੍ਹੀ ਦੇਰ ਨਾਲ"],
+    "waiting": ["ਉਡੀਕ*", "ਇੰਤਜ਼ਾਰ*", "ਵੇਟ"],
+    "am": ["ਹਾਂ"],
+    "until_day": ["ਤੱਕ", "ਤੀਕ"],
+    "from_day": ["ਤੋਂ"],
+    "note": [
+      "ਗੇਟ ਤੇ ਰੱਖ*", "ਗੇਟ 'ਤੇ ਰੱਖ*", "ਬਾਹਰ ਰੱਖ*", "ਦਰਵਾਜ਼ੇ ਤੇ ਰੱਖ*", "ਘੰਟੀ ਵਜਾ*", "ਬੈੱਲ ਵਜਾ*", "ਬੈਲ ਵਜਾ*",
+      "ਖੁੱਲ੍ਹੇ ਨਹੀਂ", "ਖੁੱਲ੍ਹੇ ਪੈਸੇ*", "ਛੁੱਟੇ*",
+      "ਡਿਲੀਵਰੀ ਬੁਆਏ ਨੂੰ ਕਹਿ*", "ਉਸਨੂੰ ਕਹਿ*", "ਉਹਨੂੰ ਕਹਿ*", "ਭਰਾ ਨੂੰ ਕਹਿ*"
+    ],
+    "school": ["ਸਕੂਲ*"],
+    "before_doing": ["ਤੋਂ ਪਹਿਲਾਂ*", "ਤੋਂ ਪਹਿਲੇ*", "ਪਹਿਲਾਂ*"],
+    "after_doing": [
+      "ਤੋਂ ਬਾਅਦ*", "ਬਾਅਦ*", "ਮਗਰੋਂ*", "ਤੋਂ ਆ ਕੇ*", "ਤੋਂ ਆਕੇ*", "ਖਾ ਕੇ*", "ਮੁਕਾ ਕੇ*", "ਖਤਮ ਕਰ*", "ਖ਼ਤਮ ਕਰ*"
+    ],
+    "breakfast": ["ਨਾਸ਼ਤਾ*", "ਨਾਸ਼ਤੇ*"],
+    "meal": ["ਰੋਟੀ*", "ਲੰਚ*", "ਖਾਣਾ", "ਖਾਣੇ"],
+    "work": ["ਕੰਮ*", "ਦਫ਼ਤਰ*", "ਦਫਤਰ*", "ਆਫਿਸ*", "ਆਫ਼ਿਸ*", "ਡਿਊਟੀ*"],
+    "nobody_came": [
+      "ਕੋਈ ਨਹੀਂ ਆਇਆ*", "ਕੋਈ ਆਇਆ ਨਹੀਂ*", "ਕੋਈ ਆਇਆ ਹੀ ਨਹੀਂ*", "ਘਰ ਹੀ ਸੀ", "ਘਰ ਸੀ", "ਘਰੇ ਸੀ", "ਘਰੇ ਹੀ ਸੀ"
+],
     "not_received": ["ਅਜੇ ਤੱਕ ਨਹੀਂ*", "ਹਾਲੇ ਤੱਕ ਨਹੀਂ*", "ਮੈਨੂੰ ਨਹੀਂ ਮਿਲਿਆ*", "ਆਰਡਰ ~ ਨਹੀਂ ਮਿਲਿਆ*"],
     "confused": ["ਸਮਝ ਨਹੀਂ*", "ਕੀ ਮਤਲਬ*", "ਸਮਝਿਆ ਨਹੀਂ*"],
-    "resend": ["ਦੁਬਾਰਾ ਭੇਜ*", "ਫਿਰ ਤੋਂ ਭੇਜ*", "ਫੇਰ ਭੇਜ*", "ਦੁਬਾਰਾ ਆ*", "ਦੁਬਾਰਾ ਲਿਆ*", "ਮੁੜ ਭੇਜ*", "ਦੁਬਾਰਾ ਡਿਲੀਵਰ*"],
+    "resend": [
+      "ਦੁਬਾਰਾ ਭੇਜ*", "ਫਿਰ ਤੋਂ ਭੇਜ*", "ਫੇਰ ਭੇਜ*", "ਦੁਬਾਰਾ ਆ*", "ਦੁਬਾਰਾ ਲਿਆ*", "ਮੁੜ ਭੇਜ*", "ਦੁਬਾਰਾ ਡਿਲੀਵਰ*",
+      "ਬਾਅਦ ਵਿੱਚ ਆ*", "ਬਾਅਦ ਚ ਆ*", "ਬਾਅਦ ਵਿੱਚ ਭੇਜ*"
+    ],
     "greeting": ["ਸਤ ਸ੍ਰੀ ਅਕਾਲ*", "ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ*", "ਨਮਸਤੇ*", "ਹੈਲੋ*", "ਹਾਏ", "ਕੀ ਹਾਲ*", "ਕਿਵੇਂ ਹੋ*"],
     "ask_about": ["ਤੁਸੀਂ ਕੌਣ*", "ਕੌਣ ਹੋ*", "ਕੌਣ ਬੋਲ*", "ਤੂੰ ਕੌਣ*", "ਰੋਬੋਟ*", "ਬੋਟ"],
     "ask_where": ["ਕਿੱਥੇ*", "ਕਿੱਧਰ*", "ਕਿੱਥੋਂ*", "ਸਟੇਟਸ*"],
@@ -190,7 +248,8 @@
     ],
     "evening": [
       "ਸ਼ਾਮ", "ਸ਼ਾਮੀਂ", "ਸ਼ਾਮੀ", "ਸ਼ਾਮ ਤੱਕ", "ਸ਼ਾਮਾਂ", "ਆਥਣ*", "ਈਵਨਿੰਗ*", "ਦਫ਼ਤਰ ਤੋਂ ਬਾਅਦ*", "ਦਫ਼ਤਰ ਮਗਰੋਂ",
-      "ਆਫਿਸ ਤੋਂ ਬਾਅਦ*", "ਕੰਮ ਤੋਂ ਬਾਅਦ*", "ਛੁੱਟੀ ਤੋਂ ਬਾਅਦ*", "ਛੁੱਟੀ ਮਗਰੋਂ"
+      "ਆਫਿਸ ਤੋਂ ਬਾਅਦ*", "ਕੰਮ ਤੋਂ ਬਾਅਦ*", "ਛੁੱਟੀ ਤੋਂ ਬਾਅਦ*", "ਛੁੱਟੀ ਮਗਰੋਂ",
+      "ਹਨੇਰਾ ਹੋ*", "ਹਨੇਰੇ ਤੋਂ*"
     ],
     "night": ["ਰਾਤ", "ਰਾਤੀਂ", "ਰਾਤੀ", "ਰਾਤਾਂ", "ਨਾਈਟ*"],
     "any_slot": [
@@ -261,7 +320,8 @@
       "ਨਹੀਂ", "ਨਹੀ", "ਨਈਂ", "ਨਈ", "ਨਾ", "ਨੀ", "ਨਾ ਆਇਓ", "ਨਾ ਆਇਉ", "ਨਾ ਆਉਣਾ", "ਨਾ ਭੇਜਿਓ", "ਨਾ ਭੇਜੋ", "ਨਾ ਭੇਜਣਾ",
       "ਨਾ ਲਿਆਇਓ", "ਨਾ ਕਰਿਓ", "ਬਾਹਰ ਹਾਂ", "ਬਾਹਰ ਹੋਵਾਂਗਾ", "ਬਾਹਰ ਹੋਵਾਂਗੇ", "ਬਾਹਰ ਹੋਵਾਂਗੀ", "ਬਾਹਰ ਜਾਣਾ", "ਬਾਹਰ ਜਾ",
       "ਸ਼ਹਿਰੋਂ ਬਾਹਰ", "ਸ਼ਹਿਰ ਤੋਂ ਬਾਹਰ*", "ਵਿਅਸਤ*", "ਬਿਜ਼ੀ*", "ਰੁੱਝਿਆ*", "ਛੱਡ ਕੇ", "ਛੱਡਕੇ", "ਤੋਂ ਇਲਾਵਾ", "ਤੋਂ ਬਿਨਾਂ",
-      "ਦੀ ਥਾਂ", "ਦੀ ਬਜਾਏ", "ਦੀ ਜਗ੍ਹਾ", "ਰਹਿਣ ਦਿਓ", "ਰਹਿਣ ਦਿਉ"
+      "ਦੀ ਥਾਂ", "ਦੀ ਬਜਾਏ", "ਦੀ ਜਗ੍ਹਾ", "ਰਹਿਣ ਦਿਓ", "ਰਹਿਣ ਦਿਉ",
+      "ਪਿੰਡ ਜਾ*"
     ],
     "not_past": [
       "ਨਹੀਂ ਆਇਆ", "ਨਹੀਂ ਆਏ", "ਨਹੀਂ ਆਈ", "ਆਇਆ ਨਹੀਂ", "ਆਏ ਨਹੀਂ", "ਆਇਆ ਹੀ ਨਹੀਂ", "ਨਹੀਂ ਸੀ", "ਨਹੀਂ ਸਨ", "ਨਹੀਂ ਚੁੱਕਿਆ",
@@ -339,7 +399,8 @@
     "address": [
       "ਪਤਾ", "ਪਤੇ", "ਐਡਰੈੱਸ*", "ਅਡਰੈੱਸ*", "ਪਿੰਨ", "ਪਿਨ", "ਪਿੰਨ ਕੋਡ*", "ਪਿਨ ਕੋਡ*", "ਪਿੰਨਕੋਡ*", "ਪਿਨਕੋਡ*",
       "ਲੈਂਡਮਾਰਕ*", "ਲੋਕੇਸ਼ਨ*", "ਘਰ ਨੰਬਰ*", "ਮਕਾਨ ਨੰਬਰ*", "ਮਕਾਨ ਨੰ", "ਫਲੈਟ ਨੰਬਰ*", "ਘਰ ਬਦਲ*", "ਮਕਾਨ ਬਦਲ*",
-      "ਨਵਾਂ ਘਰ*", "ਨਵੇਂ ਘਰ*", "ਨਵਾਂ ਮਕਾਨ*", "ਨਵੇਂ ਮਕਾਨ*"
+      "ਨਵਾਂ ਘਰ*", "ਨਵੇਂ ਘਰ*", "ਨਵਾਂ ਮਕਾਨ*", "ਨਵੇਂ ਮਕਾਨ*",
+      "ਦਫ਼ਤਰ ਭੇਜ*", "ਦਫ਼ਤਰ ਵਿੱਚ ਭੇਜ*", "ਦਫਤਰ ਭੇਜ*", "ਆਫ਼ਿਸ ਭੇਜ*", "ਹੋਰ ਪਤੇ*"
     ],
     "address_same": [
       "ਉਹੀ ਪਤਾ", "ਓਹੀ ਪਤਾ", "ਉਹੀ ਐਡਰੈੱਸ*", "ਓਹੀ ਐਡਰੈੱਸ*", "ਪਤਾ ~ ਸਹੀ", "ਪਤਾ ~ ਠੀਕ", "ਐਡਰੈੱਸ ~ ਸਹੀ", "ਐਡਰੈੱਸ ~ ਠੀਕ",
@@ -347,7 +408,7 @@
       "ਪਤਾ ਕਰ*"
     ],
     "help": ["ਮਦਦ*", "ਹੈਲਪ*"],
-    "thanks": ["ਧੰਨਵਾਦ*", "ਸ਼ੁਕਰੀਆ*"],
+    "thanks": ["ਧੰਨਵਾਦ*", "ਸ਼ੁਕਰੀਆ*", "ਮਿਹਰਬਾਨੀ*"],
     "handoff": [
       "ਕਿਸੇ ਨਾਲ ~ ਗੱਲ*", "ਕਿਸੇ ਬੰਦੇ*", "ਬੰਦੇ ਨਾਲ*", "ਬੰਦਾ ਦਿਓ", "ਇਨਸਾਨ*", "ਏਜੰਟ*", "ਮੈਨੇਜਰ*", "ਕਸਟਮਰ ਕੇਅਰ*",
       "ਗੱਲ ਕਰਨੀ*", "ਗੱਲ ਕਰਵਾ*", "ਗੱਲ ਕਰਾ*", "ਗੱਲ ਕਰਨ*", "ਫੋਨ ਕਰੋ", "ਫੋਨ ਕਰਿਓ", "ਫੋਨ ਕਰ ਦਿਓ", "ਫੋਨ ਕਰ ਲਓ", "ਕਾਲ ਕਰੋ",
@@ -370,7 +431,9 @@
     ],
     "rto_weak": [
       "ਵਾਪਸ", "ਵਾਪਿਸ", "ਰਿਟਰਨ*", "ਰੱਦ", "ਕੈਂਸਲ*", "ਕੈਂਸਿਲ*", "ਨਹੀਂ ਚਾਹੀਦ*", "ਨਹੀ ਚਾਹੀਦ*", "ਨਈਂ ਚਾਹੀਦ*", "ਨੀ ਚਾਹੀਦ*",
-      "ਚਾਹੀਦਾ ਨਹੀਂ", "ਚਾਹੀਦਾ ਹੀ ਨਹੀਂ", "ਲੋੜ ਨਹੀਂ", "ਲੋੜ ਨੀ", "ਜ਼ਰੂਰਤ ਨਹੀਂ", "ਦੁਕਾਨ ਤੋਂ ~ ਲੈ*", "ਖਰੀਦ ਲਿਆ*"
+      "ਚਾਹੀਦਾ ਨਹੀਂ", "ਚਾਹੀਦਾ ਹੀ ਨਹੀਂ", "ਲੋੜ ਨਹੀਂ", "ਲੋੜ ਨੀ", "ਜ਼ਰੂਰਤ ਨਹੀਂ", "ਦੁਕਾਨ ਤੋਂ ~ ਲੈ*", "ਖਰੀਦ ਲਿਆ*",
+      "ਮਨ ਬਦਲ*",
+      "ਗਲਤ ਆਰਡਰ*", "ਗ਼ਲਤ ਆਰਡਰ*", "ਗਲਤ ਪਾਰਸਲ*"
     ],
     "booking": ["ਬੁੱਕ", "ਬੁਕਿੰਗ*"],
     "come_back": ["ਵਾਪਸ ਆ*", "ਵਾਪਿਸ ਆ*", "ਮੁੜ ਆ*", "ਮੁੜ ਕੇ ਆ*"],
@@ -430,10 +493,48 @@
     "delivery_talk": ["ਪੈਸੇ", "ਪੈਸਾ", "ਕੈਸ਼*", "ਨਕਦ*", "ਪੇਮੈਂਟ*", "ਚਾਰਜ*", "ਸਮਾਂ", "ਸਮੇਂ", "ਟਾਈਮ*", "ਕੋਰੀਅਰ*"]
   },
   "roman": {
-    "nobody_came": ["koi nahi aaya", "koi ni aaya", "koi aaya nahi"],
+    "beside_return": ["vapas", "wapas", "vapas kar deo", "lai jao", "vapas lai jao"],
+    "beside_payment": [
+      "link", "bhejo", "bhej deo", "online kar dyanga", "online kar dyangi", "online kar devanga", "online karanga"
+    ],
+    "beside_booking": [
+      "main ghar hovanga", "main ghar hovangi", "ghar hovanga", "ghar hovangi", "main ghar rahanga",
+      "main ghar rahangi", "ghar rahanga", "ghar rahangi", "us din", "ose din"
+    ],
+    "beside_yes": ["kar deo", "kar dyo", "kardeo", "kar dio", "ehi", "ohi", "vadhiya", "mainu manjoor", "aa", "hai"],
+    "thanks": ["meharbani*", "meherbani*", "mehrbani*"],
+    "any_day": ["kise vi din", "kisi vi din", "koi vi din", "jado marzi", "jadon marzi", "jado vi"],
+    "complaint": ["tuttya*", "tutteya*", "fatya*"],
+    "wants_it": ["parcel chahida", "order chahida"],
+    "unhappy": ["kinni vaar*", "kinni var*", "vaar vaar"],
+    "missed_it": [
+      "ghar nahi si", "ghare nahi si", "ghar ni si", "bahar si", "bahar gaya si", "office si", "sutta si",
+      "sutti si",
+      "miss ho g*"
+    ],
+    "address": ["office bhej*", "daftar bhej*"],
+    "which_days": ["kehre din*", "kihde din*"],
+    "who": ["tusi kaun", "kaun ho tusi"],
+    "sooner_later": ["thoda pehlan", "thodi der baad"],
+    "waiting": ["udeek*", "udik*", "intzaar*"],
+    "until_day": ["tak", "takk", "teek"],
+    "from_day": ["ton"],
+    "note": ["gate te rakh*", "ghanti vaja*", "bell vaja*", "khulle nahi", "khulle paise", "delivery boy nu keh*"],
+    "before_doing": ["ton pehla", "ton pehlan", "ton pehlaan", "to pehla", "to pehlan", "ton pehle", "to pehle"],
+    "after_doing": [
+      "to baad", "ton baad", "ton bad", "to bad", "tohn baad", "magron", "magro", "ton aa ke", "to aa ke", "muka ke"
+    ],
+    "meal": ["roti"],
+    "work": ["kam", "kamm"],
+    "nobody_came": [
+      "koi nahi aaya", "koi ni aaya", "koi aaya nahi", "ghar hi si", "ghare si", "ghare hi si"
+],
     "not_received": ["aje tak nahi*", "haale tak nahi*", "mainu nahi milea*", "mainu nahi mileya*"],
     "confused": ["ki matlab*", "samajh nahi*"],
-    "resend": ["fer bhej*", "pher bhej*", "mud bhej*", "dubara leao", "dobara leao"],
+    "resend": [
+      "fer bhej*", "pher bhej*", "mud bhej*", "dubara leao", "dobara leao", "baad vich aao", "baad ch aao",
+      "baad vich aana", "baad ch bhejo"
+    ],
     "greeting": ["sat sri akal*", "sat shri akal*", "satsriakal", "ki haal*", "kiddan", "kiven ho"],
     "ask_about": ["tusi kaun*", "tusi kon*", "tussi kaun*"],
     "ask_where": ["kithe*", "kitthe*", "kithey*", "kithey"],
@@ -447,20 +548,20 @@
     "tomorrow": ["kall", "bhalke", "kall nu"],
     "morning": ["savere*", "swere*", "sawere*", "tadke"],
     "afternoon": ["dupehr*", "dupahir*", "dupehar*", "dupher*", "dupahar*"],
-    "evening": ["shami", "shaamin", "shaami", "shaam nu", "athan"],
+    "evening": ["shami", "shaamin", "shaami", "shaam nu", "athan", "hanera ho*", "hanere to baad", "hanere ton baad"],
     "night": ["raati", "raatin"],
     "any_slot": [
       "kade vi", "kadon vi", "kadi vi", "jado marzi", "jadon marzi", "jado marji", "jadon marji", "kise vi time*",
       "kise vi vele", "sara din", "saara din"
     ],
     "weekdays": [
-      ["somvar*", "somwar*"],
-      ["mangalvar*", "mangalwar*"],
-      ["budhvar*", "budhwar*"],
-      ["veervar*", "veerwar*", "virvar*"],
-      ["shukarvar*", "shukkarvar*", "shukarwar*", "shukkarwar*"],
-      ["shanivar*", "shaniwar*", "shanichar*"],
-      ["aitvar*", "aitwar*", "aetvar*", "aetwar*"]
+      ["somvar*", "somvaar*", "somwar*"],
+      ["mangalvar*", "mangalvaar*", "mangalwar*"],
+      ["budhvar*", "budhvaar*", "budhwar*"],
+      ["veervar*", "veervaar*", "veerwar*", "virvar*"],
+      ["shukarvar*", "shukarvaar*", "shukkarvar*", "shukkarvaar*", "shukarwar*", "shukkarwar*"],
+      ["shanivar*", "shanivaar*", "shaniwar*", "shanichar*"],
+      ["aitvar*", "aitvaar*", "aitwar*", "aetvar*", "aetwar*"]
     ],
     "hour_words": ["vaje", "vajje", "wajje", "waje"],
     "hour_to": ["ton"],
@@ -520,7 +621,8 @@
       "vapis kar*", "mod deo", "mod dyo", "return kar*", "cancel kar*", "mera nahi*", "nahi laina*", "nahi lena*"
     ],
     "rto_weak": [
-      "nahi chahida", "nai chahida", "ni chahida", "nahin chahida", "chahida nahi", "lod nahi", "lor nahi"
+      "nahi chahida", "nai chahida", "ni chahida", "nahin chahida", "chahida nahi", "lod nahi", "lor nahi",
+      "galt order*"
     ],
     "handoff": [
       "gal karni*", "gall karni*", "gal karwa*", "gall karwa*", "phone karo", "phone kareo", "call karo",

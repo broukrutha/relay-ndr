@@ -24,6 +24,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, sessionmaker
 
 from relay.conversation import templates
+from relay.conversation.phrases import phrase
 from relay.core import audit
 from relay.core.capability import chat_path
 from relay.core.clock import Clock, ist_now
@@ -57,6 +58,7 @@ _ADDRESS = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9._%+'-]{0,62}[A-Za-z0-9_%+-])?@(
 # Why a case is with the team, for a notification an operator reads on a phone.
 NEEDS = {
     "requested_agent": "The customer asked for a person.",
+    "complaint": "The customer has a complaint.",
     "not_understood": "Relay could not understand the customer.",
     "no_reply": "No reply after one reminder.",
     "brand_policy": "Brand settings send this change to your team.",
@@ -88,6 +90,7 @@ class Outgoing:
     topic: str
     attempts: int
     practice: bool
+    language: str | None  # of the customer; the desk reads English
 
 
 def chat_scope(conversation_id: str) -> str:
@@ -215,6 +218,7 @@ class Alerts:
                 topic=re.sub(r"[^A-Za-z0-9_-]", "", conv.id if conv else "relay")[:32],
                 attempts=notice.attempts,
                 practice=bool(conv and conv.channel == "demo"),
+                language=conv.language if conv and subscription.scope == chat_scope(conv.id) else None,
             )
 
     def _not_needed(
@@ -271,9 +275,10 @@ class Alerts:
         assert ndr is not None
         if notice.kind in ("message", "hello"):
             url = self.base_url + chat_path(self.vault, conv.id)
-            title = f"{ndr.brand or 'Your'} delivery, {ndr.awb}"
+            name = phrase("title_brand", conv.language, brand=ndr.brand) if ndr.brand else phrase("title", conv.language)
+            title = f"{name}, {ndr.awb}"
             if notice.kind == "hello":
-                return title, "Notifications are on for this delivery.", url
+                return title, phrase("notice_on", conv.language), url
             message = session.get(Message, notice.message_id)
             if message.template == "confirm_address":  # the address itself stays in the chat
                 return title, templates.render("confirm_address", message.language, ist_now(self.clock), summary="…"), url
@@ -297,17 +302,18 @@ class Alerts:
                 )
             else:
                 customer = "/chat#" in out.url
+                practice = phrase("mail_practice", out.language) + " " if out.practice else ""
                 self.mailer.send(
                     out.target,
                     out.title,
                     out.text,
                     heading=out.title,
-                    footer=("This is a practice delivery. " if out.practice else "")
-                    + ("You asked for updates in the delivery chat." if customer else "You asked for desk alerts."),
+                    footer=practice + (phrase("mail_footer", out.language) if customer else "You asked for desk alerts."),
                     reference=f"relay-notice-{out.notice_id}",
                     url=out.url,
-                    label="Open the chat" if customer else "Open the case",
+                    label=phrase("mail_open", out.language) if customer else "Open the case",
                     unsubscribe=self.stop_link(out.subscription_id),
+                    unsubscribe_label=phrase("mail_stop", out.language),
                 )
         except DeliveryError as problem:
             return problem
@@ -475,13 +481,15 @@ class Alerts:
             session.add(notice)
             session.flush()
             reference = f"relay-code-{notice.id}"
+            conv = session.get(Conversation, conversation_id) if conversation_id else None
+            language = conv.language if conv else None
         try:
             self.mailer.send(
                 address,
-                f"{code} is your Relay code",
+                phrase("mail_code", language, code=code),
                 code,
-                heading="Your code for delivery updates",
-                footer="It works for 10 minutes. If you did not ask for this, ignore this email and nothing more is sent.",
+                heading=phrase("mail_code_title", language),
+                footer=phrase("mail_code_note", language),
                 reference=reference,
             )
         except DeliveryError as problem:
@@ -527,11 +535,14 @@ class Alerts:
     def stop_link(self, subscription_id: str) -> str:
         return f"{self.base_url}/stop-emails/{subscription_id}.{self._signature(subscription_id)}"
 
-    def stop_by_link(self, token: str, *, act: bool) -> bool:
+    def stop_by_link(self, token: str, *, act: bool) -> str | None:
+        """The language to answer in, or None for a link Relay did not make."""
         subscription_id, _, signature = token.partition(".")
         if not hmac.compare_digest(signature.encode(), self._signature(subscription_id).encode()):
-            return False
-        if act:
-            with self.sf.begin() as session:
+            return None
+        with self.sf.begin() as session:
+            sub = session.get(Subscription, subscription_id)
+            conv = session.get(Conversation, sub.scope.removeprefix("chat:")) if sub else None
+            if act:
                 self._stop(session, and_(Subscription.id == subscription_id, Subscription.channel == "email"))
-        return True
+            return conv.language if conv else "en"

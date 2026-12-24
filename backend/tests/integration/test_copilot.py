@@ -51,6 +51,12 @@ def test_scope_and_no_writes(client, ops_headers, settings, sf, clock, transport
         ("who needs help", "priority"),
         ("no replies", "silent"),
         ("how to use demo", "guide"),
+        ("which customers did not reply", "silent"),
+        ("kiska reply nahi aaya", "silent"),
+        ("kaun wait kar raha hai", "priority"),
+        ("which chats need me", "priority"),
+        ("kitna kharcha hua", "cost"),
+        ("return rate", "performance"),
     ],
 )
 def test_local(client, ops_headers, question, topic):
@@ -58,6 +64,56 @@ def test_local(client, ops_headers, question, topic):
         client.post("/api/ops/copilot", json={"question": question}, headers=ops_headers).json()["topic"]
         == topic
     )
+
+
+# Asked in the desk's own words, with no model to help. "select" is a question about one case.
+ASKED = {
+    "priority": [
+        "Which cases require a human?", "which ones need an agent", "who should I call first", "any escalated cases?", "what is stuck",
+        "kisko insaan chahiye", "which customers are waiting", "what needs my attention", "who is waiting for a reply from us",
+    ],
+    "silent": [
+        "Who hasn't replied?", "Who hasn\u2019t replied?", "who has not responded yet", "customers with no reply", "kisne reply nahi kiya",
+        "who didn't answer", "who never replied",
+    ],
+    "cost": ["How much did we save?", "what are the savings", "how much money have we saved", "kitna paisa bacha"],
+    "performance": [
+        "Total bookings?", "total deliveries", "how many are resolved", "how are we doing", "number of returns", "kitne deliver hue",
+        "how many bookings did we make",
+    ],
+    "select": [
+        "What went wrong?", "What did the customer say?", "what happened here", "what is the reason", "what should I do next", "what did they reply",
+        "what is the customer asking", "kya problem hai", "customer ne kya kaha",
+    ],
+}
+
+
+def test_the_desks_own_questions_are_answered_without_a_model(client, ops_headers, monkeypatch):
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    wrong = []
+    for topic, questions in ASKED.items():
+        for question in questions:
+            answer = client.post("/api/ops/copilot", json={"question": question}, headers=ops_headers).json()
+            if (answer["topic"], answer["model"]) != (topic, None):
+                wrong.append((question, answer["topic"], topic))
+    assert wrong == []
+
+
+@pytest.mark.parametrize(
+    "question",
+    ["delivery kyun nahi hui", "is it booked", "customer kya bol raha hai", "what does the customer want",
+     "what did they say", "ग्राहक क्या कह रहा है"],
+)
+def test_questions_about_one_case_ask_for_a_case(client, ops_headers, question):
+    body = {"question": question}
+    assert client.post("/api/ops/copilot", json=body, headers=ops_headers).json()["topic"] == "select"
+
+
+def test_hinglish_is_read_here_and_not_sent_as_a_few_english_words(client, ops_headers, monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "dummy")
+    monkeypatch.setattr(copilot.httpx, "post", lambda *a, **kw: pytest.fail("sent"))
+    answer = client.post("/api/ops/copilot", json={"question": "customer ka reply nahi aaya"}, headers=ops_headers).json()
+    assert (answer["topic"], answer["model"]) == ("silent", None)
 
 
 @pytest.mark.parametrize("q", ["", "   ", "a" * 321])

@@ -110,3 +110,34 @@ def test_city_correction_after_address_preserves_other_fields():
     fields, missing = address_fields("City: New Town", old, old["city"])
     assert missing is None
     assert fields == {**old, "city": "New Town"}
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "wrong address", "my address is wrong", "one minute", "sure", "galat address", "pata galat hai", "पता गलत है", "తప్పు అడ్రస్",
+        "முகவரி தவறு", "house number is wrong", "I have shifted",
+    ],
+)  # fmt: skip
+def test_talk_about_the_address_is_never_part_of_it(text):
+    fields, missing = address_fields(text, {}, "Testpur")
+    assert (fields, missing) == ({"city": "Testpur"}, "address")
+    known = {"city": "Testpur", "line1": "Flat 12, Rose Lane", "pincode": "560034"}
+    assert address_fields(text, known, "Testpur") == (known, "landmark")
+
+
+@pytest.mark.parametrize("place", ["MG Road", "Shanti Niketan", "Koramangala", "Green Residency"])
+def test_a_place_without_a_number_is_kept_as_the_street(place):
+    assert address_fields(place, {}, "Testpur")[0]["street"] == place
+
+
+@pytest.mark.parametrize("landmark", ["bus stop", "post office", "old market", "city mall", "water tank"])
+def test_ordinary_words_can_name_a_landmark(landmark):
+    known = {"city": "Testpur", "line1": "Flat 12, Rose Lane", "pincode": "560034"}
+    assert address_fields(landmark, known, "Testpur") == ({**known, "landmark": landmark}, None)
+
+
+def test_a_flat_number_before_it_is_in_is_kept():
+    fields, missing = address_fields("flat 3, it is in Rose Lane, near Star Bakery, 560034", {}, "Testpur")
+    assert missing is None and fields["line1"] == "flat 3, Rose Lane"
+    assert address_fields("its in Rose Lane", {}, "Testpur")[0]["street"] == "Rose Lane"
