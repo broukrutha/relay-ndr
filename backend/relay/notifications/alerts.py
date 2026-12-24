@@ -63,6 +63,7 @@ NEEDS = {
     "no_reply": "The customer has not replied, after one reminder.",
     "brand_policy": "Brand settings send this change to your team.",
     "change_after_booking": "The customer wants to change a booked delivery.",
+    "booked_day_passed": "The booked day has passed and the customer is asking.",
     "duplicate_write_blocked": "A change is already recorded for this shipment.",
     "reason_not_automated_yet": "This delivery issue always goes to your team.",
     "asked_again": "The customer asked the same question twice.",

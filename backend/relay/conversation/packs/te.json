@@ -67,6 +67,7 @@
     "failed": "క్షమించండి, ఈ బుకింగ్ ఆటోమేటిక్‌గా చేయలేకపోయాం. మా డెలివరీ బృందం ఇక్కడే మిమ్మల్ని సంప్రదిస్తుంది.",
     "declined": "పర్వాలేదు, ఏదీ బుక్ చేయలేదు. ఏ రోజు, ఏ సమయం మీకు వీలుగా ఉంటుంది?",
     "already_booked": "మీ డెలివరీ మళ్ళీ బుక్ అయి ఉంది: {date}, {slot}.",
+    "was_booked": "మీ డెలివరీ మళ్ళీ బుక్ అయింది: {date}, {slot}. ఆ సమయం దాటిపోయింది.",
     "change_after_booking": "మీ డెలివరీ బుక్ అయి ఉంది: {date}, {slot}. మార్పు కోసం మా డెలివరీ బృందానికి తెలియజేశాం; వారు ఇక్కడే సమాధానం ఇస్తారు.",
     "reconfirm": "ఈ సమయానికి డెలివరీ బుక్ చేయమంటారా: {date}, {slot}? 'అవును' లేదా 'కాదు' అని పంపండి.",
     "handoff": "మా డెలివరీ బృందానికి తెలియజేశాం. వారు ఇక్కడే మీకు సమాధానం ఇస్తారు.",
@@ -338,6 +339,7 @@
       "చీకటి పడ*", "చీకటి అయ్య*"
     ],
     "night": ["రాత్రి*", "నైట్*", "రాత్రికి", "రాత్రే"],
+    "got_it": ["వచ్చింది", "వచ్చేసింది", "అందింది"],
     "whole_day": ["రోజంతా", "రోజు మొత్తం"],
     "engaged": ["బయట*"],
     "any_slot": [
@@ -770,6 +772,7 @@
       "chikati pad*", "cheekati ayyaka", "chikati ayyaka"
     ],
     "night": ["ratri", "raatri"],
+    "got_it": ["vachindi", "vachesindi", "vacchindi", "andindi", "dorikindi"],
     "whole_day": ["rojantha"],
     "any_slot": ["eppudaina", "yeppudaina", "e time aina", "ye time aina", "e time ayina", "rojantha", "pagalu"],
     "weekdays": [

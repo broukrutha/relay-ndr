@@ -76,7 +76,7 @@ YES_OR_NO = (
     "propose", "only_slot", "instead", "reconfirm", "reminder_proposal", "confirm_address", "confirm_prepaid", "confirm_rto", "confirm_rto_booked",
 )
 # Still owed an answer by a person, whatever Relay settles meanwhile with the customer.
-OWED = ("complaint", "requested_agent", "change_after_booking", "brand_policy")
+OWED = ("complaint", "requested_agent", "change_after_booking", "booked_day_passed", "brand_policy")
 # The same question in other words, for when it would repeat Relay's last message exactly.
 IN_OTHER_WORDS = {
     "when": "ask_both", "ask_both": "when", "reconfirm": "propose", "propose": "reconfirm",
@@ -86,7 +86,7 @@ IN_OTHER_WORDS = {
 # who goes on from here. Never a result ("booked"), a safety notice or the end of a chat.
 OPENS = frozenset(
     "when ask_both ask_date ask_slot propose reconfirm only_slot instead slot_passed slot_unavailable sunday too_far address prepaid refusal "
-    "confirm_prepaid confirm_rto confirm_rto_booked handoff change_after_booking with_team with_team_again with_team_day already_booked "
+    "confirm_prepaid confirm_rto confirm_rto_booked handoff change_after_booking with_team with_team_again with_team_day already_booked was_booked "
     "anything_else".split()
 )
 OPENS_ITSELF = ("hello", "about", "welcome", "soon", "courier_known")  # leads that need no other opening
@@ -569,6 +569,8 @@ class Engine:
             newest = select(Message).where(Message.conversation_id == conv.id).order_by(Message.id.desc()).limit(1)
             self.alerts.customer_wrote(session, conv, session.scalars(newest).one())
             return self._with_team(session, conv, ndr, parsed)
+        if not self._agrees(session, conv, parsed):  # a late yes is told that the day is over
+            self._drop_passed(session, conv, declined=parsed.no and not parsed.has_fields)
         booked = self._booking(session, conv)
         if parsed.speak and self._nothing_read(parsed, beside_the_language=True) and conv.state != "closed":
             return self._in_their_language(session, conv, booked)
@@ -824,6 +826,13 @@ class Engine:
             return None
         return {"date": date.fromisoformat(kinds["reattempt"]["date"]), "slot": kinds["reattempt"]["slot"]}
 
+    def _booking_line(self, booked: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+        """The booked time, as still to come or as past."""
+        return ("was_booked" if self._is_over(booked) else "already_booked"), booked
+
+    def _is_over(self, booked: dict[str, Any]) -> bool:
+        return booked["date"] is not None and booked["date"] < ist_now(self.clock).date()
+
     def _owed(self, session: Session, conv: Conversation) -> str | None:
         """Why a person still has to answer, when Relay took the case back from the
         team: until the change is settled, or an operator has acted."""
@@ -873,7 +882,7 @@ class Engine:
         topic, booked, last = questions.topic(p), self._booking(session, conv), last_said(session, conv.id)
         first, lead = {}, []
         if booked and (topic in ("time", "where") or p.soon):
-            lead = [*([("soon", {})] if p.soon else []), ("already_booked", booked)]
+            lead = [*([("soon", {})] if p.soon else []), self._booking_line(booked)]
         elif topic in questions.KNOWN and not (topic == "greeting" and self._just_greeted(session, conv)):
             answer = self._reply_to(session, conv, ndr, topic)
             first, lead = ({"first": answer}, []) if answer[0] == "courier_known" else ({}, [answer])
@@ -889,7 +898,7 @@ class Engine:
         """"Telugu lo cheppandi": Relay's open question once more, in Telugu."""
         if conv.state in ACTIVE_STATES:
             return self._open_question(session, conv)
-        return ("already_booked", booked, None) if booked else ("anything_else", {}, None)
+        return (*self._booking_line(booked), None) if booked else ("anything_else", {}, None)
 
     def _let_model_read(self, session: Session, conv: Conversation, ndr: Ndr, text: str, *, aside: bool = False) -> None:
         """Stops this turn to ask the model, when it may see the message. `aside`: the
@@ -1083,7 +1092,7 @@ class Engine:
             return "done_prepaid", {}
         booked = self._booking(session, conv) if topic in ("time", "where") else None
         if booked:
-            return "already_booked", booked
+            return self._booking_line(booked)
         return questions.answer(topic, ndr, self.courier_message(conv, ndr))
 
     def courier_message(self, conv: Conversation, ndr: Ndr) -> dict[str, str] | None:
@@ -1114,7 +1123,7 @@ class Engine:
     def _question(self, session: Session, conv: Conversation, kind: str) -> tuple[str, dict[str, Any], None]:
         """The yes-or-no question for a return or for prepaid. A return names the booking it ends."""
         booked = self._booking(session, conv) if kind == "rto" else None
-        return ("confirm_rto_booked", booked, None) if booked else ("confirm_" + kind, {}, None)
+        return ("confirm_rto_booked", booked, None) if booked and not self._is_over(booked) else ("confirm_" + kind, {}, None)
 
     @staticmethod
     def _summary(fields: dict[str, Any]) -> str:
@@ -1338,7 +1347,9 @@ class Engine:
             draft["without"] = without  # "any time except the morning"
         if p.date_ambiguous:
             # "kal" just after midnight: the coming day or the day after?
-            readings = [d for d in (today, today + timedelta(days=1)) if check_booking(d, None, now) is None]
+            # "Not today, tomorrow" leaves one of them.
+            named = (today + timedelta(days=1),) if today.isoformat() in not_on else (today, today + timedelta(days=1))
+            readings = [d for d in named if check_booking(d, None, now) is None]
             if p.slot:
                 draft["slot"] = p.slot
             if len(readings) != 1:  # another day is wanted, so the open proposal is off
@@ -1430,7 +1441,7 @@ class Engine:
             return "slot_unavailable", {}, None
         if p.date_negated or p.no:
             conv.state = "collecting"
-            told = {"lead": [("heard", {})]} if not p.date_negated and len(p.message) > 3 and questions.tells(p) else {}
+            told = {"lead": [("heard", {})]} if not p.date_negated and questions.tells(p) and not questions.only_refuses(p) else {}
             left = {d.isoformat() for d in eligible_dates(today, now)} - set(not_on)
             return "ask_both" if left else "too_far", told, None
         if p.yes:  # "yes" with nothing proposed yet: ask for what is missing
@@ -1463,10 +1474,10 @@ class Engine:
             asked = conv.state == "awaiting_confirmation" if flow != "address" else last_said(session, conv.id) == "address"
             keeps = self._leaves_it(p) or (flow != "address" and intent == "recognised") or (p.no and asked and intent is None)
             other_time = self._names_other_time(p, booked) or p.date_negated or p.message.has("sooner_later")
-            if keeps and not other_time:
+            if keeps and not other_time and not self._is_over(booked):
                 self._back_to_booking(session, conv)
                 return "already_booked", {**booked, "lead": [("kept", {})]}, None
-            if other_time or intent in ("handoff", "no_promise", "redirect", "close_politely"):
+            if other_time or keeps or intent in ("handoff", "no_promise", "redirect", "close_politely"):
                 self._back_to_booking(session, conv)
                 if conv.state == "escalated" and intent != "handoff":
                     return self._with_team(session, conv, ndr, p)
@@ -1492,9 +1503,17 @@ class Engine:
         topic = questions.topic(p)
         if topic == "note" and not (other_time or p.date_negated or p.changes or intent):
             return "noted", {}, None
+        over = self._is_over(booked)
         if topic == "thanks" and not (other_time or p.no or p.changes):
-            said = last in ("booked", "already_booked")
+            said = over or last in ("booked", "already_booked")
             return ("welcome", {}, None) if said else ("already_booked", {**booked, "lead": [("welcome", {})]}, None)
+        came = p.message.has("got_it") and not (p.no or p.message.has("not_before") or p.message.has("not_past") or questions.asks(p.message))
+        if over and came:
+            return "anything_else", {"lead": [("heard", {})]}, None
+        knows = p.yes and last in ("booked", "already_booked")  # "ok", to the booking itself
+        if over and (other_time or p.has_fields or not (knows or topic in (*questions.SMALL_TALK, "about", "amount", "paid", "what", "courier"))):
+            self._escalate(session, conv, "booked_day_passed")  # did it come? The TMS may not say yet
+            return "with_team", {"lead": [self._booking_line(booked)]}, None
         if self._leaves_it(p) and not other_time:
             return "already_booked", {**booked, "lead": [("kept", {})]}, None
         if intent == "prepaid" and not other_time and (self._is_paid(ndr) or "prepaid" in self._live_kinds(session, conv)):
@@ -1666,6 +1685,26 @@ class Engine:
         conv.proposal_date = None
         conv.proposal_slot = None
 
+    def _drop_passed(self, session: Session, conv: Conversation, *, declined: bool = False) -> None:
+        """A day or slot that can no longer be booked is not offered again when the
+        customer comes back later. What still holds of their choice is kept. With
+        `declined`, the offer stays for their "no" to answer."""
+        if (conv.workflow or "reattempt") != "reattempt" or self._booking(session, conv):
+            return
+        now = ist_now(self.clock)
+        draft = dict(conv.draft or {})
+        if "date" in draft:
+            issue = check_booking(date.fromisoformat(draft["date"]), draft.get("slot"), now)
+            if issue and issue != "slot_passed":
+                del draft["date"]
+            if issue == "slot_passed" or (issue and "any" in draft):
+                draft.pop("slot", None)
+            conv.draft = draft
+        day, slot = conv.proposal_date, conv.proposal_slot
+        if conv.state == "awaiting_confirmation" and day and check_booking(day, slot, now) and not declined:
+            self._clear_proposal(session, conv, reason="offer_passed")
+            conv.state = "collecting"
+
     def _unclear(self, session: Session, conv: Conversation, lead: str | None):
         """Ask the open question again, with `lead` in front of it."""
         conv.unclear_count += 1
@@ -1806,7 +1845,7 @@ class Engine:
                 conv.state, conv.unclear_count = "resolved", 0
                 if action.kind in ("address", "prepaid"):
                     self._beside_a_booking(session, conv)
-                if owed == "complaint" or (owed == "change_after_booking" and action.kind != "rto"):
+                if owed == "complaint" or (owed in ("change_after_booking", "booked_day_passed") and action.kind != "rto"):
                     self._escalate(session, conv, owed)  # the change does not answer it
                 else:
                     audit.record(session, self.clock, kind="conversation.resolved", action_id=action.id, **ctx)
@@ -1965,6 +2004,7 @@ class Engine:
                 return None
             if self.calls.instead_of_reminder(session, conv, policy):
                 return None
+        self._drop_passed(session, conv)
         if conv.state == "awaiting_confirmation" and conv.proposal_date and conv.proposal_slot:
             text = self._say(session, conv, "reminder_proposal", date=conv.proposal_date, slot=conv.proposal_slot)
         else:
@@ -2108,7 +2148,7 @@ class Engine:
             if conv.human_takeover or conv.state not in ("opened", "collecting", "awaiting_confirmation", "resolved"):
                 return True
             if conv.state == "resolved":
-                key, values = "already_booked", {"date": conv.proposal_date, "slot": conv.proposal_slot}
+                key, values = self._booking_line({"date": conv.proposal_date, "slot": conv.proposal_slot})
                 if conv.workflow not in (None, "reattempt") or not conv.proposal_date:
                     return True
             else:

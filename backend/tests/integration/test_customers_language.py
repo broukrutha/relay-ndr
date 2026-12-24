@@ -3,10 +3,13 @@ opened in, and "all day": what fills a day is no wish for a delivery."""
 
 from __future__ import annotations
 
+from datetime import datetime
+
 import pytest
 
+from relay.conversation import templates
 from relay.conversation.nlu import detect_language, parse
-from relay.core.clock import ist_now
+from relay.core.clock import IST, ist_now
 from tests.support.factories import say, seed_ndr, start
 
 TYPED = {
@@ -91,3 +94,38 @@ def test_out_tomorrow_offers_the_day_after(client, fake, tenant_key):
     cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
     [reply] = say(client, cid, "tomorrow i am out whole day")
     assert "9 Jan" not in reply
+
+
+@pytest.mark.parametrize("messages", [
+    ["today i am out whole day tomorrow evening ok"], ["aaj din bhar busy hu kal shaam aana"], ["not today", "tomorrow evening"],
+])
+def test_after_midnight_tomorrow_is_clear_once_today_is_ruled_out(client, fake, tenant_key, clock, messages):
+    clock.set(datetime(2027, 1, 8, 0, 10, tzinfo=IST))
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
+    for text in messages:
+        [reply] = say(client, cid, text)
+    assert "Sat, 9 Jan" in reply and "Fri, 8 Jan" not in reply and ("YES" in reply or "HAAN" in reply)
+
+
+def test_after_midnight_tomorrow_alone_is_still_asked(client, fake, tenant_key, clock):
+    clock.set(datetime(2027, 1, 8, 0, 10, tzinfo=IST))
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
+    [reply] = say(client, cid, "tomorrow evening")
+    assert "Fri, 8 Jan" in reply and "Sat, 9 Jan" in reply
+
+
+@pytest.mark.parametrize("text, language", [("naanu maneli illa", "kn"), ("njan veettil illa", "ml"), ("mala mahit nahi", "mr")])
+def test_three_words_that_tell_something_are_thanked(client, fake, tenant_key, clock, text, language):
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
+    [reply] = say(client, cid, text)
+    assert reply.startswith(templates.render("heard", language, ist_now(clock)))
+
+
+@pytest.mark.parametrize("text", [
+    "no no no", "no not that", "not this one", "no wrong date", "nahi bhai nahi", "nahi yeh nahi", "na bhai na", "adhi kaadu vaddu", "illa adhu illa",
+])
+def test_a_short_refusal_is_not_thanked(client, fake, tenant_key, clock, text):
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
+    [reply] = say(client, cid, text)
+    assert not any(reply.startswith(templates.render("heard", code, ist_now(clock))) for code in ("en", "hinglish", "te", "ta"))
+    assert "9" in reply  # the days that can be booked

@@ -161,6 +161,12 @@ _T: dict[str, dict[str, str]] = {
         "hi": "आपकी दोबारा डिलीवरी {date}, {slot} के लिए बुक है।",
         "ta": "உங்கள் மீண்டும் டெலிவரி {date}, {slot} நேரத்துக்கு பதிவு செய்யப்பட்டுள்ளது.",
     },
+    "was_booked": {
+        "en": "Your re-delivery was booked for {date}, {slot}, and that time has passed.",
+        "hinglish": "Aapki dobara delivery {date}, {slot} ke liye book thi, aur woh samay nikal chuka hai.",
+        "hi": "आपकी दोबारा डिलीवरी {date}, {slot} के लिए बुक थी, और वह समय निकल चुका है।",
+        "ta": "உங்கள் மீண்டும் டெலிவரி {date}, {slot} நேரத்துக்கு பதிவு செய்யப்பட்டிருந்தது. அந்த நேரம் கடந்துவிட்டது.",
+    },
     "change_after_booking": {
         "en": "Your re-delivery is booked for {date}, {slot}. I've asked our delivery team to help with the change; they will reply here.",
         "hinglish": "Aapki delivery {date}, {slot} ke liye book hai. Badlav ke liye hamari team ko bata diya hai, woh yahin jawab denge.",

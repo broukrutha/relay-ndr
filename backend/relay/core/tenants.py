@@ -8,13 +8,15 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from relay.core.clock import Clock
 from relay.core.crypto import Vault
-from relay.db.models import Tenant
+from relay.db.models import Action, Tenant
+
+NO_CLIENT = "no TMS client"  # why a write could not be sent at all
 
 
 class TenantKeyExpired(Exception):
@@ -40,10 +42,20 @@ def get_or_create_tenant(session: Session, vault: Vault, clock: Clock, api_key: 
         )
     )
     session.execute(stmt)
+    # A STOP that could not be written because the key had run out is sent now, also
+    # when the desk has closed the case. A booking is not: a person has decided on it.
+    session.execute(
+        update(Action)
+        .where(Action.tenant_id == tenant_id, Action.kind == "opt_out", Action.escalated, Action.status.in_(("pending", "in_flight", "uncertain")),
+               Action.last_error.like(NO_CLIENT + "%"))
+        .values(escalated=False, settled_at=None, next_attempt_at=now)
+    )
     return session.scalars(select(Tenant).where(Tenant.id == tenant_id)).one()
 
 
 def tenant_api_key(vault: Vault, clock: Clock, tenant: Tenant) -> str:
-    if tenant.key_expires_at <= clock.now():
+    """The key of a demo account was made by Relay in the sandbox and stays usable.
+    A key that somebody lent is used for a limited time only."""
+    if tenant.practice_tag is None and tenant.key_expires_at <= clock.now():
         raise TenantKeyExpired(tenant.id)
     return vault.decrypt(tenant.tms_key_enc)

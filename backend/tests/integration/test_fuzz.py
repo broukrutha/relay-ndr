@@ -43,7 +43,7 @@ import os
 import random
 import re
 from dataclasses import replace
-from datetime import timedelta
+from datetime import date, timedelta
 
 import httpx
 import pytest
@@ -53,6 +53,7 @@ from relay.conversation import model
 from relay.conversation.engine import YES_OR_NO, last_said
 from relay.conversation.policy import check_booking
 from relay.core.clock import IST
+from relay.core.tenants import get_or_create_tenant
 from relay.db.models import Action, BrandSetting, Conversation, Event, Message
 from relay.ops import resolve
 from relay.simulators.faketms.transport import Fault, FaultRule, SimulatedCrash
@@ -64,6 +65,7 @@ LANGUAGES = (*LANGS, *MORE_LANGS)
 NAME = CUSTOMER_NAME.rstrip(" 0123456789")
 RUNS = int(os.environ.get("RELAY_FUZZ_RUNS", "12"))
 TURNS = int(os.environ.get("RELAY_FUZZ_TURNS", "12"))
+OFFERS_A_DAY = ("propose", "only_slot", "instead", "reconfirm")
 BASE_SEED = int(os.environ.get("RELAY_FUZZ_SEED", "20270108"))
 
 YES = ("01.confirm", "02.confirm", "05.ok", "06.yes", "07.confirm", "15.confirm", "20.confirm", "23.insist")
@@ -202,6 +204,7 @@ def _state(sf, cid: str) -> dict:
 class Run:
     def __init__(self, seed, client, engine, fake, transport, tenant_key, sf, clock):
         self.rng = random.Random(seed)
+        self.away = random.Random(f"away {seed}")  # apart, so that a seed keeps its conversation
         self.seed, self.client, self.engine, self.fake = seed, client, engine, fake
         self.transport, self.key, self.sf, self.clock = transport, tenant_key, sf, clock
         self.log: list[str] = []
@@ -221,6 +224,15 @@ class Run:
     def check(self, condition: bool, message: str) -> None:
         if not condition:
             self.fail(message)
+
+    def check_day(self, after: dict) -> None:
+        """What Relay said last is about a day that can still be booked, or a booking still to come."""
+        now, (day, slot) = self.clock.now().astimezone(IST), after["proposal"]
+        if after["asked"] in OFFERS_A_DAY:
+            issue = check_booking(date.fromisoformat(day), slot, now)
+            self.check(issue is None, f"'{after['asked']}' offers {day} {slot}, which cannot be booked ({issue})")
+        if after["asked"] in ("already_booked", "change_after_booking") and day:
+            self.check(date.fromisoformat(day) >= now.date(), f"'{after['asked']}' speaks of {day} as still to come")
 
     # -- events between turns ------------------------------------------------
     def perturb(self, awb: str, cid: str) -> None:
@@ -251,6 +263,10 @@ class Run:
             minutes = rng.choice((1, 5, 20, 45, 90, 240, 600))
             self.clock.advance(minutes=minutes)
             self.log.append(f"clock +{minutes}m")
+        if self.away.random() < 0.08:  # they come back another day
+            hours = self.away.choice((14, 26, 38, 50, 75, 170))
+            self.clock.advance(minutes=60 * hours)
+            self.log.append(f"clock +{hours}h")
         if rng.random() < 0.3:
             self.maintain("maintain")
 
@@ -365,7 +381,11 @@ class Run:
                 self.check(bool(replies), f"no answer to a [{category}] message while {before['state']} ({before['reason']})")
             for reply in replies:
                 self.check(not any(said in reply for said in MISLEADING), f"a sentence of the model's that is not true: {reply!r}")
-            if replies and before["state"] == after["state"] == "escalated" and "unsupported" not in (after["reason"] or ""):
+            if replies:
+                self.check_day(after)
+            # These two are said every time: a language Relay cannot read, and card numbers in the chat.
+            same_again = category == "unsupported" or "unsupported" in (after["reason"] or "") or after["asked"] == "no_payment_details"
+            if replies and before["state"] == after["state"] == "escalated" and not same_again:
                 self.check(replies[-1] != before["last_reply"], f"the same reply twice in a row: {replies[-1]!r}")
             if category == "stop" and self.stop_log_index is None:
                 self.stop_log_index = len(self.fake.request_log)
@@ -427,6 +447,8 @@ class Run:
 
     def drain(self) -> None:
         self.transport.rules.clear()
+        with self.sf.begin() as db:  # after some days away the key had run out: it is given again
+            get_or_create_tenant(db, self.engine.vault, self.clock, self.key, self.engine.settings.tenant_key_ttl_hours)
         for _ in range(40):
             self.clock.advance(seconds=45)
             self.maintain("drain")

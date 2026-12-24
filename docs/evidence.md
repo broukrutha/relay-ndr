@@ -20,6 +20,19 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
 | Bonus: voice call to people who do not reply | **PASS** | Rings in the customer's open app, not over a phone line. Live with real Sarvam speech: bookings in English, Hindi and Tamil, and STOP. See the next two tables |
 
+## Customers who come back later (run on 2026-12-24)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Coming back the same evening, a day, two days and three weeks later, with ten kinds of message; after a booking; the reminder; "it came" and "it did not come" in 13 languages | `pytest tests/integration/test_offer_has_passed.py` | Pass. On release `1e366f9` 56 of the 74 tests in this file and the next one fail |
+| A demo account after four days, a lent key after its time, a STOP that waits for the key | `pytest tests/integration/test_key_expiry.py` | Pass |
+| Ten messages, each in a chat of its own, after four kinds of offer and at four later times | One-off script on both versions | Release `1e366f9`: **6 of 160** crash (IndexError), all after "any time" and on the evening of the offered day. This branch: **0 of 160** |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **4,537 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
+| Conversation fuzzing in 14 languages, now with jumps of up to a week | `RELAY_FUZZ_RUNS`, `RELAY_FUZZ_TURNS`, `RELAY_FUZZ_SEED` with `pytest tests/integration/test_fuzz.py` | **960 / 960** kept every rule (14 turns each) |
+| The pages | Playwright Chromium, local server | Buttons on a phone **40**, finished cases **15**, 14 languages **92**, two chats **28**, alerts **15**, no answer **6**, calls **51**, Copilot **11**, none failed |
+| Release `1e366f9` on the live site, 18:32 to 18:37 UTC | 44 quickly typed messages, stories in 14 languages | All answered, median **0.44 s**, slowest 3.2 s. 8 needed a model: Groq answered **5**, Sarvam 3 |
+| The same release: evaluator routes and pages | 32 played customers, brand settings, Playwright Chromium | **32 / 32**, desk buttons **37** and **40** (phone), two windows **19**, Copilot **11**, no page asks for a password |
+
 ## The language they type, and days that are taken (run on 2026-12-24)
 
 | Check | Command | Observed |
