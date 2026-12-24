@@ -556,6 +556,47 @@ def test_a_hinglish_chat_is_spoken_in_hindi_and_heard_in_roman_letters(chat, spe
     assert conv(sf, phone.cid).state == "awaiting_confirmation"
 
 
+def asked_in(speech) -> list[str]:
+    return [c.body["language_code"] for c in speech.calls if c.path == "/speech-to-text"]
+
+
+@pytest.mark.parametrize(("language", "code", "guessed", "really"), [
+    ("hi", "hi-IN", "Kalsham.", "कल शाम को"),  # what the live service made of these when it had to guess
+    ("ta", "ta-IN", "La Rai Ma Rai.", "நாளை மாலை"),
+    ("te", "te-IN", "Rebus yantra.", "రేపు సాయంత్రం"),
+])
+def test_an_answer_is_heard_in_the_language_of_the_chat(chat, speech, sf, language, code, guessed, really):
+    phone = chat(language=language)
+    phone.dial()
+    speech.add_transcript(wav(3.0, 5), guessed, "en-IN", asked="unknown")
+    speech.add_transcript(wav(3.0, 5), really, code, asked=code)
+    phone.play(phone.speak(wav(3.0, 5)))
+    assert phone.rows[0] == {"heard": really} and asked_in(speech) == [code]
+    assert conv(sf, phone.cid).state == "awaiting_confirmation"
+
+
+def test_a_customer_who_speaks_another_language_is_heard_too(chat, speech, sf):
+    phone = chat(language="hi")
+    phone.dial()
+    speech.add_transcript(wav(3.0, 6), "नल मल", "hi-IN", asked="hi-IN")
+    speech.add_transcript(wav(3.0, 6), "நாளை மாலை", "ta-IN", asked="unknown")
+    phone.play(phone.speak(wav(3.0, 6)))
+    assert asked_in(speech) == ["hi-IN", "unknown"]
+    assert (conv(sf, phone.cid).language, conv(sf, phone.cid).state) == ("ta", "awaiting_confirmation")
+
+
+@pytest.mark.parametrize(("seconds", "asked"), [(3.0, ["te-IN", "unknown"]), (1.0, ["te-IN"])])
+def test_what_nobody_understands_is_asked_again(chat, speech, sf, seconds, asked):
+    """A sound too short to tell its language is not guessed at."""
+    phone = chat(language="te")
+    phone.dial()
+    speech.add_transcript(wav(seconds, 8), "ఆ మూలం", "te-IN", asked="te-IN")
+    speech.add_transcript(wav(seconds, 8), "Ah moolam", "en-IN", asked="unknown")
+    phone.play(phone.speak(wav(seconds, 8)))
+    assert phone.rows[0] == {"heard": "ఆ మూలం"} and asked_in(speech) == asked
+    assert conv(sf, phone.cid).state != "awaiting_confirmation"
+
+
 # -- a notification for a ring ---------------------------------------------------------
 def test_a_ring_sends_a_push_and_no_email(chat, engine, sf):
     from relay.db.models import Subscription

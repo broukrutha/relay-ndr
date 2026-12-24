@@ -24,7 +24,8 @@ from typing import TYPE_CHECKING, Any
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from relay.conversation import spoken
+from relay.conversation import intents, questions, spoken
+from relay.conversation.consent import agrees
 from relay.conversation.nlu import parse
 from relay.core import audit
 from relay.core.clock import IST, ist_now
@@ -328,6 +329,16 @@ class Calls:
             return False
         words = said.message.words
         return len(words) <= 6 and (said.no or said.yes or said.message.has("thanks")) and "?" not in text
+
+    def makes_sense(self, text: str, language: str) -> bool:
+        """Whether Relay's rules find a meaning in what was heard."""
+        said = parse(text, ist_now(self.clock), language)
+        if said.message is None:
+            return False
+        time = said.has_fields or said.other_time or said.day_any or said.slot_any or said.date_negated
+        yes = agrees(said, "reattempt")  # a short yes among words nobody knows is no sense yet
+        wish = yes or said.no or said.stop or said.refuses or said.changes or said.message.has("thanks")
+        return bool(time or wish or intents.intent(said) or questions.topic(said) not in (None, "other"))
 
     @staticmethod
     def private(conv: Conversation) -> bool:
