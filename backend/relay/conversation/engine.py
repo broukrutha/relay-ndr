@@ -450,6 +450,7 @@ class Engine:
             if parsed.stop:
                 if parsed.language and parsed.language != conv.language:
                     conv.language = parsed.language
+                in_call = call is not None and call.status == "live"  # STOP ends it
                 action_id = self._opt_out(session, conv, ndr)
                 if (
                     action_id is not None
@@ -457,7 +458,7 @@ class Engine:
                     and not conv.human_takeover
                 ):
                     # One acknowledgement, tied to the opt-out write; nothing after it.
-                    stop_reply = [self._say(session, conv, "opt_out_ack", action_id=action_id)]
+                    stop_reply = [self._say(session, conv, "opt_out_ack", action_id=action_id, in_call=in_call)]
             elif conv.human_takeover:
                 audit.record(session, self.clock, kind="message.suppressed", reason="human_takeover", **ctx)
                 self.alerts.customer_wrote(session, conv, message)
@@ -1822,10 +1823,12 @@ class Engine:
         text: str | None = None,
         lead: Sequence[tuple[str, dict[str, Any]]] = (),
         then: Sequence[tuple[str, dict[str, Any]]] = (),
+        in_call: bool = False,
         **kwargs: Any,
     ) -> str:
         """In the same message, `lead` is said first (an answer, then the open
-        question) and `then` last (what was done, then the next question)."""
+        question) and `then` last (what was done, then the next question).
+        During a call it is also read aloud; `in_call` when that call has just ended."""
         now = self.clock.now()
         aloud = None
         if text is None:
@@ -1833,7 +1836,7 @@ class Engine:
             parts = [(k, {"not_on": not_on, **values}) for k, values in (*lead, (key, kwargs), *then)]
             text = " ".join(templates.render(k, conv.language, ist_now(self.clock), **values) for k, values in parts)
             call = self.calls.open(session, conv.id)
-            if call and call.status == "live":
+            if in_call or (call and call.status == "live"):
                 aloud = spoken.reply(parts, conv.language, ist_now(self.clock))
         message = Message(
             conversation_id=conv.id,

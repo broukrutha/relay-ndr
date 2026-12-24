@@ -17,6 +17,7 @@ given or read back, audio is refused: the customer types it instead.
 from __future__ import annotations
 
 import base64
+import contextlib
 import json
 import threading
 from collections import OrderedDict
@@ -46,7 +47,7 @@ router = APIRouter(prefix="/api/chat/{cid}/call", tags=["call"], dependencies=[D
 
 RATE = 16_000  # samples a second, 16 bits, one channel
 LONGEST_ANSWER_S = 20
-SHORT_S = 2.0  # too short to tell the language by ear: the chat's language is used
+SHORT_S = 2.0  # too short to tell another language by ear
 PATIENCE_S = 2.5  # after this, Relay asks for a moment
 REF = Query(default=None, pattern=r"^[A-Za-z0-9_-]{8,64}$")
 
@@ -141,18 +142,31 @@ class _Line:
             yield {"say": piece, "locale": locale, "audio": base64.b64encode(audio).decode() if audio else None}
 
     def hear(self, audio: bytes, seconds: float) -> str | None:
-        """What was said, or None when the speech service does not answer."""
+        """What was said, or None when the speech service does not answer.
+
+        The service listens for the chat's language. Left to guess, it takes
+        short Hindi or Tamil answers for English. Only when Relay can make
+        nothing of the words is it asked which language they may be in."""
         _, language, tenant_id = self._state()
-        try:
-            said = self._sarvam(tenant_id).transcribe(
+
+        def listen(code: str) -> str:
+            return self._sarvam(tenant_id).transcribe(
                 audio,
-                language_code=to_sarvam(language) if seconds < SHORT_S else "unknown",
+                language_code=code,
                 mode="translit" if language == "hinglish" else "transcribe",  # a chat in Roman letters stays in them
                 duration_s=ceil(seconds),
-            )
+            ).text[:1000]
+
+        try:
+            said = listen(to_sarvam(language))
         except SarvamError:
             return None
-        return said.text[:1000]
+        if said and seconds >= SHORT_S and not self.engine.calls.makes_sense(said, language):
+            with contextlib.suppress(SarvamError):
+                other = listen("unknown")
+                if self.engine.calls.makes_sense(other, language):
+                    return other
+        return said
 
     def stream(self, work: Callable[[], Said], heard: str | None = None) -> Iterator[bytes]:
         def row(value: dict[str, Any]) -> bytes:

@@ -36,13 +36,14 @@ class RecordedCall:
 @dataclass
 class FakeSarvam:
     phrasebook: dict[tuple[str, str], str] = field(default_factory=dict)  # (text, target) -> translation
-    transcripts: dict[str, tuple[str, str]] = field(default_factory=dict)  # sha256(audio) -> (text, lang)
+    transcripts: dict[tuple[str, str], tuple[str, str]] = field(default_factory=dict)  # (sha256(audio), asked) -> (text, lang)
     chat_replies: deque = field(default_factory=deque)
     calls: list[RecordedCall] = field(default_factory=list)
     fail_with: int | None = None  # force an HTTP status for every call (e.g. 503)
 
-    def add_transcript(self, audio: bytes, text: str, language_code: str) -> None:
-        self.transcripts[hashlib.sha256(audio).hexdigest()] = (text, language_code)
+    def add_transcript(self, audio: bytes, text: str, language_code: str, *, asked: str = "") -> None:
+        """`asked`: only when the request names this language, or "unknown"."""
+        self.transcripts[hashlib.sha256(audio).hexdigest(), asked] = (text, language_code)
 
     def queue_chat(self, reply: dict[str, Any] | str) -> None:
         self.chat_replies.append(reply if isinstance(reply, str) else json.dumps(reply))
@@ -59,8 +60,8 @@ class FakeSarvam:
         if request.headers.get("api-subscription-key") in (None, ""):
             return httpx.Response(403, json={"error": {"code": "invalid_api_key"}})
         if path == "/speech-to-text":
-            body: dict[str, Any] = {"multipart": True}
-            audio = _multipart_file(request)
+            body: dict[str, Any] = {"multipart": True, "language_code": _multipart(request, "language_code").decode()}
+            audio = _multipart(request, "file")
         else:
             body = json.loads(request.content or b"{}")
             audio = b""
@@ -87,7 +88,8 @@ class FakeSarvam:
                 "usage": {"prompt_tokens": 100, "completion_tokens": 20, "total_tokens": 120},
             })
         if path == "/speech-to-text":
-            text, lang = self.transcripts.get(hashlib.sha256(audio).hexdigest(), ("", "en-IN"))
+            heard = hashlib.sha256(audio).hexdigest()
+            text, lang = self.transcripts.get((heard, body["language_code"])) or self.transcripts.get((heard, "")) or ("", "en-IN")
             return httpx.Response(200, json={"request_id": "fake", "transcript": text, "language_code": lang,
                                              "language_probability": 0.99})
         if path == "/text-to-speech":
@@ -96,13 +98,13 @@ class FakeSarvam:
         return httpx.Response(404, json={"error": {"code": "not_found"}})
 
 
-def _multipart_file(request: httpx.Request) -> bytes:
-    """Extract the 'file' part of a multipart body (enough for httpx-built requests)."""
+def _multipart(request: httpx.Request, name: str) -> bytes:
+    """Extract one part of a multipart body (enough for httpx-built requests)."""
     content_type = request.headers.get("content-type", "")
     if "boundary=" not in content_type:
         return b""
     boundary = content_type.split("boundary=")[1].encode()
     for part in request.content.split(b"--" + boundary):
-        if b'name="file"' in part:
+        if f'name="{name}"'.encode() in part:
             return part.split(b"\r\n\r\n", 1)[1].rsplit(b"\r\n", 1)[0]
     return b""

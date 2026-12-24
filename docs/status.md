@@ -13,9 +13,18 @@ A strict reading of the brief left three gaps on the live link: no call to custo
 - **"Rescued" says how many are on the way** while the TMS has no final outcome yet.
 - **A busy hour no longer closes the demo.** The limit on new demo accounts was 400 a day. It is now 250 an hour, so the demo opens again within the hour.
 
-**Not connected:** a phone line. **Not yet tried:** the real Sarvam voice inside a call, because its address cannot be reached from the development machine. The tests use a stand-in, and without Sarvam the browser's own voice speaks. This row changes after the release.
+**Not connected:** a phone line. Without Sarvam, the browser's own voice speaks.
 
-Checked on this branch, against a local server: **3,366** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). **Live TMS sandbox 13 / 13**, 32 of 32 played customers, brand settings 6 / 6, random conversations 160 / 160. Import 15 / 15 on a computer and on a phone: 2,002 deliveries in 71 seconds. Calls 51 / 51, desk buttons 37 / 37 and 40 / 40 on a phone, languages 78 / 78, no accessibility findings.
+Checked on this branch, against a local server: **3,374** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). **Live TMS sandbox 13 / 13**, 32 of 32 played customers, brand settings 6 / 6, random conversations 160 / 160. Import 15 / 15 on a computer and on a phone: 2,002 deliveries in 71 seconds. Calls 51 / 51, desk buttons 37 / 37 and 40 / 40 on a phone, languages 78 / 78, no accessibility findings.
+
+**Released and checked live** (commit `ecd8088`, 24 December, 10:49 to 11:05 UTC): 32 of 32 played customers, brand settings 6 / 6, import 15 / 15 (2,003 deliveries), opening an account 11 / 11 on a computer and on a phone, order page 25 / 25, desk buttons 37 / 37 and 40 / 40 on a phone, two windows 19 / 19, Copilot 11 / 11. No page asks for a password. No errors in the server log.
+
+**The first real calls with Sarvam speech, on the live site.** The customer's part was a synthetic voice, not a person. English, Hindi and Tamil calls each ended in a booking that the TMS confirmed. Relay's first words came 1.7 to 5.7 s after an answer was sent. They also showed two faults. Both now have a fix, with a test that failed first:
+
+- **Short answers in a robotic voice were taken for English.** The service was left to guess the language, and "कल शाम को" became "Kalsham.". Relay then asked again and booked nothing. It now listens for the language of the chat, and for any other language only when the words make no sense.
+- **A spoken STOP ended the call without saying so.** Relay said "Please look at your screen for this" instead of confirming that no more messages will come. The opt-out itself was in the TMS each time.
+
+Not yet tried: these two fixes with real speech, and a call with a real customer's voice.
 
 ## A plainer design, and what a rescue costs, 24 December
 
