@@ -30,6 +30,7 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **4,537 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
 | Conversation fuzzing in 14 languages, now with jumps of up to a week | `RELAY_FUZZ_RUNS`, `RELAY_FUZZ_TURNS`, `RELAY_FUZZ_SEED` with `pytest tests/integration/test_fuzz.py` | **960 / 960** kept every rule (14 turns each) |
 | The pages | Playwright Chromium, local server | Buttons on a phone **40**, finished cases **15**, 14 languages **92**, two chats **28**, alerts **15**, no answer **6**, calls **51**, Copilot **11**, none failed |
+| Release `351d98f` on the live site, 19:51 to 19:55 UTC | 44 quickly typed messages, stories in 14 languages, 32 played customers, brand settings, Playwright Chromium | All answered, median **0.41 s**, slowest 2.7 s. 11 needed a model: Groq answered **8**, Sarvam 3. **32 / 32**, desk buttons **37** and **40** (phone), two windows **19**, Copilot **11**, no page asks for a password |
 | Release `1e366f9` on the live site, 18:32 to 18:37 UTC | 44 quickly typed messages, stories in 14 languages | All answered, median **0.44 s**, slowest 3.2 s. 8 needed a model: Groq answered **5**, Sarvam 3 |
 | The same release: evaluator routes and pages | 32 played customers, brand settings, Playwright Chromium | **32 / 32**, desk buttons **37** and **40** (phone), two windows **19**, Copilot **11**, no page asks for a password |
 

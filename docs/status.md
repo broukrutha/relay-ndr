@@ -19,7 +19,9 @@ Checked on this branch, against a local server: **4,537** tests passed and 1 ski
 
 Two browser checks failed at first because of the hour, not because of Relay. The call check said "tomorrow evening" just after midnight. The page check did not know that the row of answers slides on a phone; it now tests that each answer can be reached.
 
-**Not shown by these checks:** these replies on the live site. A chat that is days old cannot be made there on the day of release.
+**Released and checked live** (commit `351d98f`, 24 December, 19:51 to 19:55 UTC, after midnight in India). 44 quickly typed messages: all answered, half of them within 0.41 s, the slowest in 2.7 s. "Today I am out whole day, tomorrow evening ok" now gets tomorrow evening at that hour. Stories in 14 languages: 36 messages, none without an answer. 11 messages needed a model: Groq answered 8, Sarvam 3, in 0.4 to 0.6 s on average. 32 of 32 played customers, brand settings, desk buttons 37 / 37 and 40 / 40 on a phone, two windows 19 / 19, Copilot 11 / 11. No page asks for a password. No errors in the server log.
+
+**Not yet shown live:** the replies after an offered or booked time has passed. Two test chats with a time on 25 December are waiting on the live site for this.
 
 ## The language they type, and days that are taken, 24 December
 
