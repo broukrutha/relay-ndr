@@ -42,7 +42,7 @@ OWNERS = text("SELECT id, tenant_id, channel FROM conversations WHERE id = ANY(:
 class Change:
     conversation_id: str
     tenant_id: str
-    practice: bool
+    channel: str
 
 
 @dataclass(eq=False)
@@ -146,7 +146,7 @@ class Pulse:
         self._known = marks
         if not fresh and not burst:
             return
-        changes = [Change(cid, tenant, channel == "demo") for cid, tenant, channel in connection.execute(
+        changes = [Change(cid, tenant, channel) for cid, tenant, channel in connection.execute(
             OWNERS, {"ids": list(fresh)}
         )]
         with self._lock:

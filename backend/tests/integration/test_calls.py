@@ -17,7 +17,7 @@ from sqlalchemy import select
 
 from relay.api.routes import calls as routes
 from relay.conversation import spoken
-from relay.conversation.calls import MAX_TURNS, NoCall
+from relay.conversation.calls import MAX_TURNS, VOICED_FOR_A_DEMO, NoCall
 from relay.conversation.languages import supported
 from relay.core.capability import chat_key
 from relay.core.clock import IST
@@ -746,3 +746,18 @@ def test_events_of_a_call_hold_no_words(chat, sf):
         events = session.execute(select(Event.kind, Event.detail).where(Event.kind.like("call.%")).order_by(Event.id)).all()
     assert [kind for kind, _ in events] == ["call.answered", "call.ended"]
     assert "evening" not in json.dumps([detail for _, detail in events])
+
+
+def test_a_test_account_has_a_smaller_share_of_the_paid_speech(sf, engine, clock, fake, tenant_key):
+    """Also one that was opened with a TMS key, which has no browser of its own."""
+    cid, _ = engine.start_conversation(tenant_key, seed_ndr(fake, tenant_key)["awb"], channel="demo")
+    with sf.begin() as session:
+        conv = session.get(Conversation, cid)
+        assert engine.calls.speech_left(session, conv)
+        for n in range(VOICED_FOR_A_DEMO):
+            session.add(Call(id=f"call_{n}", tenant_id=conv.tenant_id, conversation_id=cid, by="customer", status="ended",
+                             voiced=True, rang_at=clock.now(), said_id=0, turns=1, silent=0, closing=False))
+        session.flush()
+        assert not engine.calls.speech_left(session, conv)
+        conv.channel = "chat"  # a real customer is not cut short by it
+        assert engine.calls.speech_left(session, conv)

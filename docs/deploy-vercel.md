@@ -93,7 +93,7 @@ Sarvam bills each call. `/healthz` shows `"model_mode":"sarvam"` once it is on. 
 
 In the customer's chat, **Listen** reads the latest reply aloud and the microphone takes a spoken answer. The words appear in the message box to check before sending.
 
-The browser provides recognition and playback. Device support varies and audio may be processed by the browser's speech service. Use fictional details only. Relay receives the submitted transcript. This feature does not place outbound phone calls.
+The browser provides recognition and playback. Device support varies and audio may be processed by the browser's speech service. Use fictional details only. Relay receives the submitted transcript.
 
 Address confirmations, operator messages and replies flagged by the privacy filter can only use a local device voice. If none is available the customer can still read the text.
 
@@ -102,7 +102,18 @@ Relay reuses the speech stack of [AI Calling Agent](https://github.com/broukruth
 - **Sarvam directly.** Set `RELAY_SARVAM_SPEECH=true` and a server-side `SARVAM_API_KEY`. Voice notes are transcribed with language auto-detection (WebM or Ogg). **Listen** plays the latest reply through Sarvam, read from the database rather than sent by the browser, so languages play even where the browser has no voice for them. Sarvam has no Assamese or Urdu voice, so those chats use the browser's voice where there is one. Each reply is synthesised once per process and replays come from a small cache.
 - **AI Calling Agent.** Set the same server-only `RELAY_VOICE_TOKEN` on both services, `SARVAM_API_KEY` on the calling agent and `RELAY_CALLING_AGENT_ENABLED=true` on Relay. `RELAY_CALLING_AGENT_URL` overrides the agent address and must use https. The agent accepts WebM in English, Hindi or Tamil, so automatic language uses the chat's language.
 
-In a private chat the microphone records a voice note (up to 30 seconds, 1 MB), and the customer reviews the transcript before pressing Send. Only audio, the reply text and a locale leave Relay; never the AWB, conversation id or phone number. A transcript only fills the draft, so speech cannot trigger a write by itself. Practice and evaluator conversations cannot use the paid routes. STOP and human takeover switch voice notes off. No automatic calls are placed.
+In a private chat the microphone records a voice note (up to 30 seconds, 1 MB), and the customer reviews the transcript before pressing Send. Only audio, the reply text and a locale leave Relay; never the AWB, conversation id or phone number. A transcript only fills the draft, so speech cannot trigger a write by itself. Practice and evaluator conversations cannot use the paid routes. STOP and human takeover switch voice notes off.
+
+### Voice calls in the app
+
+Relay can ring the customer's open chat or order page. It does so when an operator chooses **Call customer**, or in place of the one reminder when the brand's settings say **Remind by: Voice call**. The customer can also start a call from the chat. No phone number is dialled and no phone line is needed.
+
+| Setting | What it does |
+| --- | --- |
+| `RELAY_SARVAM_SPEECH=true`, `SARVAM_API_KEY` | Speech through Sarvam. Without them the call uses the browser's own speech, where the device has it, and the customer can always type |
+| `RELAY_CALL_DAILY_LIMIT` | Calls in 24 hours that may use Sarvam, 60 by default. Later calls use the browser's speech. A demo account has 10 |
+
+Calls also work on the public demo, so set the limit to what you are ready to pay for. Sarvam bills about ₹30 per hour of speech to text and ₹30 per 10,000 characters read aloud. While an address is given or read back, no audio is accepted: the customer types it.
 
 ## Copilot
 

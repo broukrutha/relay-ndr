@@ -37,11 +37,12 @@ flowchart LR
 | Live updates | `relay/live/pulse.py`, `updates.py`, `presence.py`, `caretaker.py` | One database reader per process wakes the open pages; read marks and typing; due work on serverless |
 | Notifications | `relay/notifications/alerts.py`, `webpush.py`, `mailer.py` | Who asked for what, one stored notice per message, phone push and email, limits and opt-out |
 | TMS | `relay/integrations/tms/client.py` | HTTP client; errors say what is safe to assume |
-| Ingestion | `relay/ingestion/poller.py` | Poll feed to `next_page: null`, dedupe by tenant + NDR id |
+| Ingestion | `relay/ingestion/poller.py`, `relay/ops/feed.py` | Poll feed to `next_page: null`, dedupe by tenant + NDR id. The worker opens chats as it reads; the desk's **Import** reads the whole feed in short steps and opens a chat only when asked |
+| Calls | `relay/conversation/calls.py`, `spoken.py`, `relay/api/routes/calls.py`, `relay/web/call.js`, `ears.js` | When Relay may ring, a call as turns of the same conversation, how a sentence is said aloud, and the ringing and listening in the page |
 | Secrets | `relay/core/crypto.py`, `relay/core/tenants.py` | Tenant keys and customer PII encrypted at rest; tenant id = HMAC of key |
 | Privacy | `relay/core/privacy.py` | Log redaction filter (defence in depth; we never log text or bodies) |
 | Audit | `relay/core/audit.py`, `relay/ops/timeline.py` | Append-only events without PII; desk read model |
-| Practice desk | `relay/api/routes/preview.py`, `relay/integrations/tms/sandbox.py`, `relay/ops/practice.py` | A visitor's own test shipments in the TMS sandbox, through the same routes as the company desk |
+| Practice desk | `relay/api/routes/preview.py`, `relay/integrations/tms/sandbox.py`, `relay/ops/practice.py` | A visitor's own test shipments in the TMS sandbox, through the same routes as the company desk. With a sandbox key, the account of that key and the chats the evaluator started in it |
 | Test doubles | `relay/simulators/faketms/` | Fake TMS with idempotency semantics, fault-injecting transport, standalone server |
 
 ## Key decisions (and why, in plain words)
@@ -58,6 +59,9 @@ flowchart LR
 10. **A notice is a row before it is sent.** It is written with the message it announces, then checked again at the last moment: already read, switched off, STOP or already handled means it is not sent. Senders claim it with a lease, so a crash repeats at most one notice and never loses one. Addresses and push endpoints are encrypted at rest, and an email address gets notices only after its owner has entered the code sent to it.
 11. **The company's app is trusted to know its customer, and nothing else.** Its server sends a key and a tracking number. Relay cannot check who is signed in there, so the company must. Everything after that is Relay's rule: which changes are possible, the brand's settings, the PIN code, one write with a stored key. A tap in the app, a yes in the chat and a click on the desk end in the same outbox row, and the database allows one live reattempt per failed delivery, so two of them at once book once.
 12. **The Copilot reads, and never acts** (`relay/ops/copilot.py`). It picks one of seven fixed reports, and Relay fills it from the desk's own scope. Built-in rules read the question. With a Groq key, English questions may be classified by a model that sees only listed question words: no names, numbers, shipments or messages.
+
+13. **An import in steps.** A feed of 2,000 needs 40 requests, and a key has 30 a minute, so no single request can read it all on a serverless host. The desk asks for one step after the other. Each claims the import with a lease, reads pages for a second and a half, stores each page in one statement and keeps the next page with the tenant. The import may use 24 of the 30 requests, and 15 when the account was opened with a key, so a customer or an evaluator on the same key is not held up. If a delivery is settled meanwhile and the rest move up, the last page is read again so none is missed. The clock for "within 30 minutes" and "time to resolve" starts at the import for these rows, because Relay could not have acted before. Deliveries nobody was contacted about are deleted after a day.
+14. **A call is the conversation, spoken.** What the customer says becomes text and goes through the same engine as a typed message: one plain yes before a change, STOP at any time, and nothing is called booked before the TMS confirms it. A ring takes the place of the one reminder and never comes on top of it. Nobody is rung after STOP, while a person has the case, before 9 am or after 9 pm, or more than twice a day. If no device rang, the reminder message goes out instead. An address is always typed, never spoken or read aloud, because speech goes to an outside service. Audio is turned into text and dropped.
 
 ## Write lifecycle
 
@@ -96,7 +100,7 @@ Every path claims work through the same leased `SELECT … FOR UPDATE SKIP LOCKE
 
 ## Not built
 
-Webhook intake (`ndr.created`), outbound WhatsApp or voice, scoped operator identities and expiring customer links, and a React build of the desk (the pages are plain HTML, CSS and JavaScript without a build step). See `docs/status.md`.
+Webhook intake (`ndr.created`), outbound WhatsApp, calls over the phone network, scoped operator identities and expiring customer links, and a React build of the desk (the pages are plain HTML, CSS and JavaScript without a build step). See `docs/status.md`.
 
 ## Live TMS findings that shaped the design (sandbox, 2026-12-21)
 

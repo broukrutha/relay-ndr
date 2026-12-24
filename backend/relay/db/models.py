@@ -56,6 +56,8 @@ class Tenant(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     # Set for a visitor's practice desk: a fingerprint of the browser that opened it.
     practice_tag: Mapped[str | None] = mapped_column(String(64), unique=True)
+    # How far its failed deliveries have been read from the TMS (ops/feed.py).
+    feed: Mapped[dict[str, Any] | None] = mapped_column(JsonType)
 
 
 class Ndr(Base):

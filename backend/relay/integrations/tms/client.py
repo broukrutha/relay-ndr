@@ -77,6 +77,7 @@ class WriteResult:
 class NdrPage:
     items: list[dict[str, Any]]
     next_page: int | None
+    total: int | None = None  # NDRs in the whole feed, when the TMS says so
 
 
 def _retry_after(response: httpx.Response) -> float:
@@ -217,7 +218,8 @@ class TmsClient:
     # -- reads -----------------------------------------------------------
     def list_ndrs(self, *, status: str = "open", page: int = 1, per_page: int = 50) -> NdrPage:
         body = self._read_ndrs({"status": status, "page": page, "per_page": per_page})
-        return NdrPage(items=_items(body), next_page=_next_page(body))
+        total = body.get("total") if isinstance(body, dict) else None
+        return NdrPage(items=_items(body), next_page=_next_page(body), total=total if isinstance(total, int) else None)
 
     def find_ndrs_by_awb(self, awb: str) -> list[dict[str, Any]]:
         return _items(self._read_ndrs({"awb": awb}))

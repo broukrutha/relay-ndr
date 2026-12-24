@@ -2,6 +2,21 @@
 
 Updated 24 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## Voice calls in the app, and the whole TMS feed on the desk, 24 December
+
+A strict reading of the brief left three gaps on the live link: no call to customers who do not answer, no sign of the TMS feed being read, and an evaluator who opened a chat through the API could not see it on the desk.
+
+- **Relay can call.** It rings the customer's open app, in place of the one reminder when a brand chooses that, or when the desk presses **Call customer**. The customer talks or types. A call is the same conversation: the same read-back, the same plain yes, STOP at any time. Nobody is rung after STOP, while a person has the case, before 9 am or after 9 pm, or more than twice a day. If the app is closed, the reminder message is sent instead.
+- **An address is never spoken.** Speech goes to an outside service, so the customer types an address and reads it on the screen. Recordings are not kept.
+- **Import on the desk** reads the failed deliveries of the TMS account, 50 a page and inside 30 requests a minute, with the wait shown. Pages that fail are asked for again. The deliveries appear under **Not contacted**, and a chat starts for one of them or for the next 20.
+- **Open your TMS account** shows the desk for a sandbox key: the chats the evaluator started, live, with timeline and figures. The key is checked with the TMS and not kept in the browser.
+- **"Rescued" says how many are on the way** while the TMS has no final outcome yet.
+- **A busy hour no longer closes the demo.** The limit on new demo accounts was 400 a day. It is now 250 an hour, so the demo opens again within the hour.
+
+**Not connected:** a phone line. **Not yet tried:** the real Sarvam voice inside a call, because its address cannot be reached from the development machine. The tests use a stand-in, and without Sarvam the browser's own voice speaks. This row changes after the release.
+
+Checked on this branch, against a local server: **3,366** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). **Live TMS sandbox 13 / 13**, 32 of 32 played customers, brand settings 6 / 6, random conversations 160 / 160. Import 15 / 15 on a computer and on a phone: 2,002 deliveries in 71 seconds. Calls 51 / 51, desk buttons 37 / 37 and 40 / 40 on a phone, languages 78 / 78, no accessibility findings.
+
 ## A plainer design, and what a rescue costs, 24 December
 
 The painted front door on the order page looked made up, and the type was heavy. Both are gone.

@@ -6,7 +6,7 @@ import os
 from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
@@ -82,8 +82,10 @@ def totals(session: Session, scope) -> dict[str, Any]:
     final = or_(status.in_(END_STATES), status.startswith("RTO"))  # live returns are RTO_CONFIRMED
     # Conversation creation and the opening message are atomic. An opted-out
     # contact with no opener has no outreach time. Ignore future/missing timestamps.
-    measured = and_(Conversation.last_bot_at.is_not(None), Ndr.attempted_at <= Conversation.created_at)
-    on_time = Conversation.created_at <= Ndr.attempted_at + timedelta(minutes=30)
+    # A backlog imported on request is as old as the TMS made it: there the clock starts at the import.
+    since = case((Ndr.source == "import", Ndr.first_seen_at), else_=Ndr.attempted_at)
+    measured = and_(Conversation.last_bot_at.is_not(None), since <= Conversation.created_at)
+    on_time = Conversation.created_at <= since + timedelta(minutes=30)
     row = session.execute(
         select(
             func.count().label("total"),
@@ -141,7 +143,7 @@ def totals(session: Session, scope) -> dict[str, Any]:
         .group_by(Event.conversation_id)
         .subquery()
     )
-    took = func.greatest(0, func.extract("epoch", first.c.at - func.coalesce(Ndr.attempted_at, Conversation.created_at)))
+    took = func.greatest(0, func.extract("epoch", first.c.at - func.coalesce(since, Conversation.created_at)))
     done = session.execute(
         select(
             func.count().label("resolved"),

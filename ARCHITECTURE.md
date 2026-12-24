@@ -13,7 +13,7 @@ flowchart LR
     ENG <--> DB
     ENG -->|confirmed change, stored first| OUT[Outbox]
     OUT --> RUN[Write runner]
-    API --> LIVE[Live updates and notifications]
+    API --> LIVE[Live updates, notifications and calls]
   end
   TMS -->|feed, 50 per page| POLL
   RUN -->|one write, one Idempotency-Key| TMS
@@ -25,7 +25,7 @@ flowchart LR
   ENG -.->|words the rules cannot read, details hidden| LLM[Sarvam model]
 ```
 
-1. A failed delivery arrives from the TMS feed, or opens on request for a shipment number.
+1. A failed delivery arrives from the TMS feed, read by the worker or on request from the desk, or opens for a shipment number.
 2. The engine opens one conversation per failure reason, in the customer's language.
 3. Rules read each reply. If they cannot, a model picks a meaning from a fixed list. It cannot confirm or write anything.
 4. Relay reads the change back. Only a plain yes stores it, with its key, in the same transaction as the yes.
@@ -43,17 +43,19 @@ erDiagram
   CONVERSATION ||--o{ EVENT : records
   TENANT ||--o{ BRAND_SETTING : "may override"
   CONVERSATION ||--o{ NOTICE : announces
+  CONVERSATION ||--o{ CALL : rings
 ```
 
 | Table | What it holds | Rule kept by the database |
 | --- | --- | --- |
-| `tenants` | One TMS account. The key is encrypted; the id is derived from it | One row per key |
+| `tenants` | One TMS account, and how far its feed has been read. The key is encrypted; the id is derived from it | One row per key |
 | `ndrs` | One failed attempt, with the customer's details encrypted | One row per tenant and NDR id, so a repeated event changes nothing |
 | `conversations` | State, language, proposed change and its version, takeover, STOP | One per NDR |
 | `messages` | Every message of the customer, Relay and the team | A message sent twice is stored once |
 | `actions` | The outbox: kind, payload, idempotency key, attempts, result | One per confirmed proposal, and one live re-attempt per NDR |
 | `events` | The timeline and the figures. No message text, no personal details | Rows are only added |
 | `brand_settings` | Tone, actions, languages, reminder timing | One per brand |
+| `calls` | Who rang, whether it was answered, how long it took and why it ended. No recording | One open call per conversation |
 | `notices`, `subscriptions`, `presence` | Notifications, who asked for them, read marks | One notice per message and person |
 
 ## Trade-offs
@@ -65,11 +67,12 @@ erDiagram
 | PostgreSQL as the queue | Redis or Kafka | A yes and its write are saved together; nothing to keep in step | Polling the table, and a limit far above this pilot's volume |
 | "Unknown" as a real state | Retry at once | A lost reply never books twice | The customer may read "we are confirming" for a few seconds |
 | Polling the NDR feed | The TMS webhook | Nothing is missed; the webhook drops events | A case can start a little later, within the 30 requests a minute |
+| Voice calls ring in the open app, through the browser | A phone line | The customer hears the same engine as in the chat, for about ₹1 of speech per booking, and no number leaves Relay | A customer whose app is closed is not reached. They get the reminder message instead |
 | One held request per page | WebSockets | Works on serverless and behind any proxy | One open request per page |
 | Plain HTML, CSS and JavaScript | React with a build step | Fast on cheap phones, strict content policy, nothing to build | Larger screens would need more structure |
 | Vercel and Neon | An always-on server | No operations work during the pilot | Reminders run when a page is open or on a schedule, and can be late. For strict timing run `python -m relay.worker` on a server |
 | One access token for the staff desk | Named accounts | Simple for a pilot | The record says "operator", not who. Needed before a wider rollout |
 
-**Not built:** outbound WhatsApp and phone calls, named operator accounts, the NDR webhook.
+**Not built:** outbound WhatsApp, calls over the phone network, named operator accounts, the NDR webhook.
 
 [Modules, write states and detailed decisions](docs/architecture.md) · [Deployment](docs/deploy-vercel.md) · [What was checked](docs/evidence.md)

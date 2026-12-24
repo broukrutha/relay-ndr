@@ -16,13 +16,15 @@ from relay.db.models import Tenant
 from relay.integrations.tms.client import TmsClient, TmsRateLimited
 
 
-def reserve(sf, clock, tenant_id, feed):
+def reserve(sf, clock, tenant_id, feed, share=24):
+    """One request of the tenant's 30 a minute. The feed may use `share` of them,
+    so that a customer who is writing never waits for an import."""
     # Lock just the small window update, never the outgoing HTTP request.
     with sf.begin() as session:
         row = session.get(Tenant, tenant_id, with_for_update={"key_share": True})
         now = clock.now().timestamp()
         hits = [t for t in row.request_times if t > now - 60]
-        limit = 24 if feed else 30
+        limit = share if feed else 30
         if len(hits) >= limit:
             raise TmsRateLimited(max(0.1, hits[-limit] + 60 - now))
         row.request_times = [*hits, now]

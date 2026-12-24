@@ -2,7 +2,7 @@
 
 Both use these routes. What a caller may see is decided once, in `Desk`:
 operators (OPS_TOKEN) see every real case, a practice visitor only the test
-shipments their own browser created.
+shipments of their own browser, or of the TMS sandbox account whose key they gave.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from uuid import UUID
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sqlalchemy import case, false, or_, select
+from sqlalchemy import and_, case, false, or_, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -31,7 +31,7 @@ from relay.api.schemas import (
 from relay.conversation.calls import OPEN as OPEN_CALL
 from relay.conversation.calls import NoCall
 from relay.conversation.calls import view as call_view
-from relay.conversation.engine import ConversationNotFound, Engine
+from relay.conversation.engine import TEST_CHANNELS, ConversationNotFound, Engine
 from relay.core import audit
 from relay.core.capability import chat_path
 from relay.core.tenants import TenantKeyExpired
@@ -42,7 +42,7 @@ from relay.integrations.tms.status import is_terminal, normalise
 from relay.live import presence
 from relay.live.pulse import Change
 from relay.live.updates import MAX_WAIT_S, follow, note_presence
-from relay.ops import copilot, metrics, parcel, resolve
+from relay.ops import copilot, feed, metrics, parcel, resolve
 from relay.ops.timeline import conversation_summary, conversation_view
 
 
@@ -54,15 +54,20 @@ class Desk:
     practice: bool = False
     tenant_id: str | None = None  # the practice tenant, once it has a shipment
     tag: str = ""
+    connected: bool = False  # opened with a TMS sandbox key
 
     @property
     def scope(self):
         if not self.practice:
             return Conversation.channel != "demo"
-        return Conversation.tenant_id == self.tenant_id if self.tenant_id else false()
+        if not self.tenant_id:
+            return false()
+        return and_(Conversation.tenant_id == self.tenant_id, Conversation.channel.in_(TEST_CHANNELS))
 
     def concerns(self, change: Change) -> bool:
-        return change.practice == self.practice and (not self.practice or change.tenant_id == self.tenant_id)
+        if not self.practice:
+            return change.channel != "demo"
+        return change.tenant_id == self.tenant_id and change.channel in TEST_CHANNELS
 
     def find(self, session: Session, cid: str, *, lock: bool = False) -> Conversation:
         query = select(Conversation).where(Conversation.id == cid, self.scope)
@@ -154,6 +159,8 @@ def numbers(session: Session, desk: Desk) -> dict[str, Any]:
         "simulator": mode == "simulator",
         "tms_mode": mode,
         "demo": desk.practice or settings.offers_test_shipments,
+        "accounts": desk.practice and settings.enable_eval_endpoints,
+        "feed": feed.view(session, desk.tenant_id) if desk.practice and desk.tenant_id else None,
     }
 
 

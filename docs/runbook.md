@@ -1,8 +1,8 @@
 # Relay runbook
 
-This runbook covers a three-minute demo, how to handle a wrong booking, the cost model and the first week of rollout. Every example uses synthetic shipments. Never demo with pilot rows or real customer details.
+This runbook covers a short demo, how to handle a wrong booking, the cost model and the first week of rollout. Every example uses synthetic shipments. Never demo with pilot rows or real customer details.
 
-## Three-minute demo
+## Demo in three and a half minutes
 
 Run it on the deployment. Open [the app](https://relay-ndr.vercel.app/) in a narrow window and choose **Operations desk** there for a second one. Both show the same test shipments. (On the local stack, use the desk and the customer's chat, see [local demo](local-demo.md).)
 
@@ -15,7 +15,9 @@ Run it on the deployment. Open [the app](https://relay-ndr.vercel.app/) in a nar
 | 1:10 | App → **Add a test order** → *Address was not complete*, language *Hindi* → chat. Customer: `फ्लैट 9, टेस्ट रोड, पिन 11004` | "A five-digit PIN is refused locally in Hindi, and nothing goes to the courier. A six-digit PIN is checked against the TMS pincode service before we propose the address." |
 | 1:40 | Terminal: `pytest tests/integration/test_writeback.py -k commit_then_500 -v` | "The TMS applied the booking and the reply was lost. Relay marks it uncertain, checks the timeline for its own reference after a restart and finds the booking. It never sends a second one." |
 | 2:10 | Same chat, customer: `किसी इंसान से बात करनी है` → desk, **Needs action** → **Change address** → fill in the four fields → **Save address** | "The customer asked for a person, so the case is first in the queue with the reason. The operator makes the change through the same single write. Relay tells the customer in Hindi, and the phone shows it at once." |
-| 2:35 | Customer: `STOP` | "STOP is immediate. Unsent writes are cancelled, the opt-out is recorded in the TMS and nothing more is sent, including reminders." |
+| 2:35 | Desk → **Call customer** (on another open order, with its chat on screen) → answer, say `kal shaam` | "Someone who does not type can talk. It is the same conversation: the same read-back, the same plain yes. A brand can choose the call in place of the one reminder." |
+| 2:50 | Desk → **Import** | "The TMS gives 50 at a time and 30 requests a minute. Relay reads all 2,000 inside that limit, asks again when a page fails, and goes on where it stopped." |
+| 3:00 | Customer: `STOP` | "STOP is immediate. Unsent writes are cancelled, the opt-out is recorded in the TMS and nothing more is sent, including reminders." |
 
 ## Incident: a wrong booking
 
@@ -38,12 +40,13 @@ Run it on the deployment. Open [the app](https://relay-ndr.vercel.app/) in a nar
 
 The desk shows **Cost per rescued shipment** under **Pilot targets**, and the Copilot answers it. Until you enter your real spend it is an estimate, and it says so.
 
-**Estimate** = (messages × message price + model tokens × token price + cases with a person × desk time) ÷ (deliveries the TMS confirmed + 70% of the re-attempts still open). Every chat counts, also those that end without a booking.
+**Estimate** = (messages × message price + model tokens × token price + speech in calls + cases with a person × desk time) ÷ (deliveries the TMS confirmed + 70% of the re-attempts still open). Every chat counts, also those that end without a booking.
 
 | Part | Price used | Where it comes from |
 | --- | --- | --- |
 | Message to the customer | ₹0.145 | A WhatsApp utility message in India, the higher of two published resale prices ([₹0.145](https://m.aisensy.com/blog/whatsapp-pricing-update-october-2026/), others list ₹0.115), before GST. Check it against Meta's own rate card. The web chat in use today costs nothing per message |
 | Language model | ₹25 per million tokens | Sarvam 105B, [price of output tokens](https://docs.sarvam.ai/api/pricing), used for all tokens. Input is cheaper |
+| Speech in a call | ₹30 per hour of speech to text, ₹30 per 10,000 characters read aloud | Sarvam, [published prices](https://docs.sarvam.ai/api/pricing). About ₹1 for a call that ends in a booking. The browser's own speech costs nothing |
 | Case with a person | ₹6 | **An assumption:** three minutes at ₹2 a minute. Replace it with your own figure |
 | Open re-attempt | 70% of a delivery | The brief's target. **An assumption** until outcomes are in |
 | Hosting | Not included | A fixed monthly fee, not a cost per case |
@@ -78,4 +81,4 @@ Judge the ₹10 limit only when every shipment in the group has a final status. 
 
 The production workflow in `.github/workflows/maintenance.yml` requests a pass every five minutes once on main. It uses a short-lived GitHub identity scoped to the workflow, project, branch, event and audience. It has no checkout step or desk access. Scheduled runs can be delayed. If a scheduled run fails, check Actions → Relay maintenance → Run workflow on main. Verify the response counts for actions, followups and notices. Zero is normal when nothing is due.
 
-A 404 indicates a different deployment or missing Vercel system variables. For 401 check the GitHub repository ID, workflow path, audience and branch. For 503 check issuer connectivity and retry. Never log the token. A trusted operator can still use the existing authenticated `POST /api/cron/tick`. This scheduler does not collect new NDR pages. Continuous feed ingestion needs the separate worker with an approved tenant key.
+A 404 indicates a different deployment or missing Vercel system variables. For 401 check the GitHub repository ID, workflow path, audience and branch. For 503 check issuer connectivity and retry. Never log the token. A trusted operator can still use the existing authenticated `POST /api/cron/tick`. This scheduler does not collect new NDR pages. The desk's **Import** reads them on request. Continuous feed ingestion needs the separate worker with an approved tenant key.

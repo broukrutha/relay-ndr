@@ -48,6 +48,7 @@ curl -H "Authorization: Bearer $RELAY_APP_KEY" https://RELAY-ADDRESS/api/app/ord
 | `shipment`, `courier` | Product, amount to pay, city and PIN code, and the delivery person once the desk has named one |
 | `chat`, `unread` | Address of this customer's chat and the number of unread messages. Empty after STOP. |
 | `with_team` | A person is handling the case. A change then goes through the chat. |
+| `ringing` | Relay is calling this customer now. Open the chat with `Relay.open`, and it shows the ring. |
 
 ## 3. Send a change the customer has confirmed
 
@@ -72,7 +73,7 @@ A second tap or a repeated request does not book twice. If the TMS does not conf
 <a data-relay-chat href="CHAT-FROM-THE-ANSWER">Chat with us</a>
 ```
 
-On a phone the chat is a sheet over the order page, on a computer a panel beside it. The page keeps its place. From a script, use `Relay.open(chat, { title, onClose })`. Without the script the link opens the chat as its own page, which also suits a message or an email.
+On a phone the chat is a sheet over the order page, on a computer a panel beside it. The page keeps its place. From a script, use `Relay.open(chat, { title, onClose })`. The page inside it hears when it is opened and closed, so a call ends when the customer closes the sheet. Voice calls and voice notes need the microphone: if the site sends a `Permissions-Policy`, allow `microphone` for Relay's address. Without the script the link opens the chat as its own page, which also suits a message or an email.
 
 Add `?language=ta` before the `#` of the link to open the chat in the language of the app. If the site sets a content security policy, allow Relay's address in `script-src` and `frame-src`.
 

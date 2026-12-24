@@ -235,6 +235,9 @@ class Engine:
             # A duplicate start may arrive after a STOP or a desk takeover.
             conv = session.get(Conversation, conv_id, with_for_update=True)
             assert conv is not None
+            if channel == "eval" and conv.channel == "demo":
+                # Started from the desk of this account; whoever holds its TMS key may play the customer.
+                conv.channel = channel
             if not self._can_message(conv):
                 return conv_id, []
             first = session.scalars(

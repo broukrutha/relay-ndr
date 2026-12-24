@@ -28,7 +28,7 @@ from relay.conversation import spoken
 from relay.conversation.nlu import parse
 from relay.core import audit
 from relay.core.clock import IST, ist_now
-from relay.db.models import BrandSetting, Call, Conversation, Message, Ndr, Tenant
+from relay.db.models import BrandSetting, Call, Conversation, Message, Ndr
 from relay.integrations.tms.status import is_terminal
 
 if TYPE_CHECKING:
@@ -412,8 +412,7 @@ class Calls:
         voiced = select(func.count()).where(Call.voiced, Call.rang_at > self.clock.now() - timedelta(days=1))
         if session.scalar(voiced) >= self.engine.settings.call_daily_limit:
             return False
-        demo = session.scalar(select(Tenant.practice_tag).where(Tenant.id == conv.tenant_id))
-        return not demo or session.scalar(voiced.where(Call.tenant_id == conv.tenant_id)) < VOICED_FOR_A_DEMO
+        return conv.channel != "demo" or session.scalar(voiced.where(Call.tenant_id == conv.tenant_id)) < VOICED_FOR_A_DEMO
 
     @staticmethod
     def _case(session: Session, conversation_id: str) -> tuple[Conversation, Ndr]:

@@ -2,9 +2,18 @@
 
 Sources: client brief, kick-off transcript, pilot pack v1.1. Data figures come from `python3 -I tools/profile_pilot.py private/pilot` (aggregates only).
 
-## Problem and baseline
+## Problem
 
-About 18% of COD shipments fail the first attempt. A 40-person desk in Gurugram calls customers from a spreadsheet and reaches about 35%, usually after the courier has marked the return. Each RTO costs the brand ₹150–200. Brands are leaving over RTO rates.
+About 18% of COD shipments fail the first attempt. Each return (RTO) costs the brand ₹150–200, and brands are leaving over it. RTO is 31% today.
+
+## Today's process
+
+1. An attempt fails. The TMS lists it with the courier's reason.
+2. A 40-person desk in Gurugram calls customers from a spreadsheet. Many answer in Hinglish, Hindi or Tamil.
+3. It reaches about 35% of them, usually after the courier has marked the return.
+4. Depending on the answer, the desk arranges a new slot, asks for house number, landmark and PIN code, has a payment link sent, or marks the return. A PIN code is often wrong.
+
+Calls one after the other come too late for most parcels. So Relay writes to every customer at once and leaves the desk the cases that need a person.
 
 ## Who needs what
 
@@ -19,9 +28,16 @@ Of 2,000 failed attempts across ten brands, 38% were unreachable and 23% had add
 1. Poll the TMS. Show the missed order in the customer's app, where they can pick a new time, correct the address, switch to prepaid or return it. Open a private chat from the same order in English, Hinglish, Hindi or Tamil, and ask for the detail that this failure needs.
 2. Confirm the absolute date and slot in IST, corrected address and landmark, prepaid switch or return. Check PIN serviceability. Offer dates through day three, excluding Sundays. Never guarantee a delivery time, discount or refund.
 3. On confirmation, write once and verify against the TMS timeline. If a response is lost, reconcile using the same action reference. Hand uncertain results and a new time after a booking to the desk.
-4. Send at most one reminder. Close abusive conversations politely. Suppress further contact after STOP. The sample policy acknowledges STOP once. Agree on acknowledgement and quiet hours before rollout, since 38% of attempts occurred before 09:00 IST.
+4. Send at most one reminder, as a message or a call in the app. Close abusive conversations politely. Suppress further contact after STOP. The sample policy acknowledges STOP once. Agree on acknowledgement and quiet hours before rollout, since 38% of attempts occurred before 09:00 IST.
 
-The pilot excludes WhatsApp delivery, outbound calls, collecting payment and changes to the courier app. The TMS handles payment links.
+**Left out:** WhatsApp delivery, calls over the phone network, collecting payment, changes to the courier app. Payment links come from the TMS.
+
+| Decision | Given up for it |
+| --- | --- |
+| Five failure reasons, each finished end to end | Damaged goods, exchanges and refunds go to a person |
+| Fixed replies, only a plain yes writes | Less natural small talk |
+| Chat first. A voice call rings inside the app, only for brands that choose it in place of the one reminder | Customers without the app are not called |
+| Ask the TMS for new NDRs, 30 requests a minute | A few minutes' delay against the webhook, which drops events |
 
 ## Risks
 

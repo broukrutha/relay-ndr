@@ -18,7 +18,26 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | G2 Brand settings | **PASS** | Live: **6 / 6**. With prepaid switched off it is not offered, and a request for it goes to a person at once. The version before still offered it. Languages, reminder time and quiet hours: `pytest tests/integration/test_brand_settings.py` |
 | Bonus: PIN code check | **PASS** | Checked with the TMS before an address is offered |
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
-| Bonus: voice call to people who do not reply | **UNTESTED** | Not built. Voice notes and read-aloud work in the chat. Calling needs a phone service, consent and approval |
+| Bonus: voice call to people who do not reply | **PASS** on the branch, live **UNTESTED** | Rings in the customer's open app, not over a phone line. See the next table. Real Sarvam speech in a call can only be tried on the deployed site |
+
+## Voice calls and the TMS feed (run on 2026-12-24)
+
+Run on a local server with the real TMS sandbox. Speech in the calls comes from a stand-in for Sarvam, so these rows say nothing about how well real speech is understood.
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **3,366 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
+| When Relay may ring | `pytest tests/integration/test_calls.py` | 74 tests pass: not after STOP, not while a person has the case, not at night, twice a day at most, one ring instead of the reminder, the reminder message if no device rang |
+| A whole call | Playwright Chromium with a recorded voice as microphone | **51 / 51**: ring, answer, book, mute, silence, no microphone, STOP, two windows, speech service down, Urdu, phone and computer |
+| An address in a call | `test_an_address_is_typed_and_never_reaches_the_speech_service` | Pass. Audio is refused while an address is given |
+| Speech cost of a call that ends in a booking | Sum of the metered use, nothing cached | **₹0.84 to ₹1.00** in English, Hindi, Tamil and Telugu for what Relay says, at the published price. Listening adds about ₹0.01 per second |
+| **Import of a whole TMS account**, real sandbox | Playwright Chromium, computer and phone | **15 / 15** each. 2,002 deliveries in **71 s** with the 30-a-minute limit, one page asked for again after a sandbox error, 20 customers contacted in under 0.8 s |
+| Import when things go wrong | `pytest tests/integration/test_feed.py` | 24 tests pass: failing pages, TMS down, two windows, a step that died, deliveries settled meanwhile, requests kept free for a customer |
+| **Opening an account with a TMS key**, real sandbox | Playwright Chromium, computer and phone | **11 / 11** each. A chat started through the evaluator route is on the desk within a second. The key is not kept in the browser |
+| **Live TMS sandbox** | `python ../tools/live_sandbox_check.py --tms https://d2fx6o52qv8n2b.cloudfront.net` | **13 / 13 scenarios** |
+| 32 customers through the evaluator routes, and brand settings, real sandbox | Local scripts | **32 / 32** and **6 / 6** |
+| Everything else on the pages | Playwright Chromium | Desk buttons **37** and **40** (phone), two windows **19**, alerts **15**, finished cases **15**, Copilot **11**, languages **78**, voice notes **15**, inside another website **8**, all passed. axe-core: no violations |
+| Conversation fuzzing in 14 languages | `RELAY_FUZZ_RUNS=40 RELAY_FUZZ_TURNS=14`, seeds 321226, 331226, 341226 and 351226 | **160 / 160** |
 
 ## Plainer design and cost per rescue (run on 2026-12-24)
 
