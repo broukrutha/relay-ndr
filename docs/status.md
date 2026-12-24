@@ -15,6 +15,8 @@ The painted front door on the order page looked made up, and the type was heavy.
 
 Checked on this branch, against a local server with the real TMS sandbox: **3,242** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). **Live TMS sandbox 13 / 13**, 32 of 32 played customers, brand settings 6 / 6, random conversations 160 / 160. Order page 25 / 25, desk buttons 37 / 37 and 40 / 40 on a phone, languages 78 / 78, no accessibility findings.
 
+**Released and checked live, 06:45 to 06:52 UTC:** 32 of 32 played customers (27 before), brand settings 6 / 6, order page 25 / 25, desk buttons 37 / 37 and 40 / 40 on a phone, two windows 19 / 19, Copilot 11 / 11.
+
 ## Relay inside the customer's app, and going on after a correction, 24 December
 
 Customers do not look for a delivery tool. They open **My orders**. So the first page is now the company's own app, and the missed delivery is one order in it.
@@ -30,7 +32,7 @@ Playing 32 customers through the public evaluator routes on the live site, as th
 - The random conversations then found that asking to pay online twice ended in an error. The database had refused the second write, but the customer got no answer. A related test found that a case handed back by the desk halfway could be described as booked when it was not. Both are fixed, with tests that fail without the fix.
 - **What a brand has switched off is no longer offered.** With prepaid off, Relay still asked "Switch to prepaid? Reply YES" and passed the customer to a person only after the yes. Nothing wrong reached the TMS, but the customer was offered something the brand does not do. Now a cash order opens with the days that can be chosen, and a request for a change that is off goes to a person at once.
 
-With these changes the same 32 customers pass on a local server against the real TMS sandbox. **The live site still has these gaps until this branch is merged.**
+With these changes the same 32 customers pass, on a local server against the real TMS sandbox and, since the release of 24 December, on the live site.
 
 Checked: **3,245** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). **Live TMS sandbox 13 / 13.** Random conversations, now also with changes from the order page: 700 / 700 after the fixes, and 400 / 400 with changes switched off by the brand. Native speakers have not reviewed the new texts.
 

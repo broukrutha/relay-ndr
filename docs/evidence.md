@@ -4,18 +4,18 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 
 ## The brief, item by item (24 December 2026)
 
-"Live" is https://relay-ndr.vercel.app at commit `78836d9`. "Branch" is this version on a local server with the real TMS sandbox.
+"Live" is https://relay-ndr.vercel.app at commit `19b0e6a`, checked on 24 December, 06:45 to 06:52 UTC, with new browsers and new TMS sandbox accounts.
 
 | Item | Result | Evidence |
 | --- | --- | --- |
 | M1 Discovery note | **PASS** | [discovery.md](discovery.md), under two pages: users, process, metrics, scope, risks |
 | M2 TMS client | **PASS** | Retries, rate limit, pages and one key per write: `pytest tests/contract tests/integration/test_writeback.py`. Sandbox 13 / 13, one of them with a lost reply. Restarts and crashes in the tests |
-| M3 Conversation agent | **Live FAIL, branch PASS** | 32 customers through the evaluator routes, result read from the TMS. Live 27 / 32: after an address correction, a chosen day went to a person. Branch 32 / 32. One reminder, then silence: seen live |
+| M3 Conversation agent | **PASS** | Live: 32 customers through the evaluator routes, result read from the TMS, **32 / 32**, slowest reply 2.2 s. It was 27 / 32 on the version before, which passed a customer to a person when they named a day after correcting the address. One reminder, then silence: seen live on that version |
 | M4 Write-back and timeline | **PASS** | Each of the 32 ended with at most one write of each kind in the TMS. The desk shows every step |
-| M5 Operations console | **PASS** | Live: 37 / 37 buttons, filters, chat view, takeover, figures. "Rescued" stays empty until the TMS reports a final outcome. No sandbox shipment was reported as delivered in these runs |
+| M5 Operations console | **PASS** | Live: 37 / 37 buttons, 40 / 40 on a phone, two windows 19 / 19, Copilot 11 / 11, filters, chat view, takeover, figures. "Rescued" stays empty until the TMS reports a final outcome. No sandbox shipment was reported as delivered in these runs |
 | M6 Safety | **PASS** | Live: STOP silent afterwards, no refund promised, nothing written for abuse or an attack on the instructions. Masking: `pytest tests/integration/test_privacy.py tests/integration/test_model_reading.py` |
-| G1 Evaluation and cost | **PASS**, cost is an **estimate** | 300 / 300 sample conversations, used during development. Estimated ₹5.93 per rescued shipment on the same set. The real figure needs real spend and real deliveries |
-| G2 Brand settings | **Live FAIL in part, branch PASS** | Live: the brand's own name is used and settings can be saved and reset. With prepaid switched off, the live site still offered it and went to a person only after the yes; nothing wrong reached the TMS. Branch: not offered, 6 / 6 on the real sandbox. Languages, reminder time and quiet hours: `pytest tests/integration/test_brand_settings.py` |
+| G1 Evaluation and cost | **PASS**, cost is an **estimate** | 300 / 300 sample conversations, used during development. Shown live on the desk and by the Copilot. Estimated ₹5.93 per rescued shipment on the same set. The real figure needs real spend and real deliveries |
+| G2 Brand settings | **PASS** | Live: **6 / 6**. With prepaid switched off it is not offered, and a request for it goes to a person at once. The version before still offered it. Languages, reminder time and quiet hours: `pytest tests/integration/test_brand_settings.py` |
 | Bonus: PIN code check | **PASS** | Checked with the TMS before an address is offered |
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
 | Bonus: voice call to people who do not reply | **UNTESTED** | Not built. Voice notes and read-aloud work in the chat. Calling needs a phone service, consent and approval |
@@ -36,6 +36,7 @@ Run on a local server with the real TMS sandbox, 05:50 to 06:35 UTC.
 | Accessibility | axe-core on six views, phone and computer | No violations, after one on the order page was fixed |
 | Work per frame | Chromium metrics, computer size | Under 0.7 ms of main-thread work per frame. **Not measured on a real 120 Hz screen** |
 | Conversation fuzzing in 14 languages | `RELAY_FUZZ_RUNS=40 RELAY_FUZZ_TURNS=14`, seeds 251226, 261226, 271226 and 281226 | **160 / 160** |
+| **Live after the release** | The same scripts against https://relay-ndr.vercel.app, 06:45 to 06:52 UTC | 32 customers **32 / 32**, brand settings **6 / 6**, order page **25 / 25**, desk buttons **37** and **40** (phone), two windows **19**, Copilot **11**. The chat opens in Hindi, Tamil, Telugu or English with the phone |
 | Secrets | Search of every commit on every branch for key formats, `.env` files and private data | None. Only test placeholders |
 
 ## The customer's app (run on 2026-12-24)
