@@ -5,11 +5,14 @@ sandbox. Its shipments are created there, its bookings are written there, and
 everything runs through the same engine as real cases. The browser's random
 key is the only credential; Relay stores its fingerprint, never the key.
 
-The sandbox also seeds each tenant with sample rows. They are never read.
+The sandbox also gives each tenant 2,000 failed deliveries. The desk reads them
+when it is asked to (ops/feed.py). Somebody with a sandbox key of their own can
+open that account instead, with the chats the evaluator started in it.
 """
 
 from __future__ import annotations
 
+import hmac
 from datetime import datetime, timedelta
 
 import httpx
@@ -18,14 +21,17 @@ from sqlalchemy.exc import IntegrityError
 
 from relay.bootstrap import reserve
 from relay.conversation.engine import Engine
-from relay.core.tenants import get_or_create_tenant
+from relay.core.tenants import get_or_create_tenant, tenant_api_key
 from relay.db.models import Conversation, Ndr, Tenant
+from relay.integrations.tms.client import TmsClient
 from relay.integrations.tms.sandbox import Sandbox, SandboxKeyRefused
 
 DAY = timedelta(hours=24)
 EXAMPLE_COURIER = {"name": "Ravi Kumar", "phone": None, "example": True}
 SHIPMENTS_PER_DESK = 40  # per 24 hours
-DESKS_IN_ALL = 400  # new ones per 24 hours
+CHATS_PER_DESK = 200  # started from the feed, per 24 hours
+ACCOUNT_S = 12 * 3600  # a desk opened with a TMS key stays open this long
+NEW_DESKS = ((timedelta(hours=1), 250), (DAY, 1500))  # in all. A busy hour does not close the demo for the day
 
 
 class LimitReached(Exception):
@@ -38,6 +44,32 @@ def find(engine: Engine, tag: str) -> str | None:
         return session.scalar(select(Tenant.id).where(Tenant.practice_tag == tag))
 
 
+def connect(engine: Engine, key: str, *, transport: httpx.BaseTransport | None = None) -> str:
+    """The tenant of a TMS sandbox key, once the TMS has accepted the key."""
+    with TmsClient(engine.settings.tms_base_url, key, transport=transport, timeout=engine.settings.tms_timeout_s) as client:
+        client.list_ndrs(per_page=1)
+    with engine.sf.begin() as session:
+        return get_or_create_tenant(session, engine.vault, engine.clock, key, engine.settings.tenant_key_ttl_hours).id
+
+
+def pass_for(engine: Engine, tenant_id: str) -> str:
+    """What the browser keeps instead of the TMS key."""
+    until = int(engine.clock.now().timestamp()) + ACCOUNT_S
+    return f"acct_{tenant_id}.{until}.{_seal(engine, tenant_id, until)}"
+
+
+def _seal(engine: Engine, tenant_id: str, until: int) -> str:
+    return engine.vault.fingerprint(f"tms-account:{tenant_id}:{until}")
+
+
+def holder(engine: Engine, account: str) -> str | None:
+    """The tenant a pass opens, or None."""
+    tenant_id, until, seal = account.removeprefix("acct_").split(".")
+    if not hmac.compare_digest(seal, _seal(engine, tenant_id, int(until))) or int(until) < engine.clock.now().timestamp():
+        return None
+    return tenant_id
+
+
 def _open(engine: Engine, tag: str, sandbox: Sandbox, now: datetime) -> tuple[str, str]:
     """(tenant id, key) of this browser's tenant, created on first use."""
     with engine.sf.begin() as session:
@@ -46,9 +78,11 @@ def _open(engine: Engine, tag: str, sandbox: Sandbox, now: datetime) -> tuple[st
             # The visitor holds the browser key, so using the desk keeps it alive.
             tenant.key_expires_at = now + timedelta(hours=engine.settings.tenant_key_ttl_hours)
             return tenant.id, engine.vault.decrypt(tenant.tms_key_enc)
-        recent = select(func.count()).where(Tenant.practice_tag.is_not(None), Tenant.created_at > now - DAY)
-        if session.scalar(recent) >= DESKS_IN_ALL:
-            raise LimitReached("Too many practice desks were opened today. Please come back tomorrow.")
+        for span, limit in NEW_DESKS:
+            recent = select(func.count()).where(Tenant.practice_tag.is_not(None), Tenant.created_at > now - span)
+            if session.scalar(recent) >= limit:
+                when = "tomorrow" if span == DAY else "in an hour"
+                raise LimitReached(f"Many people are trying the demo at the moment. Please come back {when}.")
     key = sandbox.tenant("Relay practice")
     try:
         with engine.sf.begin() as session:
@@ -60,14 +94,26 @@ def _open(engine: Engine, tag: str, sandbox: Sandbox, now: datetime) -> tuple[st
         return _open(engine, tag, sandbox, now)
 
 
-def create(engine: Engine, tag: str, reason: str, language: str, *, transport: httpx.BaseTransport | None = None) -> str:
-    """Create a shipment in the TMS sandbox and open its conversation."""
+def _held(engine: Engine, tenant_id: str) -> tuple[str, str]:
+    with engine.sf() as session:
+        return tenant_id, tenant_api_key(engine.vault, engine.clock, session.get(Tenant, tenant_id))
+
+
+def create(
+    engine: Engine, tag: str, reason: str, language: str, *, account: str | None = None, transport: httpx.BaseTransport | None = None
+) -> str:
+    """Create a shipment in the TMS sandbox and open its conversation. `account`
+    is the tenant of somebody who gave their own key."""
     now = engine.clock.now()
-    with Sandbox(engine.settings.practice_tms_url, transport=transport) as sandbox:
-        tenant_id, key = _open(engine, tag, sandbox, now)
+    address = engine.settings.tms_base_url if account else engine.settings.practice_tms_url
+    with Sandbox(address, transport=transport) as sandbox:
+        tenant_id, key = _held(engine, account) if account else _open(engine, tag, sandbox, now)
         with engine.sf() as session:
             made = session.scalar(
-                select(func.count()).where(Conversation.tenant_id == tenant_id, Conversation.created_at > now - DAY)
+                select(func.count())
+                .select_from(Conversation)
+                .join(Ndr, Conversation.ndr_pk == Ndr.id)
+                .where(Conversation.tenant_id == tenant_id, Conversation.created_at > now - DAY, Ndr.source == "sandbox")
             )
         if made >= SHIPMENTS_PER_DESK:
             raise LimitReached("This practice desk has had its shipments for today. Please come back tomorrow.")
@@ -75,6 +121,8 @@ def create(engine: Engine, tag: str, reason: str, language: str, *, transport: h
         try:
             item = sandbox.shipment(key, reason, language)
         except SandboxKeyRefused:
+            if account:
+                raise
             # The sandbox was reset. Keep the old cases readable under another tag.
             with engine.sf.begin() as session:
                 session.get(Tenant, tenant_id).practice_tag = "retired:" + tenant_id[:48]

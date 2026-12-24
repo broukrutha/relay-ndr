@@ -6,11 +6,11 @@ import os
 from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
-from relay.db.models import Action, Conversation, Event, Message, Ndr
+from relay.db.models import Action, Call, Conversation, Event, Message, Ndr, UsageRecord
 from relay.integrations.tms.status import DELIVERED, END_STATES
 from relay.ops.resolve import needs_person
 
@@ -57,12 +57,19 @@ def _estimate(session: Session, scope, delivered: int, waiting: int) -> dict[str
         .join(Ndr, Conversation.ndr_pk == Ndr.id)
         .where(scope, Event.kind.in_((*HANDOVERS, "model.read")))
     ).one()
-    spent = messages * MESSAGE_INR + used.tokens * MODEL_INR + used.handovers * HANDOVER_INR
+    speech = session.scalar(
+        select(func.coalesce(func.sum(UsageRecord.cost_inr), 0.0))
+        .join(Conversation, UsageRecord.conversation_id == Conversation.id)
+        .join(Ndr, Conversation.ndr_pk == Ndr.id)
+        .where(scope, UsageRecord.operation.in_(("stt", "tts")))
+    )
+    spent = messages * MESSAGE_INR + used.tokens * MODEL_INR + speech + used.handovers * HANDOVER_INR
     rescued = delivered + DELIVERED_SHARE * waiting
     return {
         "per_rescue_inr": round(spent / rescued, 2) if rescued else None,
         "messages": messages,
         "model_tokens": int(used.tokens),
+        "speech_inr": round(speech, 2),
         "handovers": used.handovers,
         "delivered": delivered,
         "open_bookings": waiting,
@@ -75,8 +82,10 @@ def totals(session: Session, scope) -> dict[str, Any]:
     final = or_(status.in_(END_STATES), status.startswith("RTO"))  # live returns are RTO_CONFIRMED
     # Conversation creation and the opening message are atomic. An opted-out
     # contact with no opener has no outreach time. Ignore future/missing timestamps.
-    measured = and_(Conversation.last_bot_at.is_not(None), Ndr.attempted_at <= Conversation.created_at)
-    on_time = Conversation.created_at <= Ndr.attempted_at + timedelta(minutes=30)
+    # A backlog imported on request is as old as the TMS made it: there the clock starts at the import.
+    since = case((Ndr.source == "import", Ndr.first_seen_at), else_=Ndr.attempted_at)
+    measured = and_(Conversation.last_bot_at.is_not(None), since <= Conversation.created_at)
+    on_time = Conversation.created_at <= since + timedelta(minutes=30)
     row = session.execute(
         select(
             func.count().label("total"),
@@ -134,7 +143,7 @@ def totals(session: Session, scope) -> dict[str, Any]:
         .group_by(Event.conversation_id)
         .subquery()
     )
-    took = func.greatest(0, func.extract("epoch", first.c.at - func.coalesce(Ndr.attempted_at, Conversation.created_at)))
+    took = func.greatest(0, func.extract("epoch", first.c.at - func.coalesce(since, Conversation.created_at)))
     done = session.execute(
         select(
             func.count().label("resolved"),
@@ -159,6 +168,17 @@ def totals(session: Session, scope) -> dict[str, Any]:
             func.coalesce(func.sum(func.greatest(Action.attempt_count - 1, 0)), 0).label("retries"),
         )
         .join(Conversation, Action.conversation_id == Conversation.id)
+        .where(scope)
+    ).one()
+
+    calls = session.execute(
+        select(
+            func.count().filter(Call.by != "customer").label("made"),
+            func.count().filter(Call.by != "customer", Call.answered_at.is_not(None)).label("answered"),
+            func.count().filter(Call.by == "customer").label("received"),
+        )
+        .join(Conversation, Call.conversation_id == Conversation.id)
+        .join(Ndr, Conversation.ndr_pk == Ndr.id)
         .where(scope)
     ).one()
 
@@ -193,6 +213,7 @@ def totals(session: Session, scope) -> dict[str, Any]:
         "rescued_pct": round(100 * outcomes.delivered / outcomes.final, 1) if outcomes.final else None,
         "cost_per_rescue_inr": _cost_per_rescue(outcomes.delivered),
         "cost_estimate": _estimate(session, scope, outcomes.delivered, attempts.booked - attempts.checked),
+        "calls": dict(calls._mapping),
         "writes": {name: int(value) for name, value in writes._mapping.items()},
         "safety": {name: sum(events.get(kind, 0) for kind in group) for name, group in SAFETY_EVENTS.items()},
     }

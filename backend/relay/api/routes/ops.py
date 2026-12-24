@@ -2,7 +2,7 @@
 
 Both use these routes. What a caller may see is decided once, in `Desk`:
 operators (OPS_TOKEN) see every real case, a practice visitor only the test
-shipments their own browser created.
+shipments of their own browser, or of the TMS sandbox account whose key they gave.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from uuid import UUID
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sqlalchemy import case, false, or_, select
+from sqlalchemy import and_, case, false, or_, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -28,18 +28,21 @@ from relay.api.schemas import (
     SolveRequest,
     TakeoverRequest,
 )
-from relay.conversation.engine import ConversationNotFound, Engine
+from relay.conversation.calls import OPEN as OPEN_CALL
+from relay.conversation.calls import NoCall
+from relay.conversation.calls import view as call_view
+from relay.conversation.engine import TEST_CHANNELS, ConversationNotFound, Engine
 from relay.core import audit
 from relay.core.capability import chat_path
 from relay.core.tenants import TenantKeyExpired
-from relay.db.models import Action, Conversation, Message, Ndr, Presence, Tenant
+from relay.db.models import Action, Call, Conversation, Message, Ndr, Presence, Tenant
 from relay.db.session import snapshot
 from relay.integrations.tms.client import TmsError
 from relay.integrations.tms.status import is_terminal, normalise
 from relay.live import presence
 from relay.live.pulse import Change
 from relay.live.updates import MAX_WAIT_S, follow, note_presence
-from relay.ops import copilot, metrics, parcel, resolve
+from relay.ops import copilot, feed, metrics, parcel, resolve
 from relay.ops.timeline import conversation_summary, conversation_view
 
 
@@ -51,15 +54,20 @@ class Desk:
     practice: bool = False
     tenant_id: str | None = None  # the practice tenant, once it has a shipment
     tag: str = ""
+    connected: bool = False  # opened with a TMS sandbox key
 
     @property
     def scope(self):
         if not self.practice:
             return Conversation.channel != "demo"
-        return Conversation.tenant_id == self.tenant_id if self.tenant_id else false()
+        if not self.tenant_id:
+            return false()
+        return and_(Conversation.tenant_id == self.tenant_id, Conversation.channel.in_(TEST_CHANNELS))
 
     def concerns(self, change: Change) -> bool:
-        return change.practice == self.practice and (not self.practice or change.tenant_id == self.tenant_id)
+        if not self.practice:
+            return change.channel != "demo"
+        return change.tenant_id == self.tenant_id and change.channel in TEST_CHANNELS
 
     def find(self, session: Session, cid: str, *, lock: bool = False) -> Conversation:
         query = select(Conversation).where(Conversation.id == cid, self.scope)
@@ -131,8 +139,11 @@ def queue(session: Session, wanted: QueueFilter, scope) -> dict[str, Any]:
             .order_by(Message.conversation_id, Message.id.desc())
         )
     }
+    calls = dict(
+        session.execute(select(Call.conversation_id, Call.status).where(Call.conversation_id.in_(list(last)), Call.status.in_(OPEN_CALL))).all()
+    )
     items = [
-        {**conversation_summary(conv, ndr, by_ndr[ndr.id]), "view": view, "last": last.get(conv.id)}
+        {**conversation_summary(conv, ndr, by_ndr[ndr.id]), "view": view, "last": last.get(conv.id), "call": calls.get(conv.id)}
         for conv, ndr, view in rows
     ]
     return {"items": items, "counts": resolve.counts(session, *where)}
@@ -148,6 +159,8 @@ def numbers(session: Session, desk: Desk) -> dict[str, Any]:
         "simulator": mode == "simulator",
         "tms_mode": mode,
         "demo": desk.practice or settings.offers_test_shipments,
+        "accounts": desk.practice and settings.enable_eval_endpoints,
+        "feed": feed.view(session, desk.tenant_id) if desk.practice and desk.tenant_id else None,
     }
 
 
@@ -156,8 +169,12 @@ def detail(session: Session, desk: Desk, cid: str) -> dict[str, Any]:
     clock = desk.engine.clock
     ndr = session.get(Ndr, conv.ndr_pk)
     brand = desk.engine.brand_policy(session, conv.tenant_id, ndr.brand)
+    calls = desk.engine.calls.of(session, conv.id)
     return {
         **conversation_view(session, conv, clock),
+        "call": next((call.status for call in calls if call.status in OPEN_CALL), None),
+        "calls": [call_view(call) for call in calls],
+        "can_call": desk.engine.calls.why_not(session, conv, ndr, "desk") is None,
         "customer": presence.view(session, clock, conv.id, "customer"),
         "items": parcel.items(ndr, brand.photos if brand else None, demo=conv.channel == "demo"),
         "courier": parcel.courier(desk.engine.vault, ndr),
@@ -171,7 +188,7 @@ def _press(button: Callable):
         raise HTTPException(status_code=404) from None
     except resolve.Invalid as why:
         raise HTTPException(status_code=422, detail=str(why)) from None
-    except resolve.Refused as why:
+    except (resolve.Refused, NoCall) as why:
         raise HTTPException(status_code=409, detail=str(why)) from None
 
 
@@ -257,6 +274,12 @@ def desk_routes(prefix: str, access: Callable[..., Desk]) -> APIRouter:
     @router.post("/conversations/{cid}/release")
     def release(cid: str, body: TakeoverRequest, desk: Desk = Depends(owned)) -> dict:
         _press(lambda: desk.engine.set_takeover(cid, body.agent, False))
+        return with_case(desk, cid)
+
+    @router.post("/conversations/{cid}/call")
+    def call(cid: str, body: TakeoverRequest, desk: Desk = Depends(owned)) -> dict:
+        """Relay rings the customer inside the company's app."""
+        _press(lambda: desk.engine.calls.ring(cid, body.agent))
         return with_case(desk, cid)
 
     @router.post("/conversations/{cid}/resolve")

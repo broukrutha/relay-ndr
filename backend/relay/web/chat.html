@@ -25,13 +25,14 @@
           <h1 id="title"></h1>
           <p id="status" aria-live="polite"></p>
         </div>
+        <button class="round" type="button" id="dial" data-t-label="call_us" title="" hidden>{{i-call}}</button>
         <button class="button" type="button" id="bell" data-t-label="get_updates">{{i-bell}}<span class="long" data-t="updates"></span></button>
         <button class="round" type="button" id="leave" data-t-label="close" title="" hidden>{{i-close}}</button>
       </header>
       <section id="parcel" data-t-label="parcel"></section>
       <div id="under"><section id="details" data-t-label="order_details" tabindex="-1" hidden></section></div>
       <p id="lost" role="alert" hidden></p>
-      <div id="scroll">
+      <div id="scroll" role="group" data-t-label="messages" tabindex="0">
         <p id="practice" data-t="practice" hidden></p>
         <div id="stream" role="log" data-t-label="messages"></div>
         <div id="typing" hidden><i></i><i></i><i></i><span class="hide" data-t="writing"></span></div>
@@ -57,6 +58,20 @@
           <button class="button" type="button" id="recorderCancel" data-t="cancel"></button>
           <button class="button primary" type="button" id="recorderDone" data-t="done"></button>
         </div>
+        <div id="call" role="group" data-t-label="call_us" hidden>
+          <div class="speaking">
+            <span class="orb" aria-hidden="true"><i id="callWave"></i><b id="callAvatar"></b></span>
+            <p><strong id="callState" role="status"></strong><span id="callSaid" dir="auto"></span></p>
+            <time id="callTime" aria-hidden="true">0:00</time>
+          </div>
+          <button class="quiet" type="button" id="callCut" data-t="call_tap" hidden></button>
+          <div class="keys">
+            <button type="button" id="callMute" aria-pressed="false"><i id="callMuteIcon"></i><span id="callMuteText"></span></button>
+            <button type="button" id="callType" aria-pressed="false"><i>{{i-keys}}</i><span data-t="call_type"></span></button>
+            <button type="button" id="callEnd"><i>{{i-call}}</i><span data-t="call_end"></span></button>
+          </div>
+          <small data-t="call_note"></small>
+        </div>
         <div id="last"><p id="hint"></p><select id="language" data-t-label="chat_language"></select></div>
         <p id="closed" data-t="closed" hidden></p>
       </footer>
@@ -65,6 +80,17 @@
       <h1 data-t="nothing_title"></h1>
       <p id="nothingText" data-t="nothing_text"></p>
     </main>
+    <dialog id="ring" aria-labelledby="ringBrand ringText">
+      <span class="orb" aria-hidden="true"><i></i><b>{{i-call}}</b></span>
+      <h2 id="ringBrand"></h2>
+      <p id="ringText" data-t="call_incoming"></p>
+      <div id="ringItem"></div>
+      <div class="keys">
+        <button type="button" id="ringNo"><i>{{i-call}}</i><span data-t="call_decline"></span></button>
+        <button type="button" id="ringYes" autofocus><i>{{i-call}}</i><span data-t="call_answer"></span></button>
+      </div>
+      <small data-t="call_note"></small>
+    </dialog>
     <div id="toast" role="status" hidden></div>
     {{alerts}}
     <script type="application/json" id="languageList">{{languages}}</script>
@@ -72,6 +98,7 @@
     <script src="/assets/common.js?v={{version}}"></script>
     <script src="/assets/order.js?v={{version}}"></script>
     <script src="/assets/speech.js?v={{version}}"></script>
+    <script src="/assets/call.js?v={{version}}"></script>
     <script src="/assets/chat.js?v={{version}}"></script>
   </body>
 </html>

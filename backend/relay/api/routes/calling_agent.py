@@ -17,7 +17,6 @@ customer reviews it and presses Send, so speech never triggers a write.
 from __future__ import annotations
 
 import os
-import re
 import threading
 import time
 from collections import OrderedDict
@@ -28,19 +27,21 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from relay.api.deps import get_engine
 from relay.api.routes.chat import require_chat
+from relay.conversation import spoken
 from relay.conversation.engine import Engine
 from relay.core.privacy import local_voice_only
 from relay.db.models import Conversation, Message
-from relay.integrations.sarvam.client import SarvamClient, SarvamError
+from relay.integrations.sarvam.client import SarvamClient, SarvamError, UsageHook
 from relay.integrations.sarvam.languages import LANGUAGES, script_language, speaks, to_sarvam
+from relay.ops.usage import meter
 
 router = APIRouter()
 DEFAULT_AGENT_URL = "https://broukrutha-voice-agent.vercel.app/relay/transcribe"
 MAX_AUDIO = 1_000_000
-MAX_SPOKEN_CHARS = 1500
 SPEAK_MIN_INTERVAL_S = 2.0
 AGENT_TYPES = {"audio/webm"}
 SARVAM_TYPES = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/wav": "wav", "audio/x-wav": "wav"}
@@ -76,18 +77,25 @@ def enabled(engine: Engine | None = None) -> bool:
     return agent_enabled() or (engine is not None and sarvam_enabled(engine))
 
 
-def voice_options(engine: Engine, conv: Conversation) -> dict[str, bool]:
-    """Which voice buttons this chat offers. Practice chats use the browser's own speech."""
+def voice_options(session: Session, engine: Engine, conv: Conversation) -> dict[str, bool]:
+    """Which speech service this chat has. In a demo, notes use the browser's own speech and calls Relay's, up to a limit."""
     real = conv.channel == "chat" and not conv.opted_out
     return {
-        "calling_agent": real and enabled(engine) and not conv.human_takeover,
+        "calling_agent": real and enabled(engine) and not conv.human_takeover and not engine.calls.private(conv),
         "server_voice": real and sarvam_enabled(engine) and speaks(conv.language),
+        "call_voice": not conv.opted_out and sarvam_enabled(engine) and engine.calls.speech_left(session, conv),
     }
 
 
-def _sarvam(engine: Engine) -> SarvamClient:
+def sarvam(engine: Engine, on_usage: UsageHook | None = None) -> SarvamClient:
     s = engine.settings
-    return SarvamClient(s.sarvam_api_key, base_url=s.sarvam_base_url, timeout=max(s.sarvam_timeout_s, 15.0))
+    return SarvamClient(
+        s.sarvam_api_key,
+        base_url=s.sarvam_base_url,
+        transport=engine.speech_transport,
+        timeout=max(s.sarvam_timeout_s, 15.0),
+        on_usage=on_usage,
+    )
 
 
 def _open_chat(engine: Engine, cid: str, *, allow_takeover: bool = False) -> Conversation:
@@ -99,7 +107,7 @@ def _open_chat(engine: Engine, cid: str, *, allow_takeover: bool = False) -> Con
         return conv
 
 
-async def _read_audio(request: Request) -> bytes:
+async def read_audio(request: Request) -> bytes:
     audio = bytearray()
     async for chunk in request.stream():
         if len(audio) + len(chunk) > MAX_AUDIO:
@@ -129,14 +137,16 @@ async def transcribe(
     if language == "or-IN":  # what browsers call Odia
         language = "od-IN"
     conv = _open_chat(engine, cid)
+    if engine.calls.private(conv):  # an address is typed, never sent to a speech service
+        raise HTTPException(409, detail="Type the address, so that it stays private.")
     content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
     if content_type not in (SARVAM_TYPES if direct else AGENT_TYPES):
         raise HTTPException(415)
-    audio = await _read_audio(request)
+    audio = await read_audio(request)
 
     if direct:
         def run() -> str:
-            with _sarvam(engine) as client:
+            with sarvam(engine) as client:
                 code = "unknown" if language == "auto" else language
                 return client.transcribe(audio, audio_codec=SARVAM_TYPES[content_type], language_code=code).text
 
@@ -168,19 +178,6 @@ async def transcribe(
 
 
 # -- text-to-speech of the latest reply --------------------------------------
-_EMOJI = re.compile("[\U0001f300-\U0001faff\U00002600-\U000027bf\U0001f000-\U0001f2ff\ufe0f\u200d]")
-_RUPEES = re.compile(r"(?:₹|\bRs\.?|\bINR)\s?(\d[\d,]*(?:\.\d+)?)")
-_URL = re.compile(r"https?://\S+")
-
-
-def to_speech(text: str) -> str:
-    """Plain sentences for a speech engine (adapted from the AI Calling Agent)."""
-    text = _URL.sub("", text)
-    text = _RUPEES.sub(r"\1 rupees", text)
-    text = _EMOJI.sub("", text).replace("*", "").replace("|", " ")
-    return re.sub(r"\s+", " ", text).strip()[:MAX_SPOKEN_CHARS]
-
-
 def spoken_locale(text: str, language: str | None = None) -> str | None:
     """The voice for a reply, or None when Sarvam has none for its language."""
     script = script_language(text)
@@ -235,7 +232,7 @@ async def speak(cid: str, engine: Engine = Depends(get_engine)):
     never from the browser."""
     if not sarvam_enabled(engine):
         raise HTTPException(404)
-    _open_chat(engine, cid, allow_takeover=True)
+    conv = _open_chat(engine, cid, allow_takeover=True)
     with engine.sf() as db:
         latest = db.execute(
             select(Message.id, Message.text, Message.language, Message.actor, Message.template)
@@ -251,13 +248,13 @@ async def speak(cid: str, engine: Engine = Depends(get_engine)):
     if audio is None:
         if CACHE.throttled(cid):
             raise HTTPException(429, "Please wait a moment.")
-        text = to_speech(latest.text)
+        text = spoken.plain(latest.text)
         voice = spoken_locale(text, latest.language)
         if voice is None:
             raise HTTPException(404, "No voice for this language yet.")
 
         def run() -> bytes:
-            with _sarvam(engine) as client:
+            with sarvam(engine, on_usage=meter(engine, conv.tenant_id, cid)) as client:
                 return client.synthesize(text, language_code=voice)
 
         try:

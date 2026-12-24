@@ -406,3 +406,294 @@ footer {
   height: 40px;
   margin-inline-end: -8px;
 }
+/* ---- A voice call ---- */
+.orb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+}
+.orb i,
+.orb b {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+.orb i {
+  background: rgb(11 107 93 / 0.2);
+  transform: scale(1);
+  will-change: transform;
+}
+.orb b {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: var(--brand);
+  color: #fff;
+  font-size: 21px;
+  font-weight: 600;
+}
+#call {
+  display: grid;
+  gap: 12px;
+  padding: 10px 6px 4px;
+}
+.speaking {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 74px;
+  padding-inline-start: 6px;
+}
+.speaking p {
+  flex: 1;
+  min-width: 0;
+}
+#callState {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+}
+#callSaid {
+  display: -webkit-box;
+  min-height: 1.45em;
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 14.5px;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+#callTime {
+  align-self: flex-start;
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#call[data-state="listening"] .orb b {
+  background: var(--paper);
+  box-shadow: inset 0 0 0 2px var(--brand);
+  color: var(--brand);
+}
+#call:is([data-state="thinking"], [data-state="waiting"], [data-state="connecting"]) #callState {
+  animation: wait 0.9s infinite alternate ease-in-out;
+}
+@keyframes wait {
+  to {
+    opacity: 0.45;
+  }
+}
+/* Room below the last message for "Tap to answer now". */
+#chat:has(#call:not([hidden])) #scroll {
+  padding-bottom: 40px;
+}
+#callCut {
+  position: absolute;
+  inset-inline-end: 12px;
+  top: 0;
+  transform: translateY(-100%);
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 19px 19px 0 0;
+  background: var(--paper);
+}
+.keys {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+.keys button {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  flex: 0 1 112px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.keys i {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: #eceef1;
+  color: var(--ink);
+  transition: background-color 0.16s;
+}
+.keys button:focus-visible {
+  outline: none;
+}
+.keys button:focus-visible i {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+.keys button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.keys button:hover i {
+  background: #e0e4e8;
+}
+.keys [aria-pressed="true"] i {
+  background: var(--ink);
+  color: #fff;
+}
+.keys .icon {
+  width: 24px;
+  height: 24px;
+}
+:is(#callEnd, #ringNo) i,
+:is(#callEnd, #ringNo):hover i {
+  background: #c43228;
+  color: #fff;
+}
+:is(#callEnd, #ringNo) .icon {
+  transform: rotate(135deg);
+}
+#call > small {
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+}
+#ring {
+  width: min(380px, calc(100vw - 32px));
+  padding: 40px 24px 24px;
+  border-radius: 24px;
+  text-align: center;
+}
+#ring .orb {
+  width: 84px;
+  height: 84px;
+  margin: 0 auto 26px;
+}
+#ring .orb i {
+  animation: ringing 1.4s infinite cubic-bezier(0.16, 1, 0.3, 1);
+}
+#ring .orb .icon {
+  width: 34px;
+  height: 34px;
+}
+@keyframes ringing {
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+#ringItem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 20px 0 28px;
+  text-align: start;
+}
+#ringItem strong {
+  font-weight: 500;
+}
+#ring .keys {
+  gap: 44px;
+  margin-bottom: 22px;
+}
+#ring .keys i {
+  width: 66px;
+  height: 66px;
+}
+#ringYes i,
+#ringYes:hover i {
+  background: var(--brand);
+  color: #fff;
+}
+#ring .keys button {
+  font-size: 14.5px;
+  color: var(--ink);
+}
+#dial {
+  width: 40px;
+  height: 40px;
+  color: var(--brand);
+}
+@media (max-width: 420px) {
+  #dial {
+    margin-inline-end: -6px;
+  }
+}
+/* With the keyboard open or the phone on its side, the buttons and a line of
+   text are enough. The names of the buttons stay for screen readers. */
+@media (max-height: 520px) {
+  #chat:has(#call:not([hidden])) #parcel {
+    display: none;
+  }
+  #call:not([hidden]) {
+    gap: 6px;
+    padding-top: 4px;
+  }
+  #call > small {
+    display: none;
+  }
+  #call .keys span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #call .keys i {
+    width: 44px;
+    height: 44px;
+  }
+  .speaking {
+    gap: 12px;
+    min-height: 52px;
+  }
+  .speaking .orb {
+    width: 40px;
+    height: 40px;
+  }
+  .speaking .orb b {
+    font-size: 17px;
+  }
+  #callSaid {
+    -webkit-line-clamp: 1;
+  }
+  #ring {
+    padding: 20px 20px 16px;
+  }
+  #ring .orb,
+  #ringItem {
+    display: none;
+  }
+  #ring .keys {
+    margin: 18px 0 12px;
+  }
+  #ring .keys i {
+    width: 56px;
+    height: 56px;
+  }
+}
+@media (max-height: 520px) and (min-width: 600px) {
+  #call:not([hidden]) {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  #call .keys button {
+    flex-basis: 56px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ring .orb i,
+  #callState {
+    animation: none !important;
+  }
+}

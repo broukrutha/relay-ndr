@@ -16,7 +16,7 @@ from relay.conversation.phrases import phrase
 from relay.conversation.policy import SUNDAY
 from relay.core.capability import chat_path
 from relay.core.clock import ist_now
-from relay.db.models import Action, Conversation, Message, Ndr, Presence
+from relay.db.models import Action, Call, Conversation, Message, Ndr, Presence
 from relay.ops import chat, parcel, resolve
 
 if TYPE_CHECKING:
@@ -47,11 +47,16 @@ def orders(session: Session, engine: Engine, *where) -> list[dict[str, Any]]:
             .group_by(Message.conversation_id)
         )
     }
+    ringing = set(session.scalars(
+        select(Call.conversation_id).where(Call.conversation_id.in_([conv.id for conv, _ in rows]), Call.status == "ringing", Call.by != "customer")
+    ))
     brands = {ndr.brand: engine.brand_policy(session, conv.tenant_id, ndr.brand) for conv, ndr in rows}
-    return [_order(engine, conv, ndr, changes[ndr.id], brands[ndr.brand], unread.get(conv.id, 0)) for conv, ndr in rows]
+    return [
+        _order(engine, conv, ndr, changes[ndr.id], brands[ndr.brand], unread.get(conv.id, 0), conv.id in ringing) for conv, ndr in rows
+    ]
 
 
-def _order(engine: Engine, conv: Conversation, ndr: Ndr, actions: list[Action], brand, unread: int) -> dict[str, Any]:
+def _order(engine: Engine, conv: Conversation, ndr: Ndr, actions: list[Action], brand, unread: int, ringing: bool) -> dict[str, Any]:
     possible = resolve.customer_changes(conv, ndr, actions, brand)
     return {
         "id": conv.id,
@@ -60,6 +65,7 @@ def _order(engine: Engine, conv: Conversation, ndr: Ndr, actions: list[Action], 
         # A customer who wrote STOP has no chat to open, but still sees the order.
         "chat": None if conv.opted_out else chat_path(engine.vault, conv.id),
         "unread": 0 if conv.opted_out else unread,
+        "ringing": ringing,  # Relay calls: open the chat, it rings there
         "opted_out": conv.opted_out,
         "with_team": not conv.opted_out and (conv.human_takeover or conv.state == "escalated"),
         "shipment": chat.shipment(engine, conv, ndr, actions, brand),

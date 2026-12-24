@@ -267,11 +267,23 @@ $("add").onchange = (e) => {
   add(reason);
 };
 
+/* Relay calls about an order: its chat opens and rings there. */
+const rang = new Set();
+function answerRing() {
+  for (const o of account.orders) {
+    if (!o.ringing) rang.delete(o.awb);
+    else if (!rang.has(o.awb)) {
+      rang.add(o.awb);
+      Relay.open(chatLink(o), { title: t("chat_with_us") });
+    }
+  }
+}
 const live = follow({
   url: API + "/orders",
   query: () => ({}),
   apply(news) {
     account = { ...account, ...news }; // only the parts that changed
+    answerRing();
     if (!sending) view();
     if (!account.orders.length && !offered) add("CUSTOMER_NOT_REACHABLE");
   },

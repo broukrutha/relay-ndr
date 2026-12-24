@@ -5,6 +5,9 @@ const demoAvailable = document.body.dataset.public === "true";
 const staffEntry = new URLSearchParams(location.search).get("staff") === "1" || !!location.hash;
 $("guestDesk").hidden = !demoAvailable;
 $("brandScope").hidden = !practice;
+/* A pass for the TMS account somebody opened with its key; without one, this browser's own demo account. */
+let pass = practice && store.getItem("relay.account");
+if (pass) $("brandScope").textContent = "Changes apply to every chat in this TMS account, also those the evaluation API starts.";
 const ops = practice ? "/api/preview/" : "/api/ops/";
 const LIMIT = 20;
 let cid = ""; // the open case
@@ -30,8 +33,8 @@ const fit = growing($("input"), $("composer"));
 const live = follow({
   url: ops + "updates",
   query() {
-    const q = { limit: LIMIT + 1, offset };
-    if (tab !== "all") q.view = tab || "needs";
+    const q = { limit: LIMIT + 1, offset: tab === "waiting" ? 0 : offset };
+    if (tab !== "all") q.view = tab && tab !== "waiting" ? tab : "needs";
     for (const id of ["reason", "language", "q"]) if ($(id).value.trim()) q[id] = $(id).value.trim();
     if (cid) q.case = cid;
     if (current && reading()) q.seen = lastId(current);
@@ -60,7 +63,7 @@ function apply(news, asked) {
       tab = queue.counts.needs || !queue.counts.all ? "needs" : "all";
       if (tab === "all") return live.look();
     }
-    if (practice && !queue.counts.all && !filtered() && !setup.started) return setup.begin();
+    if (practice && !pass && !queue.counts.all && !filtered() && !setup.started) return setup.begin();
     renderQueue(); // may open the first case by itself
     if (before && queue.counts.waiting > before.counts.waiting && !filtered()) {
       chime();
@@ -98,6 +101,8 @@ function renderQueue() {
     button.setAttribute("aria-pressed", button.dataset.view === tab);
     button.querySelector("b").textContent = queue.counts[button.dataset.view];
   }
+  backlog.line();
+  if (tab === "waiting") return; // the list shows deliveries without a chat, see feed.js
   document.title = (queue.counts.needs ? "(" + queue.counts.needs + ") " : "") + "Operations desk";
   const rows = queue.items.slice(0, LIMIT);
   // The open case stays open, whatever the list does, until the operator moves on.
@@ -125,7 +130,9 @@ function renderQueue() {
   $("none").textContent = filtered()
     ? "No shipments match this search."
     : { needs: "No cases need your team right now.", active: "Relay has no open chats right now.", done: "No finished cases yet." }[tab] ||
-      "No failed deliveries yet. They appear here as soon as the TMS reports one.";
+      (pass
+        ? "No chats in this account yet. Import its failed deliveries, or start a chat through the evaluation API."
+        : "No failed deliveries yet. They appear here as soon as the TMS reports one.");
   $("pager").hidden = !offset && queue.items.length <= LIMIT;
   $("page").textContent = "Page " + (offset / LIMIT + 1);
   $("prev").disabled = !offset;
@@ -136,11 +143,14 @@ setInterval(() => {
   renderQueue(); // "waiting 4 min" becomes 5
   if (current) renderWhy();
 }, 30000);
+const refresh = () => (tab === "waiting" ? backlog.list() : live.look());
 const showTab = (view) => {
+  const back = tab === "waiting";
   tab = view;
   offset = 0;
+  if (back) renderQueue();
   follows = true;
-  live.look();
+  refresh();
 };
 $("views").onclick = (e) => {
   const view = e.target.closest("[data-view]")?.dataset.view;
@@ -151,15 +161,17 @@ $("filters").oninput = () => {
   offset = 0;
   follows = true;
   clearTimeout(typedAt);
-  typedAt = setTimeout(live.look, 220);
+  typedAt = setTimeout(refresh, 220);
 };
 $("prev").onclick = $("next").onclick = (e) => {
   offset += e.currentTarget.id === "next" ? LIMIT : -LIMIT;
   follows = true;
   $("items").scrollTop = 0;
-  live.look();
+  refresh();
 };
 $("items").onclick = (e) => {
+  const chosen = e.target.closest("[data-contact]");
+  if (chosen) return backlog.contact([chosen.dataset.contact], chosen);
   const row = e.target.closest("[data-cid]");
   if (row) open_(row.dataset.cid);
 };
@@ -176,7 +188,7 @@ $("items").onkeydown = (e) => {
 function costRow(n) {
   const e = n.cost_estimate, name = "Cost per rescued shipment", many = (x, one) => x + " " + one + (x === 1 ? "" : "s");
   if (n.cost_per_rescue_inr != null) return [name, "₹" + n.cost_per_rescue_inr, "Your actual spend, divided by deliveries the TMS confirmed. Target up to ₹10."];
-  const used = many(e.messages, "message") + " at ₹" + e.prices_inr.message + ", " + many(e.handovers, "case") + " with your team at ₹" + e.prices_inr.handover + (e.model_tokens ? ", " + many(e.model_tokens, "model token") : "") + ".";
+  const used = many(e.messages, "message") + " at ₹" + e.prices_inr.message + ", " + many(e.handovers, "case") + " with your team at ₹" + e.prices_inr.handover + (e.model_tokens ? ", " + many(e.model_tokens, "model token") : "") + (e.speech_inr ? ", ₹" + e.speech_inr + " of speech in calls" : "") + ".";
   if (e.per_rescue_inr == null) return [name, "No data yet", "Shown after the first booked delivery. Target up to ₹10."];
   return [name, "About ₹" + e.per_rescue_inr, "Estimate: " + used + " An open booking counts as 70% delivered. Target up to ₹10."];
 }
@@ -188,7 +200,9 @@ function renderNumbers(n) {
       ["Contacted", n.contacted],
       ["Replied", n.replied],
       ["Resolved", n.resolved],
-      ["Rescued", n.rescued_pct == null ? "–" : n.rescued_pct + "%", n.final_shipments ? "Delivered after a missed attempt, of " + n.final_shipments + " with a final outcome in the TMS" : "Counted once the TMS shows a delivery or a return"],
+      ["Rescued", n.rescued_pct != null ? n.rescued_pct + "%" : n.reattempts_pending_outcome ? n.reattempts_pending_outcome + " on the way" : "–",
+        n.final_shipments ? "Delivered after a missed attempt, of " + n.final_shipments + " with a final outcome in the TMS"
+          : n.reattempts_pending_outcome ? "Booked again and waiting for the courier. Shown as a percentage once the TMS reports a delivery or a return" : "Counted once the TMS shows a delivery or a return"],
       ["Median time to resolve", minutes],
       ["With your team", n.escalated],
     ]
@@ -207,11 +221,13 @@ function renderNumbers(n) {
   draw($("pilotRates"), pilot.map(([name, result, hint]) =>
     "<div><dt>" + esc(name) + "</dt><dd>" + esc(result) + "<small>" + esc(hint) + "</small></dd></div>"
   ).join(""));
-  $("subtitle").textContent =
+  $("account").hidden = !n.accounts;
+  $("source").textContent =
     ({ simulator: "Local simulator", sandbox: "TMS sandbox" }[n.tms_mode] || "Connected TMS") +
     ", times in IST" +
     (n.cost_per_rescue_inr == null ? "" : ", ₹" + n.cost_per_rescue_inr + " per rescued shipment");
   $("demo").hidden = !n.demo;
+  backlog.heard(n.feed);
   renderSafety(n);
 }
 function renderSafety(stats) {
@@ -235,6 +251,7 @@ function renderSafety(stats) {
     item(s.messages_held, "Messages held after STOP or takeover", "Automated messages not sent because the customer opted out or a person took over"),
     item(s.reminders_deferred, "Reminders held for quiet hours", "Reminders moved out of the brand's night-time quiet hours"),
     item(s.payment_data_masked, "Payment details masked", "Card numbers, CVV, OTP or PINs typed by customers, removed before storage"),
+    item(stats.calls.answered + " of " + stats.calls.made, "Calls answered", "Calls Relay made in the app, for a brand that reminds by call or for an operator"),
     item(s.resends_ignored, "Repeated messages ignored", "A customer message sent again after a lost reply was recognised and not processed twice"),
   ].join(""));
 }
@@ -316,13 +333,14 @@ function renderWhy() {
     "<strong>" + esc(d.state === "escalated" || !who ? what : who) + "</strong>" +
       (view === "needs" ? ' <span class="wait">' + waited(d.updated_at) + "</span>" : "") + (next ? "<p>" + esc(next) + "</p>" : ""),
   );
-  const first = d.desk.actions.includes(suggested[d.shipment.reason_code]) ? suggested[d.shipment.reason_code] : "reattempt";
+  const first = d.can_call ? "" : d.desk.actions.includes(suggested[d.shipment.reason_code]) ? suggested[d.shipment.reason_code] : "reattempt";
   const order = [...d.desk.actions].sort((a, b) => (b === first) - (a === first));
   const button = (kind, label, strong) =>
     '<button class="button' + (strong ? " primary" : "") + '" type="button" data-do="' + kind + '">' + label + "</button>";
   draw(
     $("solve"),
     (d.desk.recheck ? button("recheck", "Check the TMS again", true) : "") +
+      (d.can_call ? button("call", icon("i-call") + "Call customer", view === "needs") : "") +
       order.map((kind) => button(kind, solutions[kind][0], view === "needs" && kind === first)).join("") +
       (d.desk.courier ? button("courier", d.courier && !d.courier.example ? "Change delivery person" : "Assign delivery person") : "") +
       (view !== "done" ? button("done", "Mark as done") : ""),
@@ -353,7 +371,9 @@ function renderWhy() {
 function renderThread() {
   if (!current) return;
   const written = out.of(cid).map((m) => ({ ...m, actor: "agent" }));
-  const rows = lines([...current.messages, ...written], {
+  const said = (c) =>
+    ({ missed: "Call not answered", declined: "Call declined", ended: "Voice call, " + lasted(c.seconds || 0) })[c.status];
+  const rows = lines([...withCalls(current.messages, current.calls, said), ...written], {
     mine: (m) => m.actor !== "customer",
     read: current.customer.seen,
     name: (m) => ({ bot: "Relay", agent: "Team" })[m.actor],
@@ -400,7 +420,8 @@ function renderRecord() {
         .map((e) => {
           const by = e.detail.via === "app" ? "The customer chose it on the order page" : e.detail.agent && e.detail.agent !== "desk" ? "By " + e.detail.agent : "";
           const heard = e.detail.problem ? "No answer (" + e.detail.problem + "). Relay used its built-in rules." : e.detail.understood || "Not sure of the meaning";
-          const note = e.kind === "conversation.escalated" ? why(e.detail.reason)[0] : e.kind === "model.read" ? heard : by;
+          const call = [e.kind === "call.answered" && { customer: "The customer called", relay: "Relay called", desk: "Relay called for an operator" }[e.detail.by], endings[e.detail.reason], e.detail.seconds != null && lasted(e.detail.seconds)].filter(Boolean).join(", ");
+          const note = e.kind === "conversation.escalated" ? why(e.detail.reason)[0] : e.kind === "model.read" ? heard : e.kind.startsWith("call.") && call ? call : by;
           return '<li><time title="' + dayName(dateOf(e.at)) + '">' + clock(e.at) + "</time><span>" + esc(events[e.kind] || human(e.kind)) + (note ? "<small>" + esc(note) + "</small>" : "") + "</span></li>";
         })
         .join("") +
@@ -521,6 +542,7 @@ $("solve").onclick = (e) => {
   const button = e.target.closest("[data-do]"), kind = button?.dataset.do;
   if (!kind) return;
   if (kind === "recheck") act(button, "recheck", {}, ({ status }) => (status === "uncertain" ? null : outcome(status, "The TMS confirmed the change")));
+  else if (kind === "call") act(button, "call", {}, () => "Relay is calling the customer in the app.", true);
   else if (kind === "done" && !current.desk.recheck) act(button, "done", {}, () => "Marked as done.");
   else openChange(kind);
 };
@@ -629,7 +651,7 @@ $("view").onclick = async () => {
     $("inviteText").textContent = practice
       ? "Scan it with your phone and answer as the customer. The desk follows as you write."
       : "This is the customer's private link. Do not share it with anyone else.";
-    $("inApp").hidden = !practice;
+    $("inApp").hidden = !practice || !!pass;
     $("inApp").href = "/#" + encodeURIComponent(current.shipment.awb);
     openDialog($("invite"));
   } catch (e) {
@@ -728,7 +750,11 @@ function signIn(problem) {
   if (practice) {
     $("main").hidden = true;
     $("welcome").hidden = false;
-    $("setupError").textContent = "Your demo session ended. Reload to reconnect.";
+    store.removeItem("relay.account");
+    $("setupError").textContent = pass
+      ? "The pass for this TMS account has ended. Enter the key again from your own demo desk."
+      : "Your demo session ended. Reload to reconnect.";
+    if (pass) $("again").textContent = "Go to my demo desk";
     $("setupError").hidden = false;
     $("again").hidden = false;
     $("again").onclick = () => location.reload();
@@ -775,9 +801,10 @@ $("exit").onclick = async () => {
 $("bell").onclick = () => alerts.open();
 
 /* ---- Start ---- */
-$("label").textContent = practice ? "Operations desk, demo" : "Operations desk";
+$("label").textContent = !practice ? "Operations desk" : pass ? "Operations desk, your TMS account" : "Operations desk, demo";
 if (practice) {
-  if (demoAccount().fresh) setup.started = true; // nothing to look for: a new desk is empty
+  if (pass) auth = { Authorization: "Bearer " + pass };
+  else if (demoAccount().fresh) setup.started = true; // nothing to look for: a new desk is empty
   $("view").textContent = "Answer as the customer";
 }
 const asked = () => location.hash.slice(1);

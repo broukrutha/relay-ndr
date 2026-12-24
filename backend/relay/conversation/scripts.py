@@ -51,6 +51,26 @@ def fold(text: str) -> str:
     return unicodedata.normalize("NFC", text.lower())
 
 
+# Days of the month as they are spoken: "twenty sixth", "छब्बीस तारीख". One to
+# twelve stay words ("second half", "पांच बजे"); the word lists know them.
+_UNITS = ("one first", "two second", "three third", "four fourth", "five fifth", "six sixth", "seven seventh", "eight eighth", "nine ninth")
+_DAY_WORDS: dict[str, str] = {
+    "tenth": "10 th", "eleventh": "11 th", "twelfth": "12 th",
+    **{word: str(n) for n, word in enumerate("thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(), 13)},
+    "thirty": "30",
+    **{word: f"{n} th" for n, word in enumerate(
+        "thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth".split(), 13)},
+    "thirtieth": "30 th",
+    **{f"{tens} {word}": f"{base + n}{' th' if word == ordinal else ''}"
+       for tens, base, units in (("twenty", 20, _UNITS), ("thirty", 30, _UNITS[:1]))
+       for n, pair in enumerate(units, 1) for ordinal in (pair.split()[1],) for word in pair.split()},
+    **{word: str(n) for n, words in enumerate(
+        ("तेरह terah", "चौदह chaudah", "पंद्रह पन्द्रह pandrah", "सोलह solah", "सत्रह satrah", "अठारह अट्ठारह atharah", "उन्नीस unnees unnis",
+         "बीस bees", "इक्कीस ikkees ikkis", "बाईस बाइस baees bais", "तेईस तेइस teis teyis", "चौबीस chaubees chaubis", "पच्चीस पचीस pachees pachis pacchis",
+         "छब्बीस chhabbees chhabbis chabbis", "सत्ताईस सत्ताइस sattaees sattais", "अट्ठाईस अट्ठाइस अठ्ठाईस अठ्ठाइस atthaees atthais",
+         "उनतीस उन्तीस untees untis", "तीस", "इकतीस इकत्तीस ikattees ikattis"), 13) for word in words.split()},
+}
+
 _LETTER = r"[a-z\u0600-\u06ff\u0900-\u0963\u0966-\u0dff]"
 _STEPS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"(?<=\d)\s*([ap])\s?\.?\s?m\b\.?"), r" \1m"),  # 10a.m., 10 a m
@@ -75,11 +95,16 @@ _STEPS: tuple[tuple[re.Pattern[str], str], ...] = (
 )
 
 
+_DAY_NUMBER = re.compile(
+    rf"(?<!{_LETTER})({'|'.join(w.replace(' ', '[ -]') for w in sorted(_DAY_WORDS, key=len, reverse=True))})(?!{_LETTER})"
+)
+
+
 def normalise(text: str) -> str:
     """The matching form of a message (or of a word-list entry)."""
     from relay.conversation.spelling import respell
 
-    text = fold(text)
+    text = _DAY_NUMBER.sub(lambda m: _DAY_WORDS[re.sub(r"[\s-]+", " ", m[1])], fold(text))
     for pattern, replacement in _STEPS:
         text = pattern.sub(replacement, text)
     return " ".join(respell(word) for word in text.strip(" ,").split())

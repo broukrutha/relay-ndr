@@ -9,6 +9,7 @@ becomes a new row. Customer PII is encrypted before it is stored.
 from __future__ import annotations
 
 import logging
+import uuid
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -67,8 +68,7 @@ def listed(items: Any) -> list[dict[str, Any]] | None:
     return out[:20] or None
 
 
-def upsert_ndr(session: Session, vault: Vault, clock: Clock, tenant_id: str, item: dict[str, Any], source: str) -> tuple[Ndr, bool]:
-    now = clock.now()
+def _values(vault: Vault, now: datetime, tenant_id: str, item: dict[str, Any], source: str) -> dict[str, Any]:
     customer = item.get("customer") or {}
     pii = {
         "name": customer.get("name"),
@@ -77,7 +77,7 @@ def upsert_ndr(session: Session, vault: Vault, clock: Clock, tenant_id: str, ite
     }
     digits = "".join(c for c in str(pii["phone"] or "") if c.isdigit())
     identity = "phone:"+digits[-10:] if len(digits)>=10 else "awb:"+str(item["awb"])
-    values = dict(
+    return dict(
         contact_tag=vault.fingerprint(tenant_id+":"+identity),
         tenant_id=tenant_id,
         ndr_id=str(item["ndr_id"]),
@@ -98,6 +98,24 @@ def upsert_ndr(session: Session, vault: Vault, clock: Clock, tenant_id: str, ite
         first_seen_at=now,
         updated_at=now,
     )
+
+
+def insert_page(session: Session, vault: Vault, clock: Clock, tenant_id: str, items: list[dict[str, Any]], source: str) -> int:
+    """Store the NDRs of one page that are new, in one statement. The number of new ones."""
+    rows = [
+        {"id": uuid.uuid4(), **_values(vault, clock.now(), tenant_id, item, source)}
+        for item in items
+        if item.get("ndr_id") and item.get("awb")
+    ]
+    if not rows:
+        return 0
+    query = insert(Ndr).values(rows).on_conflict_do_nothing(constraint="uq_ndrs_tenant_ndr")
+    return len(session.execute(query.returning(Ndr.id)).all())
+
+
+def upsert_ndr(session: Session, vault: Vault, clock: Clock, tenant_id: str, item: dict[str, Any], source: str) -> tuple[Ndr, bool]:
+    now = clock.now()
+    values = _values(vault, now, tenant_id, item, source)
     inserted = session.execute(
         insert(Ndr).values(**values).on_conflict_do_nothing(constraint="uq_ndrs_tenant_ndr").returning(Ndr.id)
     ).scalar_one_or_none()

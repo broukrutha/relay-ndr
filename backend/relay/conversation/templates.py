@@ -646,8 +646,8 @@ def unsupported_notice(code: str) -> str:
     return _UNSUPPORTED.get(code, _UNSUPPORTED["en"])
 
 
-def render(key: str, language: str | None, as_of: date | datetime, **kwargs: object) -> str:
-    """Render template `key`. `as_of` is the IST date or, better, the IST
+def render(key: str, language: str | None, as_of: date | datetime, wording: str | None = None, **kwargs: object) -> str:
+    """Render template `key`, or another `wording` of it. `as_of` is the IST date or, better, the IST
     datetime: with a time, today is only offered while a slot is still open.
     Date-valued kwargs are formatted in the language; `slots` and `open` are lists of slot names.
     `not_on` are days the customer ruled out: they are not offered again."""
@@ -674,7 +674,7 @@ def render(key: str, language: str | None, as_of: date | datetime, **kwargs: obj
         else:
             values[name] = value
     added = pack(lang)
-    template = added.templates[key] if added else _T[key][lang]
+    template = wording or (added.templates[key] if added else _T[key][lang])
     if key.startswith("opener_") and kwargs.get("tone") == "concise" and not added:
         greeting = {"en": "Hello from ", "hi": "नमस्ते! ", "hinglish": "Namaste! ", "ta": "வணக்கம்! "}
         template = template.removeprefix(greeting.get(lang, ""))

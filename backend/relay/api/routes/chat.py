@@ -36,7 +36,7 @@ def _view(engine: Engine, cid: str) -> dict[str, Any]:
         conv = session.get(Conversation, cid)
         if conv is None:
             raise HTTPException(404)
-        return {**chat_view(session, engine, conv), **voice_options(engine, conv)}
+        return {**chat_view(session, engine, conv), **voice_options(session, engine, conv)}
 
 
 @router.get("")

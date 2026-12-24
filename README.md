@@ -41,25 +41,27 @@ Everything marked Done runs on the live link. The [evidence page](docs/evidence.
 | Item | Status | Where to see it |
 | --- | --- | --- |
 | M1 Discovery note | Done | [docs/discovery.md](docs/discovery.md), two pages |
-| M2 TMS client | Done | Retries with backoff, 30 requests a minute per key, pages, one `Idempotency-Key` per write: [`integrations/tms`](backend/relay/integrations/tms) |
+| M2 TMS client | Done | Choose **Import** on the desk: 2,000 failed deliveries arrive page by page, inside 30 requests a minute, and pages that fail are asked for again. One `Idempotency-Key` per write: [`integrations/tms`](backend/relay/integrations/tms) |
 | M3 Conversation agent | Done | The app's chat, in 14 languages. One conversation per failure reason, PIN check, landmark, switch to prepaid, read-back, one reminder |
 | M4 Write-back and timeline | Done | Re-attempt, address, prepaid, return and opt-out. Open any case on the desk: the shipment record beside the chat lists every step |
-| M5 Operations desk | Done | Live list, filters, chat, takeover, contacted, resolved, rescued %, time to resolve |
+| M5 Operations desk | Done | Live list, filters, chat, takeover, contacted, resolved, rescued %, time to resolve. Start chats from the imported list, one or 20 at a time |
 | M6 Safety | Done | Personal details hidden from models and logs, no promises of money, STOP in every language |
 | G1 Evaluation and cost | Done | 300 of 300 sample conversations. Estimated cost per rescued shipment on the desk under **Pilot targets** |
 | G2 Brand settings | Done | Tone, allowed actions, languages and reminder timing under **Brand settings** |
 | Bonus: PIN code check | Done | Before an address is offered back to the customer |
 | Bonus: Tamil and Hindi script | Done | And ten more Indian languages. Not yet reviewed by native speakers |
-| Bonus: outbound voice call | Not built | Voice notes and read-aloud work in the chat. Relay places no phone calls |
+| Bonus: outbound voice call | Done, inside the app | Relay rings the customer's open app in place of the reminder, or when the desk chooses **Call customer**. The customer speaks or types, and the same rules apply as in the chat. No phone line is connected |
 
 ## Test logins
 
-| Page | Login |
+**No password, token or sign-up is needed.** Open the link and start.
+
+| Page | What you need |
 | --- | --- |
-| [Customer app](https://relay-ndr.vercel.app/) | None. Your browser gets its own demo account |
-| [Operations desk](https://relay-ndr.vercel.app/desk) | None. It shows the shipments of the same browser |
+| [Customer app](https://relay-ndr.vercel.app/) | Nothing. Your browser gets its own demo account |
+| [Operations desk](https://relay-ndr.vercel.app/desk) | Nothing. It shows the shipments of the same browser |
 | `POST /api/eval/*` | Your own TMS sandbox key, in the request body |
-| [Staff desk](https://relay-ndr.vercel.app/ops?staff=1) | For operators of real shipments. It needs an access token, which is not published. It is the same desk |
+| Optional: the desk for those evaluator chats | **Open your TMS account** on the desk, with the same key. The chats appear there live, with their timeline and figures |
 
 ### Try it in three minutes
 
@@ -67,7 +69,9 @@ Everything marked Done runs on the live link. The [evidence page](docs/evidence.
 2. Choose **Add a test order** for another reason, such as an address problem, cash not ready or a refusal.
 3. Choose **Chat with us** and write as a customer would: `kal nahi, parso shaam ko`. A change agreed in the chat shows on the order page behind it.
 4. Open the **Operations desk** in a second window. Take over, reply, or choose **Reschedule**, and watch the customer's side update.
-5. Write `STOP` as the customer. Relay sends nothing more.
+5. With the chat still open, choose **Call customer** on the desk. The app rings. Answer and say when you will be at home. Allow the microphone, or choose **Type instead**.
+6. Choose **Import** on the desk. All 2,000 take a little over a minute, because the TMS allows 30 requests a minute. Then choose **View** and contact customers from the list. They are sandbox customers, so nobody gets a message.
+7. Write `STOP` as the customer. Relay sends nothing more.
 
 Use fictional details only. The [runbook](docs/runbook.md) has a full demo script and the walk-through of a wrong booking.
 
@@ -117,7 +121,7 @@ flowchart TD
     E --> F
     F -->|Customer says yes| G["One write with a stored key"]
     G --> H["Result on the shipment timeline"]
-    B -->|No reply| I["One reminder"]
+    B -->|No reply| I["One reminder, as a message or a call"]
     I -->|Still silent| J["Operations desk"]
 ```
 
@@ -141,7 +145,7 @@ A booking is only a promise to try again. The desk counts a shipment as rescued 
 | --- | --- | --- |
 | Customer chat | Sarvam 105B | Choose a meaning for a message the rules cannot read. It never confirms a change and never writes a reply |
 | Desk, **Ask Relay** | GPT-OSS 20B on Groq | Choose one of seven reports. It sees no desk records |
-| Private chats, off by default | Sarvam `saaras:v4`, `bulbul:v3` | Voice notes to text, replies read aloud |
+| Voice calls in the app, and voice notes in private chats | Sarvam `saaras:v4`, `bulbul:v3` | Speech to text, and Relay's own sentences read aloud. It decides nothing. Addresses are typed, never spoken |
 
 **In building it.** AI coding assistants wrote most of the code, tests and documentation. The author set the direction, tried the versions on a phone, decided what had to change, and merged it.
 
@@ -150,7 +154,7 @@ A booking is only a promise to try again. The desk counts a shipment as rescued 
 | 21 Dec | Reading the brief and the sample data with local scripts, the TMS client, write-back, first conversation engine, deployment |
 | 22 Dec | Fourteen languages, random-conversation testing, desk actions, checks against the live TMS sandbox |
 | 23 Dec | Everyday messages, live updates, notifications, the Sarvam reading. ChatGPT Codex reviewed the brief against the repository and added speech privacy guards, outcome tracking, the no-login demo and the desk Copilot |
-| 24 Dec | The customer app, the current design, playing 32 customers through the evaluator routes, cost per rescued shipment |
+| 24 Dec | The customer app, the current design, playing 32 customers through the evaluator routes, cost per rescued shipment, voice calls in the app, the import of the TMS feed |
 
 **What the AI got wrong, and how it was found**
 

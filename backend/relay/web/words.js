@@ -57,6 +57,13 @@ const events = {
   "conversation.closed": "Marked as done by an operator",
   "conversation.opted_out": "Customer opted out",
   "agent.replied": "Operator replied",
+  "call.ringing": "Relay rang the customer in the app",
+  "call.answered": "Voice call started",
+  "call.ended": "Voice call ended",
+  "call.missed": "Call not answered",
+  "call.declined": "Customer declined the call",
+  "call.cancelled": "Ringing stopped",
+  "call.speech_down": "The speech service did not answer, so the phone's own voice was used",
   "customer.note": "Note for the delivery person",
   "customer.silent": "No reply from the customer",
   "language.switched": "Customer changed language",
@@ -72,6 +79,20 @@ const events = {
   "shipment.rto_confirmed": "Returning to the seller",
   "shipment.returned": "Returned to the seller",
   "shipment.cancelled": "Cancelled in the TMS",
+};
+/* Why a voice call ended. */
+const endings = {
+  hung_up: "The customer hung up",
+  finished: "Everything was settled",
+  stop: "The customer opted out",
+  takeover: "An operator took over",
+  handed_over: "Passed to the team",
+  silence: "The customer went quiet",
+  lost: "The connection was lost",
+  time: "The time limit was reached",
+  closed: "An operator finished the case",
+  wrote: "The customer wrote instead",
+  not_shown: "No open device showed it, so Relay sent the reminder message",
 };
 const kinds = { reattempt: "New attempt", address: "Address change", prepaid: "Switch to prepaid", rto: "Return", opt_out: "Opt-out" };
 const human = (s) =>
@@ -98,7 +119,7 @@ const whys = {
   requested_agent: ["The customer asked for a person", "Reply below, or make the change for them."],
   complaint: ["The customer has a complaint", "Read what happened and reply below."],
   not_understood: ["Relay could not understand the customer", "Read the last message, then reply or make the change."],
-  no_reply: ["No reply after one reminder", "Relay will not write again. Reach the customer another way, or mark this as done."],
+  no_reply: ["No reply after one reminder", "Relay sends no second reminder. Let it call the customer, make the change for them, or mark this as done."],
   brand_policy: ["Brand settings send this change to your team", "If the request is fine, make the change here."],
   change_after_booking: ["The customer wants to change a booked delivery", "Change the date in the TMS, tell the customer, then mark this as done."],
   duplicate_write_blocked: ["A change is already recorded for this shipment", "Check the shipment record, then reply."],
@@ -121,6 +142,8 @@ const asking = { address: "Relay is asking for the address", prepaid: "Relay is 
 const tabOf = (r) => r.view || r.desk?.view;
 /* One sentence that says where any case stands, and one that says what to do. */
 function standing(r) {
+  if (r.call === "ringing") return ["Relay is calling the customer", "It rings in the Dellivery app. If nobody answers, the case comes back to you."];
+  if (r.call === "live") return ["The customer is on a call with Relay", "What both say appears below. Taking over ends the call."];
   if (tabOf(r) === "needs") {
     if (r.opted_out) return ["The TMS did not record this customer's opt-out", "Record it in the TMS, then mark this as done."];
     if (r.state === "escalated") return why(r.escalation_reason);

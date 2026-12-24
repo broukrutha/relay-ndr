@@ -20,15 +20,27 @@ const guest = inside && (() => {
 const leave = () => parent.postMessage("relay:close", "*");
 $("leave").hidden = !inside;
 $("leave").onclick = leave;
+/* While its sheet is closed the chat rests: no call, no connection, nothing counts as read. */
+addEventListener("message", ({ source, data }) => {
+  if (!inside || source !== parent || !key) return;
+  if (data === "relay:closed" && live.running) {
+    dialer.hangUp();
+    voice.cancel();
+    playing?.stop();
+    gone();
+    live.stop();
+  } else if (data === "relay:opened" && !live.running && $("nothing").hidden) live.start();
+});
 
 /* ---- The page is written in the language of the conversation ---- */
 let written = "en";
 function write(code) {
   if (code === written) return;
   written = code;
-  speakIn(code, ["chat", "nothing", "alerts", "toast"]);
+  speakIn(code, ["chat", "nothing", "alerts", "ring", "toast"]);
   store.setItem("relay.language." + cid, code);
   hint();
+  dialer.panel();
 }
 
 $("alertsTitle").dataset.t = "get_updates";
@@ -86,6 +98,7 @@ function show(next) {
   parcel();
   thread();
   controls();
+  dialer.look();
   const news = chat.messages.filter((m) => m.actor !== "customer" && m.id > answered);
   answered = Math.max(answered, lastId(chat));
   if (before && news.length) {
@@ -164,13 +177,14 @@ $("language").onchange = async () => {
 function thread() {
   const written = out.of(cid).map((m) => ({ ...m, actor: "customer", voice: m.dictated }));
   const newest = chat.messages.filter((m) => m.actor !== "customer").at(-1);
-  const rows = lines([...chat.messages, ...written], {
+  const said = (c) => (c.status === "missed" && !c.reason ? t("call_missed") : c.status === "ended" ? t("call_done", { time: lasted(c.seconds || 0) }) : "");
+  const rows = lines([...withCalls(chat.messages, chat.calls, said), ...written], {
     mine: (m) => m.actor === "customer",
     read: chat.read,
     name: (m) => (m.actor === "agent" ? t("status_team") : ""),
     lang: byCode[chat.language]?.locale || "en-IN",
     more: (m) =>
-      m === newest && canPlay(m)
+      m === newest && !dialer.live && canPlay(m)
         ? '<button class="quiet" type="button" data-listen>' + icon(playing ? "i-stop" : "i-listen") + t(playing ? "stop" : "listen") + "</button>"
         : "",
   });
@@ -178,20 +192,22 @@ function thread() {
   writing();
 }
 function controls() {
-  const stopped = chat.opted_out;
-  for (const id of ["hint", "language"]) $(id).hidden = stopped;
+  const stopped = chat.opted_out, calling = dialer.live;
+  for (const id of ["hint", "language"]) $(id).hidden = stopped || calling;
+  $("dial").hidden = calling || !chat.can_call || !canCall();
+  $("call").hidden = !calling;
   $("bell").hidden = stopped || guest;
   if (document.activeElement !== $("language")) $("language").value = chat.language;
   $("closed").hidden = !stopped;
   if (stopped) voice.cancel();
-  $("composer").hidden = stopped || voice.busy;
-  $("mic").hidden = !voice.offered();
+  $("composer").hidden = stopped || voice.busy || (calling && !dialer.typing);
+  $("mic").hidden = calling || !voice.offered();
   const offered = stopped || out.of(cid).length ? [] : chat.choices;
   if (draw($("choices"), offered.map((c) => '<button class="choice" type="button" data-text="' + esc(c.text) + '">' + esc(c.label) + "</button>").join("")))
     [...$("choices").children].forEach((el, i) => enter(el, {}, { delay: 80 + i * 40 }));
   $("choices").hidden = !offered.length;
   const useful = chat.waiting_for_team || chat.human_takeover || ["booked", "confirming"].includes(chat.delivery.state);
-  $("nudge").hidden = stopped || guest || !useful || alerts.on || store.getItem("relay.nudge." + cid) === "no" || (!pushWorks && !onIphone);
+  $("nudge").hidden = stopped || calling || guest || !useful || alerts.on || store.getItem("relay.nudge." + cid) === "no" || (!pushWorks && !onIphone);
 }
 
 /* ---- Writing ---- */
@@ -199,6 +215,7 @@ function send(text, spoken = false) {
   text = text.trim();
   if (!text || !chat || chat.opted_out) return;
   playing?.stop();
+  if (dialer.live) return dialer.say(text);
   out.add(cid, text, { dictated: spoken });
 }
 $("stream").onclick = (e) => {
@@ -351,6 +368,8 @@ $("spoken").onchange = () => {
 };
 $("recorderDone").onclick = () => voice.busy?.stop();
 $("recorderCancel").onclick = () => voice.cancel();
+
+$("dial").onclick = () => dialer.start();
 
 /* ---- Updates ---- */
 $("bell").onclick = $("nudgeYes").onclick = () => alerts.open();

@@ -24,8 +24,9 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from relay.conversation import consent, intents, languages, model, questions, templates
+from relay.conversation import consent, intents, languages, model, questions, spoken, templates
 from relay.conversation.address import address_fields
+from relay.conversation.calls import Calls
 from relay.conversation.nlu import Parsed, parse
 from relay.conversation.policy import SLOTS, check_booking, eligible_dates, open_slots
 from relay.conversation.scripts import normalise
@@ -187,7 +188,9 @@ class Engine:
         self.settings = settings
         self.tms_for_tenant = tms_for_tenant
         self.alerts = Alerts(sf, vault, clock, settings)
+        self.calls = Calls(self)
         self.model_transport: httpx.BaseTransport | None = None  # tests put a stand-in here
+        self.speech_transport: httpx.BaseTransport | None = None  # and here
         self.runner = ActionRunner(
             sf,
             clock,
@@ -232,6 +235,9 @@ class Engine:
             # A duplicate start may arrive after a STOP or a desk takeover.
             conv = session.get(Conversation, conv_id, with_for_update=True)
             assert conv is not None
+            if channel == "eval" and conv.channel == "demo":
+                # Started from the desk of this account; whoever holds its TMS key may play the customer.
+                conv.channel = channel
             if not self._can_message(conv):
                 return conv_id, []
             first = session.scalars(
@@ -402,6 +408,9 @@ class Engine:
             ndr = session.get(Ndr, conv.ndr_pk)
             assert ndr is not None
             now = self.clock.now()
+            call = self.calls.open(session, conv.id)
+            if call and call.status == "ringing":
+                self.calls.stop(session, conv, "wrote")  # they answered in the chat
             # Payment secrets are masked before the text is stored, parsed or
             # shown on the desk; the turn then gets a safety notice only.
             text, payment_data = mask_payment_data(text)
@@ -1370,6 +1379,7 @@ class Engine:
         """STOP: suppress first, then cancel unsent writes, then record the opt-out in the TMS."""
         ctx = self._ctx(conv)
         now = self.clock.now()
+        self.calls.stop(session, conv, "stop")
         if ndr.contact_tag:
             others = session.scalars(
                 select(Conversation)
@@ -1380,6 +1390,7 @@ class Engine:
             for other in others:
                 other.opted_out = True
                 other.followup_due_at = None
+                self.calls.stop(session, other, "stop")
                 if other.state != "resolved":
                     other.state = "opted_out"
                 audit.record(
@@ -1602,6 +1613,9 @@ class Engine:
         if not self._can_message(conv) or conv.state not in ACTIVE_STATES:
             conv.followup_due_at = None
             return None
+        if timer and self.calls.open(session, conv.id):
+            conv.followup_due_at = now + timedelta(minutes=1)  # they are talking
+            return None
         conv.updated_at = now
         if conv.reminder_count:
             conv.followup_due_at = None
@@ -1609,10 +1623,13 @@ class Engine:
             return None
         if timer:
             ndr = session.get(Ndr, conv.ndr_pk)
-            resume = outside_quiet_hours(now, self.brand_policy(session, conv.tenant_id, ndr.brand if ndr else None))
+            policy = self.brand_policy(session, conv.tenant_id, ndr.brand if ndr else None)
+            resume = outside_quiet_hours(now, policy)
             if resume > now:
                 conv.followup_due_at = resume
                 audit.record(session, self.clock, kind="message.deferred", reason="quiet_hours", **self._ctx(conv))
+                return None
+            if self.calls.instead_of_reminder(session, conv, policy):
                 return None
         if conv.state == "awaiting_confirmation" and conv.proposal_date and conv.proposal_slot:
             text = self._say(session, conv, "reminder_proposal", date=conv.proposal_date, slot=conv.proposal_slot)
@@ -1680,12 +1697,13 @@ class Engine:
             )
 
     def maintain(self, *, max_actions: int = 20, budget_s: float | None = None) -> dict[str, int]:
-        """One maintenance pass: silence follow-ups (database only), then due
+        """One maintenance pass: unanswered calls, silence follow-ups (database only), then due
         writes (retries, reconciliation, verification) until `max_actions` or
         the time budget runs out, then due notifications. Safe to run
         concurrently: claims use leases."""
         end = self.clock.now() + timedelta(seconds=budget_s) if budget_s is not None else None
         followups = self.followups()
+        self.calls.expire()
         actions = 0
         while actions < max_actions and (end is None or self.clock.now() < end):
             if self.runner.run_once() is None:
@@ -1717,6 +1735,8 @@ class Engine:
             conv = session.get(Conversation, conversation_id, with_for_update=True)
             if conv is None:
                 raise ConversationNotFound(conversation_id)
+            if active:
+                self.calls.stop(session, conv, "takeover")
             conv.human_takeover = active
             conv.followup_due_at = None
             conv.updated_at = self.clock.now()
@@ -1807,10 +1827,14 @@ class Engine:
         """In the same message, `lead` is said first (an answer, then the open
         question) and `then` last (what was done, then the next question)."""
         now = self.clock.now()
+        aloud = None
         if text is None:
             not_on = (conv.draft or {}).get("not_on", ())
             parts = [(k, {"not_on": not_on, **values}) for k, values in (*lead, (key, kwargs), *then)]
             text = " ".join(templates.render(k, conv.language, ist_now(self.clock), **values) for k, values in parts)
+            call = self.calls.open(session, conv.id)
+            if call and call.status == "live":
+                aloud = spoken.reply(parts, conv.language, ist_now(self.clock))
         message = Message(
             conversation_id=conv.id,
             actor="bot",
@@ -1820,6 +1844,7 @@ class Engine:
             action_id=action_id,
             channel=conv.channel,
             created_at=now,
+            spoken=aloud,
         )
         session.add(message)
         self.alerts.message_sent(session, conv, message)

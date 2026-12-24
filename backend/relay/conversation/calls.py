@@ -1,0 +1,435 @@
+"""Voice calls: when Relay may ring, and what happens in a call.
+
+A call is the conversation, spoken. What the customer says goes through the
+same engine as a typed message, so the same rules decide: one exact yes before
+a change, STOP at any time, nothing said until the TMS confirms it.
+
+A ring takes the place of the one reminder, it never comes on top of it:
+
+- answered: Relay asks its open question aloud;
+- not answered: the case goes to the desk after the usual wait;
+- never shown, because the app was not open: the reminder message is sent instead.
+
+Nobody is rung after STOP, while a person has the case, at night or in the
+brand's quiet hours, or more than twice in a day.
+"""
+
+from __future__ import annotations
+
+import secrets
+from dataclasses import dataclass, field
+from datetime import timedelta
+from typing import TYPE_CHECKING, Any
+
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session
+
+from relay.conversation import spoken
+from relay.conversation.nlu import parse
+from relay.core import audit
+from relay.core.clock import IST, ist_now
+from relay.db.models import BrandSetting, Call, Conversation, Message, Ndr
+from relay.integrations.tms.status import is_terminal
+
+if TYPE_CHECKING:
+    from relay.conversation.engine import Engine
+
+RING = timedelta(seconds=45)
+LOST = timedelta(seconds=75)  # an open page gives a sign of life every 25 s
+LONGEST = timedelta(minutes=6)
+MAX_TURNS = 16
+RINGS_A_DAY = 2
+CALLING_HOURS = (9, 21)  # IST
+VOICED_FOR_A_DEMO = 10  # calls in 24 hours for one demo account
+OPEN = ("ringing", "live")
+ASKING = ("opened", "collecting", "awaiting_confirmation")
+# Cases with the team that a call may still settle. Whoever asked for a person gets a person.
+MAY_CALL_AGAIN = ("no_reply", "not_understood", "asked_again")
+WHY_NOT = {
+    "stop": "The customer wrote STOP, so Relay will not call.",
+    "finished": "Nothing is open on this delivery, so there is no reason to call.",
+    "person": "This customer needs a person. Relay does not call them.",
+    "language": "The brand's settings leave this language to your team.",
+    "busy": "A call is already going on.",
+    "enough": "Relay has already called this customer twice today.",
+    "hours": "Relay calls customers between 9 am and 9 pm only.",
+}
+
+
+class NoCall(Exception):
+    """The call cannot be made or has ended."""
+
+    def __init__(self, code: str):
+        super().__init__(WHY_NOT.get(code, "This call has ended."))
+        self.code = code
+
+
+@dataclass
+class Said:
+    """What Relay says now, and what the page does after it: listen, let the
+    customer type, wait for the TMS, or end the call."""
+
+    lines: list[str] = field(default_factory=list)
+    then: str = "listen"  # listen | type | wait | end
+
+
+def view(call: Call) -> dict[str, Any]:
+    lasted = (call.ended_at - call.answered_at).total_seconds() if call.answered_at and call.ended_at else None
+    return {
+        "id": call.id,
+        "by": call.by,
+        "status": call.status,
+        "reason": call.reason,
+        "voiced": call.voiced,
+        "at": (call.ended_at or call.rang_at).isoformat(),  # where it stands between the messages
+        "seconds": round(lasted) if lasted is not None else None,
+    }
+
+
+class Calls:
+    def __init__(self, engine: Engine):
+        self.engine = engine
+        self.clock = engine.clock
+
+    # -- reading ----------------------------------------------------------------
+    @staticmethod
+    def open(session: Session, conversation_id: str) -> Call | None:
+        return session.scalars(select(Call).where(Call.conversation_id == conversation_id, Call.status.in_(OPEN))).first()
+
+    @staticmethod
+    def of(session: Session, conversation_id: str) -> list[Call]:
+        return list(session.scalars(select(Call).where(Call.conversation_id == conversation_id).order_by(Call.rang_at, Call.id)))
+
+    def why_not(self, session: Session, conv: Conversation, ndr: Ndr, by: str) -> str | None:
+        """What stands against a call now, or None. `by`: customer, relay or desk."""
+        if conv.opted_out or conv.channel == "eval":
+            return "stop"
+        if is_terminal(ndr.tms_status) or conv.state == "closed":
+            return "finished"
+        again = by == "desk" and conv.state == "escalated" and conv.escalation_reason in MAY_CALL_AGAIN
+        if (conv.human_takeover and by != "desk") or (conv.state == "escalated" and not again):
+            return "person"
+        if by == "customer":
+            return None
+        if conv.state not in ASKING and not again:
+            return "finished"
+        policy = self.engine.brand_policy(session, conv.tenant_id, ndr.brand)
+        if policy and policy.languages and conv.language not in policy.languages:
+            return "language"
+        if self.open(session, conv.id):
+            return "busy"
+        now = self.clock.now()
+        rings = select(func.count()).where(
+            Call.conversation_id == conv.id, Call.by != "customer", Call.rang_at > now - timedelta(days=1)
+        )
+        if session.scalar(rings) >= RINGS_A_DAY:
+            return "enough"
+        if conv.channel != "demo" and not CALLING_HOURS[0] <= now.astimezone(IST).hour < CALLING_HOURS[1]:
+            return "hours"
+        return None
+
+    # -- ringing ------------------------------------------------------------------
+    def instead_of_reminder(self, session: Session, conv: Conversation, policy: BrandSetting | None) -> bool:
+        """The brand chose a call for customers who do not reply."""
+        if policy is None or not policy.voice_enabled:
+            return False
+        ndr = session.get(Ndr, conv.ndr_pk)
+        assert ndr is not None
+        if self.why_not(session, conv, ndr, "relay"):
+            return False
+        self._ring(session, conv, "relay")
+        return True
+
+    def ring(self, conversation_id: str, agent: str) -> None:
+        """An operator lets Relay call. A case that is with the team goes back to Relay first."""
+        with self.engine.sf.begin() as session:
+            conv, ndr = self._case(session, conversation_id)
+            why = self.why_not(session, conv, ndr, "desk")
+            if why:
+                raise NoCall(why)
+            if conv.human_takeover or conv.state == "escalated":
+                conv.human_takeover = False
+                self.engine._resume(session, conv)
+                audit.record(session, self.clock, kind="conversation.released", actor="agent", agent=agent, **self._ctx(conv))
+            if conv.state not in ASKING:  # a change is still waiting for a person to check it
+                raise NoCall("finished")
+            self._ring(session, conv, "desk", agent=agent)
+
+    def _ring(self, session: Session, conv: Conversation, by: str, **detail: Any) -> None:
+        now = self.clock.now()
+        conv.followup_due_at = None  # the call has its own clock
+        conv.updated_at = now
+        call = self._new(conv, by, status="ringing")
+        session.add(call)
+        session.flush()
+        audit.record(session, self.clock, kind="call.ringing", actor="agent" if by == "desk" else "bot", **detail, **self._ctx(conv))
+        self.engine.alerts.calling(session, conv)
+
+    def _new(self, conv: Conversation, by: str, **values: Any) -> Call:
+        return Call(
+            id="call_" + secrets.token_urlsafe(18), tenant_id=conv.tenant_id, conversation_id=conv.id, by=by,
+            rang_at=self.clock.now(), voiced=False, said_id=0, turns=0, silent=0, closing=False, **values,
+        )
+
+    def received(self, conversation_id: str, call_id: str) -> None:
+        """The customer's page shows the ring."""
+        with self.engine.sf.begin() as session:
+            call = session.get(Call, call_id, with_for_update=True)
+            if call and call.conversation_id == conversation_id and call.status == "ringing" and not call.received_at:
+                call.received_at = self.clock.now()
+
+    def decline(self, conversation_id: str, call_id: str) -> None:
+        with self.engine.sf.begin() as session:
+            conv, _ = self._case(session, conversation_id)
+            call = self._mine(session, conv, call_id)
+            if call.status == "ringing":
+                self._close(session, conv, call, "declined")
+                self._unanswered(session, conv)
+
+    def _unanswered(self, session: Session, conv: Conversation) -> None:
+        """The ring was the one reminder. Whoever had one already goes to the desk."""
+        if conv.state not in ASKING or not self.engine._can_message(conv):
+            return
+        if conv.reminder_count:
+            self.engine._escalate(session, conv, "no_reply")
+            return
+        conv.reminder_count = 1
+        conv.followup_due_at = self.clock.now() + timedelta(minutes=self.engine.settings.escalate_after_minutes)
+
+    # -- in the call ----------------------------------------------------------------
+    def start(self, conversation_id: str, *, speech: bool) -> tuple[str, Said]:
+        """The customer calls."""
+        with self.engine.sf.begin() as session:
+            conv, ndr = self._case(session, conversation_id)
+            why = self.why_not(session, conv, ndr, "customer")
+            if why:
+                raise NoCall(why)
+            call = self.open(session, conv.id)
+            if call and call.status == "live":  # left open by a page that is gone
+                self._close(session, conv, call, "ended", "lost")
+                session.flush()
+                call = None
+            if call is None:
+                call = self._new(conv, "customer", status="ringing")
+                session.add(call)
+                session.flush()
+            return call.id, self._begin(session, conv, ndr, call, speech)
+
+    def answer(self, conversation_id: str, call_id: str, *, speech: bool) -> Said:
+        with self.engine.sf.begin() as session:
+            conv, ndr = self._case(session, conversation_id)
+            call = self._mine(session, conv, call_id)
+            if call.status != "ringing" or not self.engine._can_message(conv):
+                raise NoCall("over")
+            return self._begin(session, conv, ndr, call, speech)
+
+    def _begin(self, session: Session, conv: Conversation, ndr: Ndr, call: Call, speech: bool) -> Said:
+        now = self.clock.now()
+        call.status, call.answered_at, call.alive_at = "live", now, now
+        call.voiced = speech and self.speech_left(session, conv)
+        call.said_id = session.scalar(select(func.max(Message.id)).where(Message.conversation_id == conv.id)) or 0
+        if call.by != "customer":
+            conv.reminder_count = 1
+        session.flush()  # from here on, messages also get their spoken form
+        audit.record(session, self.clock, kind="call.answered", actor="customer", by=call.by, **self._ctx(conv))
+        policy = self.engine.brand_policy(session, conv.tenant_id, ndr.brand)
+        brand = (policy.display_name if policy else None) or ndr.brand or "Dellivery"
+        lines = [spoken.line("hello", conv.language, brand=brand)]
+        if conv.state in ASKING:
+            if call.by != "customer":
+                lines.append(spoken.line("missed", conv.language))
+            key, values, _ = self.engine._open_question(session, conv)
+            self.engine._say(session, conv, key, **values)
+            self.engine._schedule_followup(session, conv, ndr, now)
+        elif conv.state == "resolved" and conv.workflow in (None, "reattempt") and conv.proposal_date:
+            booked = ("already_booked", {"date": conv.proposal_date, "slot": conv.proposal_slot})
+            lines.append(spoken.reply([booked], conv.language, ist_now(self.clock)))
+        said = self._next(session, conv, call)
+        return Said(lines + said.lines, said.then)
+
+    def turn(self, conversation_id: str, call_id: str, text: str, *, ref: str | None = None, typed: bool = False) -> Said:
+        """What the customer said, or "" when nothing was heard."""
+        with self.engine.sf.begin() as session:
+            conv, _ = self._case(session, conversation_id)
+            call = self._mine(session, conv, call_id)
+            if call.status != "live":
+                raise NoCall("over")
+            call.alive_at = self.clock.now()
+            if not text.strip():
+                return self._silence(session, conv, call)
+            call.turns += 1
+            call.silent = 0
+            if call.closing and self._nothing_more(conv, text):
+                self._close(session, conv, call, "ended", "finished")
+                return Said([spoken.line("bye", conv.language)], "end")
+        self.engine.handle_customer_message(
+            conversation_id, text, channel="chat" if typed else "voice", ref=ref, wait_s=self.engine.settings.chat_write_deadline_s
+        )
+        return self.more(conversation_id, call_id)
+
+    def more(self, conversation_id: str, call_id: str) -> Said:
+        """Whatever has been written since the last time, and what comes next."""
+        with self.engine.sf.begin() as session:
+            conv, _ = self._case(session, conversation_id)
+            call = self._mine(session, conv, call_id)
+            if call.answered_at is None:
+                raise NoCall("over")
+            return self._next(session, conv, call)
+
+    def _next(self, session: Session, conv: Conversation, call: Call) -> Said:
+        lines = self._unsaid(session, conv, call)
+        if call.status != "live":  # STOP, or a person took over
+            return Said([*lines, spoken.line("bye", conv.language)], "end")
+        call.alive_at = self.clock.now()
+        if conv.opted_out or conv.human_takeover or conv.state in ("escalated", "closed"):
+            self._close(session, conv, call, "ended", "handed_over" if conv.state == "escalated" else "finished")
+            return Said([*lines, spoken.line("bye", conv.language)], "end")
+        if call.turns >= MAX_TURNS or call.answered_at < self.clock.now() - LONGEST:
+            self._close(session, conv, call, "ended", "time")
+            return Said([*lines, spoken.line("later", conv.language)], "end")
+        if conv.state == "booking":
+            return Said(lines, "wait")
+        if conv.state == "resolved" and not (conv.draft or {}).get("time_next"):
+            if not call.closing:
+                call.closing = True
+                lines.append(spoken.line("else", conv.language))
+        elif self.private(conv):
+            return Said(lines, "type")
+        return Said(lines, "listen")
+
+    def _unsaid(self, session: Session, conv: Conversation, call: Call) -> list[str]:
+        rows = session.scalars(
+            select(Message).where(Message.conversation_id == conv.id, Message.id > call.said_id, Message.actor == "bot").order_by(Message.id)
+        ).all()
+        if rows:
+            call.said_id = rows[-1].id
+        return [m.spoken or spoken.line("screen", conv.language) for m in rows]
+
+    def _silence(self, session: Session, conv: Conversation, call: Call) -> Said:
+        """Nothing was heard: ask once more, then say goodbye."""
+        lines = self._unsaid(session, conv, call)
+        if conv.state not in ASKING and not (conv.draft or {}).get("time_next"):
+            self._close(session, conv, call, "ended", "finished")
+            return Said([*lines, spoken.line("later" if conv.state == "booking" else "bye", conv.language)], "end")
+        call.silent += 1
+        if call.silent > 1:
+            self._close(session, conv, call, "ended", "silence")
+            return Said([spoken.line("later", conv.language)], "end")
+        asked = session.scalars(
+            select(Message.spoken).where(Message.conversation_id == conv.id, Message.actor == "bot", Message.spoken.is_not(None))
+            .order_by(Message.id.desc()).limit(1)
+        ).first()
+        return Said([spoken.line("silent", conv.language), *([asked] if asked else [])], "type" if self.private(conv) else "listen")
+
+    def _nothing_more(self, conv: Conversation, text: str) -> bool:
+        """"No", "no, thanks" or "okay" to "Is there anything else?"."""
+        said = parse(text, ist_now(self.clock), conv.language)
+        if said.stop or said.has_fields or said.changes or said.refuses or said.other_time or said.message is None:
+            return False
+        words = said.message.words
+        return len(words) <= 6 and (said.no or said.yes or said.message.has("thanks")) and "?" not in text
+
+    @staticmethod
+    def private(conv: Conversation) -> bool:
+        """An address is being given or read back. No microphone, no speech service."""
+        return conv.workflow == "address" and conv.state in ASKING
+
+    def without_speech_service(self, conversation_id: str, call_id: str) -> None:
+        """The service does not answer: the rest of the call uses the browser's own speech."""
+        with self.engine.sf.begin() as session:
+            call = session.get(Call, call_id, with_for_update=True)
+            if call and call.conversation_id == conversation_id and call.voiced:
+                call.voiced = False
+                audit.record(
+                    session, self.clock, tenant_id=call.tenant_id, conversation_id=conversation_id, kind="call.speech_down"
+                )
+
+    def alive(self, conversation_id: str, call_id: str) -> None:
+        with self.engine.sf.begin() as session:
+            call = session.get(Call, call_id, with_for_update=True)
+            if call and call.conversation_id == conversation_id and call.status == "live":
+                call.alive_at = self.clock.now()
+
+    def hang_up(self, conversation_id: str, call_id: str) -> None:
+        with self.engine.sf.begin() as session:
+            conv, _ = self._case(session, conversation_id)
+            call = self._mine(session, conv, call_id)
+            if call.status == "live":
+                self._close(session, conv, call, "ended", "hung_up")
+
+    # -- ending -----------------------------------------------------------------------
+    def stop(self, session: Session, conv: Conversation, reason: str) -> None:
+        """Something else ended the call: STOP, a person, or a typed answer."""
+        call = self.open(session, conv.id)
+        if call is None:
+            return
+        if reason == "wrote" and call.by != "customer":
+            conv.reminder_count = 1  # the ring did its work
+        self._close(session, conv, call, "cancelled" if call.status == "ringing" else "ended", reason)
+
+    def _close(self, session: Session, conv: Conversation, call: Call, status: str, reason: str | None = None) -> None:
+        now = self.clock.now()
+        call.status, call.reason, call.ended_at = status, reason, now
+        conv.updated_at = now
+        detail: dict[str, Any] = {"by": call.by, "reason": reason}
+        if call.answered_at:
+            detail |= {"seconds": round((now - call.answered_at).total_seconds()), "turns": call.turns}
+        audit.record(session, self.clock, kind=f"call.{status}", actor="customer" if status == "declined" else "system", **detail, **self._ctx(conv))
+
+    def expire(self, limit: int = 20) -> int:
+        """Rings nobody answered, and calls whose page is gone."""
+        now = self.clock.now()
+        with self.engine.sf() as session:
+            due = session.execute(
+                select(Call.id, Call.conversation_id)
+                .where(or_(
+                    (Call.status == "ringing") & (Call.rang_at <= now - RING),
+                    (Call.status == "live") & (Call.alive_at <= now - LOST),
+                ))
+                .order_by(Call.rang_at).limit(limit)
+            ).all()
+        for call_id, conversation_id in due:
+            with self.engine.sf.begin() as session:
+                conv, _ = self._case(session, conversation_id)
+                call = session.get(Call, call_id, populate_existing=True)
+                if call is None or call.status not in OPEN:
+                    continue
+                if call.status == "live":
+                    if call.alive_at <= now - LOST:
+                        self._close(session, conv, call, "ended", "lost")
+                    continue
+                shown = call.received_at is not None
+                self._close(session, conv, call, "missed", None if shown else "not_shown")
+                if shown:
+                    self._unanswered(session, conv)
+                else:  # no device rang: that was no reminder
+                    self.engine._handle_silence(session, conv, now)
+        return len(due)
+
+    # -- helpers ---------------------------------------------------------------------
+    def speech_left(self, session: Session, conv: Conversation) -> bool:
+        """The speech service is paid for: a limit for all calls, and one for each demo account."""
+        voiced = select(func.count()).where(Call.voiced, Call.rang_at > self.clock.now() - timedelta(days=1))
+        if session.scalar(voiced) >= self.engine.settings.call_daily_limit:
+            return False
+        return conv.channel != "demo" or session.scalar(voiced.where(Call.tenant_id == conv.tenant_id)) < VOICED_FOR_A_DEMO
+
+    @staticmethod
+    def _case(session: Session, conversation_id: str) -> tuple[Conversation, Ndr]:
+        """The conversation is always locked first, as in every other turn."""
+        conv = session.get(Conversation, conversation_id, with_for_update=True)
+        if conv is None:
+            raise NoCall("over")
+        ndr = session.get(Ndr, conv.ndr_pk)
+        assert ndr is not None
+        return conv, ndr
+
+    @staticmethod
+    def _mine(session: Session, conv: Conversation, call_id: str) -> Call:
+        call = session.get(Call, call_id, populate_existing=True)
+        if call is None or call.conversation_id != conv.id:
+            raise NoCall("over")
+        return call
+
+    def _ctx(self, conv: Conversation) -> dict[str, Any]:
+        return self.engine._ctx(conv)

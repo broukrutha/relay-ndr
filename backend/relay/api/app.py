@@ -14,6 +14,7 @@ from sqlalchemy.orm import sessionmaker
 from relay.api.routes import (
     alerts,
     calling_agent,
+    calls,
     chat,
     desk,
     health,
@@ -81,7 +82,7 @@ def create_app(
     if public_demo:
         app.include_router(preview.router)
         app.include_router(alerts.practice)
-    for routes in (health, calling_agent, pages, chat, orders, desk, ops, alerts, eval_routes, maintenance):
+    for routes in (health, calling_agent, pages, chat, calls, orders, desk, ops, alerts, eval_routes, maintenance):
         app.include_router(routes.router)
     app.mount("/assets", pages.Assets(directory=pages.WEB), name="assets")
     return app

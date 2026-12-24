@@ -50,7 +50,7 @@ def _direct(engine, monkeypatch):
     monkeypatch.setattr(engine, "settings", replace(engine.settings, sarvam_api_key="test-key"))
     monkeypatch.setenv("RELAY_SARVAM_SPEECH", "true")
     monkeypatch.setattr(
-        calling_agent, "_sarvam", lambda e: SarvamClient("test-key", transport=fake.transport())
+        calling_agent, "sarvam", lambda e, on_usage=None: SarvamClient("test-key", transport=fake.transport(), on_usage=on_usage)
     )
     monkeypatch.setattr(calling_agent, "CACHE", calling_agent._AudioCache())
     monkeypatch.setattr(calling_agent, "SPEAK_MIN_INTERVAL_S", 600.0)  # no timing flakes
@@ -99,9 +99,10 @@ def test_speak_reads_the_latest_reply_from_the_database(client, engine, fake, te
 
 
 def test_speech_text_is_cleaned_and_locale_follows_script():
-    from relay.api.routes.calling_agent import spoken_locale, to_speech
+    from relay.api.routes.calling_agent import spoken_locale
+    from relay.conversation.spoken import plain
 
-    assert to_speech("Pay ₹499 ✅ at https://x.test/a") == "Pay 499 rupees at"
+    assert plain("Pay ₹499 ✅ at https://x.test/a") == "Pay 499 rupees at"
     assert spoken_locale("நாளை") == "ta-IN" and spoken_locale("कल") == "hi-IN"
     assert spoken_locale("kal shaam") == "en-IN"
 

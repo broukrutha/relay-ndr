@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -119,12 +120,22 @@ def test_two_first_clicks_at_once_share_one_tenant(public, sf):
 
 def test_daily_limits(public, monkeypatch, clock):
     monkeypatch.setattr(practice, "SHIPMENTS_PER_DESK", 2)
-    monkeypatch.setattr(practice, "DESKS_IN_ALL", 1)
+    monkeypatch.setattr(practice, "NEW_DESKS", ((timedelta(hours=24), 1),))
     assert [public.post(BASE + "/demo", headers=A, json=NEW).status_code for _ in range(3)] == [200, 200, 429]
     assert "tomorrow" in public.post(BASE + "/demo", headers=B, json=NEW).json()["detail"]
     clock.advance(minutes=24 * 60 + 1)
     assert public.post(BASE + "/demo", headers=B, json=NEW).status_code == 200
     assert public.post(BASE + "/demo", headers=A, json=NEW).status_code == 200
+
+
+def test_a_busy_hour_does_not_close_the_demo_for_the_day(public, monkeypatch, clock):
+    monkeypatch.setattr(practice, "NEW_DESKS", ((timedelta(hours=1), 1), (timedelta(hours=24), 3)))
+    assert public.post(BASE + "/demo", headers=A, json=NEW).status_code == 200
+    refused = public.post(BASE + "/demo", headers=B, json=NEW)
+    assert refused.status_code == 429 and "in an hour" in refused.json()["detail"]
+    assert public.post(BASE + "/demo", headers=A, json=NEW).status_code == 200  # who is in stays in
+    clock.advance(minutes=61)
+    assert public.post(BASE + "/demo", headers=B, json=NEW).status_code == 200
 
 
 def test_the_sandbox_request_limit_is_respected(public):

@@ -277,18 +277,22 @@ main {
 }
 #views button {
   flex: 1 1 auto;
-  min-height: 36px;
-  padding: 0 8px;
+  padding: 6px 8px;
   border: 0;
   border-radius: 8px;
   background: none;
   color: var(--ink-soft);
-  font-size: 14px;
+  font-size: 13.5px;
+  line-height: 1.35;
   white-space: nowrap;
   cursor: pointer;
 }
 #views button b {
+  display: block;
+  color: var(--ink);
+  font-size: 16px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 #views button:hover {
   color: var(--ink);
@@ -313,6 +317,81 @@ main {
 #items {
   flex: 1;
   overflow-y: auto;
+}
+/* The failed deliveries of the TMS: how many are in Relay, and what to do next. */
+#feed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 10px 12px 0;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--bench);
+}
+#feed b {
+  display: block;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#feedNote {
+  font-variant-numeric: tabular-nums;
+}
+#feedBar {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 4px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+  appearance: none;
+}
+#feedBar::-webkit-progress-bar {
+  background: var(--line);
+}
+#feedBar::-webkit-progress-value {
+  background: var(--brand);
+}
+#feedBar::-moz-progress-bar {
+  background: var(--brand);
+}
+.ticket.fresh {
+  cursor: default;
+}
+.ticket.fresh > span,
+.ticket.fresh small {
+  grid-column: 1;
+}
+.ticket.fresh .button {
+  grid-area: 2 / 2 / span 2;
+  align-self: center;
+}
+.ticket.fresh time {
+  justify-self: end;
+}
+#feedMore {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#feedMore .button {
+  flex: 1 1 auto;
+  padding: 0 10px;
+}
+#subtitle #account {
+  margin-left: 10px;
+}
+#account {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  color: var(--brand-deep);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
 }
 .ticket {
   display: grid;
@@ -735,7 +814,8 @@ dialog label:not(.switch) {
   margin: 14px 0 5px;
   font-weight: 500;
 }
-#createNote {
+#createNote,
+#connectNote {
   min-height: 1.5em;
   margin-top: 12px;
 }

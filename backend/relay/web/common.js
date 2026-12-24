@@ -461,6 +461,17 @@ const fitRoom = () => document.documentElement.style.setProperty("--room", Math.
 /* ---- Messages, the same on both sides ---- */
 /* Rows for patch(). `mine` says which side wrote a message, `read` up to where
    the other side has read, `more` adds to a row. */
+/* A call stands after what was said in it. */
+function withCalls(messages, calls, say) {
+  const all = [...messages];
+  for (const call of calls) {
+    const note = say(call);
+    const at = note ? all.findIndex((m) => new Date(m.at) > new Date(call.at)) : 0;
+    if (note) all.splice(at < 0 ? all.length : at, 0, { id: call.id, at: call.at, note });
+  }
+  return all;
+}
+const lasted = (seconds) => Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 function lines(messages, { mine, read, name, lang, more = () => "" }) {
   const rows = [];
   let day = "", last = null;
@@ -471,6 +482,11 @@ function lines(messages, { mine, read, name, lang, more = () => "" }) {
       last = null;
     }
     day = its;
+    if (m.note) {
+      rows.push([m.id, '<p class="called">' + icon("i-call") + esc(m.note) + "<time>" + clock(m.at) + "</time></p>"]);
+      last = null;
+      continue;
+    }
     const own = mine(m);
     const follows = last && last.actor === m.actor && new Date(m.at) - new Date(last.at) < 3e5;
     const [mark, word] =

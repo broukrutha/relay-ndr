@@ -68,6 +68,7 @@ class BrandUpdate(BaseModel):
     languages: list[Spoken] = Field(min_length=1)
     actions_enabled: list[Literal["reattempt", "address", "prepaid", "rto"]]
     reminder_minutes: int = Field(ge=5, le=1440)
+    remind_by: Literal["message", "call"] = "message"  # a call inside the company's app
     quiet_start_hour: int = Field(ge=0, le=23)
     quiet_end_hour: int = Field(ge=0, le=23)
     photos: str | None = Field(default=None, max_length=300)
@@ -97,6 +98,7 @@ def brand_view(row: BrandSetting | None, engine: Engine) -> dict:
             "languages": list(LANGUAGES),
             "actions_enabled": list(KINDS),
             "reminder_minutes": engine.settings.reminder_after_minutes,
+            "remind_by": "message",
             "quiet_start_hour": 0,
             "quiet_end_hour": 0,
             "photos": None,
@@ -107,6 +109,7 @@ def brand_view(row: BrandSetting | None, engine: Engine) -> dict:
         "languages": [x for x in LANGUAGES if x in row.languages] if row.languages else list(LANGUAGES),
         "actions_enabled": [x for x in KINDS if x in row.actions_enabled],
         "reminder_minutes": row.reminder_minutes,
+        "remind_by": "call" if row.voice_enabled else "message",
         "quiet_start_hour": row.quiet_start_hour,
         "quiet_end_hour": row.quiet_end_hour,
         "photos": row.photos,
@@ -147,7 +150,7 @@ def save_brand(brand: str, body: BrandUpdate, engine: Engine = Depends(get_engin
     with engine.sf.begin() as db:
         db.execute(
             insert(BrandSetting)
-            .values(brand=brand, tenant_id=None, voice_enabled=False, created_at=now, **values)
+            .values(brand=brand, tenant_id=None, created_at=now, **values)
             .on_conflict_do_update(
                 index_elements=["brand"], index_where=text("tenant_id IS NULL"), set_=values
             )
@@ -168,6 +171,7 @@ def brand_values(body: BrandUpdate, now) -> dict:
         "languages": body.languages,
         "actions_enabled": body.actions_enabled,
         "reminder_minutes": body.reminder_minutes,
+        "voice_enabled": body.remind_by == "call",
         "quiet_start_hour": body.quiet_start_hour,
         "quiet_end_hour": body.quiet_end_hour,
         "updated_at": now,
