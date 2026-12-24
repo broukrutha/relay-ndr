@@ -84,7 +84,7 @@ pending + STOP --> cancelled
 
 An escalated case ends in one of three ways: the operator makes the change (`booking → resolved`), marks it done, or hands it back (`collecting`, with the old proposal withdrawn). A finished case comes back to the desk if the customer asks for something new. Thanks or "ok" gets the same outcome again, only when its write is settled.
 
-Relay hands a chat over when the customer asks for a person, complains, or stays unclear three times. If it gave up only because it did not understand, and nobody has stepped in or is watching, it goes on once the customer names a day (`conversation.taken_back`). A note such as "leave it with security" is kept as an event for the desk and changes nothing else.
+Relay hands a chat over when the customer asks for a person, complains, or stays unclear three times. While the team has the case, every further message is still answered: Relay says that the team has it and will reply, and adds what the shipment itself shows, but it changes nothing. It goes on by itself (`conversation.taken_back`) in two cases, because nobody asked for a person: the customer had not replied to the reminder and now writes, or Relay had not understood and the customer now says that they want the parcel or names a day. Only STOP, a takeover and an answer from a person keep Relay quiet. A note such as "leave it with security" is kept as an event for the desk and changes nothing else.
 
 ## Two ways to run the same code
 
