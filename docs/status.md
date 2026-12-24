@@ -2,6 +2,25 @@
 
 Updated 24 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## Customers who come back later, 24 December
+
+The live check of the release below ran just after midnight in India, and the random conversations then found a crash. Both led to the same question: what happens when a customer writes again after the offered or booked time has passed?
+
+- **A day that has passed is not offered again.** Relay checked the day only when the customer said yes. To any other message it repeated the old offer, even days later. Now it drops the day, keeps the time they chose, and asks for a new day. The same holds for the reminder and for a call.
+- **A crash is gone.** A customer said "tomorrow any time", got an offer, and wrote again on the evening of that day. "No", a remark or an unreadable message then got no answer. Release `1e366f9` has this fault.
+- **When the booked day is over, Relay says so.** "Where is my order?" got "is booked for Saturday" on Sunday. Now Relay says that the time has passed and a person looks at it. "I got the parcel" is thanked. In 14 languages.
+- **Just after midnight, "not today, tomorrow" is clear.** "Tomorrow" alone is still asked about: at ten past twelve it can mean either day.
+- **Demo accounts keep working.** Their TMS key ran out 72 hours after the last new order, and a later yes went to the team. Relay makes these keys itself in the sandbox, so they no longer run out. A key that an evaluator lends is still used for 72 hours only.
+- **A STOP that could not be written because a lent key had run out is sent when the key is given again.** Relay itself obeys the STOP at once, as before.
+
+The random conversations now also jump ahead by up to a week. They check that no day is offered that cannot be booked, and that no past booking is spoken of as still to come.
+
+Checked on this branch, against a local server: **4,537** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). Random conversations **960 / 960**; earlier versions of this change failed in 2 of 480 and then in 2 of 960. Three of the four were faults and are fixed, the fourth was the card number warning, which may be said twice. In the browser: desk buttons on a phone 40 / 40, finished cases 15 / 15, the chat page in 14 languages 92 / 92, two chats 28 / 28, alerts 15 / 15, no answer 6 / 6, calls 51 / 51, Copilot 11 / 11.
+
+Two browser checks failed at first because of the hour, not because of Relay. The call check said "tomorrow evening" just after midnight. The page check did not know that the row of answers slides on a phone; it now tests that each answer can be reached.
+
+**Not shown by these checks:** these replies on the live site. A chat that is days old cannot be made there on the day of release.
+
 ## The language they type, and days that are taken, 24 December
 
 After the release below, 32 quickly typed messages and stories in 14 languages were sent to the live site, and every answer was read. Five were weak, and looking for their cause showed two wider faults.
@@ -14,7 +33,7 @@ On 80 new messages in ten languages, written before the last words were added, t
 
 Checked on this branch, against a local server: **4,447** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). Random conversations **480 / 480**. In 499 messages of the pilot chats the language read did not change. In the browser: the two chats 28 / 28, languages 78 / 78, finished cases 15 / 15, desk buttons 40 / 40 on a phone.
 
-**Not shown by these checks:** these replies on the live site. They are measured again after release.
+**Released and checked live** (commit `1e366f9`, 24 December, 18:32 to 18:37 UTC, just after midnight in India). 44 quickly typed messages: all answered, half of them within 0.45 s, the slowest in 3.2 s. The five weak answers are right now. Stories in 14 languages: each answered fittingly. 8 messages needed a model: Groq answered 5, Sarvam 3, in 0.5 to 0.8 s. 32 of 32 played customers, brand settings, desk buttons 37 / 37 and 40 / 40 on a phone, two windows 19 / 19, Copilot 11 / 11. No page asks for a password. No errors in the server log. The brand check first failed at "tomorrow evening", because at that hour Relay asks which day is meant. With the date named it passed.
 
 ## Kind replies, quick typing, and Groq measured, 24 December
 
