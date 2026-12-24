@@ -524,6 +524,8 @@ class Engine:
                         kwargs = self._opened(session, conv, key, kwargs, heard.opening)
                     if "opening" not in kwargs:
                         kwargs = self._kindly(session, conv, parsed, key, kwargs)
+                    if heard and heard.says and key in OPENS and not kwargs.get("lead") and "opening" not in kwargs and questions.tells(parsed):
+                        kwargs = {**kwargs, "lead": [("heard", {})]}  # never the bare question after what they told
                     said = [kwargs.pop("first")] if "first" in kwargs else []
                     replies = [self._say(session, conv, k, **values) for k, values in [*said, (key, kwargs)]]
                     self._schedule_followup(session, conv, ndr, now)

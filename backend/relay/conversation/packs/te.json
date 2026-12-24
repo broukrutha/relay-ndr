@@ -338,6 +338,8 @@
       "చీకటి పడ*", "చీకటి అయ్య*"
     ],
     "night": ["రాత్రి*", "నైట్*", "రాత్రికి", "రాత్రే"],
+    "whole_day": ["రోజంతా", "రోజు మొత్తం"],
+    "engaged": ["బయట*"],
     "any_slot": [
       "ఎప్పుడైనా", "ఎప్పుడన్నా", "ఏ టైమ్ అయినా", "ఏ టైం అయినా", "ఏ టైమైనా", "ఏ టైమ్‌లో అయినా", "ఏ టైంలో అయినా",
       "ఏ టైమ్‌లోనైనా", "ఏ టైంలోనైనా", "ఏ సమయమైనా", "ఏ సమయం అయినా", "ఏ సమయంలో అయినా", "ఏ సమయంలోనైనా", "ఏ టైమ్ ఐనా",
@@ -768,6 +770,7 @@
       "chikati pad*", "cheekati ayyaka", "chikati ayyaka"
     ],
     "night": ["ratri", "raatri"],
+    "whole_day": ["rojantha"],
     "any_slot": ["eppudaina", "yeppudaina", "e time aina", "ye time aina", "e time ayina", "rojantha", "pagalu"],
     "weekdays": [
       ["somavaram*", "somavaaram*"],

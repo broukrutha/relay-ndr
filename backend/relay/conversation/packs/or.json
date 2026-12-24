@@ -285,6 +285,8 @@
       "ଅନ୍ଧାର ହେ*"
     ],
     "night": ["ରାତି", "ରାତିରେ", "ରାତ୍ରି*", "ରାତିକୁ", "ନାଇଟ*"],
+    "whole_day": ["ସାରା ଦିନ", "ସାରାଦିନ", "ଦିନସାରା", "ଦିନ ସାରା", "ପୂରା ଦିନ"],
+    "engaged": ["ବାହାରେ*"],
     "any_slot": [
       "ଯେକୌଣସି ସମୟ*", "ଯେ କୌଣସି ସମୟ*", "ଯେକୌଣସି ବେଳ*", "ଯେ କୌଣସି ବେଳ*", "ଯେକୌଣସି ଟାଇମ*", "ଯେତେବେଳେ ଇଚ୍ଛା",
       "ଯେତେବେଳେ ବି", "ଯେତେବେଳେ ହେଲେ", "କେତେବେଳେ ବି", "କେବେ ବି", "ଯେବେ ଇଚ୍ଛା", "ଯେବେ ବି", "ସାରା ଦିନ", "ସାରାଦିନ",
@@ -611,6 +613,7 @@
     ],
     "evening": ["sandhya*", "sandhyaa*", "sanja", "sanjare", "sanja bele", "sanjabele*", "sandhyare"],
     "night": ["rati", "raati", "ratire", "raatire"],
+    "whole_day": ["sara dina", "saara dina", "puraa dina"],
     "any_slot": [
       "jekounasi samaya*", "je kounasi samaya*", "jekounasi time*", "jetebele bi", "jetebele ichha", "kebe bi",
       "sara dina", "saara dina", "puraa dina"

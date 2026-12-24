@@ -277,6 +277,8 @@
       "ਹਨੇਰਾ ਹੋ*", "ਹਨੇਰੇ ਤੋਂ*"
     ],
     "night": ["ਰਾਤ", "ਰਾਤੀਂ", "ਰਾਤੀ", "ਰਾਤਾਂ", "ਨਾਈਟ*"],
+    "whole_day": ["ਸਾਰਾ ਦਿਨ", "ਪੂਰਾ ਦਿਨ"],
+    "engaged": ["ਬਾਹਰ*"],
     "any_slot": [
       "ਕਦੇ ਵੀ", "ਕਦੋਂ ਵੀ", "ਕਿਸੇ ਵੀ ਵੇਲੇ", "ਕਿਸੇ ਵੀ ਸਮੇਂ", "ਕਿਸੇ ਵੀ ਟਾਈਮ", "ਕਿਸੇ ਟਾਈਮ ਵੀ", "ਕਿਸੇ ਵੇਲੇ ਵੀ",
       "ਜਦੋਂ ਮਰਜ਼ੀ", "ਜਦ ਮਰਜ਼ੀ", "ਜਦੋਂ ਵੀ", "ਸਾਰਾ ਦਿਨ", "ਪੂਰਾ ਦਿਨ", "ਸਵੇਰ ਤੋਂ ਸ਼ਾਮ ਤੱਕ", "ਸਵੇਰੇ ਤੋਂ ਸ਼ਾਮ ਤੱਕ"
@@ -599,6 +601,7 @@
     "afternoon": ["dupehr*", "dupahir*", "dupehar*", "dupher*", "dupahar*"],
     "evening": ["shami", "shaamin", "shaami", "shaam nu", "athan", "hanera ho*", "hanere to baad", "hanere ton baad"],
     "night": ["raati", "raatin"],
+    "whole_day": ["sara din", "saara din"],
     "any_slot": [
       "kade vi", "kadon vi", "kadi vi", "jado marzi", "jadon marzi", "jado marji", "jadon marji", "kise vi time*",
       "kise vi vele", "sara din", "saara din"
