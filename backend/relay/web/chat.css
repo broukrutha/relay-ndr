@@ -51,11 +51,10 @@ h1 {
   white-space: nowrap;
 }
 #status {
-  overflow: hidden;
   color: var(--ink-soft);
   font-size: 13.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 #status.online::before {
   content: "";
