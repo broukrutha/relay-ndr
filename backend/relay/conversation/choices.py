@@ -28,12 +28,12 @@ def choices(conv: Conversation, asked: str | None, now_ist: datetime) -> list[di
     language, state, draft = conv.language, conv.state, conv.draft or {}
     if conv.opted_out or conv.human_takeover:
         return []
-    if state == "escalated" and conv.escalation_reason == "no_reply":
-        state = draft.get("was", state)  # the question is still open to them
+    if state == "escalated":
+        state = draft.get("was", state)  # no reply came: the question is still open to them
     stuck = conv.unclear_count and state != "escalated"  # a way out of a misunderstanding
     stuck = [_chip(render("team", language, now_ist))] if stuck else []
     time_next = state == "resolved" and asked in ("done_address", "done_prepaid") and draft.get("time_next")
-    if state == "escalated" and asked == "with_team_day":  # Relay starts again from the day
+    if state == "escalated" and asked in ("with_team_day", "when", "ask_both"):  # Relay starts again from the day
         time_next, draft = True, {}
     if state not in ACTIVE_STATES and not time_next:
         return stuck if state == "resolved" and conv.workflow == "reattempt" else []

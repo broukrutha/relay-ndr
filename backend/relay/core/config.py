@@ -20,6 +20,7 @@ LOCAL_URL = "http://localhost:8000"
 LOCAL_DATABASE_URL = "postgresql+psycopg://postgres@/relay?host=/tmp"
 SIMULATOR_HOSTS = frozenset({"localhost", "127.0.0.1", "faketms", "tms.test"})
 STOP_ACK_MODES = ("silent", "confirm_once")
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
 
 
 class ConfigError(Exception):
@@ -80,10 +81,16 @@ class Settings:
     action_max_attempts: int = 8
     eval_write_deadline_s: float = 20.0
     tenant_key_ttl_hours: int = 72
-    # Language understanding: "offline-rules" (deterministic, no network) or
-    # "sarvam" (Sarvam models with PII placeholders, offline rules as fallback).
+    # Language understanding: "offline-rules" (deterministic, no network), or "ai":
+    # a language model helps with what the rules cannot read, and sees no personal
+    # data. "sarvam" is the older name for "ai". Which company answers depends on
+    # the keys: see language_models.
     model_mode: str = "offline-rules"
-    sarvam_api_key: str | None = None
+    llm_provider: str = "groq"  # asked first when both keys are set; "sarvam" puts Sarvam first
+    groq_api_key: str | None = field(default=None, repr=False)
+    groq_model: str = DEFAULT_GROQ_MODEL
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+    sarvam_api_key: str | None = field(default=None, repr=False)
     sarvam_base_url: str = "https://api.sarvam.ai"
     sarvam_timeout_s: float = 8.0
     model_daily_limit: int = 500  # messages read by the model in 24 hours
@@ -115,6 +122,15 @@ class Settings:
     smtp_password: str | None = field(default=None, repr=False)
     mail_from: str | None = None
     mail_daily_limit: int = 200
+
+    @property
+    def language_models(self) -> tuple[str, ...]:
+        """The companies whose model may read messages, the first choice first.
+        The next one stands in when the one before it is slow or down."""
+        if self.model_mode == "offline-rules":
+            return ()
+        keys = {"groq": self.groq_api_key, "sarvam": self.sarvam_api_key}
+        return tuple(sorted((name for name, key in keys.items() if key), key=lambda name: name != self.llm_provider))
 
     @property
     def offers_test_shipments(self) -> bool:
@@ -235,9 +251,13 @@ def load_settings() -> Settings:
         action_max_attempts=action_max_attempts,
         eval_write_deadline_s=eval_write_deadline_s,
         tenant_key_ttl_hours=tenant_key_ttl_hours,
-        model_mode=os.environ.get("MODEL_MODE", "offline-rules"),
-        sarvam_api_key=os.environ.get("SARVAM_API_KEY") or None,
-        sarvam_base_url=os.environ.get("SARVAM_BASE_URL", "https://api.sarvam.ai"),
+        model_mode=(_first_env("MODEL_MODE") or "offline-rules").lower(),
+        llm_provider=(_first_env("LLM_PROVIDER") or "groq").lower(),
+        groq_api_key=_first_env("GROQ_API_KEY"),
+        groq_model=_first_env("GROQ_MODEL") or DEFAULT_GROQ_MODEL,
+        groq_base_url=_first_env("GROQ_BASE_URL") or "https://api.groq.com/openai/v1",
+        sarvam_api_key=_first_env("SARVAM_API_KEY"),
+        sarvam_base_url=_first_env("SARVAM_BASE_URL") or "https://api.sarvam.ai",
         sarvam_timeout_s=sarvam_timeout_s,
         call_daily_limit=call_daily_limit,
         stop_acknowledgement=stop_ack,

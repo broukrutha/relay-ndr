@@ -18,7 +18,7 @@ from relay.db.models import Conversation, Event, Message
 from tests.support.factories import say, seed_ndr, start
 
 UNREAD = "Saaru konchem late ga rammani cheppandi"
-EVENING = {"meaning": "deliver_again", "day": "tomorrow", "slot": "evening"}
+EVENING = {"meaning": "deliver_again", "day": "tomorrow", "slot": "evening", "opening": ""}
 
 
 def completion(answer: object) -> httpx.Response:
@@ -121,11 +121,13 @@ def test_a_refusal_is_not_repeated(client, chat, provider, fault):
     assert provider.asked == 1
 
 
-def test_an_outage_costs_a_few_messages_time_and_not_every_one(client, chat, provider, clock, sf):
-    provider.faults = [429] * 50
+@pytest.mark.parametrize("fault, times", [(429, 1), (401, 1), (404, 1), (400, model.FAILURES)])
+def test_an_outage_costs_a_few_messages_time_and_not_every_one(client, chat, provider, clock, sf, fault, times):
+    """A refusal is believed at once, any other failure after the third."""
+    provider.faults = [fault] * 50
     for i in range(6):  # six customers
         assert say(client, chat(phone=f"90000001{i:02}"), UNREAD)  # each still gets an answer
-    assert provider.asked == model.FAILURES
+    assert provider.asked == times
     clock.advance(seconds=model.REST_S + 1)
     provider.faults = []
     before = provider.asked
@@ -134,7 +136,7 @@ def test_an_outage_costs_a_few_messages_time_and_not_every_one(client, chat, pro
     assert provider.asked == before + 3  # back in use
     with sf() as db:
         problems = [e.detail["problem"] for e in db.scalars(select(Event).where(Event.kind == "model.read").order_by(Event.id))]
-    assert problems == ["HTTP 429"] * model.FAILURES + [None] * 3
+    assert problems == [f"HTTP {fault}"] * times + [None] * 3
 
 
 def test_an_answer_that_trickles_in_is_cut_off(settings, monkeypatch):
@@ -147,7 +149,7 @@ def test_an_answer_that_trickles_in_is_cut_off(settings, monkeypatch):
     monkeypatch.setattr(model, "TIMEOUT_S", 0.3)
     sarvam = replace(settings, model_mode="sarvam", sarvam_api_key="synthetic")
     began = time.perf_counter()
-    reading = model.read(sarvam, "konchem late ga rammani", transport=httpx.MockTransport(lambda _: httpx.Response(200, stream=Slow())))
+    reading = model.read(sarvam, model.Asked("konchem late ga rammani"), transport=httpx.MockTransport(lambda _: httpx.Response(200, stream=Slow())))
     assert reading.says is None and reading.problem and time.perf_counter() - began < 1
 
 
@@ -166,6 +168,8 @@ def test_many_messages_at_once_cannot_pass_the_limits(engine, chat, provider):
 def test_health_says_whether_the_model_answers(client, engine, chat, provider):
     client.app.state.settings = engine.settings
     say(client, chat(), UNREAD)
-    provider.faults = [429]
+    provider.faults = [503, 503]
     say(client, chat(phone="9000000099"), UNREAD)
-    assert client.get("/healthz").json()["model_24h"] == {"asked": 2, "answered": 1, "resting": False}
+    seen = client.get("/healthz").json()["model_24h"]
+    assert (seen["asked"], seen["answered"], seen["resting"], seen["first"]) == (2, 1, False, "sarvam")
+    assert seen["providers"] == {"sarvam": {"model": "sarvam-105b", "answered": 1, "problems": {"HTTP 503": 2}, "resting": False}}

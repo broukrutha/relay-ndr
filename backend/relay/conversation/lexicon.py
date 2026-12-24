@@ -206,7 +206,8 @@ CORE: dict = {
         for goods in ("delivery", "redelivery", "parcel", "order", "package"))
     ],
     "unhappy": [
-      "third time", "second time", "fourth time", "again and again", "every time", "everytime", "so many times",
+      "third time", "second time", "fourth time", "3rd time", "2nd time", "4th time", "5th time", "already told", "told you already", "already said",
+      "told you before", "taking so long", "itna late", "itni der", "इतना लेट*", "इतनी देर*", "இவ்ளோ லேட்*", "இவ்வளவு லேட்*", "ivlo late*", "again and again", "every time", "everytime", "so many times",
       "how many times", "many times", "not happy", "bad service", "poor service", "worst service", "disappointed",
       "fed up", "days late", "very late", "too late already", "so late", "waiting since", "waiting for so long",
       "waiting for days", "been waiting", "keep failing", "always late", "baar baar", "bar bar", "har baar",
@@ -241,6 +242,12 @@ CORE: dict = {
       "edukka mudiyala", "edukka mudiyalai", "thoongitu irundhen", "office la irundhen", "meeting la irundhen",
       "missed it", "missed him", "missed the delivery", "miss ho gaya", "miss ho gayi", "मिस हो गया", "मिस हो गई",
       "மிஸ் ஆயிடுச்சு*", "மிஸ் ஆகிடுச்சு*", "miss aagiduchu", "miss aayiduchu", "miss panniten",
+      "not at home", "nobody at home", "no one at home", "nobody home", "no one home", "nobody is ~ home", "no one is ~ home",
+      "nobody was ~ home", "no one was ~ home", "out of station", "outof station", "i'm busy", "am busy", "busy now", "busy right now",
+      "not now", "some other time", "tell you later", "let you know", "talk later", "will tell you", "later",
+      "ghar pe koi nahi*", "ghar par koi nahi*", "ghar mein koi nahi*", "ghar me koi nahi*", "busy hoon", "busy tha", "busy thi", "abhi busy",
+      "baad mein bata*", "baad me bata*", "घर पर कोई नहीं*", "घर पे कोई नहीं*", "घर में कोई नहीं*", "बिजी हूं", "व्यस्त हूं", "अभी बिजी*",
+      "बाद में बता*", "வீட்ல யாரும் இல்ல*", "வீட்டில் யாரும் இல்ல*", "பிஸியா இருக்*", "veetla yaarum illa*", "veetla yarum illa*", "busy ah iruk*",
     ],
     "pay_at_door": [
       "card to the delivery", "card machine", "swipe machine", "swiping machine", "pos machine",
@@ -386,6 +393,9 @@ CORE: dict = {
       "யாரும் வரவே*", "yaarume varala*", "யாருமே வரல*",
       "never ~ called me", "never even called", "never got ~ call", "didn't get ~ call", "nobody called",
       "no one called", "didn't even call", "without calling", "koi call nahi", "call nahi aaya*", "phone nahi aaya*",
+      "boy didn't call", "boy didn't ~ call", "courier didn't ~ call", "he didn't ~ call", "they didn't ~ call", "you didn't ~ call", "didn't call me",
+      "did not call me", "hasn't called", "haven't called", "not called me", "call nahi kiya*", "call nahi ki*", "phone nahi kiya*", "कॉल नहीं किया*",
+      "कॉल नहीं की*", "फोन नहीं किया*", "கால் பண்ணல*", "போன் பண்ணல*", "call pannala*", "phone pannala*",
       "call bhi nahi*", "phone bhi nahi*", "कॉल नहीं आया*", "फोन नहीं आया*", "कॉल भी नहीं*", "फोन भी नहीं*",
       "போன் வரல*", "கால் வரல*", "phone varala*", "call varala*",
       "was at home", "was home", "were at home", "were home", "been home", "been at home",
@@ -432,7 +442,7 @@ CORE: dict = {
       "दुबारा भेज*", "दुबारा आ*", "फिर से भेज*", "फिर से आ*", "फिर से ला*", "फिर से डिलीवर*", "மறுபடி* அனுப்பு*",
       "மறுபடி* வா*", "மறுபடி* கொண்டு*", "திரும்ப வா*", "மீண்டும் அனுப்பு*", "மீண்டும் வா*",
       "marupadi* anup*", "marupadi* var*", "marupadi* vaanga", "marupadi* vanga", "meendum anup*",
-      "redelivery", "attempt again", "arrange ~ delivery", "re attempt",
+      "redelivery", "attempt again", "arrange ~ delivery", "re attempt", "reschedule",
       "come later", "come after some time", "come another time", "come some other time", "come some other day",
       "come another day", "send later", "send it later", "bring it later", "deliver later", "deliver it later",
       "baad me aana", "baad me aao", "baad me aaiye", "baad me aaiyega", "baad me aa jana", "baad me bhej*",
@@ -466,7 +476,7 @@ CORE: dict = {
       "कौन बोल*", "तुम कौन*", "कौन हो", "रोबोट*", "बॉट", "इंसान हो", "इंसान हैं", "நீங்க யார்*", "நீங்கள் யார்*",
       "யார் நீங்க*", "நீ யார்*", "யார் பேசுற*", "யாரு பேசுற*", "ரோபோ*", "neenga yaar*", "yaar neenga*", "nee yaar*",
       "yaaru pesur*",
-      "am i ~ talking", "am i ~ chatting", "am i ~ speaking", "is anyone there", "anybody there", "anyone there",
+      "am i ~ talking", "am i ~ chatting", "am i ~ speaking", "is anyone there", "anybody there", "anyone there", "are you there", "you there",
       "am i ~ person", "am i ~ human", "am i ~ bot", "am i ~ robot",
       "what is relay", "who is relay", "what's relay", "are you from", "who's this", "who's there",
     ],
@@ -542,7 +552,7 @@ CORE: dict = {
       "what time", "which time", "exact time", "exactly when", "when will", "when can", "when is", "when are",
       "when do", "when does", "when would", "when ~ come", "when ~ coming", "when ~ deliver*", "when ~ reach",
       "when ~ get", "when ~ arrive", "when exactly", "how long", "how soon", "how many days", "eta", "by when",
-      "what hour", "kab*", "kitne baje*", "kis time*", "kis samay*", "kis waqt*", "kitni der*", "kitna time*", "कब*",
+      "what hour", "delivery when", "order when", "parcel when", "come when", "coming when", "kab*", "kitne baje*", "kis time*", "kis samay*", "kis waqt*", "kitni der*", "kitna time*", "कब*",
       "कितने बजे*", "किस समय*", "किस टाइम*", "कितनी देर*", "कितना समय*", "எப்போ*", "எப்ப*", "எத்தனை மணி*",
       "எந்த நேரம்*", "எந்த டைம்*", "எவ்வளவு நேரம்*", "eppo*", "eppa*", "ethana mani*", "ethanai mani*", "entha time",
       "entha neram",
@@ -565,9 +575,17 @@ CORE: dict = {
         "inniki", "inniku", "innaiki", "innikku", "innikki",
     ],
     "now": [
-        "right now", "right away", "immediately", "asap", "a s a p", "as soon as possible", "straight away",
-        "abhi", "abhi ke abhi", "turant", "jaldi se jaldi", "jitni jaldi ho sake", "अभी", "तुरंत", "जल्दी से जल्दी",
+        "right now", "right away", "immediately", "straight away",
+        "abhi", "abhi ke abhi", "turant", "अभी", "तुरंत",
         "இப்பவே", "இப்போவே", "இப்போதே", "உடனே*", "உடனடி*", "ippave", "udane",
+    ],
+    # not a day, but a wish for the first one that is open
+    "soon": [
+        "soon", "sooner", "fast", "faster", "fastly", "quick", "quickly", "quicker", "asap", "a s a p", "as soon as possible", "as fast as possible",
+        "as early as possible", "earliest", "at the earliest", "hurry", "hurry up", "speed up", "urgent", "urgently",
+        "jaldi", "jaldi se", "jaldi se jaldi", "jitni jaldi ho sake", "fatafat", "jhatpat",
+        "जल्दी", "जल्दी से", "जल्दी से जल्दी", "जितनी जल्दी हो सके", "जल्द", "जल्द से जल्द", "फटाफट", "शीघ्र",
+        "சீக்கிரம்*", "சீக்கிரமா*", "விரைவில்", "விரைவாக*", "வேகமாக*", "வேகமா", "முடிஞ்ச வரை சீக்கிர*",
     ],
     "tomorrow": [
         "tomorrow", "kal", "कल", "நாளை*", "நாளக்கி*", "நாளைக்கு*", "நாளைக்கி*", "நாளைய*", "naalai", "நாளைக்காலை*",
@@ -785,6 +803,8 @@ CORE: dict = {
         "rehne do", "rehne de", "rehne dijiye", "rahne do", "rahne de", "rahne dijiye", "रहने दो", "रहने दे", "रहने दीजिए", "रहने दें",
         "இருக்கட்டும்*", "irukkattum",
     ],
+    # the same as the whole message, and not beside "with security"
+    "leave_it_alone": ["leave it", "just leave it", "leave it as it is", "leave it like that", "keep it", "keep it as it is", "as it is", "let it stay", "no change", "no changes"],
     # "no need to change it"
     "no_need": ["no need", "not needed", "don't need", "not necessary", "not required"],
     # Said in a question these ask for confirmation instead of giving it.
@@ -1170,6 +1190,7 @@ CORE |= {
     ],
     "handoff": [
         "transfer me to", "transfer the call",
+        "wrong number", "wrong person", "galat number", "गलत नंबर*", "ராங் நம்பர்*", "తప్పు నంబర్*", "రాంగ్ నంబర్*", "ತಪ್ಪು ನಂಬರ್*", "রং নম্বর*",
         "human", "human being", "real person", "representative", "executive", "manager", "supervisor", "customer care",
         "customer support", "customer service", "live agent", "speak to ~ agent", "speak to ~ person", "speak to someone",
         "speak with ~ agent", "speak with ~ person", "speak with someone", "speak to somebody", "talk to ~ agent",
@@ -1548,6 +1569,12 @@ CORE |= {
 # Day, slot and STOP words of the other languages typed in Roman letters. Only
 # words that no Hindi, English or Tamil message uses for something else.
 ROMAN: dict = {
+    "soon": [
+        "seekiram", "seekiramaa", "seekirama", "seekram", "sikiram", "vegama", "tvaraga", "twaraga", "tvarga", "tondaraga", "thondaraga",
+        "tondarga", "thondarga", "tondharaga", "vegamga", "bega", "begane", "beganey", "vegam", "vegathil", "pettennu", "pettannu",
+        "lavkar", "lavkr", "lawkar", "patkan", "jhadapthi", "taratari", "tadatadi", "taratadi", "druto", "chheti", "cheti", "chheti naal",
+        "sighra", "shighra", "sonkale", "xunkale", "xonkale", "begai",
+    ],
     "leave_alone": ["disturb cheyakandi", "disturb cheyoddu", "disturb cheyyoddu", "disturb cheyyakandi"],
     "today": ["ivala", "eeroju", "ee roju", "ivattu", "aaje", "aajke", "ajj", "aajiloi"],
     "tomorrow": ["repu", "naale", "nale", "aavtikale", "aavti kale", "aavtikaale", "agamikal", "aagamikal", "kalke", "udya",

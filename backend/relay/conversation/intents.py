@@ -36,7 +36,7 @@ def intent(parsed: Parsed) -> str | None:
         return "redirect"
     curious = {i for start, _ in m.spans("ask_about") for i in m.clause(start)}  # "am I talking to a person?"
     noted = {i for start, _ in m.spans("note") for i in m.clause(start)}  # "tell him to call me from the gate"
-    if m.at("handoff") - curious - noted and not m.has("call_ahead") and not m.has("dont_call"):
+    if m.at("handoff") - curious - noted - m.at("nobody_came") and not m.has("call_ahead") and not m.has("dont_call"):
         return "handoff"
     if m.has("keep_order"):
         return "recognised"  # "don't cancel": the parcel is wanted

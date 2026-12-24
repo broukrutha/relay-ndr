@@ -301,7 +301,8 @@ def test_the_same_message_twice_is_not_a_confirmation(client, fake, tenant_key):
     cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
     [first] = say(client, cid, "ok tomorrow morning")
     [second] = say(client, cid, "Ok, tomorrow morning")
-    assert first == second and "Please confirm" in first
+    assert "Please confirm" in first and "Should I book" in second  # asked again, in other words
+    assert all("Sat, 9 Jan (tomorrow), morning" in asked for asked in (first, second))
     assert fake.writes("/reattempt") == []
 
 
@@ -357,12 +358,12 @@ def test_stop_in_telugu_opts_out_even_mid_conversation(client, fake, tenant_key,
     assert fake.opt_outs(tenant_key)
 
 
-def test_another_language_after_a_booking_hears_what_is_booked(client, fake, tenant_key, sf):
+def test_thanks_in_another_language_after_a_booking(client, fake, tenant_key, sf):
     cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
     say(client, cid, "tomorrow morning")
     say(client, cid, "yes")
     [reply] = say(client, cid, "धन्यवाद छ")  # Nepali
-    assert "is booked for" in reply
+    assert reply == "You're welcome."
     with sf() as db:
         assert db.get(Conversation, cid).state == "resolved"
 

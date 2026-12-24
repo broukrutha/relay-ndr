@@ -95,7 +95,7 @@ Every setting is explained in [.env.example](.env.example). For a public deploym
 | `DATABASE_URL` | Yes | PostgreSQL. Compose and the Neon integration fill it in |
 | `OPS_TOKEN` | For staff | Sign-in for the staff desk |
 | `ENABLE_EVAL_ENDPOINTS` | For evaluation | `true` opens the two routes below. Off by default |
-| `MODEL_MODE`, `SARVAM_API_KEY` | No | Lets a Sarvam model help with messages the rules cannot read |
+| `MODEL_MODE=ai`, `GROQ_API_KEY`, `SARVAM_API_KEY` | No | A language model helps with messages the rules cannot read. With both keys, Sarvam stands in for Groq |
 
 ## Evaluator API
 
@@ -127,7 +127,7 @@ flowchart TD
 
 - **A lost reply never books twice.** The TMS may have accepted a write whose answer got lost. Relay looks for its own reference on the shipment timeline before it retries, always with the same key.
 - **Only a plain yes changes a shipment.** "Yes, but call me first" gets a question, not a booking.
-- **Built-in rules read every message first**, and they alone decide STOP and yes. A [Sarvam model](docs/deploy-vercel.md#language-model) helps with messages the rules cannot read. It picks a meaning from a fixed list and never writes to the customer. Names, streets, numbers and unknown words are hidden before anything is sent.
+- **Built-in rules read every message first**, and they alone decide STOP and yes. A [language model](docs/deploy-vercel.md#language-model) helps with messages the rules cannot read. It picks a meaning from a fixed list, and it may open the reply with one kind sentence. Relay checks that sentence and leaves it out if it states a fact, promises or asks anything. Names, streets, numbers and unknown words are hidden before anything is sent.
 - **The desk sees what needs a person first**, each case with its reason. **Ask Relay** answers questions about the queue and changes nothing.
 
 ## Accuracy and cost
@@ -143,8 +143,8 @@ A booking is only a promise to try again. The desk counts a shipment as rescued 
 
 | Where | Model | What it may do |
 | --- | --- | --- |
-| Customer chat | Sarvam 105B | Choose a meaning for a message the rules cannot read. It never confirms a change and never writes a reply |
-| Desk, **Ask Relay** | GPT-OSS 20B on Groq | Choose one of seven reports. It sees no desk records |
+| Customer chat | GPT-OSS 120B on Groq, with Sarvam 105B standing in | Choose a meaning for a message the rules cannot read, and offer one kind sentence to open the reply, which Relay checks. It never confirms a change, and every fact in a reply is Relay's own text |
+| Desk, **Ask Relay** | The same models | Choose one of seven reports. They see no desk records |
 | Voice calls in the app, and voice notes in private chats | Sarvam `saaras:v4`, `bulbul:v3` | Speech to text, and Relay's own sentences read aloud. It decides nothing. Addresses are typed, never spoken |
 
 **In building it.** AI coding assistants wrote most of the code, tests and documentation. The author set the direction, tried the versions on a phone, decided what had to change, and merged it.
@@ -154,12 +154,13 @@ A booking is only a promise to try again. The desk counts a shipment as rescued 
 | 21 Dec | Reading the brief and the sample data with local scripts, the TMS client, write-back, first conversation engine, deployment |
 | 22 Dec | Fourteen languages, random-conversation testing, desk actions, checks against the live TMS sandbox |
 | 23 Dec | Everyday messages, live updates, notifications, the Sarvam reading. ChatGPT Codex reviewed the brief against the repository and added speech privacy guards, outcome tracking, the no-login demo and the desk Copilot |
-| 24 Dec | The customer app, the current design, playing 32 customers through the evaluator routes, cost per rescued shipment, voice calls in the app, the import of the TMS feed |
+| 24 Dec | The customer app, the current design, playing 32 customers through the evaluator routes, cost per rescued shipment, voice calls in the app, the import of the TMS feed, spelling mistakes, Groq in the customer chat |
 
 **What the AI got wrong, and how it was found**
 
 - "Yes, I know" to "Return this parcel?" returned it. The author's own set of 208 replies found it. The rule now accepts only a plain yes, and 927 replies in 14 languages are permanent tests.
 - After a corrected address, a customer who named a day was passed to a person. Playing 32 customers on the live site found it.
 - Prepaid was still offered when a brand had switched it off. A check of each brand setting against the TMS sandbox found it.
+- The Groq key was used by the desk only, and after a booking the chat gave one sentence to every message. The author found both by chatting on a phone.
 
 No customer data from the pilot pack was given to an outside model by Relay. The pack is not in this repository or its history.

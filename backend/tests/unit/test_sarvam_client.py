@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import pytest
 
+from relay.integrations.llm import json_object
 from relay.integrations.sarvam.client import (
     SarvamClient,
     SarvamNotConfigured,
     SarvamUnavailable,
-    parse_json_object,
 )
 from relay.integrations.sarvam.languages import script_language, to_sarvam
 from relay.simulators.fakesarvam import FakeSarvam
@@ -51,7 +51,7 @@ def test_chat_requests_json_schema_and_parses_answer():
     fake.queue_chat('<think>reasoning</think>```json\n{"intent": "reschedule"}\n```')
     with _client(fake) as client:
         result = client.chat([{"role": "user", "content": "hi"}], json_schema={"title": "nlu", "type": "object"})
-    assert parse_json_object(result.text) == {"intent": "reschedule"}
+    assert json_object(result.text) == {"intent": "reschedule"}
     sent = fake.calls[0].body
     assert sent["model"] == "sarvam-105b" and sent["response_format"]["type"] == "json_schema"
 

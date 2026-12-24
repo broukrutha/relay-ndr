@@ -186,10 +186,16 @@ _T: dict[str, dict[str, str]] = {
         "ta": "உங்கள் செய்தி எங்கள் டெலிவரி குழுவுக்குக் கிடைத்துவிட்டது. அவர்கள் இங்கேயே பதில் அளிப்பார்கள்.",
     },
     "with_team_day": {
-        "en": "Our delivery team has your message and will reply here. To book a new delivery now, tell me a day.",
-        "hinglish": "Aapka message hamari delivery team ko mil gaya hai. Woh yahin jawab denge. Nayi delivery abhi book karni ho toh din bata dein.",
-        "hi": "आपका संदेश हमारी डिलीवरी टीम को मिल गया है। वे यहीं जवाब देंगे। नई डिलीवरी अभी बुक करनी हो तो दिन बता दें।",
-        "ta": "உங்கள் செய்தி எங்கள் டெலிவரி குழுவுக்குக் கிடைத்துவிட்டது. அவர்கள் இங்கேயே பதில் அளிப்பார்கள். புதிய டெலிவரியை இப்போதே பதிவு செய்ய, எந்த நாள் வேண்டும் என்று சொல்லுங்கள்.",
+        "en": "No new delivery is booked yet. Tell me a day and I can book it now, or our team will reply here.",
+        "hinglish": "Abhi koi nayi delivery book nahi hai. Din bata dein toh abhi book ho sakti hai, warna hamari team yahin jawab degi.",
+        "hi": "अभी कोई नई डिलीवरी बुक नहीं है। दिन बता दें तो अभी बुक हो सकती है, नहीं तो हमारी टीम यहीं जवाब देगी।",
+        "ta": "புதிய டெலிவரி இன்னும் பதிவாகவில்லை. எந்த நாள் என்று சொன்னால் இப்போதே பதிவு செய்யலாம்; இல்லையென்றால் எங்கள் குழு இங்கேயே பதில் அளிக்கும்.",
+    },
+    "with_team_again": {
+        "en": "I've added this for our delivery team too. Their reply will come here.",
+        "hinglish": "Yeh baat bhi team tak pahuncha di hai. Jawab yahin milega.",
+        "hi": "यह बात भी हमारी टीम तक पहुँचा दी है। जवाब यहीं मिलेगा।",
+        "ta": "இதையும் எங்கள் குழுவிடம் சேர்த்துவிட்டோம். பதில் இங்கேயே வரும்.",
     },
     "anything_else": {
         "en": "If you need anything else for this delivery, just write here.",
@@ -270,6 +276,12 @@ _T: dict[str, dict[str, str]] = {
         "hi": "पार्सल वापस भेज दें? ठीक है तो 'हाँ' लिखें।",
         "ta": "பார்சலை அனுப்பியவருக்குத் திருப்பி அனுப்பவா? சரி என்றால் 'ஆம்' என்று பதில் அனுப்புங்கள்.",
     },
+    "confirm_rto_booked": {
+        "en": "Your re-delivery is booked for {date}, {slot}. Cancel it and return the parcel to the sender? Reply YES to confirm.",
+        "hinglish": "Aapki delivery {date}, {slot} ke liye book hai. Ise cancel karke parcel wapas bhej dein? Theek hai to HAAN likhiye.",
+        "hi": "आपकी डिलीवरी {date}, {slot} के लिए बुक है। इसे रद्द करके पार्सल वापस भेज दें? ठीक है तो 'हाँ' लिखें।",
+        "ta": "உங்கள் டெலிவரி {date}, {slot} நேரத்துக்கு பதிவாகியுள்ளது. அதை ரத்து செய்து பார்சலை அனுப்பியவருக்குத் திருப்பி அனுப்பவா? சரி என்றால் 'ஆம்' என்று பதில் அனுப்புங்கள்.",
+    },
     "confirm_address": {
         "en": "Use this corrected address? {summary}",
         "hinglish": "Is address par bhejein? {summary}",
@@ -337,10 +349,10 @@ _T: dict[str, dict[str, str]] = {
         "ta": "டெலிவரிக்கு உதவி வேண்டுமா? இங்கே பதிலளிக்கவும்.",
     },
     "close_politely": {
-        "en": "I'll close this chat now. Our support team can help if needed.",
-        "hinglish": "Chat yahin band karte hain. Support team madad kar sakti hai.",
-        "hi": "यह बातचीत यहीं समाप्त करते हैं। सहायता टीम से संपर्क कर सकते हैं।",
-        "ta": "இத்துடன் உரையாடலை முடிக்கிறேன். உதவிக்குக் குழுவைத் தொடர்பு கொள்ளலாம்.",
+        "en": "I'm sorry for the trouble. I'll end this chat here. If you still want the parcel, write here any time.",
+        "hinglish": "Pareshani ke liye maaf kijiye. Yeh chat yahin band karte hain. Parcel chahiye ho to kabhi bhi yahin likhiye.",
+        "hi": "परेशानी के लिए माफ़ कीजिए। यह चैट यहीं बंद करते हैं। पार्सल चाहिए हो तो कभी भी यहीं लिखिए।",
+        "ta": "சிரமத்திற்கு மன்னிக்கவும். இத்துடன் உரையாடலை முடிக்கிறேன். பார்சல் வேண்டுமென்றால் எப்போது வேண்டுமானாலும் இங்கே எழுதுங்கள்.",
     },
     "no_promise": {
         "en": "I can't offer refunds, discounts or free delivery. Would you prefer another attempt or a return?",
@@ -359,6 +371,12 @@ _T: dict[str, dict[str, str]] = {
         "hinglish": "Kuch badla nahi. Kya madad chahiye?",
         "hi": "कोई बदलाव नहीं किया। क्या मदद चाहिए?",
         "ta": "மாற்றம் செய்யவில்லை. என்ன உதவி வேண்டும்?",
+    },
+    "kept": {
+        "en": "Okay, nothing has changed.",
+        "hinglish": "Theek hai, kuch nahi badla.",
+        "hi": "ठीक है, कुछ नहीं बदला।",
+        "ta": "சரி, எதுவும் மாறவில்லை.",
     },
     "processing": {
         "en": "I'm checking the request with the delivery team.",
@@ -522,6 +540,12 @@ _T: dict[str, dict[str, str]] = {
         "hinglish": "Maaf kijiye, samajh nahi paaye.",
         "hi": "माफ़ कीजिए, समझ नहीं पाए।",
         "ta": "மன்னிக்கவும், புரியவில்லை.",
+    },
+    "soon": {
+        "en": "I understand you want it soon.",
+        "hinglish": "Samajh gaye, aapko yeh jaldi chahiye.",
+        "hi": "समझ गए, आपको यह जल्दी चाहिए।",
+        "ta": "புரிகிறது, உங்களுக்கு இது சீக்கிரம் வேண்டும்.",
     },
 }
 

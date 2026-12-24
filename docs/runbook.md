@@ -45,7 +45,7 @@ The desk shows **Cost per rescued shipment** under **Pilot targets**, and the Co
 | Part | Price used | Where it comes from |
 | --- | --- | --- |
 | Message to the customer | ₹0.145 | A WhatsApp utility message in India, the higher of two published resale prices ([₹0.145](https://m.aisensy.com/blog/whatsapp-pricing-update-october-2026/), others list ₹0.115), before GST. Check it against Meta's own rate card. The web chat in use today costs nothing per message |
-| Language model | ₹25 per million tokens | Sarvam 105B, [price of output tokens](https://docs.sarvam.ai/api/pricing), used for all tokens. Input is cheaper |
+| Language model | ₹25 per million tokens | Sarvam 105B, [price of output tokens](https://docs.sarvam.ai/api/pricing), used for all tokens of both companies. Input is cheaper |
 | Speech in a call | ₹30 per hour of speech to text, ₹30 per 10,000 characters read aloud | Sarvam, [published prices](https://docs.sarvam.ai/api/pricing). About ₹1 for a call that ends in a booking. The browser's own speech costs nothing |
 | Case with a person | ₹6 | **An assumption:** three minutes at ₹2 a minute. Replace it with your own figure |
 | Open re-attempt | 70% of a delivery | The brief's target. **An assumption** until outcomes are in |

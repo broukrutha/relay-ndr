@@ -10,7 +10,7 @@ from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
-from relay.db.models import Action, Call, Conversation, Event, Message, Ndr, UsageRecord
+from relay.db.models import LIVE_ACTION_STATUSES, Action, Call, Conversation, Event, Message, Ndr, UsageRecord
 from relay.integrations.tms.status import DELIVERED, END_STATES
 from relay.ops.resolve import needs_person
 
@@ -101,9 +101,11 @@ def totals(session: Session, scope) -> dict[str, Any]:
 
     # Each verified booking belongs to one failed attempt. Attribute delivery
     # only when checked on that NDR. A later attempt can have a different result.
+    # A customer who cancelled after booking has no delivery to come.
+    cancelled = select(Action.ndr_pk).where(Action.kind == "rto", Action.status.in_(LIVE_ACTION_STATUSES))
     booked = (
         select(Action.ndr_pk)
-        .where(Action.kind == "reattempt", Action.status == "verified")
+        .where(Action.kind == "reattempt", Action.status == "verified", Action.ndr_pk.not_in(cancelled))
         .distinct()
         .subquery()
     )

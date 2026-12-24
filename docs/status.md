@@ -2,6 +2,20 @@
 
 Updated 24 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## Replies that react, spelling mistakes, and Groq, 24 December
+
+After the release below, the owner tried two chats on a phone. After a booking, "I want to cancel the order", "Fast" and "When delivey" got the same sentence about the team each time. The Groq key in the settings was used by the desk only, not by the customer's chat.
+
+- **Relay goes on helping while the team has the case and after a booking.** "Cancel my order" after a booking names the booked time and asks before anything is returned. "When delivery" gives the booked time. "Fast" is taken as a wish for the first open slot. While the team has the case, Relay does not give the same reply twice in a row.
+- **Spelling mistakes are read by rule,** without a model and without waiting: "delivey", "ofice", "how mch", "cancle", "stp msging me". A real word that only looks like one ("broker", "melting") stays as it is. Relay never guesses a yes: only yes and its listed spellings ("yess", "yep", "haan") agree to a change, "yez" does not.
+- **Everyday excuses are understood in 14 languages:** nobody at home, busy now, later, nobody called me, third time. A wrong number goes to a person. An angry customer gets an apology and can write again at any time.
+- **Groq is asked first when the rules cannot read a message,** and Sarvam stands in when Groq is slow, down or over its limit. Both see where the chat stands, with names, numbers and unknown words hidden.
+- **The model may open a reply with one kind sentence** ("I'm sorry to hear that"). Relay shows it only in the language of the chat, and only if it names no day, money, delivery, promise or request. Every fact stays Relay's own text.
+
+Checked on this branch, against a local server: **4,190** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). Random conversations 480 / 480, now with a model that also offers false sentences, and none was shown. An earlier run found one chat where the team sentence came twice. That is fixed and has its own test. The two chats on a phone screen: 28 / 28, replies in about 0.1 s when the rules read the message. Against the real TMS sandbox: 32 / 32 played customers, opening an account 11 / 11 on a computer and on a phone, all brand settings. Pages: calls 51 / 51, desk buttons 37 / 37 and 40 / 40 on a phone, two windows 19 / 19, languages 78 / 78, alerts 15 / 15, finished cases 15 / 15, Copilot 11 / 11.
+
+**Not shown by these checks:** how well and how fast the real Groq model answers. This environment cannot reach Groq, so a stand-in plays it in the tests. The next step is to measure it on the live site after release.
+
 ## Every message gets an answer, 24 December
 
 On the live site a customer came back to a chat in Telugu after the reminder and wrote four messages. None got an answer. The reminder had passed the case to the delivery team, and Relay kept silent for as long as the team had it. Playing nine kinds of message in 13 situations showed how wide the gap was: **80 of 117** got no answer.
@@ -14,6 +28,8 @@ On the live site a customer came back to a chat in Telugu after the reminder and
 - **On a phone the quick answers stay on one line that slides,** so the conversation has more room.
 
 Checked on this branch, against a local server: **3,701** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). All 117 pairs are answered. Random conversations now have the rule "no message without an answer". They pass 240 / 240, and the same rule fails on the version before. On the real TMS sandbox: 32 of 32 played customers, brand settings, and opening an account 11 / 11 on a computer and on a phone. In the browser: calls 51 / 51, desk buttons 37 / 37 and 40 / 40 on a phone, two windows 19 / 19, languages 78 / 78, alerts 15 / 15, inside another website 8 / 8.
+
+**Released and checked live** (commit `469b62e`, 24 December, 13:04 to 13:11 UTC): a customer who came back after the reminder got an answer to every message and a booking in the TMS. 32 of 32 played customers, opening an account 11 / 11 on a computer and on a phone, desk buttons 37 / 37 and 40 / 40 on a phone, two windows 19 / 19, Copilot 11 / 11. The first answer that needed the model took 4.0 s, later ones 0.3 to 0.9 s. No page asks for a password. No errors in the server log.
 
 ## Voice calls in the app, and the whole TMS feed on the desk, 24 December
 
@@ -261,7 +277,7 @@ See [the verification record](evidence.md) for commands, the rubric map and earl
 | Docker image build | No Docker daemon in this environment | `docker compose build` on a machine with Docker |
 | Notifications on real devices | This environment reaches no push service and no Gmail server | On production: switch on **Updates** on a phone, enter an email address, close the chat and reply from the desk |
 | Native-language wording | No native-speaker review in any language except English | Review `relay/conversation/templates.py`, `lexicon.py`, `stop_words.py`, `packs/*.json` and `words/*.json` |
-| Live model (Sarvam) with the new instructions | Measured on the live site on 24 December: 18 of 24 new messages right | Repeat after each change to the instructions: write unusual messages in a practice chat and compare the desk's record |
+| Live models with the new instructions | Sarvam read 18 of 24 new messages right on 24 December, with the instructions of that day. Groq has not been measured yet | Repeat after each change to the instructions: write unusual messages in a practice chat and compare the desk's record |
 | Product photos | The TMS sends a name and a SKU, no picture. Relay shows a plain parcel icon | Each brand enters its picture address in **Brand settings** |
 | Delivery person | The TMS sends no courier name or number | An operator enters them on the desk, or the courier system gets a feed |
 
@@ -313,7 +329,7 @@ To rehearse the Vercel runtime locally, start the fake TMS (`python -m relay.sim
 
 - Leave `RELAY_POLL_KEY` blank in demo and evaluation deployments. Setting it on a worker enables periodic collection for that tenant. Run one feed poller per tenant. Each page is persisted and deduplicated. There is no external messaging gateway: opening a conversation creates its first message in the web chat.
 - The API and worker share a PostgreSQL rolling budget of 30 requests per minute per key. Feed reads stop at 24, reserving six calls for interactive work. One reminder goes out after `RELAY_REMINDER_AFTER_MINUTES` (default 30) of silence. The conversation goes to the desk after a further `RELAY_ESCALATE_AFTER_MINUTES` (default 60).
-- The default model mode is `offline-rules`. To let a model help with messages the rules cannot read, set `MODEL_MODE=sarvam` and a server-side `SARVAM_API_KEY` ([setup](deploy-vercel.md#language-model)). Only words on published lists are passed. The model cannot confirm, write or generate customer-facing text.
+- The default model mode is `offline-rules`. To let a model help with messages the rules cannot read, set `MODEL_MODE=ai` and a server-side `GROQ_API_KEY`, `SARVAM_API_KEY` or both ([setup](deploy-vercel.md#language-model)). Only words on published lists are passed. The model cannot confirm or write anything. It may offer one kind sentence, which Relay checks before it is shown.
 - **Brand settings** (desk → Brand settings, or `GET/PUT/DELETE /api/ops/brands/{brand}` with the operations token) apply to every tenant, one row per brand. A tenant's own row still wins. They set:
   - the actions Relay may take (`reattempt`, `address`, `prepaid`, `rto`) and the languages it may act in. Anything switched off goes to the desk, and STOP always works;
   - the name customers see in the opening message (letters, digits and simple punctuation only);

@@ -74,6 +74,8 @@ def _known(p: Parsed, kind: str) -> set[int]:
     if kind == "rto" and named:
         known |= m.at("send_back")
     known |= named
+    if kind == "reattempt" and p.yes:
+        known |= m.at("soon")  # "haan jaldi bhejo": yes to the day Relay has just named
     if kind == "reattempt" and p.has_fields:  # the caller compares the day and the slot with what was offered
         known |= m.used | _covered(m, "hour_words", "hour_at", "day_marks")
         known |= {i for mention in m.mentions for i in range(mention.start, mention.end) if mention.label != "now"}

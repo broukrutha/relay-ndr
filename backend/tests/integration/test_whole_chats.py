@@ -85,13 +85,14 @@ def test_a_day_after_relay_gave_up_is_still_booked(chat, fake, tenant_key, kinds
     assert say("yes")[1] == "booked" and len(fake.bookings(tenant_key)) == 1
 
 
-def test_relay_comes_back_only_for_a_delivery(chat):
+def test_relay_comes_back_for_something_it_can_do(chat):
     say = chat()
     say(*GIVE_UP)
-    for text in ("yes", "hello", "ok", "cancel it", "what is this"):
+    for text in ("yes", "ok", "what is this"):
         conv, asked, _ = say(text)
-        assert (conv.state, asked) == ("escalated", "with_team_day")
+        assert conv.state == "escalated" and asked in ("with_team_day", "when")
         assert say.taps()[0].startswith("Wed")  # a tap on a day books it
+    assert say("hello")[1] == "with_team"
     conv, asked, _ = say("I want my delivery")
     assert conv.state == "collecting" and conv.escalation_reason is None and asked == "when"
 
@@ -105,10 +106,12 @@ def test_a_chat_a_person_has_stays_with_that_person(chat, engine, sf):
         session.add(Message(conversation_id=answered.id, actor="agent", text="One moment, I am checking.", created_at=engine.clock.now()))
     asked_for("let me talk to a person")
     complained("your delivery boy was very rude")
-    for say, said in ((taken, None), (answered, None), (asked_for, "with_team"), (complained, "with_team")):
-        assert say("tomorrow evening")[1] == said and say.taps() == []
-        with sf() as session:
-            assert session.scalar(select(Action.id).where(Action.conversation_id == say.id)) is None
+    for say in (taken, answered):
+        assert say("tomorrow evening")[1] is None and say.taps() == []
+    for say in (asked_for, complained):  # nobody has the chat yet, and Relay can book this
+        assert say("tomorrow evening")[1] == "propose"
+    with sf() as session:
+        assert session.scalar(select(Action.id)) is None
 
 
 # -- the address -------------------------------------------------------------------
@@ -184,9 +187,12 @@ def test_a_question_mark_alone_repeats_the_question(chat):
 # -- the reason they missed it, and what they are unhappy about -------------------------------
 def test_an_excuse_is_accepted_as_often_as_it_is_given(chat):
     say = chat()
+    replies = []
     for text in ("I was in a meeting", "my phone was on silent", "I was not home"):
         conv, asked, reply = say(text)
-        assert reply.startswith("No problem.") and reply.endswith("?") and conv.state == "opened"
+        assert reply.startswith("No problem.") and "day" in reply and conv.state == "opened"
+        replies.append(reply)
+    assert all(one != other for one, other in zip(replies, replies[1:], strict=False))  # never word for word the same
 
 
 def test_an_unhappy_customer_hears_sorry_and_soon_a_person(chat):
