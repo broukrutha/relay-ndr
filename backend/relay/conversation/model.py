@@ -20,7 +20,7 @@ import json
 import re
 import time
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import httpx
 
@@ -97,6 +97,8 @@ EXAMPLES = (  # reply language, message, meaning, day, slot, opening
     ("Telugu", "office vellaka munde ayithe ok", "deliver_again", "none", "morning", ""),
     ("English", "not free these days, my mother is in hospital", "unclear", "none", "none", "I'm sorry to hear that, I hope she feels better."),
     ("Hinglish", "ghanti kisi ne bajayi hi nahi, poora din baitha raha", "ask_why_not_delivered", "none", "none", "Maaf kijiye, aapko pareshani hui."),
+    ("Telugu", "watchman kothavadu, nenu evaro teliyadu", "note_for_delivery_person", "none", "none", "అర్థమైంది, చెప్పినందుకు ధన్యవాదాలు."),
+    ("Hindi", "नई नौकरी लगी है, पूरे दिन भागदौड़ रहती है", "unclear", "none", "none", "नई नौकरी की बधाई।"),
     ("Hinglish", "[x] gaadi nikli kya udhar se", "ask_where", "none", "none", ""),
     ("Telugu", "idhi naaku nachaledu [x]", "return_it", "none", "none", "పర్వాలేదు, అర్థమైంది."),
     ("Telugu", "naaku idhi kavali", "deliver_again", "none", "none", ""),
@@ -117,7 +119,7 @@ PROMPT = (
     "For a question, choose the closest meaning. Choose return_it or stop_messages only when they plainly say so.\n"
     "opening, the first words of the reply: one short, warm sentence of at most 12 words, in the reply language and its own script, that "
     "answers what this customer told you about themselves: their trouble, hurry, good news or annoyance. Write it the way a polite person "
-    "speaks, and never the same as before. Relay adds everything else itself, so say nothing about a day, a time, money, delivery, cancelling, returning, "
+    "speaks to someone they do not know: without bhai, bro, dear, sir, madam or any word that tells a man from a woman, and never the same as before. Relay adds everything else itself, so say nothing about a day, a time, money, delivery, cancelling, returning, "
     "booking, calls or the team, never promise anything, never say that something was or will be done, and ask nothing. Leave it empty "
     "for a plain request or question.\n"
     "Examples:\n" + "".join(
@@ -192,6 +194,8 @@ class Reading:
     ms: int = 0
     # Who was asked, and why a model gave no answer at all: (("groq", "HTTP 429"), ("sarvam", None))
     tried: tuple[tuple[str, str | None], ...] = ()
+    # Seconds to stay away from a company that said how long its limit lasts
+    waits: dict[str, int] = field(default_factory=dict)
 
     @property
     def problem(self) -> str | None:
@@ -206,7 +210,7 @@ def read(settings: Settings, asked: Asked, resting: Iterable[str] = (), *, trans
     if shown is None or not names:
         return Reading()
     messages = [{"role": "system", "content": PROMPT}, {"role": "user", "content": json.dumps(shown, ensure_ascii=False)}]
-    began, tried = time.perf_counter(), []
+    began, tried, waits = time.perf_counter(), [], {}
 
     def spent() -> float:
         return time.perf_counter() - began
@@ -223,11 +227,13 @@ def read(settings: Settings, asked: Asked, resting: Iterable[str] = (), *, trans
             answer = llm.ask(settings, name, messages, SCHEMA, seconds=seconds, transport=transport)
         except llm.Failed as exc:
             tried.append((name, exc.problem))
+            if exc.wait:
+                waits[name] = min(exc.wait, REST_S)
             continue
         tried.append((name, None))
         said = answer.data.get("opening")
-        return Reading(sentence(answer.data), said if isinstance(said, str) else None, answer.tokens, int(spent() * 1000), tuple(tried))
-    return Reading(ms=int(spent() * 1000), tried=tuple(tried))
+        return Reading(sentence(answer.data), said if isinstance(said, str) else None, answer.tokens, int(spent() * 1000), tuple(tried), waits)
+    return Reading(ms=int(spent() * 1000), tried=tuple(tried), waits=waits)
 
 
 def resting(tries: Sequence[tuple[str, str | None]]) -> set[str]:

@@ -11,6 +11,7 @@ Exception messages never include request text or keys.
 from __future__ import annotations
 
 import json
+import math
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -30,11 +31,13 @@ Messages = Sequence[dict[str, str]]
 
 
 class Failed(Exception):
-    """No usable answer. `problem` is safe to store: a status or a kind of error."""
+    """No usable answer. `problem` is safe to store: a status or a kind of error.
+    `wait` is how many seconds the company asks Relay to stay away, when it says so."""
 
-    def __init__(self, problem: str):
+    def __init__(self, problem: str, wait: int | None = None):
         super().__init__(problem)
         self.problem = problem
+        self.wait = wait
 
 
 @dataclass(frozen=True)
@@ -87,13 +90,21 @@ def _groq(settings, messages, schema, seconds, max_tokens, transport) -> tuple[s
         except httpx.TransportError as exc:
             raise Failed("no answer in time" if isinstance(exc, httpx.TimeoutException) else type(exc).__name__) from None
     if answer.status_code != 200:
-        raise Failed(f"HTTP {answer.status_code}")
+        raise Failed(f"HTTP {answer.status_code}", _wait(answer) if answer.status_code == 429 else None)
     try:
         data = answer.json()
         said, used = data["choices"][0]["message"].get("content"), data.get("usage") or {}
         return str(said or ""), int(used.get("prompt_tokens") or 0) + int(used.get("completion_tokens") or 0)
     except (ValueError, LookupError, TypeError, AttributeError):
         raise Failed("no JSON") from None
+
+
+def _wait(answer: httpx.Response) -> int | None:
+    """Whole seconds from "retry-after: 7" or "7.66"."""
+    try:
+        return max(1, math.ceil(float(answer.headers["retry-after"])))
+    except (KeyError, ValueError, OverflowError):
+        return None
 
 
 def _sarvam(settings, messages, schema, seconds, max_tokens, transport) -> tuple[str, int]:
