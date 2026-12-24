@@ -122,6 +122,7 @@ const whys = {
   no_reply: ["No reply after one reminder", "Relay sends no second reminder. Let it call the customer, make the change for them, or mark this as done."],
   brand_policy: ["Brand settings send this change to your team", "If the request is fine, make the change here."],
   change_after_booking: ["The customer wants to change a booked delivery", "Change the date in the TMS, tell the customer, then mark this as done."],
+  booked_day_passed: ["The booked day has passed and the customer is asking", "Check in the TMS whether the parcel was delivered, then tell the customer."],
   duplicate_write_blocked: ["A change is already recorded for this shipment", "Check the shipment record, then reply."],
   reason_not_automated_yet: ["This delivery issue always goes to your team", "Reply to the customer, or make the change they need."],
   asked_again: ["The customer asked the same question twice", "Read the question and answer it."],

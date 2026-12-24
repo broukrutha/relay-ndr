@@ -123,6 +123,13 @@ def tells(parsed: Parsed) -> bool:
     return sum(ordinary(respell(word)) for word in words) * 4 >= len(words) * 3
 
 
+def only_refuses(parsed: Parsed) -> bool:
+    """"No, not that" says no and nothing else. "Naanu maneli illa" (I'm not at home) tells something."""
+    m = parsed.message
+    refusals = {start for name in ("no", "no_alone") for start, _ in m.spans(name)}
+    return len(m) <= 3 and (0 in refusals or len(refusals) > 1)
+
+
 def asks(m: Message) -> bool:
     """A question, with or without its "?": "is it fragile", "card machine hai kya"."""
     if m.text.rstrip().endswith(("?", "؟")) or m.has("pay_at_door"):

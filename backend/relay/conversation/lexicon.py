@@ -825,6 +825,14 @@ CORE: dict = {
         "eppo venumnalum",
     ],
     # of those, the ones that tell how long: "running around full day" asks for nothing
+    # Asked only after the booked day: "I got the parcel", "mil gaya".
+    "got_it": [
+        "got it", "got the parcel", "got my parcel", "got the order", "got my order", "received it", "i received", "received the parcel",
+        "received my order", "it came", "parcel came", "it arrived", "parcel arrived", "it was delivered", "got delivered",
+        "mil gaya", "mil gayi", "mil gya", "mil gyi", "aa gaya", "aa gya", "मिल गया", "मिल गई", "मिल गयी", "आ गया", "आ गई",
+        "கிடைத்தது", "கிடைச்சது", "கிடைத்துவிட்டது", "கிடைச்சிடுச்சு", "வந்துவிட்டது", "வந்துடுச்சு", "kidaichathu", "kidachathu", "kidaichiduchu",
+        "vandhuduchu", "vanthuduchu", "vandhuruchu",
+    ],
     "whole_day": [
         "whole day", "all day", "full day", "entire day", "din bhar", "pura din", "poora din", "pure din", "subah se shaam",
         "morning to evening", "morning till evening", "पूरे दिन", "पूरा दिन", "दिन भर", "सुबह से शाम", "நாள் முழுக்க",

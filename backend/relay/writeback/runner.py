@@ -40,6 +40,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from relay.core import audit
 from relay.core.clock import Clock
+from relay.core.tenants import NO_CLIENT
 from relay.db.models import Action, Conversation, Tenant
 from relay.integrations.tms.client import (
     TmsAmbiguous,
@@ -300,7 +301,7 @@ class ActionRunner:
             client = self.tms_for_tenant(tenant)
         except Exception as exc:  # e.g. the tenant's TMS key expired
             action.escalated = True
-            action.last_error = f"no TMS client: {type(exc).__name__}"
+            action.last_error = f"{NO_CLIENT}: {type(exc).__name__}"
             action.lease_owner = None
             action.lease_expires_at = None
             audit.record(session, self.clock, kind="action.escalated", reason="no_tms_client", **ctx)

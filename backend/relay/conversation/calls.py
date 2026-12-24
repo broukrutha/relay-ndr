@@ -251,11 +251,12 @@ class Calls:
         if conv.state in ASKING:
             if call.by != "customer":
                 lines.append(spoken.line("missed", conv.language))
+            self.engine._drop_passed(session, conv)
             key, values, _ = self.engine._open_question(session, conv)
             self.engine._say(session, conv, key, **values)
             self.engine._schedule_followup(session, conv, ndr, now)
         elif conv.state == "resolved" and conv.workflow in (None, "reattempt") and conv.proposal_date:
-            booked = ("already_booked", {"date": conv.proposal_date, "slot": conv.proposal_slot})
+            booked = self.engine._booking_line({"date": conv.proposal_date, "slot": conv.proposal_slot})
             lines.append(spoken.reply([booked], conv.language, ist_now(self.clock)))
         said = self._next(session, conv, call)
         return Said(lines + said.lines, said.then)
