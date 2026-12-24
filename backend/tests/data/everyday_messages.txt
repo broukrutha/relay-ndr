@@ -3,7 +3,8 @@
 #
 # Readings: "tomorrow evening" is offered for a yes; "tomorrow ?" and "? evening"
 # ask for the missing half; "ask" asks for both. greeting, thanks, about, time,
-# amount, why, where, what, courier, noted and other are answered. team, stop, return,
+# amount, why, where, what, courier, noted, sorry and other are answered; "heard" thanks
+# the customer for telling. team, stop, return,
 # prepaid, address, no-refund and unclear are the other replies.
 # "today" is Wednesday 23 December 2026, 07:30 in the morning.
 
@@ -949,7 +950,7 @@ en | only after office hours on friday | friday evening | =
 en | friday after i finish work | friday evening | =
 en | not in office hours, tomorrow after work | tomorrow evening | =
 en | tomorrow around lunch time | tomorrow afternoon | =
-en | at work rn cant talk | ask | =
+en | at work rn cant talk | heard | =
 en | i dont want this anymore | return | =
 en | thought about it and i dont need it now | return | =
 en | who will bring it tomorrow | courier | =
@@ -1098,8 +1099,8 @@ hinglish | office me hoon, baad me aana | explain | =
 hinglish | post office ke paas | unclear | =
 hinglish | kal subah office se pehle | tomorrow morning | =
 hinglish | kal office ke baad nahi, subah | tomorrow morning | =
-hinglish | koi khabar nahi mili order ki | ask | =
-hinglish | mera pehla order hai | unclear | =
+hinglish | koi khabar nahi mili order ki | sorry | =
+hinglish | mera pehla order hai | heard | =
 hinglish | kal koi kaam nahi hai ghar pe hi hoon shaam ko aao | tomorrow evening | =
 hinglish | irada badal gaya, kal bhej do | tomorrow ? | =
 te | office lo unna tarvata randi | explain | =
@@ -1119,7 +1120,7 @@ en | i dont need the parcel today, tomorrow is ok | tomorrow ? | =
 en | tomorrow after my meeting | tomorrow ? | =
 en | school near my house | unclear | =
 hinglish | bachche school gaye hain kal aana | tomorrow ? | =
-en | my friend will take it to school | unclear | =
+en | my friend will take it to school | noted | =
 en | i dont want the parcel today | ask | =
 en | dont want it today bring it tomorrow | tomorrow ? | =
 en | i dont want the parcel | return | =
@@ -1152,7 +1153,7 @@ pa | kal hanera hon ton baad aana | tomorrow evening | =
 en | who | about | =
 en | i was home whole day | why | =
 en | i was at home all day yesterday | why | =
-en | i am not in town now | ask | =
+en | i am not in town now | heard | =
 en | what days do you have | ask | =
 en | which dates are available | ask | =
 en | your delivery boy was very rude | team | =

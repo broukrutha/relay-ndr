@@ -37,7 +37,7 @@ from relay.conversation.lexicon import (
     SAID_EVERYWHERE,
     SHARED_WITH_HINDI,
 )
-from relay.conversation.policy import MAX_DAYS_AHEAD
+from relay.conversation.policy import MAX_DAYS_AHEAD, check_booking
 from relay.conversation.scripts import normalise
 from relay.conversation.spelling import settle_venam
 from relay.conversation.stop_words import STOP_WORDS
@@ -475,6 +475,8 @@ class Message:
             after, before = self._relation(start, end)
             if not any(m.kind == "date" for m in days) and any(self.is_(j, "leaves_home") for j in self.clause(start)):
                 continue  # "I leave for work at 9" is no wish for 9
+            if before[0] and last is None and first[1] is None and 8 <= first[0] < 11 and any(self.is_(j, "job") for j in self.clause(start)):
+                first = (first[0], "pm")  # "I work till 9": nobody comes home from work at 9 am
             if before[0] and (self._busy_until(start, before[1]) or self._home_by(start, before[1])):
                 after, before = (True, before[1], before[2]), (False, end, start)
             end = max(end, after[1], before[1])
@@ -626,9 +628,9 @@ class Message:
                 return None  # "monday bola tha": I said Monday
             if self.is_(i, "since") and i == unit.end and unit.day() is None:
                 return "past"  # "subah se wait kar raha hoon"
-            if self.is_(i, "busy") and unit.day() is None:
+            if self.is_(i, "busy") and unit.day() is None and self._nothing_asked(i):
                 return "negated"  # "evening I have class"
-            if self.is_(i, "events", "weather") and self._nothing_asked(i):
+            if self.is_(i, "events", "weather", "unwell", "loss") and self._nothing_asked(i):
                 return "busy"  # "kal shaadi hai"
             if self.is_(i, "not_past"):
                 return "past"
@@ -653,7 +655,7 @@ class Message:
 
     def _nothing_asked(self, index: int) -> bool:
         """"kal shaadi hai" only tells us about the day; "kal shaadi ke baad aana" asks for it."""
-        i = self.end_of(index, "events", "weather") or index + 1
+        i = self.end_of(index, "events", "weather", "unwell", "loss") or index + 1
         if self.is_(i, "hour_after_post", "hour_before_post"):
             return False
         if any(self.is_(j, "after_doing_pre", "before_doing_pre") for j in (index - 1, index - 2)):
@@ -702,7 +704,7 @@ class Message:
                 return None  # "not at home please come tomorrow"
             if i in self.used or self.is_(i, "neutral"):
                 continue
-            if self.is_(i, "events", "weather") and forward is None and not verbs and self._nothing_asked(i):
+            if self.is_(i, "events", "weather", "unwell", "loss") and forward is None and not verbs and self._nothing_asked(i):
                 if unit.mentions[0].label != "hour":  # "office till 5" is after 5 already
                     return "busy"  # "I have an exam tomorrow"
             if self.is_(i, "not_past"):
@@ -805,7 +807,7 @@ class Message:
             return False
         rest = [i for i, word in enumerate(self.words) if word != "," and i not in soon and not self.is_(i, "filler", "vocatives", "yes")]
         return not rest or any(
-            self.is_(i, "deliver_verbs", "wants_it", "resend", "parcel", "my_order") or self.words[i] in ("need", "want") for i in rest
+            self.is_(i, "deliver_verbs", "wants_it", "wanted", "resend", "parcel", "my_order") for i in rest
         )
 
     def wanted_now(self, mention: Mention) -> bool:
@@ -815,6 +817,18 @@ class Message:
         if any(self.is_(i, "prepaid", "leave_it", "rto", "rto_weak") for i in clause):
             return False
         return len(self) <= 3 or any(self.is_(i, "deliver_verbs") for i in clause)
+
+    def either(self, days: list[Mention], now: datetime) -> Mention:
+        """The day meant by the last one named. "Tomorrow or Saturday" leaves the
+        choice to Relay: the first of them that can be booked."""
+        run = [days[-1]]
+        for day in reversed(days[:-1]):
+            between = range(day.end, run[0].start)
+            if not any(self.is_(i, "either") for i in between) or not all(self.is_(i, "either", "filler") for i in between):
+                break
+            run.insert(0, day)
+        slot = next((m.value for m in reversed(self.mentions) if m.kind == "slot" and m.status == "live"), None)
+        return next((day for day in run if day.value and check_booking(day.value, slot, now) is None), days[-1])
 
     def someone_else(self, days: list[Mention]) -> bool:
         """"I won't be home tomorrow but my father will, you can come"."""
@@ -828,6 +842,32 @@ class Message:
                     return True  # "but my father will"
                 return any(self.is_(i, "receives") for i in range(end, len(self)))
         return False
+
+    def before_it(self, mention: Mention) -> bool:
+        """"before saturday", "shanivar se pehle", "it's on saturday, bring it before that".
+        Not "saturday, call first", which many languages say with the same word."""
+        start, end = mention.start, mention.end
+        if any(m.kind == "slot" and m.status == "live" and end <= m.start <= end + 1 for m in self.mentions):
+            return False  # "before saturday evening"
+        lead = start - 2 if self.word(start - 1) == "the" else start - 1
+        if self.word(lead) == "before":
+            return not self.is_(lead - 1, "no", "not_before")
+        after = self.end_of(end, "before_day")
+        if after:
+            calls = any(self.is_(i, "calls", "call_ahead", "note") for i in self.clause(start) if i >= end)
+            # "kal se pehle", but "kal pehle" is more often "first, tomorrow"
+            return not calls and (after - end > 1 or mention.label not in ("today", "tomorrow"))
+        if self.is_(start - 1, "deliver_verbs", "ask") or self.hours or any(m.kind == "slot" for m in self.mentions):
+            return False  # "I leave at 9, come tomorrow before that": before nine
+        return any(begin >= end for begin, _ in self.spans("before_that"))
+
+    @staticmethod
+    def day_before(mention: Mention, today: date) -> date | None:
+        """The last day with deliveries before it. "Before tomorrow" is today."""
+        day = mention.value - timedelta(days=1)
+        if day.weekday() == 6:
+            day -= timedelta(days=1)
+        return max(day, today) if mention.value > today else mention.value
 
     def away(self, mention: Mention, today: date) -> tuple[date, ...]:
         """Every day a ruled-out day stands for. "Away from tomorrow" means the days
@@ -973,14 +1013,16 @@ def _read_fields(message: Message, now: datetime, parsed: Parsed) -> None:
     if not live and any(m.value for m in slots):
         # "kal subah nahi, shaam ko": only the morning was ruled out
         live = [m for m in days if m.status == "negated" and m.soft]
+    if not live and message.has("before_that"):  # "the wedding is on Saturday, bring it before that"
+        live = [m for m in days if m.status == "negated" and m.soft and message.before_it(m)][-1:]
     if not live and message.someone_else(days):
         live = [m for m in days if m.status == "negated" and m.label != "now"]
     if live:
-        chosen = live[-1]
+        chosen = message.either(live, now)
         if chosen.label == "tomorrow" and now.hour < 4:
             parsed.date_ambiguous = True  # just after midnight: today or tomorrow?
         else:
-            parsed.date = chosen.value
+            parsed.date = message.day_before(chosen, now.date()) if message.before_it(chosen) else chosen.value
             parsed.date_kind = {"weekday": "weekday", "explicit": "explicit", "next_week": "next_week"}.get(
                 chosen.label, "relative"
             )

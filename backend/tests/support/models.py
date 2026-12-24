@@ -11,7 +11,7 @@ import httpx
 
 class Models(httpx.MockTransport):
     """Answers at Groq's and Sarvam's addresses. `queue` holds what is said next:
-    a reading, an HTTP status, or an exception; when it is empty, "unclear"."""
+    a reading, an HTTP status or response, or an exception; when it is empty, "unclear"."""
 
     HOSTS = {"api.groq.com": "groq", "api.sarvam.ai": "sarvam"}
 
@@ -28,6 +28,8 @@ class Models(httpx.MockTransport):
         said = self.queue[who].popleft() if self.queue[who] else reading("unclear")
         if isinstance(said, Exception):
             raise said
+        if isinstance(said, httpx.Response):
+            return said
         if isinstance(said, int):
             return httpx.Response(said, json={"error": {"message": "stand-in"}})
         content = said if isinstance(said, str) else json.dumps(said, ensure_ascii=False)

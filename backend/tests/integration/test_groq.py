@@ -20,8 +20,8 @@ from tests.support.factories import say, seed_ndr, start
 from tests.support.models import Models, reading
 
 UNREAD = "Saaru konchem late ga rammani cheppandi"  # no word list reads it
-SAD = "my mother is in hospital so i was not able to pick"
-KIND = "I'm sorry to hear that, I hope she feels better."
+STORY = "we were painting the rooms all week and everything is upside down here"  # no kind sentence of Relay's own fits
+KIND = "That sounds like a busy week."
 
 
 @pytest.fixture
@@ -122,6 +122,19 @@ def test_a_refusal_rests_only_the_one_who_refused(chat, models, clock):
     assert models.asked[-1] == "groq"
 
 
+@pytest.mark.parametrize("header, seconds", [("7", 7), ("6.2", 7), ("900", model.REST_S), ("", model.REST_S), ("soon", model.REST_S)])
+def test_groq_is_asked_again_as_soon_as_its_limit_is_over(chat, models, clock, header, seconds):
+    """Its free plan answers a few messages a minute and says when the next one may come."""
+    models.queue["groq"].append(httpx.Response(429, headers={"retry-after": header} if header else {}))
+    chat()[1](UNREAD)
+    clock.advance(seconds=seconds - 1)
+    chat(phone="9000000055")[1](UNREAD)
+    assert models.asked == ["groq", "sarvam", "sarvam"]
+    clock.advance(seconds=2)
+    chat(phone="9000000056")[1](UNREAD)
+    assert models.asked[-1] == "groq"
+
+
 @pytest.mark.parametrize("given, expected", [
     ({"llm_provider": "sarvam"}, ["sarvam"]), ({"sarvam_api_key": None}, ["groq"]), ({"groq_api_key": None}, ["sarvam"]),
     ({"model_mode": "sarvam"}, ["groq"]), ({"model_mode": "offline-rules"}, []), ({"groq_api_key": None, "sarvam_api_key": None}, []),
@@ -152,18 +165,18 @@ def test_a_slow_groq_is_left_for_sarvam_in_time(settings, monkeypatch):
 def test_the_record_names_who_was_asked_and_no_words(chat, models, sf):
     models.queue["groq"].append(429)
     models.queue["sarvam"].append(reading("unclear", opening=KIND))
-    chat()[1](SAD)
+    chat()[1](STORY)
     with sf() as db:
         [event] = db.scalars(select(Event).where(Event.kind == "model.read"))
     assert event.detail["tried"] == [["groq", "HTTP 429"], ["sarvam", None]] and event.detail["problem"] is None
-    assert "sorry" not in str(event.detail) and "hospital" not in str(event.detail)
+    assert "busy" not in str(event.detail) and "painting" not in str(event.detail) and event.detail["offered"] is True
 
 
 # ---- how the reply reads ---------------------------------------------------
 def test_a_kind_sentence_opens_the_reply_and_relay_says_the_rest(chat, models, sf):
     models.queue["groq"].append(reading("unclear", opening=KIND))
     cid, send = chat()
-    [reply] = send(SAD)
+    [reply] = send(STORY)
     assert reply.startswith(KIND + " ") and "day" in reply and "catch that" not in reply and "No problem" not in reply
     with sf() as db:
         said = db.scalars(select(Message).where(Message.conversation_id == cid, Message.actor == "bot").order_by(Message.id.desc())).first()
@@ -173,14 +186,14 @@ def test_a_kind_sentence_opens_the_reply_and_relay_says_the_rest(chat, models, s
 @pytest.mark.parametrize("opening", ["Your parcel comes tomorrow for free.", "I have cancelled the order.", "Please share your OTP.", "క్షమించండి, మీకు ఇబ్బంది కలిగింది.", "x" * 400])
 def test_an_opening_that_says_too_much_is_left_out(chat, models, opening):
     models.queue["groq"].append(reading("unclear", opening=opening))
-    [reply] = chat()[1](SAD)
+    [reply] = chat()[1](STORY)
     assert opening not in reply and "day" in reply
 
 
 def test_a_proposal_after_a_story_still_needs_a_yes(chat, models, fake, tenant_key):
     models.queue["groq"].append(reading("deliver_again", "tomorrow", "evening", KIND))
     _, send = chat()
-    [reply] = send("my mother is in hospital so i was away, come tomorrow evening")
+    [reply] = send("we were painting the rooms all week so it is a mess here, come tomorrow evening")
     assert reply.startswith(KIND) and "tomorrow), evening" in reply and "YES" in reply and fake.bookings(tenant_key) == []
     assert send("yes")[-1].startswith("Done.") and len(fake.bookings(tenant_key)) == 1
 
@@ -188,15 +201,15 @@ def test_a_proposal_after_a_story_still_needs_a_yes(chat, models, fake, tenant_k
 def test_the_same_opening_is_not_shown_twice_in_a_row(chat, models):
     models.queue["groq"] += [reading("unclear", opening=KIND), reading("unclear", opening=KIND)]
     _, send = chat()
-    assert send(SAD)[0].startswith(KIND)
-    assert KIND not in send("and my father is not well also these days so i was busy")[0]
+    assert send(STORY)[0].startswith(KIND)
+    assert KIND not in send("and now the painter is also not coming so it is a big mess here")[0]
 
 
 def test_another_kind_sentence_does_not_hide_the_same_question(chat, models):
     other = "That sounds like a lot at once."
     models.queue["groq"] += [reading("unclear", opening=KIND), reading("unclear", opening=other)]
     _, send = chat()
-    first, second = send(SAD)[0], send("and my father is not well also these days so i was busy")[0]
+    first, second = send(STORY)[0], send("and now the painter is also not coming so it is a big mess here")[0]
     assert first.removeprefix(KIND) != second.removeprefix(other)
 
 
@@ -209,8 +222,8 @@ def test_a_plain_message_is_answered_at_once_without_a_model(chat, models, text)
 def test_a_kind_sentence_is_worth_two_seconds_and_no_more(chat, models):
     """The rules have read it. If Groq is busy, the customer does not wait for Sarvam too."""
     models.queue["groq"].append(503)
-    [reply] = chat()[1]("sorry i was in a meeting with my doctor")
-    assert models.asked == ["groq"] and "day" in reply
+    [reply] = chat()[1](STORY + ", come tomorrow")
+    assert models.asked == ["groq"] and "Which slot" in reply
 
 
 @pytest.mark.parametrize("text", ["this is the worst service and nobody comes", "your people are useless, i am fed up of waiting for this"])
@@ -223,7 +236,7 @@ def test_with_the_team_the_reply_reacts_and_does_not_repeat(chat, models, sf):
     cid, send = chat(reason="CUSTOMER_REFUSED")
     send("the box was damaged")
     models.queue["groq"] += [reading("unclear", opening="That must be upsetting."), reading("unclear", opening="I understand your worry.")]
-    first, second = send("it was a gift for my small sister")[-1], send("she was waiting for it since many days")[-1]
+    first, second = send("we planned the whole party around this one thing you know")[-1], send("all of us were waiting for it since many days")[-1]
     assert first.startswith("That must be upsetting. ") and second.startswith("I understand your worry. ") and first != second
     with sf() as db:
         assert db.get(Conversation, cid).state == "escalated"

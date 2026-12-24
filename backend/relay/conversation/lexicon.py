@@ -27,7 +27,7 @@ HINGLISH_MARKERS = {
 }
 # Words of that list that the other languages use too. They say nothing about
 # the language of a chat that is already in one of them.
-SAID_EVERYWHERE = frozenset("haan hoon ji bhai bhaiya yaar namaste dhanyavad dhanyawad".split())
+SAID_EVERYWHERE = frozenset("haan hoon ji bhai bhaiya yaar namaste dhanyavad dhanyawad ye".split())
 SHARED_WITH_HINDI = SAID_EVERYWHERE | frozenset(
     "kal aaj parso nahi ghar theek hai din paas bahar paise paisa ki ka koi baje mera meri baad kam jaldi sahi shaam aao saman bilkul "
     "galat hum tak shukriya kar karo kab andar aana".split()
@@ -108,7 +108,7 @@ ROMAN_MARKERS: dict[str, frozenset[str]] = {
         "vachaka ayyaka ayipoyaka tarvata taruvata bhojanam tinnaka nundi nunchi manasu nachaledu venakki panulu "
         "repu ellundi ivala eeroju udayam udayaanne podduna poddunne madhyahnam madhyanam sayantram saayantram ravali randi ravandi "
         "raavali raavaddu raavadu ravaddu pampandi pampinchandi pampakandi vaddu ledu avunu sare cheyandi cheyakandi cheyali "
-        "gantalaku naaku intlo intiki undanu untanu untaanu untaru dayachesi kaadu maaku ante meeru nenu ekkada ekkadiki enduku evaru peru inka pampoddu pampodhu pampaku cheyyoddu cheyoddu marindi maarindi nuvvu naa idi emi dhanyavadalu dhanyavaadalu malli tappu "
+        "gantalaku naaku abbayi ammayi unnayi andulo padukunna padukunnaru teeyaledu tiyaledu ledhu leru vachadu vaadu vadu maa intlo intiki undanu untanu untaanu untaru dayachesi kaadu maaku ante meeru nenu ekkada ekkadiki enduku evaru peru inka pampoddu pampodhu pampaku cheyyoddu cheyoddu marindi maarindi nuvvu naa idi emi dhanyavadalu dhanyavaadalu malli tappu "
         "cheyyocha cheyocha vaddhu ivvali ivvaali kattali dabbulu dabbu matladaali undha undaa epudu enni gantala roju "
         "eppudu entha undi emundi enti emiti unnanu unnaru vastundi vastaru vastharu vacchindi vachindi raledu raaledu kavali kaavali ivvandi "
         "theesukuntanu tisukuntanu cheppandi matladali namaskaram kudaradu parledu parvaledu emaindi ivvala inkoka roju".split()
@@ -206,6 +206,15 @@ CORE: dict = {
         for goods in ("delivery", "redelivery", "parcel", "order", "package"))
     ],
     "unhappy": [
+      "no news", "no update", "no updates", "koi khabar nahi*", "koi update nahi*", "कोई खबर नहीं*", "कोई ख़बर नहीं*", "कोई अपडेट नहीं*",
+      "didn't pick my call*", "didn't pick up my call*", "not picking my call*", "isn't picking my call*", "isn't answering my call*", "aren't picking my call*", "not picking up my call*", "not answering my call*", "boy ne phone nahi utha*",
+      "wale ne phone nahi utha*", "bhaiya ne phone nahi utha*", "mera phone nahi utha*", "mera call nahi utha*", "nobody told", "no one told", "nobody informed", "no one informed", "wasn't informed", "was not informed", "i already told", "already told you", "asking again",
+      "why are you asking", "ask again and again", "same question", "wrong house", "wrong building", "someone else's house", "kisi ne bataya nahi*", "kisi ne nahi bataya*",
+      "kisine bataya nahi*", "kisine nahi bataya*", "kisi ne btaya nahi*", "kisine btaya nahi*", "kisine nahi btaya*", "galat ghar*", "pehle hi bata*", "pehle bhi bata*", "already bata*", "किसी ने नहीं बताया*",
+      "किसी ने बताया नहीं*", "गलत घर*", "पहले ही बता*", "पहले भी बता*", "யாரும் சொல்லல*", "யாரும் சொல்லவில்லை*", "ஏற்கனவே சொன்னேன்*", "வேற வீட்டுக்கு*",
+      "yaarum sollala*", "yerkanave sonnen*", "already sonnen*", "vera veetukku*",
+      "don't trust", "do not trust", "no trust", "was expecting it", "was expecting this", "was expecting my", "expected it yesterday",
+      "expected it earlier", "bharosa nahi*", "bharosa nahin*", "भरोसा नहीं*", "நம்பிக்கை இல்ல*", "nambikkai illa*",
       "third time", "second time", "fourth time", "3rd time", "2nd time", "4th time", "5th time", "already told", "told you already", "already said",
       "told you before", "taking so long", "itna late", "itni der", "इतना लेट*", "इतनी देर*", "இவ்ளோ லேட்*", "இவ்வளவு லேட்*", "ivlo late*", "again and again", "every time", "everytime", "so many times",
       "how many times", "many times", "not happy", "bad service", "poor service", "worst service", "disappointed",
@@ -219,6 +228,28 @@ CORE: dict = {
     ],
     "missed_it": [
       "in a meeting", "in meeting", "was out", "was outside", "were out", "wasn't home", "was not home",
+      "i was in", "i was at", "we were in", "we were at", "was in gym", "was in the gym", "i went to", "we went to", "i had gone", "we had gone",
+      "am out of station", "was out of station", "am out of town", "was out of town", "am in my village", "am in village", "at my native", "in my native",
+      "went to my native", "in my hometown", "i forgot", "totally forgot", "my fault", "my mistake", "didn't here", "dint c", "didnt c", "didn't c", "didn't hear", "did not hear", "on another call",
+      "on another line", "was on a call", "was on call", "phone was with", "phone was wid", "phone with my", "didn't see ~ call", "didn't see ~ message", "didn't notice",
+      "me tha", "mein tha", "mai tha", "pe tha", "par tha", "me thi", "mein thi", "pe thi", "par thi", "mandir gaya*", "mandir gya*", "mandir gyi*", "bhul gya*", "bhool gya*", "bhul gyi*", "gaon gya*", "mandir gayi*",
+      "gaon me hu", "gaon me hoon", "gaon mein hoon", "gaon gaya*", "gaon gayi*", "gaon aaya*", "ke paas tha", "ke pas tha", "sunai nahi di*", "suna nahi",
+      "bhool gaya*", "bhool gayi*", "bhul gaya*", "bhul gayi*", "meri galti*", "में था*", "में थी*", "में थे*", "गांव में*", "गाँव में*", "मंदिर गया*",
+      "मंदिर गई*", "भूल गया*", "भूल गई*", "मेरी गलती*", "मेरी ग़लती*", "सुनाई नहीं दी*", "कॉल पर था*", "कॉल पर थी*", "के पास था*",
+      "போயிருந்தேன்*", "மறந்துட்டேன்*", "மறந்துவிட்டேன்*", "என் தப்பு*", "என் தவறு*", "கேக்கல*", "கேட்கவில்லை*", "ஊர்ல இருக்கேன்*", "ஊர்ல இருந்தேன்*",
+      "ஜிம்ல*", "வேற கால்ல*", "poyirundhen*", "poirunthen*", "marandhuten*", "marandhutten*", "maranthuten*", "maranthutten*", "en thappu*", "oorla iruk*", "oorla irund*",
+      "phone was dead", "phone is dead", "phone died", "phone got dead", "battery died", "phone ~ not charged", "no charge in",
+      "no charging", "was charging", "in the bathroom", "in bathroom", "in the washroom", "in washroom", "taking bath", "taking a bath",
+      "in the shower", "baby was sleeping", "kid was sleeping", "kids were sleeping", "were sleeping", "were asleep", "fell asleep", "driving at that",
+      "just now saw", "just now i saw", "just saw", "saw this now", "saw ~ message now", "seeing this now", "seeing ~ message now",
+      "it was raining", "was heavy rain", "was raining", "power cut", "no power", "no current", "current was not there", "didn't open the door",
+      "did not open the door", "couldn't open", "could not open", "gaadi chala*", "gadi chala*", "nahane gaya*", "nahane gayi*", "naha raha*", "maine phone nahi utha*", "main phone nahi utha*", "phone nahi utha pa*", "phone nahi utha saka*", "मैंने फोन नहीं उठा*", "फोन नहीं उठा पा*",
+      "naha rahi*", "bathroom me tha", "bathroom mein tha", "bathroom me thi", "bathroom mein thi", "charge nahi tha", "charging nahi thi",
+      "battery khatam*", "abhi dekha*", "abhi message dekha*", "barish ho rahi thi", "baarish ho rahi thi", "barish thi", "baarish thi",
+      "light nahi thi", "bijli nahi thi", "गाड़ी चला*", "नहा रहा*", "नहा रही*", "बाथरूम में*", "बैटरी खत्म*", "बैटरी ख़त्म*", "चार्ज नहीं था*",
+      "अभी देखा*", "अभी मैसेज देखा*", "बारिश हो रही थी*", "बारिश थी*", "लाइट नहीं थी*", "बिजली नहीं थी*", "வண்டி ஓட்டிட்டு*",
+      "குளிச்சிட்டு*", "பாத்ரூம்ல*", "சார்ஜ் இல்ல*", "இப்போ தான் பார்த்தேன்*", "இப்பதான் பார்த்தேன்*", "மழை பெய்*", "கரண்ட் இல்ல*",
+      "vandi ottitu*", "kulichitu*", "bathroom la*", "charge illa*", "ippo than pathen*", "ippo dhan pathen*", "mazhai peiy*", "current illa*",
       "wasn't at home", "was not at home", "were not at home", "weren't at home", "was sleeping", "was asleep",
       "was busy", "was driving", "was travelling", "was traveling", "was at work", "was in office", "was at office",
       "was at the office", "on silent", "phone was silent", "phone was off", "switched off", "couldn't pick",
@@ -258,7 +289,8 @@ CORE: dict = {
     ],
     "complaint": [
       "complain*", "complaint*", "rude", "rudely", "misbehav*", "bad behaviour", "bad behavior", "shouted at",
-      "shouting at", "unprofessional", "extra money", "demanded money", "bribe", "asked me ~ transfer", "asked us ~ transfer", "asking me ~ transfer", "asking to transfer", "told me ~ transfer",
+      "shouting at", "unprofessional", "extra money", "more money than", "extra cash", "extra paise", "extra paisa", "zyada paise", "jyada paise", "एक्स्ट्रा पैसे*", "ज़्यादा पैसे*",
+      "ज्यादा पैसे*", "எக்ஸ்ட்ரா காசு*", "எக்ஸ்ட்ரா பணம்*", "அதிக பணம்*", "extra kaasu*", "extra kasu*", "extra panam*", "demanded money", "bribe", "asked me ~ transfer", "asked us ~ transfer", "asking me ~ transfer", "asking to transfer", "told me ~ transfer",
       "money to his", "money to her", "pay to his", "pay on his", "to his own account", "to his personal", "to his phone number",
       "apne account me maang*", "apne account mein maang*", "apne ~ paise maang*", "apne ~ paise mange", "apne ~ paise mang rah*",
       "अपने ~ पैसे मांग*", "अपने ~ पैसे माँग*", "shikayat*", "shikaayat*",
@@ -305,6 +337,9 @@ CORE: dict = {
       "*லேர்ந்து", "*லிருந்து", "*லேந்து", "*லருந்து", "lerndhu", "irundhu", "irundu", "lendhu"
     ],
     "note": [
+      "no lift", "lift is not working", "lift not working", "lift isn't working", "can't come down", "cannot come down", "can not come down", "number is changed",
+      "number has changed", "number changed", "changed my number", "neeche nahi aa*", "niche nahi aa*", "lift nahi hai", "number badal*", "number change ho*",
+      "नीचे नहीं आ*", "लिफ्ट नहीं*", "नंबर बदल*", "नंबर चेंज*", "கீழே வர முடியாது*", "லிஃப்ட் இல்ல*", "நம்பர் மாறி*", "keezha vara mudiyathu*", "number maari*",
       "leave it with", "leave with", "leave ~ with", "leave it at the", "leave ~ at the", "leave at the",
       "leave ~ outside", "leave ~ by the", "keep it with", "keep ~ at the", "keep ~ outside", "drop ~ at the",
       "drop ~ outside", "ring the bell", "ring ~ bell", "press the bell", "bell twice", "don't ring", "do not ring",
@@ -388,7 +423,8 @@ CORE: dict = {
       "nobody delivered", "no one delivered", "fake attempt", "koi nahi aaya*", "koi aaya nahi*",
       "koi aaya hi nahi*", "कोई नहीं आया*", "कोई आया नहीं*", "कोई आया ही नहीं*", "யாரும் வரல*", "யாரும் வரவில்லை*",
       "yaarum varala*", "yaarum varavillai", "yarum varala*",
-      "nobody rang", "no one rang", "didn't ring", "nobody knocked", "no one knocked", "bell nahi baj*",
+      "but i was there", "i was there only", "we were there", "i was very much there", "didn't even call", "did not even call", "didn't call me", "did not call me", "never called me", "call hi nahi kiya*", "call bhi nahi kiya*", "phone hi nahi kiya*",
+      "phone bhi nahi kiya*", "nobody rang", "no one rang", "didn't ring", "nobody knocked", "no one knocked", "bell nahi baj*",
       "aaye hi nahi*", "aaya hi nahi*", "aap nahi aaye", "log nahi aaye", "आए ही नहीं*", "आया ही नहीं*",
       "யாரும் வரவே*", "yaarume varala*", "யாருமே வரல*",
       "never ~ called me", "never even called", "never got ~ call", "didn't get ~ call", "nobody called",
@@ -420,6 +456,9 @@ CORE: dict = {
       "இன்னும் கிடைக்கல*", "இன்னும் கிடைக்கவில்லை*", "innum varala*", "innum varavillai", "innum kidaikala*"
     ],
     "confused": [
+      "what should i do", "what do i do", "what to do now", "what must i do", "what do i have to do", "what i have to do", "what i should do",
+      "kya karu*", "kya karoon*", "kya karna*", "kya karein", "kya kare", "क्या करूं*", "क्या करूँ*", "क्या करना*", "क्या करें*", "என்ன பண்ணணும்*",
+      "என்ன செய்யணும்*", "என்ன செய்ய வேண்டும்*", "என்ன பண்றது*", "enna pannanum*", "enna pannrathu*", "enna seiyanum*",
       "what do you mean", "what you mean", "what does ~ mean", "didn't understand", "don't understand",
       "not understand", "can't understand", "didn't get you", "don't get it", "not clear", "confused",
       "samajh nahi*", "samjha nahi", "samjhi nahi", "kya matlab*", "matlab kya*", "matlab", "समझ नहीं*", "समझा नहीं",
@@ -468,6 +507,8 @@ CORE: dict = {
     ],
     "ask_about": [
       "who are you", "who is this", "who this", "who ~ speaking", "who ~ texting", "who ~ messaging",
+      "you ~ bot", "you ~ robot", "what is this message", "what is this msg", "what's this message", "which message is this", "why this message", "ye kya message*",
+      "yeh kya message*", "ye kya msg*", "yeh kya msg*", "यह क्या मैसेज*", "ये क्या मैसेज*", "இது என்ன மெசேஜ்*", "idhu enna message*", "ithu enna message*",
       "are you ~ bot", "are you ~ robot", "are you ~ human", "are you ~ person", "are you ~ machine",
       "are you ~ real", "are you ai", "is this ~ bot", "is this ~ robot", "is this ~ human", "is this ~ automated",
       "is this ~ scam", "is this ~ fraud", "is this ~ fake", "is this ~ genuine", "what can you do", "your name",
@@ -521,7 +562,7 @@ CORE: dict = {
       "how much", "total amount", "price", "cost", "costs", "cod amount", "cash amount", "bill amount", "amount",
       "to pay", "pay how", "kitna", "kitne", "kitni", "keemat", "kimat", "कितना", "कितने", "कितनी", "कीमत*", "दाम",
       "रकम*", "எவ்வளவு*", "எவ்ளோ*", "எவ்ளவு*", "விலை*", "evlo*", "evvalavu*", "evalo", "evlavu*",
-      "is it cod", "is it ~ cash", "is this cod", "is this ~ cash", "already paid", "is it paid", "is it prepaid",
+      "is it cod", "is it ~ cash", "is this cod", "is this ~ cash", "is it paid", "is it prepaid",
       "total", "total amt", "kitna paisa", "kitne paise", "कुल कितना*", "மொத்தம்*", "mottham*",
     ],
     "ask_courier": [
@@ -551,7 +592,7 @@ CORE: dict = {
     "ask_time": [
       "what time", "which time", "exact time", "exactly when", "when will", "when can", "when is", "when are",
       "when do", "when does", "when would", "when ~ come", "when ~ coming", "when ~ deliver*", "when ~ reach",
-      "when ~ get", "when ~ arrive", "when exactly", "how long", "how soon", "how many days", "eta", "by when",
+      "when ~ get", "when ~ arrive", "when exactly", "which day ~ come", "what day ~ come", "which day will", "what day will", "how long", "how soon", "how many days", "eta", "by when",
       "what hour", "delivery when", "order when", "parcel when", "come when", "coming when", "kab*", "kitne baje*", "kis time*", "kis samay*", "kis waqt*", "kitni der*", "kitna time*", "कब*",
       "कितने बजे*", "किस समय*", "किस टाइम*", "कितनी देर*", "कितना समय*", "எப்போ*", "எப்ப*", "எத்தனை மணி*",
       "எந்த நேரம்*", "எந்த டைம்*", "எவ்வளவு நேரம்*", "eppo*", "eppa*", "ethana mani*", "ethanai mani*", "entha time",
@@ -586,6 +627,21 @@ CORE: dict = {
         "jaldi", "jaldi se", "jaldi se jaldi", "jitni jaldi ho sake", "fatafat", "jhatpat",
         "जल्दी", "जल्दी से", "जल्दी से जल्दी", "जितनी जल्दी हो सके", "जल्द", "जल्द से जल्द", "फटाफट", "शीघ्र",
         "சீக்கிரம்*", "சீக்கிரமா*", "விரைவில்", "விரைவாக*", "வேகமாக*", "வேகமா", "முடிஞ்ச வரை சீக்கிர*",
+    ],
+    # the customer wants something done: "thanks for letting me know" would sound like a promise
+    "requests": [
+        "please", "kindly", "tell him", "tell them", "ask him", "ask them", "make sure", "bring", "give", "send", "do it", "don't", "do not",
+        "dena", "de do", "dijiye", "karna", "kar do", "kijiye", "bolo", "boliye", "bolna", "kripya", "lana", "le aana", "mat", "कृपया", "देना", "दो",
+        "दीजिए", "करना", "कीजिए", "बोलना", "बोलिए", "लाना", "मत", "தயவு*", "சொல்லுங்க*", "கொடுங்க*", "குடுங்க*", "pannunga", "sollunga", "kudunga",
+        "cheppandi", "ivvandi", "cheyandi", "cheyyandi", "dayachesi", "దయచేసి", "చెప్పండి", "ఇవ్వండి", "చేయండి", "చెయ్యండి", "ದಯವಿಟ್ಟು", "ಹೇಳಿ", "ಕೊಡಿ", "ಮಾಡಿ",
+        "ദയവായി", "പറയൂ", "തരൂ", "ചെയ്യൂ", "कृपया", "सांगा", "द्या", "करा", "કૃપા", "કહેજો", "આપજો", "કરજો", "দয়া", "বলবেন", "দেবেন", "করবেন", "ਕਿਰਪਾ",
+        "ਦੱਸੋ", "ਦਿਓ", "ਕਰੋ", "ଦୟାକରି", "କହିବେ", "ଦେବେ", "କରନ୍ତୁ", "অনুগ্ৰহ", "ক'ব", "দিব", "কৰিব", "براہ", "بتائیں", "دیں", "کریں",
+    ],
+    # beside "fast": "jaldi chahiye", "twaraga kavali"
+    "wanted": [
+        "need", "needed", "want", "wanted", "require", "chahiye", "chaiye", "chahie", "chahiye tha", "चाहिए", "வேணும்", "வேண்டும்", "venum", "vendum", "kavali",
+        "kaavali", "kavaali", "కావాలి", "beku", "ಬೇಕು", "venam", "വേണം", "pahije", "पाहिजे", "हवं", "हवे", "हवी", "joie", "joiye", "જોઈએ", "chai", "lagbe", "চাই", "লাগবে",
+        "chahida", "chahidi", "ਚਾਹੀਦਾ", "ਚਾਹੀਦੀ", "darkar", "ଦରକାର", "lage", "লাগে", "چاہیے", "چاہئے",
     ],
     "tomorrow": [
         "tomorrow", "kal", "कल", "நாளை*", "நாளக்கி*", "நாளைக்கு*", "நாளைக்கி*", "நாளைய*", "naalai", "நாளைக்காலை*",
@@ -729,14 +785,23 @@ CORE: dict = {
                         "से आगे", "அப்புறம்*", "பிறகு*", "மேல*", "பின்*", "க்கு மேல்", "apram", "appuram", "mela"],
     "hour_before_post": ["se pehle", "ke pehle", "pehle", "tak", "tk", "se andar", "से पहले", "के पहले", "पहले", "तक",
                          "முன்*", "குள்ள*", "க்குள்*", "உள்ள*", "வரை*", "varaikum", "munnadi", "kulla"],
+    # strictly before a day: "before saturday", "shanivar se pehle". "Till" and "by" include the day.
+    "before_day": ["se pehle", "se pahle", "se phle", "ke pehle", "से पहले", "के पहले", "முன்னாடி", "முன்பு", "முன்", "க்கு முன்", "munnadi", "munnaadi"],
+    # "the birthday is on Saturday, bring it before that"
+    "before_that": ["before that", "before then", "before it", "uske pehle", "us se pehle", "usse pehle", "uss se pehle", "उसके पहले", "उससे पहले", "उस से पहले",
+                    "அதுக்கு முன்னாடி*", "அதற்கு முன்*", "அதுக்கு முன்*", "adhukku munnadi*", "athukku munnadi*"],
     "after_that": ["uske baad", "us ke baad", "after that", "उसके बाद", "उस के बाद", "அதுக்கு அப்புறம்*", "அதுக்கப்புறம்*",
                    "அதற்கு பிறகு*", "அதற்குப் பிறகு*", "அதுக்கு மேல*"],
     # occupied: "evening I have class", "office till 5"
     "busy": ["class", "classes", "meeting", "meetings", "exam", "duty", "shift", "office", "work", "college", "school", "busy",
              "tuition", "kaam", "क्लास", "मीटिंग", "ड्यूटी", "ऑफिस", "कॉलेज", "स्कूल", "काम", "व्यस्त", "बिजी", "கிளாஸ்*", "மீட்டிங்*",
              "டியூட்டி*", "ஆபிஸ்*", "ஆஃபிஸ்*", "அலுவலக*", "வேலை*", "காலேஜ்*", "பிஸி*"],
+    # of those, the ones that end in the evening: "I work till 9"
+    "job": ["work", "works", "working", "job", "office", "duty", "shift", "shop", "kaam", "naukri", "काम", "नौकरी", "ऑफिस", "ड्यूटी", "வேலை*", "ஆபிஸ்*",
+            "ஆபீஸ்*", "velai*"],
     # something else is on that day: "kal shaadi hai", "I have an exam tomorrow"
     "events": [
+        "tired", "exhausted", "thak gaya*", "thak gayi*", "थक गया*", "थक गई*", "டயர்டா*",
         "wedding", "marriage", "function", "ceremony", "engagement", "funeral", "exam", "exams", "interview", "meeting",
         "meetings", "duty", "appointment", "have class", "have classes", "have a class", "have office", "have work",
         "have college", "have school", "have tuition", "have an event", "going to hospital", "shaadi", "shadi", "shaadi mein jana",
@@ -934,6 +999,8 @@ CORE: dict = {
         "नहीं तो", "ஆனால்", "ஆனா", "அதனால*", "ஏன்னா", "இல்லன்னா", "இல்லனா", "இல்லைன்னா", "இல்லைனா", "அப்போ", "அப்ப", "illana",
     ],
     # links two days: "kal aur parso", "tomorrow or monday"
+    "either": ["or", "ya", "या", "அல்லது", "illana", "இல்லன்னா", "leda", "ledha", "లేదా", "లేక", "athava", "athva", "ಅಥವಾ", "allenkil", "അല്ലെങ്കിൽ", "kinva", "किंवा", "અથવા",
+               "kimba", "কিংবা", "অথবা", "ਜਾਂ", "କିମ୍ବା", "یا"],
     "join": ["and", "nor", "or", "aur", "और", "ya", "या", "மற்றும்", "அல்லது", "இல்ல"],
     # small words between a day and its verb
     "filler": [
@@ -945,15 +1012,59 @@ CORE: dict = {
         "madam", "bhai", "भाई", "जी", "🙏",
     ],
     "home": ["home", "ghar", "घर", "घरे", "வீட்ல", "வீட்டில்", "வீட்டுல", "veetla"],
+    # what a customer tells about themselves, answered with a kind sentence (questions.feeling)
+    "unwell": [
+        "in hospital", "in the hospital", "in a hospital", "in ~ hospital", "at the hospital", "to hospital", "to the hospital", "hospitalised",
+        "hospitalized", "got admitted", "was admitted", "is admitted", "admitted in", "admitted to", "am sick", "is sick", "was sick", "are sick",
+        "fell sick", "very sick", "am ill", "is ill", "was ill", "fell ill", "unwell", "not feeling well", "am not well", "is not well", "isn't well",
+        "was not well", "wasn't well", "not keeping well", "fever", "accident", "surgery", "had an operation", "health issue*", "health problem*",
+        "health is not", "health not good", "dengue", "typhoid", "malaria", "icu", "heart attack", "bed rest", "fracture*",
+        "hospital me", "hospital mein", "hospital mai", "bimar", "beemar", "bimaar", "beemaar", "bukhar", "bukhaar", "tabiyat*", "tabiat*", "tabyat*",
+        "operation hua", "operation hai", "admit hai", "admit hain", "admit tha", "admit thi", "admit hu*", "admit kiya*",
+        "अस्पताल में*", "हॉस्पिटल में*", "हस्पताल में*", "बीमार*", "बुखार*", "बुख़ार*", "तबीयत*", "तबियत*", "एक्सीडेंट*", "दुर्घटना*", "ऑपरेशन*", "एडमिट*",
+        "மருத்துவமனையில்*", "ஆஸ்பத்திரியில்*", "ஆஸ்பத்திரில*", "ஹாஸ்பிட்டல்ல*", "ஹாஸ்பிடல்ல*", "ஹாஸ்பிட்டலில்*", "ஹாஸ்பிடலில்*", "உடம்பு சரியில்ல*",
+        "உடம்பு சரி இல்ல*", "உடல்நிலை*", "காய்ச்சல்*", "ஜுரம்*", "விபத்து*", "அறுவை சிகிச்சை*", "ஆபரேஷன்*", "ஆக்சிடென்ட்*",
+        "hospital la", "hospitalla", "udambu sari illa*", "udambu seri illa*", "udambu mudiyala", "kaichal*", "kaaichal*",
+    ],
+    "loss": [
+        "passed away", "death in", "demise", "funeral", "last rites", "cremation", "bereavement",
+        *(f"{who} {what}" for who in ("father", "mother", "brother", "sister", "grandfather", "grandmother", "uncle", "aunt", "aunty", "husband",
+          "wife", "son", "daughter", "dad", "mom", "papa", "mummy", "friend", "relative") for what in ("died", "has died", "expired", "has expired", "is no more")),
+        *(f"lost my {who}" for who in ("father", "mother", "brother", "sister", "grandfather", "grandmother", "husband", "wife", "son", "daughter", "dad", "mom")),
+        *(f"{who} {what}" for who in ("papa", "pitaji", "father", "mummy", "mata ji", "mataji", "dada", "dadaji", "dadi", "nana", "nani", "chacha", "bhai", "uncle")
+          for what in ("guzar ga*", "gujar ga*", "guzar gay*", "chal base", "chal basi", "nahi rahe", "nahi rahi")),
+        "dehant*", "dehaant*", "maut ho*", "death ho*", "death hui", "antim sanskar*",
+        "देहांत*", "देहान्त*", "निधन*", "मौत*", "मृत्यु*", "अंतिम संस्कार*", "चल बसे", "चल बसी",
+        "இறந்து*", "இறந்த*", "காலமா*", "இறுதி சடங்கு*", "இறுதிச் சடங்கு*", "மரணம்*", "irandhu*", "iranthu*", "death aagi*", "death aayi*",
+    ],
+    "special": [
+        "gift", "gifts", "gifting", "a surprise", "for ~ wedding", "for ~ marriage", "for ~ birthday", "for ~ anniversary", "for ~ engagement", "for ~ function",
+        "for ~ exam", "for ~ festival", "for diwali", "for christmas", "for eid", "for pongal", "for onam", "for rakhi", "for new year", "before ~ wedding",
+        "wedding is", "wedding on", "birthday is", "birthday on", "medicine", "medicines", "very important", "really important", "is important", "need it badly",
+        "need it urgently", "shaadi ke liye", "shadi ke liye", "shaadi ka", "shadi ka", "birthday ke liye", "tohfa*", "dawai*", "bahut zaroori*",
+        "bahut jaruri*", "bahut important*", "शादी के लिए", "शादी का*", "जन्मदिन के लिए", "जन्मदिन का*", "तोहफ़*", "तोहफ*", "उपहार*", "गिफ्ट*", "गिफ़्ट*", "दवाई*",
+        "दवाइ*", "दवा है", "बहुत ज़रूरी*", "बहुत जरूरी*", "பரிசு*", "கிஃப்ட்*", "கிப்ட்*", "கல்யாணத்துக்கு வேணும்*", "கல்யாணத்துக்கு வேண்டும்*", "பிறந்தநாளுக்கு*",
+        "பிறந்த நாளுக்கு*", "மருந்து*", "மாத்திரை*", "ரொம்ப முக்கிய*", "ரொம்ப அவசிய*", "மிகவும் முக்கிய*", "parisu*", "piranthanaalukku*", "marundhu*",
+        "romba mukkiyam*", "romba important*",
+    ],
+    # beside a guard or a neighbour: they may not let the delivery in
+    "guard_unsure": [
+        "is new", "new there", "doesn't know me", "does not know me", "don't know me", "do not know me", "not know my name", "doesn't know my name",
+        "not allow*", "didn't allow*", "not allowed*", "won't allow*", "doesn't allow*", "don't allow*", "not letting*", "won't let*", "doesn't let*", "naya hai", "naye hain", "nahi pata", "pata nahi",
+        "nahi jaanta*", "nahi janta*", "nahi pehchan*", "pehchanta nahi*", "andar nahi aane*", "नया है", "नए हैं", "नहीं पता", "नहीं जानता*", "नहीं जानते*",
+        "नहीं पहचान*", "अंदर नहीं आने*", "புதியவர்*", "புதுசு*", "புதுசா*", "தெரியாது*", "உள்ளே விட*", "pudhusu*", "puthusu*", "theriyathu*", "theriyadhu*",
+        "ulla vida*",
+    ],
     # "I won't be home tomorrow, give it to my father / the watchman"
     "receivers": [
+        "my friend", "a friend", "friend will", "mera dost", "mere dost", "dost ko", "मेरा दोस्त", "मेरे दोस्त", "நண்பன்*", "நண்பர்*", "ஃப்ரெண்ட்*", "பிரண்ட்*",
         "father", "dad", "mother", "mom", "mum", "my brother", "my sister", "wife", "husband", "son", "daughter", "parents", "family",
         "neighbour*", "neighbor*", "security", "watchman", "guard", "reception", "roommate", "flatmate", "someone else",
         "somebody else", "papa", "mummy", "mera bhai", "mere bhai", "meri behen", "biwi", "patni", "pati", "beta", "bete", "beti",
         "padosi", "pados", "padose", "koi aur", "koi na koi", "gharwal*", "पापा", "मम्मी", "मां", "मेरा भाई", "मेरे भाई", "मेरी बहन",
         "पत्नी", "बीवी", "पति", "बेटा", "बेटे", "बेटी", "पड़ोस*", "गार्ड", "सिक्योरिटी", "चौकीदार", "कोई और", "घरवाल*", "அப்பா*", "அம்மா*",
         "என் அண்ணன்*", "என் தம்பி*", "என் அக்கா*", "என் தங்கை*", "மனைவி*", "பொண்டாட்டி*", "கணவர்*", "வீட்டுக்கார*", "மகன்*", "மகள்*",
-        "பையன்*", "பக்கத்து வீட்*", "செக்யூரிட்டி*", "வாட்ச்மேன்*", "வேற யாராவது*",
+        "பையன்*", "பக்கத்து வீட்*", "செக்யூரிட்டி*", "வாட்ச்மேன்*", "காவலாளி*", "வேற யாராவது*",
     ],
     "receives": [
         "home", "there", "take", "receive", "collect", "available", "give", "hand", "handover", "accept", "ghar", "rahega", "rahegi",
@@ -1161,7 +1272,7 @@ CORE |= {
         "पिनकोड", "मकान", "एड्रेस*", "अड्रेस*", "ऐड्रेस*", "लोकेशन*", "लैंडमार्क*", "முகவரி*", "பின்கோடு*", "பின் கோடு*", "பின்கோட்*",
         "பின் நம்பர்*", "அட்ரஸ்*", "அட்ரெஸ்*", "விலாச*", "லொகேஷன்*", "லொக்கேஷன்*", "லோகேஷன்*", "லேண்ட்மார்க்*", "லேண்ட் மார்க்*",
         "வீட்டு நம்பர்*", "வீட்டு எண்*", "கதவு எண்*",
-        "ghar badal*", "ghar shift", "shift ho gaye", "shift ho gaya", "moved house", "moved to", "have moved",
+        "ghar badal*", "naya ghar", "naye ghar", "nayi jagah", "नया घर", "नए घर", "புது வீடு*", "புது வீட்டு*", "pudhu veedu*", "puthu veedu*", "ghar shift", "shift ho gaye", "shift ho gaya", "moved house", "moved to", "have moved",
         "shifted to", "new house", "घर बदल*", "शिफ्ट हो*", "வீடு மாறி*", "வீடு மாத்தி*",
         "i shifted", "we shifted", "i've shifted", "have shifted", "shifted house", "shifted home", "shifted from",
         "shifted ~ place", "changed house", "changed ~ house", "i moved", "we moved", "not living there",
@@ -1227,6 +1338,12 @@ CORE |= {
         "wala ~ number",
         "driver's ~ number", "rider's ~ number", "boy's ~ number", "guy's ~ number", "guy ~ number",
         "person's ~ number", "delivery person ~ number", "delivery man ~ number", "partner ~ number",
+    ],
+    # "can you help me?": Relay can
+    "can_help": [
+        "can you help", "can u help", "could you help", "will you help", "can you please help", "can you assist", "help kar sakte*", "madad kar sakte*",
+        "help karoge", "madad karoge", "मदद कर सकते*", "मदद करोगे", "உதவ முடியுமா*", "உதவி செய்ய முடியுமா*", "ஹெல்ப் பண்ண முடியுமா*",
+        "help panna mudiyuma*", "help pannuvingala*",
     ],
     # "help", "I need help": a person, unless the message says what they need
     "help": [
@@ -1420,6 +1537,24 @@ CORE |= {
         "adig*", "kattesa*", "kattanu", "ketta*", "kettan*", "kattiten", "katiten", "అడిగ*", "కట్టేశా*", "కట్టాను", "கேட்ட*", "கட்டிட்டேன்*", "கட்டினேன்*", "அனுப்பிட்டேன்*",
         "ಕೇಳಿದ*", "ಕಟ್ಟಿದ್ದೇನೆ", "ಕಟ್ಟಿದೆ", "ചോദിച്ച*", "അടച്ചു", "માંગ*", "આપી દીધ*", "કરી દીધ*", "চেয়েছ*", "দিয়ে দিয়েছি", "দিয়েছি", "ਮੰਗ*", "ਦੇ ਦਿੱਤ*", "ମାଗ*", "ଦେଇଦେଇଛି", "বিচাৰ*", "দিলোঁ", "مانگ*", "دے دیے", "دے دیا", "کر دیا",
     ],
+    # "I already paid": a claim about the order, not a wish to pay online
+    "says_paid": [
+        "it's a prepaid", "its a prepaid", "it's prepaid", "its prepaid", "it was prepaid", "already prepaid", "order was prepaid", "order is prepaid",
+        "already paid", "paid already", "i paid", "we paid", "i've paid", "we've paid", "have paid", "had paid", "it's paid", "its paid", "is paid", "was paid",
+        "payment done", "payment is done", "payment was done", "payment completed", "done the payment", "made the payment", "already done payment",
+        "payment ho gaya*", "payment ho gayi*", "payment ho chuka*", "payment ho chuki*", "payment kar diya*", "payment kar di*", "payment kar chuka*",
+        "payment kar chuki*", "pay kar diya*", "pay kar chuka*", "pay kar chuki*", "paise de diye*", "paise de diya*", "paisa de diya*", "paise de chuka*",
+        "पेमेंट हो ग*", "पेमेंट हो चुक*", "पेमेंट कर दि*", "पेमेंट कर दी*", "पेमेंट कर चुक*", "पे कर दिया*", "पे कर चुक*", "पैसे दे दि*", "पैसे दे चुक*",
+        "பணம் கட்டிட்டேன்*", "பணம் கட்டியாச்சு*", "பணம் செலுத்திவிட்டேன்*", "பேமெண்ட் பண்ணிட்டேன்*", "panam kattiten*", "panam kattitten*", "payment panniten*",
+        "payment pannitten*", "pay panniten*", "pay pannitten*", "payment chesanu*", "payment chesesanu*", "pay chesanu*", "pay chesesanu*", "dabbulu kattesa*",
+        "dabbulu kattanu*", "payment ayipoyindi*", "డబ్బులు కట్టేశా*", "డబ్బులు కట్టాను*", "పేమెంట్ చేసేశా*", "పేమెంట్ చేశాను*", "పేమెంట్ అయిపోయింది*",
+        "ಹಣ ಕಟ್ಟಿದ್ದೇ*", "ಪೇಮೆಂಟ್ ಮಾಡಿದ್ದೇ*", "ಪೇಮೆಂಟ್ ಆಗಿದೆ*", "payment madidini*", "payment madiddene*", "പണം അടച്ചു*", "പേയ്മെന്റ് ചെയ്തു*", "payment cheythu*",
+        "पैसे दिले*", "पेमेंट केलं*", "पेमेंट केले*", "पेमेंट झालं*", "payment kela*", "payment zala*", "પૈસા આપી દીધ*", "પેમેન્ટ કરી દીધ*", "પેમેન્ટ થઈ ગ*", "payment kari didh*",
+        "টাকা দিয়ে দিয়েছি*", "পেমেন্ট করে দিয়েছি*", "পেমেন্ট হয়ে গেছে*", "payment kore diyechi*", "ਪੈਸੇ ਦੇ ਦਿੱਤੇ*", "ਪੇਮੈਂਟ ਕਰ ਦਿੱਤ*", "payment kar ditti*",
+        "ଟଙ୍କା ଦେଇସାରିଛି*", "ପେମେଣ୍ଟ କରିସାରିଛି*", "পইচা দি দিছোঁ*", "পেমেণ্ট কৰি দিলোঁ*", "پیسے دے دیے*", "پیمنٹ کر دی*", "پیمنٹ ہو گئی*",
+    ],
+    # said of online buying, not a wish to pay online
+    "online_shopping": ["online shopping", "online order*", "online buying", "online purchase*", "ऑनलाइन शॉपिंग*", "ऑनलाइन ऑर्डर*", "ஆன்லைன் ஷாப்பிங்*"],
     "other_links": ["location link", "map link", "maps link", "google map*", "लोकेशन लिंक", "मैप लिंक", "லொகேஷன் லிங்க்*"],
     "no_online": [
         "no online", "not online", "don't want ~ online", "don't need ~ online", "can't ~ online", "won't ~ online",

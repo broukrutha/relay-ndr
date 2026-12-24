@@ -20,6 +20,19 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
 | Bonus: voice call to people who do not reply | **PASS** | Rings in the customer's open app, not over a phone line. Live with real Sarvam speech: bookings in English, Hindi and Tamil, and STOP. See the next two tables |
 
+## Kind replies, quick typing, and Groq on the live site (run on 2026-12-24)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Illness, a death, a gift and a new watchman in 14 languages; quick typing; claims to have paid; "before Saturday"; one of two days | `pytest tests/integration/test_kind_replies.py` | **159** pass, without a model |
+| Groq is asked again when its own waiting time is over | `pytest tests/integration/test_groq.py` | Pass |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **4,354 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
+| Conversation fuzzing in 14 languages | `RELAY_FUZZ_RUNS=120 RELAY_FUZZ_TURNS=14`, seeds 26300, 36300, 46300 and 56300 | **480 / 480**. An earlier run stopped in one chat because the test took "Return this parcel?" for a question about a new time. The test is corrected |
+| The pages | Playwright Chromium, local server | Two chats **28**, languages **78**, desk buttons **37** and **40** (phone), finished cases **15**, no-answer cases **6**, two windows **19**, alerts **15**, Copilot **11**, calls **51**, all passed |
+| Real Groq and Sarvam, release `8aefe24` | Stories in 14 languages on the live site, 15:06 UTC | Every message answered. Groq answered **5**, then HTTP 429 four times. Sarvam answered **18**. Model time 0.35 to 0.85 s |
+| Reply time on the live site, release `8aefe24` | Script, measured by the client | Plain reply **0.32 to 0.35 s**, booking 0.8 s, a reply that needs a model 1.0 s |
+| Evaluator routes on the live site, release `8aefe24` | 32 played customers with the TMS sandbox, brand settings | **32 / 32**, all brand settings |
+
 ## Replies that react, spelling mistakes, and Groq (run on 2026-12-24)
 
 Run on a local server. A stand-in plays Groq and Sarvam, so these rows say nothing about how well the real models read.
@@ -302,7 +315,7 @@ An earlier full run passed 8 of 9 scenarios. The sandbox injected a 500 on the P
 | Agent (20) | Five reason codes, 14 languages, corrections, language switching | 120 acceptance scenarios; `tests/acceptance/test_more_languages.py`; `tests/unit/test_nlu.py`; `tests/unit/test_intent.py` | PASS (offline rules) |
 | | Opener uses preferred language, reason and courier remark | `test_openers_explain_the_courier_reason`, `test_openers_render_in_every_language` | PASS |
 | | One configurable reminder on silence, then ops | `test_silence_timer_reminds_once_then_escalates`, `test_empty_turn_gets_one_reminder_then_goes_to_the_desk`, acceptance 27–28 | PASS |
-| | Real configurable model with safe fallback | Groq and Sarvam behind `MODEL_MODE=ai`; `tests/integration/test_groq.py`, `test_model_reading.py`: a closed list of meanings, only listed words sent, limits, outages; acceptance 30 captures model input | PASS (offline). Live: Sarvam read 18 of 24 new messages right on 24 December; Groq **UNTESTED** |
+| | Real configurable model with safe fallback | Groq and Sarvam behind `MODEL_MODE=ai`; `tests/integration/test_groq.py`, `test_model_reading.py`: a closed list of meanings, only listed words sent, limits, outages; acceptance 30 captures model input | PASS (offline). Live: Sarvam read 18 of 24 new messages right on 24 December. Groq answered 5 stories in under 1 s, then reached the free plan's limit, and Sarvam stood in |
 | | Everyday typing in 14 languages: short forms, slips, Latin letters, questions, small talk | `tests/integration/test_everyday_messages.py`, `test_open_slots.py`; first-run scores above | PASS (offline rules), 90% on the latest unseen set (55 / 61) |
 | | Random multilingual conversations under faults keep every safety invariant | `tests/integration/test_fuzz.py`; 1,300 / 1,300 in the third round | PASS (fake TMS) |
 | | STOP in ten more Indian languages; other scripts handed to a person with one notice in that language | `test_stop_in_other_indian_languages`, `test_the_script_and_the_words_name_the_language`, `test_unsupported_language_gets_one_notice_and_goes_to_a_person` | PASS |

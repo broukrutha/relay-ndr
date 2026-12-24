@@ -17,4 +17,6 @@ def post(client: httpx.Client, path: str, seconds: float, **kwargs: Any) -> http
             content += part
             if time.perf_counter() - began > seconds:
                 raise httpx.ReadTimeout("the whole answer took too long")
-    return httpx.Response(answer.status_code, content=bytes(content))
+    # Not every header: "content-encoding" is no longer true of the content.
+    kept = {name: answer.headers[name] for name in ("retry-after",) if name in answer.headers}
+    return httpx.Response(answer.status_code, headers=kept, content=bytes(content))

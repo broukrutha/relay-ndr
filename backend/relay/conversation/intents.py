@@ -26,10 +26,10 @@ def intent(parsed: Parsed) -> str | None:
         return "close_politely"
     if m.has("no_promise"):
         return "no_promise"
-    about_address = m.has("address") and not m.has("address_same") and not (m.has("at_fault") and not actionable)
+    about_address = bool(m.at("address") - _not_known(m)) and not m.has("address_same") and not (m.has("at_fault") and not actionable)
     if (
         any(not _names_place(m, *span) for span in m.spans("off_topic"))
-        or (m.has("weather") and not dated and not m.at("deliver_verbs") - m.at("weather"))
+        or (m.has("weather") and not dated and not m.has("missed_it") and not m.at("deliver_verbs") - m.at("weather"))
         or (m.has("shopping") and not dated and not m.has("phone_number"))
         or (m.has("match") and not about_address)
     ):
@@ -52,16 +52,19 @@ def intent(parsed: Parsed) -> str | None:
         weak = weak - m.at("leave_it")  # "leave it for now" is no return
     if weak and not dated and not m.has("come_back") and not m.has("booking"):
         return "rto"
-    if m.has("prepaid") and not m.has("other_links") and not m.has("pay_at_door"):
+    paid = m.has("says_paid")  # "I already paid online": nothing to switch to
+    if m.at("prepaid") - m.at("online_shopping") and not paid and not m.has("other_links") and not m.has("pay_at_door"):
         if m.has("no_online"):
             return None if dated else "redirect"
         return "prepaid"
-    if _pays_by_phone(m):
+    if _pays_by_phone(m) and not paid:
         return "prepaid"
     if about_address:
         return "address"
     if m.has("wants_it") and not (parsed.no or m.has("not_wanted")):
         return "recognised"  # "I want my delivery": last, because "but at my new address" says more
+    if m.has("can_help") and not dated:
+        return "redirect"
     if m.has("help") and not (dated or parsed.yes or parsed.no or m.has("thanks")):
         return "handoff"
     return None
@@ -116,6 +119,16 @@ def _ordered_by_family(m: Message) -> bool:
         and not any(s >= start for s, _ in m.spans("not_wanted"))
         for start, end in m.spans("family")
     )
+
+
+def _not_known(m: Message) -> set[int]:
+    """The "पता" of "मुझे नहीं पता": the word for an address also means known. Not in
+    "नहीं, पता बदलना है" or "नहीं पता बदलना है", which is about the address."""
+    ends = (",", "है", "हैं", "था", "थी", "थे", "ਹੈ", "ਸੀ", "ہے", "تھا")
+    return {
+        i for i in m.at("address")
+        if m.words[i] in ("पता", "ਪਤਾ", "پتہ", "پتا") and i and m.is_(i - 1, "no") and (i + 1 == len(m) or m.words[i + 1] in ends)
+    }
 
 
 def _names_place(m: Message, start: int, end: int) -> bool:
