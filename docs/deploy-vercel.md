@@ -79,15 +79,18 @@ Finally, open `https://<your-project>.vercel.app/desk` in a private browser wind
 
 ## Language model
 
-Optional. Relay's own rules read messages without it. To let a Sarvam model help with messages the rules cannot read, add these for Production in **Settings → Environment Variables**, then redeploy.
+Optional. Relay's own rules read messages without it. To let a language model help with messages the rules cannot read, add these for Production in **Settings → Environment Variables**, then redeploy.
 
 | Name | Value |
 | --- | --- |
-| `MODEL_MODE` | `sarvam` |
-| `SARVAM_API_KEY` | Your Sarvam key. It may already be there for voice |
-| `RELAY_MODEL_DAILY_LIMIT` | Optional. Messages the model may read in 24 hours, 500 by default. Practice chats share a quarter of it |
+| `MODEL_MODE` | `ai`. The older value `sarvam` means the same |
+| `GROQ_API_KEY` | Your Groq key from [console.groq.com/keys](https://console.groq.com/keys). Groq is asked first |
+| `GROQ_MODEL` | Optional, `openai/gpt-oss-120b` by default. The two `openai/gpt-oss` models keep to a strict answer format, so prefer them |
+| `SARVAM_API_KEY` | Your Sarvam key. It may already be there for voice. Sarvam stands in when Groq is slow, down or over its limit |
+| `LLM_PROVIDER` | Optional. `sarvam` asks Sarvam first |
+| `RELAY_MODEL_DAILY_LIMIT` | Optional. Messages a model may read in 24 hours, 500 by default. Practice chats share half of it |
 
-Sarvam bills each call. `/healthz` shows `"model_mode":"sarvam"` once it is on. To check it, open a practice chat, write something unusual and look for **Language model read a message** in the shipment record on the desk. Set `MODEL_MODE` to `offline-rules` to switch it off.
+One key is enough. Groq's free plan limits requests and tokens per minute and per day; beyond them Relay goes on with Sarvam, or with its rules. Sarvam bills each call. `/healthz` shows under `model_24h` which company is asked first, how many answers each one gave, how fast, and its problems by HTTP status, for example `HTTP 404` for a model name Groq does not know. In a chat, write something unusual and look for **Language model read a message** in the shipment record on the desk. Set `MODEL_MODE` to `offline-rules` to switch it off.
 
 ## Speech
 
@@ -119,7 +122,7 @@ Calls also work on the public demo, so set the limit to what you are ready to pa
 
 Answers are read-only snapshots in English, Hindi, Hinglish or Tamil. **Explain last message** estimates intent locally and can be uncertain. Cost per rescued shipment is an estimate until you enter your real spend ([cost model](runbook.md#cost-model)).
 
-With a server-side `GROQ_API_KEY`, GPT-OSS 20B can choose one of seven reports from a limited list of question words. The provider receives no desk records, customer transcripts or shipment identifiers. Relay computes the report itself. Local rules always read questions in Hindi, Hinglish and Tamil. They also take over when the key is missing, a limit is reached or the response is invalid. Set `RELAY_COPILOT_MODEL=off` to disable external classification. The separate customer conversation engine keeps its own configuration.
+With a [language model](#language-model) switched on, it can choose one of seven reports from a limited list of question words. The provider receives no desk records, customer transcripts or shipment identifiers. Relay computes the report itself. Local rules always read questions in Hindi, Hinglish and Tamil. They also take over when the key is missing, a limit is reached or the response is invalid. Set `RELAY_COPILOT_MODEL=off` to keep the desk's questions with the rules only.
 
 ## Notifications
 

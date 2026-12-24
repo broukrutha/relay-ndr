@@ -20,6 +20,24 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
 | Bonus: voice call to people who do not reply | **PASS** | Rings in the customer's open app, not over a phone line. Live with real Sarvam speech: bookings in English, Hindi and Tamil, and STOP. See the next two tables |
 
+## Replies that react, spelling mistakes, and Groq (run on 2026-12-24)
+
+Run on a local server. A stand-in plays Groq and Sarvam, so these rows say nothing about how well the real models read.
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Everyday messages while the team has the case, after a booking, a return and a finished chat | `pytest tests/integration/test_keeps_helping.py` | **0** cases pass. Each message gets an answer to what was said |
+| Spelling mistakes, and real words that look like one | `pytest tests/unit/test_typing_mistakes.py` | Pass. Nothing misspelt becomes a yes |
+| Why the delivery was missed, 14 languages | The same file | Pass |
+| Groq first, Sarvam standing in for a refusal, an error, a slow or an unreadable answer | `pytest tests/integration/test_groq.py tests/integration/test_model_outage.py` | Pass. With neither, the rules answer |
+| The model's kind sentence | `pytest tests/unit/test_opening.py` | Sentences with a day, money, a promise, a request or another language are left out |
+| Personal details | `pytest tests/integration/test_model_reading.py` | Names, numbers and unknown words reach neither company |
+| Conversation fuzzing in 14 languages, half of it with Groq first, and a model that also offers false sentences | `RELAY_FUZZ_RUNS=60 RELAY_FUZZ_TURNS=14`, seeds 19100, 29100, 39100, 49100, 21900, 31900, 41900 and 51900 | **480 / 480**, no false sentence shown. Seed 49100 first failed in one chat: the team sentence came twice. Fixed, with a test |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **4,190 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
+| The owner's two chats | Playwright Chromium on a phone screen | **28 / 28**. Replies in about 0.1 s when the rules read the message, 0.6 s with a stand-in that takes 0.5 s |
+| 32 customers through the evaluator routes, brand settings, opening an account, real sandbox | Local scripts and Playwright Chromium | **32 / 32**, all brand settings, **11 / 11** on a computer and on a phone |
+| The other pages, run before the last change to the wording of a repeated reply | Playwright Chromium | Calls **51**, desk buttons **37** and **40** (phone), two windows **19**, languages **78**, alerts **15**, finished cases **15**, Copilot **11**, all passed |
+
 ## Every message gets an answer (run on 2026-12-24)
 
 Found on the live site: four messages after the reminder, no answer. Run on a local server. "Real sandbox" means the live TMS sandbox.
@@ -284,7 +302,7 @@ An earlier full run passed 8 of 9 scenarios. The sandbox injected a 500 on the P
 | Agent (20) | Five reason codes, 14 languages, corrections, language switching | 120 acceptance scenarios; `tests/acceptance/test_more_languages.py`; `tests/unit/test_nlu.py`; `tests/unit/test_intent.py` | PASS (offline rules) |
 | | Opener uses preferred language, reason and courier remark | `test_openers_explain_the_courier_reason`, `test_openers_render_in_every_language` | PASS |
 | | One configurable reminder on silence, then ops | `test_silence_timer_reminds_once_then_escalates`, `test_empty_turn_gets_one_reminder_then_goes_to_the_desk`, acceptance 27–28 | PASS |
-| | Real configurable model with safe fallback | Sarvam adapter behind `MODEL_MODE=sarvam`; `tests/integration/test_model_reading.py`: a closed list of meanings, only listed words sent, limits, outages; acceptance 30 captures model input | PASS (offline); live model **UNTESTED** (no key used) |
+| | Real configurable model with safe fallback | Groq and Sarvam behind `MODEL_MODE=ai`; `tests/integration/test_groq.py`, `test_model_reading.py`: a closed list of meanings, only listed words sent, limits, outages; acceptance 30 captures model input | PASS (offline). Live: Sarvam read 18 of 24 new messages right on 24 December; Groq **UNTESTED** |
 | | Everyday typing in 14 languages: short forms, slips, Latin letters, questions, small talk | `tests/integration/test_everyday_messages.py`, `test_open_slots.py`; first-run scores above | PASS (offline rules), 90% on the latest unseen set (55 / 61) |
 | | Random multilingual conversations under faults keep every safety invariant | `tests/integration/test_fuzz.py`; 1,300 / 1,300 in the third round | PASS (fake TMS) |
 | | STOP in ten more Indian languages; other scripts handed to a person with one notice in that language | `test_stop_in_other_indian_languages`, `test_the_script_and_the_words_name_the_language`, `test_unsupported_language_gets_one_notice_and_goes_to_a_person` | PASS |
