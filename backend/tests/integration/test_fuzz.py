@@ -183,6 +183,8 @@ def _state(sf, cid: str) -> dict:
             "reason": conv.escalation_reason,
             "bots": bots,
             "asked": last_said(db, cid),
+            "spoke": db.scalar(select(Message.actor).where(Message.conversation_id == cid, Message.actor != "customer")
+                               .order_by(Message.id.desc()).limit(1)),
             "customers": customers,
             "actions": {a.id: a for a in actions},
         }
@@ -347,6 +349,10 @@ class Run:
             self.check(stored or crashed, "a message was neither stored nor lost to a crash")
             last = (category, text, ref, stored)
             self.check_turn(category, text, before, after, replies)
+            person_has_it = before["state"] == "escalated" and before["spoke"] == "agent"
+            quiet = before["opted_out"] or after["opted_out"] or before["takeover"] or person_has_it
+            if text.strip() and not (crashed or quiet):
+                self.check(bool(replies), f"no answer to a [{category}] message while {before['state']} ({before['reason']})")
             if category == "stop" and self.stop_log_index is None:
                 self.stop_log_index = len(self.fake.request_log)
 

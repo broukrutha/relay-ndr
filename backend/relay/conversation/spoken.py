@@ -55,6 +55,8 @@ def reply(parts: Iterable[tuple[str, Mapping[str, Any]]], language: str, now_ist
     own = _wording()[code]
     said = []
     for key, values in parts:
+        if key == "anything_else":
+            continue  # the call itself asks this
         if key in ON_SCREEN:
             said.append(own[ON_SCREEN[key]])
         else:

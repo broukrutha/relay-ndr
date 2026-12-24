@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from relay.conversation.calls import view as call_view
+from relay.conversation.calls import waits_for_team
 from relay.conversation.choices import choices
 from relay.conversation.engine import last_said
 from relay.core.clock import ist_now
@@ -92,7 +93,7 @@ def chat_view(session: Session, engine: Engine, conv: Conversation) -> dict[str,
         "opted_out": conv.opted_out,
         "language": conv.language,
         "human_takeover": conv.human_takeover,
-        "waiting_for_team": conv.state == "escalated" and not conv.human_takeover,
+        "waiting_for_team": waits_for_team(conv) and not conv.human_takeover,
         "agent": {"online": desk["online"], "typing": desk["typing"]} if with_team else None,
         "read": read,
         "choices": choices(conv, last_said(session, conv.id), ist_now(clock)),

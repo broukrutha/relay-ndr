@@ -44,8 +44,16 @@ CALLING_HOURS = (9, 21)  # IST
 VOICED_FOR_A_DEMO = 10  # calls in 24 hours for one demo account
 OPEN = ("ringing", "live")
 ASKING = ("opened", "collecting", "awaiting_confirmation")
-# Cases with the team that a call may still settle. Whoever asked for a person gets a person.
-MAY_CALL_AGAIN = ("no_reply", "not_understood", "asked_again")
+# With the team, though nobody asked for a person: Relay may still settle these with the customer.
+NOBODY_ASKED = ("no_reply", "not_understood", "asked_again")
+
+
+def waits_for_team(conv: Conversation) -> bool:
+    """The customer waits for a person. Someone who only did not reply does not:
+    the desk sees the case, and Relay goes on as soon as they write."""
+    return conv.human_takeover or (conv.state == "escalated" and conv.escalation_reason != "no_reply")
+
+
 WHY_NOT = {
     "stop": "The customer wrote STOP, so Relay will not call.",
     "finished": "Nothing is open on this delivery, so there is no reason to call.",
@@ -107,7 +115,7 @@ class Calls:
             return "stop"
         if is_terminal(ndr.tms_status) or conv.state == "closed":
             return "finished"
-        again = by == "desk" and conv.state == "escalated" and conv.escalation_reason in MAY_CALL_AGAIN
+        again = by != "relay" and conv.state == "escalated" and conv.escalation_reason in NOBODY_ASKED
         if (conv.human_takeover and by != "desk") or (conv.state == "escalated" and not again):
             return "person"
         if by == "customer":
@@ -205,6 +213,10 @@ class Calls:
             why = self.why_not(session, conv, ndr, "customer")
             if why:
                 raise NoCall(why)
+            if conv.state == "escalated":
+                self.engine._take_back(session, conv)
+                if conv.state == "escalated":  # a person has to check a change first
+                    raise NoCall("person")
             call = self.open(session, conv.id)
             if call and call.status == "live":  # left open by a page that is gone
                 self._close(session, conv, call, "ended", "lost")

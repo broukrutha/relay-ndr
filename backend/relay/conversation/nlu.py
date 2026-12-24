@@ -39,6 +39,7 @@ from relay.conversation.lexicon import (
 )
 from relay.conversation.policy import MAX_DAYS_AHEAD
 from relay.conversation.scripts import normalise
+from relay.conversation.spelling import settle_venam
 from relay.conversation.stop_words import STOP_WORDS
 from relay.conversation.vocabulary import Tokens, longest, matcher
 
@@ -919,6 +920,7 @@ def _slot_for(first, last, relation) -> tuple[str | None, str | None, str]:
 def parse(text: str, now_ist: datetime, hint: str | None = None) -> Parsed:
     """Read one customer message. `hint` is the conversation's language: it
     settles scripts shared by two languages, and Roman typing."""
+    text = settle_venam(text, hint)
     language, unsupported = languages.identify(text, hint)
     message = Message(text, _reader(language, hint))
     if language is None and unsupported is None:

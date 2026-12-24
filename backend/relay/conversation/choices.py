@@ -25,15 +25,19 @@ def yes_no(language: str) -> tuple[str, str]:
 
 def choices(conv: Conversation, asked: str | None, now_ist: datetime) -> list[dict[str, str]]:
     """`asked` is the template of Relay's last message: the answers fit that question."""
-    language = conv.language
-    stuck = [_chip(render("team", language, now_ist))] if conv.unclear_count else []  # a way out of a misunderstanding
+    language, state, draft = conv.language, conv.state, conv.draft or {}
     if conv.opted_out or conv.human_takeover:
         return []
-    draft = conv.draft or {}
-    time_next = conv.state == "resolved" and asked in ("done_address", "done_prepaid") and draft.get("time_next")
-    if conv.state not in ACTIVE_STATES and not time_next:
-        return stuck if conv.state == "resolved" and conv.workflow == "reattempt" else []
-    if conv.state == "awaiting_confirmation":
+    if state == "escalated" and conv.escalation_reason == "no_reply":
+        state = draft.get("was", state)  # the question is still open to them
+    stuck = conv.unclear_count and state != "escalated"  # a way out of a misunderstanding
+    stuck = [_chip(render("team", language, now_ist))] if stuck else []
+    time_next = state == "resolved" and asked in ("done_address", "done_prepaid") and draft.get("time_next")
+    if state == "escalated" and asked == "with_team_day":  # Relay starts again from the day
+        time_next, draft = True, {}
+    if state not in ACTIVE_STATES and not time_next:
+        return stuck if state == "resolved" and conv.workflow == "reattempt" else []
+    if state == "awaiting_confirmation":
         if asked not in YES_OR_NO:
             return []
         return [_chip(word) for word in yes_no(language)] + stuck

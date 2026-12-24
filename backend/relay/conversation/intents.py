@@ -42,8 +42,6 @@ def intent(parsed: Parsed) -> str | None:
         return "recognised"  # "don't cancel": the parcel is wanted
     if (m.has("recognised") and not m.has("not_wanted")) or _ordered_by_family(m):
         return "recognised"
-    if m.has("wants_it") and not (parsed.no or parsed.refuses or m.has("rto_weak") or m.has("not_wanted")):
-        return "recognised"
     if m.has("resend") and not (parsed.no or parsed.refuses or m.has("prohibit") or m.has("prepaid") or m.has("messages")):
         return "recognised"  # "send it again": the parcel is wanted
     not_today = _not_that_day(m)
@@ -62,6 +60,8 @@ def intent(parsed: Parsed) -> str | None:
         return "prepaid"
     if about_address:
         return "address"
+    if m.has("wants_it") and not (parsed.no or m.has("not_wanted")):
+        return "recognised"  # "I want my delivery": last, because "but at my new address" says more
     if m.has("help") and not (dated or parsed.yes or parsed.no or m.has("thanks")):
         return "handoff"
     return None
@@ -88,11 +88,14 @@ def _not_that_day(m: Message) -> set[int]:
     out: set[int] = set()
     no = m.at("no")
     for mention in m.mentions:
-        if mention.status != "negated":
-            continue
         for start, end in (*m.spans("rto"), *m.spans("rto_weak")):
+            # "ajke chai na, kal chai": another day is wanted
+            other = any(o.status == "live" and o.start >= end for o in m.mentions)
+            if mention.status != "negated" and not other:
+                continue
             follows = end == mention.start and not any(i >= mention.end for i in no & set(m.clause(mention.start)))
-            if (follows or start == mention.end) and no & set(range(start, end)):
+            after = mention.end <= start and set(range(mention.end, start)) <= m.at("deliver_verbs")  # "kal delivery nahi chahiye"
+            if (follows or after) and no & set(range(start, end)):
                 out.update(range(start, end))
     return out
 

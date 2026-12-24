@@ -35,6 +35,8 @@ WHY = {
 SMALL_TALK = ("greeting", "thanks")
 # Not questions, so nothing to answer twice: "my phone was on silent", "third time this happens".
 REMARKS = ("missed_it", "unhappy")
+# What Relay can say while a person has the case: the shipment's own facts, and manners.
+KNOWN = (*SMALL_TALK, *REMARKS, "note", "about", "where", "why", "what", "amount", "courier")
 # Asked beside a day, these still want an answer. "When" and "where" then get the day itself.
 WITH_A_DAY = ("courier", "amount", "what", "note")
 

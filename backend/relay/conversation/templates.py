@@ -179,6 +179,24 @@ _T: dict[str, dict[str, str]] = {
         "hi": "हमारी डिलीवरी टीम को बता दिया गया है। वे आपको यहीं जवाब देंगे।",
         "ta": "எங்கள் டெலிவரி குழுவிடம் தெரிவித்துள்ளோம். அவர்கள் இங்கே உங்களுக்குப் பதில் அளிப்பார்கள்.",
     },
+    "with_team": {
+        "en": "Our delivery team has your message and will reply here.",
+        "hinglish": "Aapka message hamari delivery team ko mil gaya hai. Woh yahin jawab denge.",
+        "hi": "आपका संदेश हमारी डिलीवरी टीम को मिल गया है। वे यहीं जवाब देंगे।",
+        "ta": "உங்கள் செய்தி எங்கள் டெலிவரி குழுவுக்குக் கிடைத்துவிட்டது. அவர்கள் இங்கேயே பதில் அளிப்பார்கள்.",
+    },
+    "with_team_day": {
+        "en": "Our delivery team has your message and will reply here. To book a new delivery now, tell me a day.",
+        "hinglish": "Aapka message hamari delivery team ko mil gaya hai. Woh yahin jawab denge. Nayi delivery abhi book karni ho toh din bata dein.",
+        "hi": "आपका संदेश हमारी डिलीवरी टीम को मिल गया है। वे यहीं जवाब देंगे। नई डिलीवरी अभी बुक करनी हो तो दिन बता दें।",
+        "ta": "உங்கள் செய்தி எங்கள் டெலிவரி குழுவுக்குக் கிடைத்துவிட்டது. அவர்கள் இங்கேயே பதில் அளிப்பார்கள். புதிய டெலிவரியை இப்போதே பதிவு செய்ய, எந்த நாள் வேண்டும் என்று சொல்லுங்கள்.",
+    },
+    "anything_else": {
+        "en": "If you need anything else for this delivery, just write here.",
+        "hinglish": "Is delivery ke liye kuch aur chahiye toh yahin likh dein.",
+        "hi": "इस डिलीवरी के लिए कुछ और चाहिए तो यहीं लिखें।",
+        "ta": "இந்த டெலிவரி பற்றி வேறு ஏதாவது வேண்டுமென்றால் இங்கேயே எழுதுங்கள்.",
+    },
     "still_confirming": {
         "en": "We're still confirming your booking for {date}, {slot} with our courier system. We'll update you here.",
         "hinglish": "Aapki {date}, {slot} wali booking abhi courier system se confirm ho rahi hai. Confirm hote hi yahin bataenge.",

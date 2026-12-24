@@ -12,6 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from relay.conversation import templates
+from relay.conversation.calls import waits_for_team
 from relay.conversation.phrases import phrase
 from relay.conversation.policy import SUNDAY
 from relay.core.capability import chat_path
@@ -67,7 +68,7 @@ def _order(engine: Engine, conv: Conversation, ndr: Ndr, actions: list[Action], 
         "unread": 0 if conv.opted_out else unread,
         "ringing": ringing,  # Relay calls: open the chat, it rings there
         "opted_out": conv.opted_out,
-        "with_team": not conv.opted_out and (conv.human_takeover or conv.state == "escalated"),
+        "with_team": not conv.opted_out and waits_for_team(conv),
         "shipment": chat.shipment(engine, conv, ndr, actions, brand),
         "courier": parcel.courier(engine.vault, ndr),
         "delivery": chat.delivery(ndr, actions),

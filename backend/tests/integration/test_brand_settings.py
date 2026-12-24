@@ -272,7 +272,7 @@ def test_a_change_the_brand_switched_off_goes_to_the_team_before_a_yes_is_asked(
     with sf() as db:
         conv = db.get(Conversation, cid)
         assert (conv.state, conv.escalation_reason) == ("escalated", "brand_policy")
-    assert say(client, cid, "yes") == [] and fake.writes("") == []
+    assert say(client, cid, "yes") == ["Our delivery team has your message and will reply here."] and fake.writes("") == []
 
 
 def test_an_address_the_team_must_correct_is_not_collected_piece_by_piece(client, fake, tenant_key, ops_headers, sf):

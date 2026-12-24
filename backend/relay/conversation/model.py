@@ -23,7 +23,7 @@ from dataclasses import dataclass
 import httpx
 
 from relay.conversation.ordinary import ALSO_NAMES, WORD, ordinary
-from relay.conversation.spelling import respell
+from relay.conversation.spelling import respell, settle_venam
 from relay.core.config import Settings
 from relay.core.text import canonical
 from relay.integrations.sarvam.client import (
@@ -100,6 +100,7 @@ EXAMPLES = (
     ("ghanti kisi ne bajayi hi nahi", "ask_why_not_delivered", "none", "none"),
     ("[x] gaadi nikli kya udhar se", "ask_where", "none", "none"),
     ("idhi naaku nachaledu [x]", "return_it", "none", "none"),
+    ("naaku idhi kavali", "deliver_again", "none", "none"),
     ("give it to [x] only", "note_for_delivery_person", "none", "none"),
 )
 PROMPT = (
@@ -111,7 +112,7 @@ PROMPT = (
     + "day, when they want it: " + ", ".join(DAYS) + " or none.\n"
     "slot, the part of that day: " + ", ".join(SLOTS) + " or none. People often tell it by their routine: before work, office or "
     "school is morning; after lunch or a midday meal is afternoon; after work, office, college or a shift is evening.\n"
-    "A day or time they rule out, or say something already happened, is none. If they want a day or time, meaning is deliver_again. "
+    "A day or time they rule out, or say something already happened, is none. Never guess: without words for a day or a time, both are none. If they want a day or time, meaning is deliver_again. "
     "For a question, choose the closest meaning. Choose return_it or stop_messages only when they plainly say so.\n"
     "Examples:\n" + "".join(
         f'{said} -> {{"meaning": "{meaning}", "day": "{day}", "slot": "{slot}"}}\n' for said, meaning, day, slot in EXAMPLES
@@ -137,7 +138,7 @@ _PLACE = re.compile(
 )
 def shareable(text: str, private: Iterable[str] = ()) -> str | None:
     """The message as the model may see it, or None when it has to stay here."""
-    text = canonical(text).casefold()
+    text = settle_venam(canonical(text).casefold())
     words = WORD.findall(text)
     if not words or len(words) > MAX_WORDS or _STAYS_HERE.search(text) or not _CUES.isdisjoint(words):
         return None

@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from relay.conversation import consent, intents, languages, model, questions, spoken, templates
 from relay.conversation.address import address_fields
-from relay.conversation.calls import Calls
+from relay.conversation.calls import NOBODY_ASKED, Calls
 from relay.conversation.nlu import Parsed, parse
 from relay.conversation.policy import SLOTS, check_booking, eligible_dates, open_slots
 from relay.conversation.scripts import normalise
@@ -45,13 +45,12 @@ from relay.db.models import (
     Message,
     Ndr,
     Notice,
-    Presence,
     Tenant,
 )
 from relay.ingestion.poller import upsert_ndr
 from relay.integrations.tms.client import TmsClient
 from relay.live import presence
-from relay.notifications.alerts import WATCHING, Alerts
+from relay.notifications.alerts import Alerts
 from relay.writeback.runner import SETTLED, STALE_PREFIX, ActionRunner
 
 log = logging.getLogger("relay.engine")
@@ -61,7 +60,6 @@ OPENERS = {"CUSTOMER_NOT_REACHABLE": "opener_not_reachable", "FUTURE_DELIVERY_RE
 # reasons that start with something other than a new day and slot
 WORKFLOWS = {"ADDRESS_ISSUE": "address", "COD_NOT_READY": "prepaid", "CUSTOMER_REFUSED": "refusal"}
 MAX_UNCLEAR = 3
-GAVE_UP = ("not_understood", "asked_again")  # Relay could not go on; nobody asked for a person
 LANGUAGE_CHANGES_PER_MINUTE = 10
 MODEL_READS_PER_CHAT = 8  # in 24 hours
 MODEL_LOCK = 0x4D4F444C  # advisory lock: reads are counted one at a time
@@ -467,9 +465,12 @@ class Engine:
                 reply = self._say(session, conv, "no_payment_details")
                 self._schedule_followup(session, conv, ndr, now)
                 return [reply]
-            elif parsed.unsupported:
-                return self._unsupported_language(session, conv, parsed.unsupported)
+            elif parsed.unsupported and conv.state not in ("resolved", "booking"):
+                return self._unsupported_language(session, conv, message, parsed.unsupported)
             else:
+                if parsed.unsupported:  # after a booking: read like any words Relay does not know
+                    audit.record(session, self.clock, kind="language.unsupported", language=parsed.unsupported, **ctx)
+                    heard = ""
                 if parsed.language and parsed.language != conv.language:
                     audit.record(
                         session,
@@ -518,34 +519,44 @@ class Engine:
 
     def _route(self, session, conv, ndr, parsed, text, heard=None):
         """`heard`: what the model made of the message, "" for nothing, None when it was not asked."""
+        if self._may_take_back(session, conv, parsed):
+            self._take_back(session, conv)
+        if conv.state == "escalated":
+            newest = select(Message).where(Message.conversation_id == conv.id).order_by(Message.id.desc()).limit(1)
+            self.alerts.customer_wrote(session, conv, session.scalars(newest).one())
+            return self._with_team(session, conv, ndr, parsed)
         done_by_desk = conv.state == "closed" and conv.escalation_reason == CLOSED_BY_DESK
         if conv.state == "resolved" and conv.workflow in ("address", "prepaid") and self._goes_on(session, conv, ndr, parsed):
             conv.workflow, conv.state, conv.draft, conv.unclear_count = "reattempt", "collecting", {}, 0
         if done_by_desk or (conv.state == "resolved" and conv.workflow != "reattempt"):
             if not self._new_request(parsed):
-                if conv.state == "resolved" and questions.topic(parsed) == "thanks":
+                topic = questions.topic(parsed)
+                if topic == "thanks":
                     return "welcome", {}, None
-                done = None if done_by_desk or parsed.no else session.scalars(
+                if parsed.no and not done_by_desk:
+                    if conv.workflow not in ("address", "prepaid"):  # "no" to a return that is on its way
+                        self._escalate(session, conv, "wrote_again")
+                        return "handoff", {}, None
+                    conv.draft = {}  # "which day suits you?" was answered: none for now
+                    return "no_problem", {"then": [("anything_else", {})]}, None
+                done = None if done_by_desk else session.scalars(
                     select(Action)
                     .where(Action.conversation_id == conv.id, Action.kind != "opt_out", Action.status.in_(("acknowledged", "verified")))
                     .order_by(Action.created_at.desc())
                     .limit(1)
                 ).first()
                 if done is None or done.kind == "reattempt":
-                    return None, {}, None
+                    greet = topic == "greeting" and not self._just_greeted(session, conv)
+                    return "anything_else", {"lead": [("hello", {})]} if greet else {}, None
                 again = {"action_id": done.id, "then": self._ask_time_next(conv)}
                 return "done_" + done.kind, again, None  # said again, on the same evidence
             self._escalate(session, conv, "wrote_again")
             return "handoff", {}, None
-        if conv.state == "escalated" and (parsed.date or parsed.slot) and self._may_take_back(session, conv):
-            audit.record(session, self.clock, kind="conversation.taken_back", reason=conv.escalation_reason, **self._ctx(conv))
-            self._resume(session, conv)
-        if conv.state == "escalated":
-            newest = select(Message).where(Message.conversation_id == conv.id).order_by(Message.id.desc()).limit(1)
-            self.alerts.customer_wrote(session, conv, session.scalars(newest).one())
-            return None, {}, None
-        if conv.state == "closed":
-            return None, {}, None
+        if conv.state == "closed":  # Relay ended the chat after abuse. A calmer message opens it again.
+            if intents.intent(parsed) == "close_politely":
+                return "close_politely", {}, None
+            audit.record(session, self.clock, kind="conversation.taken_back", reason="closed", **self._ctx(conv))
+            conv.state, conv.draft, conv.unclear_count = "collecting", {}, 0
         if conv.workflow != "reattempt" and conv.state == "booking":
             return "processing", {}, None
         if conv.state in ("resolved", "booking"):
@@ -593,7 +604,7 @@ class Engine:
                 if flow == "address" and not any(c.isdigit() for c in text):
                     return "address", {}, None
                 if flow == "reattempt":
-                    return self._ask(session, conv)
+                    return self._open_question(session, conv)
             if topic:
                 return self._answer(session, conv, ndr, topic, parsed.message.has("nobody_came"))
             intent = None
@@ -677,6 +688,7 @@ class Engine:
         if intent in ("address", "prepaid", "rto"):
             return intent not in made and self._brand_allows(session, conv, ndr, intent)
         waits = questions.topic(parsed) in (("time", "where") if conv.workflow == "address" else ("time",))
+        waits = waits or intent == "recognised"  # "I want my delivery"
         soon = any(mention.label == "now" for mention in parsed.message.mentions)
         names_time = parsed.has_fields or parsed.slot_any or parsed.day_any or parsed.other_time or soon
         return intent in (None, "recognised") and (names_time or waits) and self._brand_allows(session, conv, ndr, "reattempt")
@@ -686,17 +698,60 @@ class Engine:
         """What follows "your address has been updated": nothing, or which day suits them."""
         return (("ask_both", {}),) if (conv.draft or {}).get("time_next") else ()
 
-    def _may_take_back(self, session: Session, conv: Conversation) -> bool:
-        """Relay gave the chat up because it did not understand, nobody has
-        answered yet, and now the customer names a day: that it can book."""
-        if conv.escalation_reason not in GAVE_UP or conv.human_takeover:
+    def _may_take_back(self, session: Session, conv: Conversation, p: Parsed) -> bool:
+        """Whether Relay goes on with a case that waits for the team. It does when
+        nobody asked for a person: someone who did not reply has now written, or
+        someone Relay did not understand says that they want the parcel, or when."""
+        if conv.state != "escalated" or conv.human_takeover or not self._relay_can_book(conv):
             return False
-        seen = session.get(Presence, conv.id)
-        if seen and seen.desk_at and seen.desk_at > self.clock.now() - WATCHING:
-            return False
-        done = select(Action.id).where(Action.ndr_pk == conv.ndr_pk).limit(1)
-        by_desk = select(Message.id).where(Message.conversation_id == conv.id, Message.actor == "agent").limit(1)
-        return session.scalar(done) is None and session.scalar(by_desk) is None
+        if conv.escalation_reason != "no_reply":
+            wants = p.date or p.slot or p.day_any or p.slot_any or intents.intent(p) == "recognised"
+            if not wants or session.scalar(select(Action.id).where(Action.ndr_pk == conv.ndr_pk).limit(1)):
+                return False
+        return not self._person_spoke_last(session, conv) and not presence.view(session, self.clock, conv.id, "desk")["typing"]
+
+    @staticmethod
+    def _relay_can_book(conv: Conversation) -> bool:
+        reason = conv.escalation_reason or ""
+        return reason in NOBODY_ASKED or reason.startswith("unsupported_language")
+
+    @staticmethod
+    def _person_spoke_last(session: Session, conv: Conversation) -> bool:
+        last = select(Message.actor).where(Message.conversation_id == conv.id, Message.actor != "customer")
+        return session.scalar(last.order_by(Message.id.desc()).limit(1)) == "agent"
+
+    def _take_back(self, session: Session, conv: Conversation) -> None:
+        """Relay has the case again. Someone who only came back late finds the
+        question that was open: their yes still answers it."""
+        audit.record(session, self.clock, kind="conversation.taken_back", reason=conv.escalation_reason, **self._ctx(conv))
+        draft = dict(conv.draft or {})
+        was = draft.pop("was", None)
+        if conv.escalation_reason != "no_reply" or was not in ACTIVE_STATES:
+            self._resume(session, conv)
+            return
+        conv.state, conv.draft = was, draft
+        conv.escalation_reason, conv.unclear_count = None, 0
+
+    def _with_team(self, session: Session, conv: Conversation, ndr: Ndr, p: Parsed):
+        """The team has the case. The customer hears that the message arrived, and
+        what Relay can tell from the shipment itself. Once a person has answered,
+        that person goes on."""
+        if self._person_spoke_last(session, conv):
+            return None, {}, None
+        topic, values = questions.topic(p), {}
+        booked = session.scalars(
+            select(Action).where(
+                Action.ndr_pk == ndr.id, Action.kind == "reattempt", Action.status.in_(("acknowledged", "verified"))
+            )
+        ).first()
+        if booked and topic in ("time", "where"):
+            when = {"date": date.fromisoformat(booked.payload["date"]), "slot": booked.payload["slot"]}
+            values["lead"] = [("already_booked", when)]
+        elif topic in questions.KNOWN and not (topic == "greeting" and self._just_greeted(session, conv)):
+            answer = self._reply_to(session, conv, ndr, topic)
+            values = {"first": answer} if answer[0] == "courier_known" else {"lead": [answer]}
+        can_book = self._relay_can_book(conv) and not self._live_kinds(session, conv) and self._brand_allows(session, conv, ndr, "reattempt")
+        return "with_team_day" if can_book else "with_team", values, None
 
     def _let_model_read(self, ndr: Ndr, text: str) -> None:
         """Stops this turn to ask the model, when it may see the message."""
@@ -790,12 +845,19 @@ class Engine:
         if topic == "confused":  # said once more, in full
             waiting = conv.state == "awaiting_confirmation" or (conv.workflow or "reattempt") != "reattempt"
             return self._open_question(session, conv) if waiting else ("ask_both", {}, None)
+        key, values, _ = self._open_question(session, conv)
+        if topic == "greeting" and self._just_greeted(session, conv):
+            return key, values, None
         lead = self._reply_to(session, conv, ndr, topic)
         if lead[0] == "courier_known":  # names a person: a message of its own
-            key, values, _ = self._open_question(session, conv)
             return key, {**values, "first": lead}, None
-        key, values, _ = self._open_question(session, conv)
         return key, {**values, "lead": [lead]}, None
+
+    def _just_greeted(self, session: Session, conv: Conversation) -> bool:
+        """Relay introduced itself in its last message: a second "Hi" needs no second introduction."""
+        last = select(Message.text).where(Message.conversation_id == conv.id, Message.actor == "bot")
+        said = session.scalar(last.order_by(Message.id.desc()).limit(1))
+        return bool(said) and said.startswith(templates.render("hello", conv.language, ist_now(self.clock)))
 
     def _answer_too(self, session: Session, conv: Conversation, ndr: Ndr, topic: str | None, decided: tuple):
         """"tomorrow evening, how much is it?": the day is taken up as always, and
@@ -1358,19 +1420,23 @@ class Engine:
             key = "when" if key == "ask_both" else key
         return key, ({**values, "lead": [(lead, {})]} if lead else values), None
 
-    def _unsupported_language(self, session: Session, conv: Conversation, code: str) -> list[str]:
-        """A language Relay recognises but does not converse in: one fixed notice
-        in that language, then a person takes it (the reason names the language).
-        A booked or closed conversation is only recorded, never reopened."""
+    def _unsupported_language(self, session: Session, conv: Conversation, message: Message, code: str) -> list[str]:
+        """A language Relay recognises but does not converse in: a fixed notice in
+        that language, and a person takes it (the reason names the language)."""
         audit.record(session, self.clock, kind="language.unsupported", language=code, **self._ctx(conv))
-        if conv.state not in ACTIVE_STATES:
-            return []
-        if conv.proposal_date is not None:
-            self._clear_proposal(session, conv, reason="unsupported_language")
-        self._escalate(session, conv, f"unsupported_language_{code}")
+        if conv.state == "escalated" and conv.escalation_reason != "no_reply":
+            self.alerts.customer_wrote(session, conv, message)
+            if self._person_spoke_last(session, conv):
+                return []
+        else:
+            if conv.proposal_date is not None:
+                self._clear_proposal(session, conv, reason="unsupported_language")
+            self._escalate(session, conv, f"unsupported_language_{code}")
         return [self._say(session, conv, "unsupported_language", text=templates.unsupported_notice(code))]
 
     def _escalate(self, session: Session, conv: Conversation, reason: str) -> None:
+        if reason == "no_reply":  # they may still answer
+            conv.draft = {**(conv.draft or {}), "was": conv.state}
         conv.state = "escalated"
         conv.escalation_reason = reason
         audit.record(session, self.clock, kind="conversation.escalated", reason=reason, **self._ctx(conv))

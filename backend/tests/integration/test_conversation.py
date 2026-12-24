@@ -242,7 +242,8 @@ def test_unknown_reasons_go_to_the_desk(client, fake, tenant_key, sf):
     ndr = seed_ndr(fake, tenant_key, reason="UNKNOWN_REASON", language="en")
     conv_id, opener = start(client, tenant_key, ndr["awb"])
     assert "delivery team will help" in opener[0]
-    assert say(client, conv_id, "tomorrow morning") == []
+    [reply] = say(client, conv_id, "tomorrow morning")
+    assert reply == "Our delivery team has your message and will reply here."
     assert fake.bookings(tenant_key) == []
 
 
@@ -333,13 +334,13 @@ def test_opening_language_follows_the_tms_preference(preferred, language):
     assert opening_language(preferred) == language
 
 
-def test_unsupported_language_gets_one_notice_and_goes_to_a_person(client, fake, tenant_key, sf):
+def test_an_unsupported_language_gets_a_notice_and_goes_to_a_person(client, fake, tenant_key, sf):
     from relay.conversation.templates import unsupported_notice
 
     cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
     say(client, cid, "tomorrow morning")  # a proposal is open
     assert say(client, cid, "हुन्छ, भोलि बिहान पठाउनुहोस्") == [unsupported_notice("ne")]  # Nepali: yes, send it tomorrow morning
-    assert say(client, cid, "हुन्छ") == []  # a person has it now: no loop of notices
+    assert say(client, cid, "हुन्छ") == [unsupported_notice("ne")]
     assert fake.writes("/reattempt") == []
     with sf() as db:
         conv = db.get(Conversation, cid)
@@ -356,11 +357,12 @@ def test_stop_in_telugu_opts_out_even_mid_conversation(client, fake, tenant_key,
     assert fake.opt_outs(tenant_key)
 
 
-def test_thanks_in_another_language_after_booking_is_recorded_not_reopened(client, fake, tenant_key, sf):
+def test_another_language_after_a_booking_hears_what_is_booked(client, fake, tenant_key, sf):
     cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
     say(client, cid, "tomorrow morning")
     say(client, cid, "yes")
-    assert say(client, cid, "धन्यवाद छ") == []  # Nepali
+    [reply] = say(client, cid, "धन्यवाद छ")  # Nepali
+    assert "is booked for" in reply
     with sf() as db:
         assert db.get(Conversation, cid).state == "resolved"
 

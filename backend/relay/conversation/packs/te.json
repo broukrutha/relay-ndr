@@ -65,6 +65,9 @@
     "change_after_booking": "మీ డెలివరీ బుక్ అయి ఉంది: {date}, {slot}. మార్పు కోసం మా డెలివరీ బృందానికి తెలియజేశాం; వారు ఇక్కడే సమాధానం ఇస్తారు.",
     "reconfirm": "ఈ సమయానికి డెలివరీ బుక్ చేయమంటారా: {date}, {slot}? 'అవును' లేదా 'కాదు' అని పంపండి.",
     "handoff": "మా డెలివరీ బృందానికి తెలియజేశాం. వారు ఇక్కడే మీకు సమాధానం ఇస్తారు.",
+    "with_team": "మీ సందేశం మా డెలివరీ బృందానికి అందింది. వారు ఇక్కడే సమాధానం ఇస్తారు.",
+    "with_team_day": "మీ సందేశం మా డెలివరీ బృందానికి అందింది. వారు ఇక్కడే సమాధానం ఇస్తారు. కొత్త డెలివరీ ఇప్పుడే బుక్ చేయాలంటే, ఏ రోజు కావాలో చెప్పండి.",
+    "anything_else": "ఈ డెలివరీ గురించి ఇంకేమైనా కావాలంటే ఇక్కడే రాయండి.",
     "still_confirming": "మీ బుకింగ్ ({date}, {slot}) ఇంకా కొరియర్ సిస్టమ్‌లో నిర్ధారణ అవుతోంది. ఇక్కడే తెలియజేస్తాం.",
     "reminder_proposal": "గుర్తు చేస్తున్నాం: {date}, {slot}, ఈ సమయంలో మళ్ళీ డెలివరీ చేయమంటారా? సరే అయితే 'అవును' అని పంపండి, లేదా వేరే రోజు లేదా సమయం చెప్పండి.",
     "opt_out_ack": "సరే, ఈ డెలివరీ గురించి మీకు ఇకపై ఎలాంటి సందేశాలు పంపము.",
@@ -124,7 +127,11 @@
     "any_day": ["ఏ రోజైనా*", "ఏ రోజు అయినా*", "ఏదో ఒక రోజు*", "ఎప్పుడైనా*", "ఈ వారం*"],
     "any_alone": ["ఏదైనా", "ఎప్పుడైనా"],
     "at_fault": ["ఏం తప్పు*", "ఏమి తప్పు*", "తప్పు ఏంటి*"],
-    "wants_it": ["పార్సిల్ కావాలి*", "పార్సెల్ కావాలి*", "ఆర్డర్ కావాలి*"],
+    "wants_it": [
+      "పార్సిల్ కావాలి*", "పార్సెల్ కావాలి*", "ఆర్డర్ కావాలి*", "డెలివరీ కావాలి*", "డెలివరి కావాలి*",
+      "పార్శిల్ కావాలి*", "ప్యాకేజీ కావాలి*", "నాకు కావాలి*", "మాకు కావాలి*", "పార్సిల్ పంపండి*", "ఆర్డర్ పంపండి*",
+      "పార్సిల్ ఇవ్వండి*"
+    ],
     "unhappy": [
       "ఎన్నిసార్లు*", "ఎన్ని సార్లు*", "ప్రతిసారీ*", "ప్రతి సారి*", "మళ్ళీ మళ్ళీ*", "మళ్లీ మళ్లీ*", "మూడోసారి*",
       "ఎన్ని రోజుల నుంచి*", "చాలా లేట్*"
@@ -491,6 +498,7 @@
       "వచ్చాక ~ కాల్*", "వచ్చినప్పుడు ~ ఫోన్*", "వచ్చినప్పుడు ~ కాల్*"
     ],
     "rto": [
+      "డెలివరీ వద్దు*", "డెలివరి వద్దు*",
       "ఆర్డర్ చేయలేదు*", "ఆర్డర్ ~ చేయలేదు*", "ఆర్డర్ చెయ్యలేదు*", "ఆర్డర్ ~ చెయ్యలేదు*", "ఆర్డర్ పెట్టలేదు*",
       "ఆర్డర్ ~ పెట్టలేదు*", "ఆర్డర్ ఇవ్వలేదు*", "ఆర్డరే చేయలేదు*", "ఆర్డర్ చేయనే లేదు*", "వాపస్ ~ పంప*",
       "వాపస్ తీసుక*", "వాపస్ చే*", "వాపసు ~ పంప*", "వాపసు తీసుక*", "వెనక్కి ~ పంప*", "వెనక్కి తీసుక*",
@@ -602,7 +610,11 @@
     ],
     "leaves_home": ["office ki vell*", "office ki vel*", "bayaluder*"],
     "any_day": ["e roju aina*", "ye roju aina*", "e roju ayina*", "eppudaina*", "yeppudaina*", "ee varam"],
-    "wants_it": ["parcel kavali*", "order kavali*"],
+    "wants_it": [
+      "parcel kavali*", "order kavali*", "delivery kavali*", "delivery kavaland*", "parcel kavaland*", "package kavali*", "naku kavali*", "naaku kavali*",
+      "maku kavali*", "maaku kavali*", "parcel pampandi", "order pampandi", "parcel ivvandi", "delivery cheyandi",
+      "delivery cheyyandi", "delivery ivvandi"
+    ],
     "unhappy": ["enni sarlu*", "ennisarlu*", "prathi sari*", "malli malli*", "enni rojula nunchi*"],
     "missed_it": [
       "bayata unna*", "bayataki vell*", "silent lo*", "meeting lo*", "nidra*", "intlo lenu", "office lo unna*",
@@ -771,6 +783,7 @@
     ],
     "prepaid": ["online*"],
     "rto": [
+      "delivery vaddu*", "delivery akkarledu", "delivery akkarleddu",
       "order cheyaledu*", "order cheyyaledu*", "order ~ cheyaledu*", "vapas pamp*", "vaapas pamp*", "venakki pamp*",
       "return cheyandi", "return cheyyandi", "cancel cheyandi", "cancel cheyyandi", "cancel chesey*", "naadi kaadu",
       "nadi kadu", "parcel vaddu", "order vaddu", "tisukonu",

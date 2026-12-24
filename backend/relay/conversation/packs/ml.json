@@ -65,6 +65,9 @@
     "change_after_booking": "നിങ്ങളുടെ ഡെലിവറി ബുക്ക് ചെയ്തിട്ടുണ്ട്: {date}, {slot}. മാറ്റത്തിനായി ഞങ്ങളുടെ ഡെലിവറി ടീമിനെ അറിയിച്ചിട്ടുണ്ട്; അവർ ഇവിടെത്തന്നെ മറുപടി നൽകും.",
     "reconfirm": "ഈ സമയത്തേക്ക് ഡെലിവറി ബുക്ക് ചെയ്യട്ടെ: {date}, {slot}? 'അതെ' അല്ലെങ്കിൽ 'വേണ്ട' എന്ന് അയയ്ക്കൂ.",
     "handoff": "ഞങ്ങളുടെ ഡെലിവറി ടീമിനെ അറിയിച്ചിട്ടുണ്ട്. അവർ ഇവിടെത്തന്നെ നിങ്ങൾക്ക് മറുപടി നൽകും.",
+    "with_team": "നിങ്ങളുടെ സന്ദേശം ഞങ്ങളുടെ ഡെലിവറി ടീമിന് ലഭിച്ചു. അവർ ഇവിടെത്തന്നെ മറുപടി നൽകും.",
+    "with_team_day": "നിങ്ങളുടെ സന്ദേശം ഞങ്ങളുടെ ഡെലിവറി ടീമിന് ലഭിച്ചു. അവർ ഇവിടെത്തന്നെ മറുപടി നൽകും. പുതിയ ഡെലിവറി ഇപ്പോൾ തന്നെ ബുക്ക് ചെയ്യാൻ, ഏത് ദിവസം വേണമെന്ന് പറയൂ.",
+    "anything_else": "ഈ ഡെലിവറിയെക്കുറിച്ച് മറ്റെന്തെങ്കിലും വേണമെങ്കിൽ ഇവിടെത്തന്നെ എഴുതൂ.",
     "still_confirming": "നിങ്ങളുടെ ബുക്കിംഗ് ({date}, {slot}) ഇപ്പോഴും കൊറിയർ സിസ്റ്റത്തിൽ സ്ഥിരീകരിക്കുകയാണ്. ഇവിടെത്തന്നെ അറിയിക്കാം.",
     "reminder_proposal": "ഓർമ്മിപ്പിക്കുന്നു: {date}, {slot}, ഈ സമയത്ത് വീണ്ടും ഡെലിവറി ചെയ്യട്ടെ? ശരിയാണെങ്കിൽ 'അതെ' എന്ന് അയയ്ക്കൂ, അല്ലെങ്കിൽ മറ്റൊരു ദിവസമോ സമയമോ പറയൂ.",
     "opt_out_ack": "ശരി, ഈ ഡെലിവറിയെക്കുറിച്ച് ഇനി നിങ്ങൾക്ക് സന്ദേശങ്ങൾ അയയ്ക്കില്ല.",
@@ -124,7 +127,9 @@
     ],
     "any_alone": ["ഏതെങ്കിലും", "എപ്പോഴെങ്കിലും"],
     "at_fault": ["എന്താണ് തെറ്റ്*", "എന്താ തെറ്റ്*"],
-    "wants_it": ["പാർസൽ വേണം*", "ഓർഡർ വേണം*"],
+    "wants_it": [
+      "പാർസൽ വേണം*", "ഓർഡർ വേണം*", "ഡെലിവറി വേണം*", "എനിക്ക് വേണം*", "പാർസൽ അയക്കൂ*", "പാർസൽ തരൂ*", "ഡെലിവറി ചെയ്യൂ*"
+    ],
     "unhappy": [
       "എത്ര തവണ*", "എത്ര പ്രാവശ്യ*", "എത്ര വട്ട*", "ഓരോ തവണയും*", "വീണ്ടും വീണ്ടും*", "എത്ര ദിവസമായി*",
       "വളരെ ലേറ്റ്*"
@@ -484,6 +489,7 @@
       "ആദ്യം വിളിക്ക*", "എത്തുമ്പോൾ ~ വിളിക്ക*", "വന്നിട്ട് ~ വിളിക്ക*", "വിളിച്ചിട്ട് മതി"
     ],
     "rto": [
+      "ഡെലിവറി വേണ്ട*",
       "ഓർഡർ ~ ചെയ്തിട്ടില്ല*", "ഓർഡർ ~ ചെയ്തിട്ടേയില്ല*", "ഓർഡർ ~ ചെയ്തിട്ടേ ഇല്ല*", "ഓർഡർ ~ ചെയ്തില്ല*",
       "ഓർഡർ കൊടുത്തിട്ടില്ല*", "തിരിച്ചയ*", "തിരിച്ച് ~ അയ*", "തിരിച്ചു ~ അയ*", "തിരികെ ~ അയ*", "തിരിച്ചെടു*",
       "തിരിച്ച് എടു*", "തിരികെ എടു*", "തിരിച്ചു കൊണ്ടുപോ*", "തിരികെ കൊണ്ടുപോ*", "തിരിച്ച് കൊണ്ടുപോ*", "മടക്കി അയ*",
@@ -591,7 +597,10 @@
       "sheriyanu", "sheriya", "urappa", "urappanu", "kollam", "enikku ok"
     ],
     "any_day": ["ethu divasavum", "ethenkilum divasam", "eppo venelum", "eppol venamenkilum"],
-    "wants_it": ["parcel venam", "order venam"],
+    "wants_it": [
+      "parcel venum", "order venum", "delivery venum", "package venum", "enikku venum", "enikk venum", "enik venum",
+      "parcel ayakku", "parcel tharu", "delivery cheyyu"
+    ],
     "unhappy": ["ethra thavana*", "ethra pravashyam*"],
     "missed_it": [
       "veettil illayirunnu", "vittil illayirunnu", "purathayirunnu*", "purathu ayirunnu*", "urangi*",
@@ -689,7 +698,7 @@
       "varu", "varoo", "vaa", "varamo", "varumo", "varanam", "vannal", "vanno", "vannolu", "vannoloo", "ayakku",
       "ayakkoo", "ayakkamo", "ayakkumo", "ayachal", "ayachu tharu", "tharu", "tharamo", "tharumo", "kondu varu",
       "kondu varoo", "konduvaru", "kondu varamo", "konduvaramo", "kondu varumo", "ethikkamo", "ethikku", "ethikkoo",
-      "cheyyu", "cheyyoo", "cheyyamo", "venam", "mathi", "undakum", "undavum", "kaanum", "kanum", "undu", "und",
+      "cheyyu", "cheyyoo", "cheyyamo", "venum", "mathi", "undakum", "undavum", "kaanum", "kanum", "undu", "und",
       "pattum", "pattumo", "nallathu", "soukaryam*", "kuzhappamilla", "sheri"
     ],
     "deliver_verbs": [
@@ -716,6 +725,7 @@
     ],
     "prepaid": ["online*"],
     "rto": [
+      "delivery venda*",
       "order ~ cheythittilla*", "order cheythilla*", "thirich ayak*", "thirichu ayak*", "thirichayak*",
       "thirike ayak*", "return cheyyu", "return cheytho*", "cancel cheyyu", "cancel cheytho*", "cancel cheyyanam",
       "parcel venda", "order venda", "entethalla*", "ente order alla*", "vangilla", "edukkilla",

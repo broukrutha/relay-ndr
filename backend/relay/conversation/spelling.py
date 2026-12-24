@@ -164,6 +164,10 @@ _VARIANTS: dict[str, str] = {
     "varatheenga": "varadheenga varathinga varadhinga varaadheenga varaatheenga",
     "போன்": "ஃபோன் பஃோன்",
     # Other languages in Roman letters
+    "kavali": "kaavali kaavaali kavaali kawali kavalli",
+    "chahida": "chaida chahda chahidaa",
+    "chahidi": "chaidi chahdi chahidii",
+    "darkar": "dorkar darakar darkaar",
     "repu": "repuu reppu raepu",
     "udayam": "vudayam udayaam",
     "madhyanam": "madyanam madhyaanam madyaanam madhyannam madhanam",
@@ -281,6 +285,16 @@ def _spoken() -> tuple[dict[str, str], dict[str, str]]:
                     if len(entry) >= 5:
                         sounds.setdefault(by_ear(entry), entry)
     return sounds, known
+
+
+_VENAM = re.compile(r"\bvenam\b", re.I)
+_MALAYALAM = re.compile(r"\b(?:enik|enikk|enikku|enikke|njan|njangalkk|njangalkku|ente)\b", re.I)
+
+
+def settle_venam(text: str, language: str | None = None) -> str:
+    """"venam" refuses in Tamil and asks for something in Malayalam. In a
+    Malayalam message it is written "venum", which both languages read as "want"."""
+    return _VENAM.sub("venum", text) if language == "ml" or _MALAYALAM.search(text) else text
 
 
 @lru_cache(maxsize=8192)
