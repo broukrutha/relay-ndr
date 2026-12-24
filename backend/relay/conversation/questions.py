@@ -46,9 +46,10 @@ def topic(parsed: Parsed) -> str | None:
     "other" for a question Relay has no answer to, or None when nothing is asked."""
     m = parsed.message
     spoken = [i for i, word in enumerate(m.words) if word != ","]
-    asked = "?" in m.text or "؟" in m.text or m.has("questions") or asks(m)
-    if m.has("nobody_came"):
-        return "why"  # "I was at home, nobody came"
+    # The "who" of "intlo evaru leru", nobody at home, asks nothing.
+    asked = "?" in m.text or "؟" in m.text or bool(m.at("questions") - m.at("missed_it") - m.at("nobody_came")) or asks(m)
+    if m.at("nobody_came") - m.at("missed_it"):
+        return "why"  # "I was at home, nobody came", but not "nobody was at home"
     if is_note(m) and not (asked and m.has("ask_why")):
         return "note"  # but not "why didn't he ring the bell"
     if m.has("which_days"):

@@ -10,6 +10,7 @@ import pytest
 from cryptography.fernet import Fernet
 
 from relay.core.config import (
+    DEFAULT_GROQ_MODEL,
     LOCAL_TMS_URL,
     SANDBOX_TMS_URL,
     ConfigError,
@@ -126,3 +127,23 @@ def test_tms_paths_encode_untrusted_segments():
         client.get_shipment("AB/../sandbox?x=1")
         client.check_pincode("11 0042")
     assert seen == ["/v1/shipments/AB%2F..%2Fsandbox%3Fx%3D1", "/v1/pincodes/11%200042"]
+
+
+def test_the_language_models_follow_the_keys(env):
+    for name in ("MODEL_MODE", "GROQ_API_KEY", "GROQ_MODEL", "GROQ_BASE_URL", "LLM_PROVIDER", "SARVAM_API_KEY"):
+        env.delenv(name, raising=False)
+    env.setenv("RELAY_SECRET_KEY", "x" * 40)
+    env.setenv("GROQ_API_KEY", " groq ")
+    assert load_settings().language_models == ()  # no network unless it is switched on
+    env.setenv("MODEL_MODE", "AI")
+    settings = load_settings()
+    assert (settings.language_models, settings.groq_api_key, settings.groq_model) == (("groq",), "groq", DEFAULT_GROQ_MODEL)
+    assert "groq " not in repr(settings) and "groq_api_key" not in repr(settings)
+    env.setenv("SARVAM_API_KEY", "sarvam")
+    env.setenv("MODEL_MODE", "sarvam")  # the older name for "ai"
+    assert load_settings().language_models == ("groq", "sarvam")
+    env.setenv("LLM_PROVIDER", "Sarvam")
+    env.setenv("GROQ_MODEL", "openai/gpt-oss-20b")
+    assert load_settings().language_models == ("sarvam", "groq") and load_settings().groq_model == "openai/gpt-oss-20b"
+    env.setenv("LLM_PROVIDER", "something else")  # never a reason to take the site down
+    assert load_settings().language_models == ("groq", "sarvam")

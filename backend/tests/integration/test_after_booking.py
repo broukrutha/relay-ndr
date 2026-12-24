@@ -60,12 +60,12 @@ def test_a_person_is_one_message_away(booked, language, text):
 @pytest.mark.parametrize(
     "text",
     [
-        "cancel it", "I don't want it any more", "change the address", "I want to pay online", "can I change the time?",
+        "can I change the time?",
         "make it Saturday morning", "wrong date", "no", "not tomorrow", "can you come at night instead?",
         "can you come earlier", "please come a bit late", "what if I am not there", "I'm out of station from tomorrow",
     ],
 )
-def test_a_change_goes_to_the_team_and_books_nothing_again(booked, text):
+def test_another_time_goes_to_the_team_and_books_nothing_again(booked, text):
     state, reason, writes, said = booked()(text)
     assert (state, reason, writes) == ("escalated", "change_after_booking", ["reattempt"])
     assert "asked our delivery team" in said

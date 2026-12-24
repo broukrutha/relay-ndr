@@ -53,3 +53,12 @@ def test_a_reported_delivery_counts_in_full_and_a_return_not_at_all(client, fake
         client.post(f"/api/ops/conversations/{cid}/refresh", headers=ops_headers)
         estimate = figures(client, ops_headers)["cost_estimate"]
         assert estimate["per_rescue_inr"] == (pytest.approx(sent * MESSAGE_INR, abs=0.01) if rescued else None)
+
+
+def test_a_booking_the_customer_cancelled_is_no_longer_waiting_for_delivery(client, fake, tenant_key, ops_headers):
+    cid, _ = booked(client, fake, tenant_key)
+    assert figures(client, ops_headers)["reattempts_pending_outcome"] == 1
+    say(client, cid, "please cancel my order")
+    say(client, cid, "yes")
+    after = figures(client, ops_headers)
+    assert after["reattempts_pending_outcome"] == 0 and after["cost_estimate"]["per_rescue_inr"] is None

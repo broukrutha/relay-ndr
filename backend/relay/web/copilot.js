@@ -103,7 +103,7 @@
         el.append(b);
       }
       const source = d.step ? "the shipment record" : d.count !== undefined ? "the queue, up to 5 shown" : d.metrics ? "all desk cases" : "the desk guide";
-      el.append(make("small","From "+source+(d.model ? ". Question read by GPT-OSS 20B" : "")));
+      el.append(make("small","From "+source+(d.model ? ". Question read by AI" : "")));
       enter(el, {transform:"translateY(5px)"});
     } catch {
       el.textContent = "Unable to check the desk. Please try again.";

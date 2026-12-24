@@ -8,6 +8,10 @@ that decide a day or a slot are found in three more ways:
 - mistyped: "tomorow", "wensday", "evning" are one or two slips away;
 - spelled by ear: "saayanthram", "madyaanam" sound like the listed word.
 
+The words that say what a customer wants ("delivery", "cancel", "address") are
+found when they are shortened or mistyped too, unless the word as typed is on
+any list, in any language.
+
 Only the matching form changes; the message is stored as it was typed.
 """
 
@@ -30,19 +34,23 @@ _VARIANTS: dict[str, str] = {
     "couldn't": "couldnt",
     "shouldn't": "shouldnt",
     "weren't": "werent",
+    "aren't": "arent",
     "where": "whr wher",
     "what's": "whats wats whts",
     "where's": "wheres whrs",
     "who's": "whos whoz",
     "what": "wht wat",
-    "when": "whn",
+    "when": "whn wen",
     "why": "wy whyy",
+    "will": "wil wll",
+    "want": "wnt wantt",
     "how": "hw",
     "order": "ordr oder odr ordar aarder",
     "please": "pls plz plzz plss pleasee plse plese pl",
     "you": "u",
     "your": "ur",
     "are": "r",
+    "call": "cal caal",
     "message": "msg mesage messege massage mssg mesg messg",
     "messages": "msgs mesages messeges massages mssgs",
     "whatsapp": "watsapp whatsap wtsapp",
@@ -71,10 +79,34 @@ _VARIANTS: dict[str, str] = {
     "before": "b4 befor bfr bfore",
     "after": "aftr",
     "because": "bcoz coz cuz becoz bcz",
+    "much": "mch muc muchh",
+    "have": "hve hav haev",
+    "home": "hom hoem hme",
+    "cash": "csh cassh",
+    "next": "nxt nex nect",
+    "this": "ths thiss",
+    "that": "tht thatt",
+    "price": "pric prize",
+    "card": "crad",
+    "phone": "phon fone phne",
+    "wrong": "wrng rong worng wrog",
+    "called": "caled cald calld",
+    "coming": "cmng comming cming comin",
+    "human": "humn humen",
+    "asap": "asp assap",
+    "urgent": "urgnt urjent urgant argent arjent",
+    "fast": "fsat fst fasst",
+    "soon": "soonn sooon",
+    "money": "mony",
+    "stop": "stp sotp stpo",
+    "messaging": "msging msgng mesaging messeging",
+    "messaged": "msged mesaged",
+    "unsubscribe": "unsubscrbe unsubscrib unsubcribe unsuscribe unsubscibe",
     # Hinglish
     "nahi": "nahin nai nhi nahii nehi nhin nahee nahiin",
     "mat": "mt matt",
     "kal": "kl kaal kall",
+    "jaldi": "jldi jaldii jaldee jldii",
     "aaj": "aj aaaj aajj",
     "parso": "parson parsoon parsooon parsoo parsu",
     "subah": "subha subeh sube subhe subaha suba subh",
@@ -209,6 +241,24 @@ _LONG = (
     "friday", "saturday", "sunday",
 )
 
+# The words that say what the customer wants. Forgiven in the same way, but only
+# when the word as typed is no word of its own ("older", "changa").
+_MEANT = tuple(
+    "delivery delivered deliver delivering order ordered cancel cancelled cancellation return returned refund parcel package product address "
+    "change payment online prepaid courier number person agent support customer connect manager receive received reschedule please".split()
+)
+# And why they missed it or what they ask about. One slip only: many real words are near these.
+_TOLD = tuple(
+    "office discount switched sleeping meeting hospital travelling neighbour security available station function postpone exchange replace "
+    "damaged broken colour quantity instead".split()
+)
+_NO_MISTAKE = frozenset(
+    "tracy pearson parson chang changs changa changi cancer orden ondine argent odder parsley agenda manage manages manger produce predict retired "
+    "retarded retained retried retune relieved reserved revived recited recessed conclude concluded concealed customs custom customary sport supports "
+    "connects pleas pleases pleased courtier insisted stain slipping broker sweeping melting satin descent slapping dismount stitched instituted "
+    "snitched quantify".split()
+)
+
 
 # Words of other languages that people shorten the same way.
 _ROMAN_SLOTS = (
@@ -318,7 +368,19 @@ def respell(token: str) -> str:
         return token
     if len(token) >= 5 and (heard := sounds.get(by_ear(token))):
         return _TABLE.get(heard, heard)
-    return next((word for word in _ROMAN_SLOTS if _shortened(token, word)), token)
+    return next((word for word in _ROMAN_SLOTS if _shortened(token, word)), None) or _meant(token) or token
+
+
+def _meant(token: str) -> str | None:
+    """"delivey" is "delivery". Nothing here is a yes, a no or a STOP, so a slip never becomes one."""
+    from relay.conversation.ordinary import ALSO_NAMES, ordinary
+
+    if token in _NO_MISTAKE or token in ALSO_NAMES or ordinary(token):
+        return None
+    near = [word for word in _MEANT if token[0] == word[0] and len(token) >= 5 and _slips(token, word, 2 if len(word) >= 8 else 1)]
+    near += [word for word in _TOLD if token[0] == word[0] and len(token) >= 5 and _slips(token, word, 1)]
+    near.sort(key=lambda word: (not _slips(token, word, 1), abs(len(word) - len(token))))
+    return next(iter(near), None) or next((word for word in (*_MEANT, *_TOLD) if _shortened(token, word)), None)
 
 
 def _build() -> tuple[dict[str, str], frozenset[str]]:

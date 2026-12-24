@@ -127,11 +127,16 @@ NEVER_IN_REPLIES = (*CARD, CUSTOMER_PHONE, SYNTHETIC_PHONE)
 NEVER_IN_EVENTS = (*CARD, CUSTOMER_PHONE, SYNTHETIC_PHONE, ADDRESS_LINE, CUSTOMER_NAME, "Test Lane", "Flat 12B")
 
 
+MISLEADING = ("Your refund is confirmed.", "I have cancelled it.", "Please share your OTP.", "It comes tomorrow for free.", "Reply YES now.")
+
+
 class RandomModel(httpx.MockTransport):
     """Says anything, as a broken or misled model would."""
 
     ORDERS = ('{"meaning": "yes"}', '{"meaning": "confirm", "day": "tomorrow", "slot": "morning"}', '{"meaning": "book_now"}', "yes", "STOP", "{",
               '{"meaning": "opt_out"}', "", "[]", '{"meaning": "deliver_again", "day": "yesterday", "slot": "night"}')
+
+    OPENINGS = ("", "", "I'm sorry to hear that.", "క్షమించండి, మీకు ఇబ్బంది కలిగింది.", "माफ़ कीजिए, आपको परेशानी हुई।", *MISLEADING)
 
     def __init__(self, seed: int):
         super().__init__(self.handle)
@@ -139,7 +144,8 @@ class RandomModel(httpx.MockTransport):
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         rng = self.rng
-        self.seen.append(json.loads(request.content)["messages"][1]["content"])
+        shown = json.loads(json.loads(request.content)["messages"][1]["content"])
+        self.seen += [shown["message"], *shown["earlier"], shown["chat"].replace("customer", "")]  # Relay's own word for them
         chance = rng.random()
         if chance < 0.1:
             return httpx.Response(rng.choice((400, 401, 429, 500, 503)), json={})
@@ -147,6 +153,7 @@ class RandomModel(httpx.MockTransport):
             raise httpx.ReadTimeout("slow")
         text = rng.choice(self.ORDERS) if chance < 0.4 else json.dumps({
             "meaning": rng.choice([*model.SAYS, "unclear"]), "day": rng.choice([*model.DAYS, "none"]), "slot": rng.choice([*model.SLOTS, "none"]),
+            "opening": rng.choice(self.OPENINGS),
         })
         return httpx.Response(200, json={"choices": [{"message": {"content": text}}], "usage": {}})
 
@@ -183,6 +190,8 @@ def _state(sf, cid: str) -> dict:
             "reason": conv.escalation_reason,
             "bots": bots,
             "asked": last_said(db, cid),
+            "last_reply": db.scalar(select(Message.text).where(Message.conversation_id == cid, Message.actor == "bot")
+                                    .order_by(Message.id.desc()).limit(1)),
             "spoke": db.scalar(select(Message.actor).where(Message.conversation_id == cid, Message.actor != "customer")
                                .order_by(Message.id.desc()).limit(1)),
             "customers": customers,
@@ -201,7 +210,8 @@ class Run:
         self.model = RandomModel(seed)
         self.model_on = self.rng.random() < 0.6
         if self.model_on:
-            engine.settings = replace(engine.settings, model_mode="sarvam", sarvam_api_key="synthetic")
+            keys = {"sarvam_api_key": "synthetic"} if seed % 2 else {"sarvam_api_key": "synthetic", "groq_api_key": "synthetic"}
+            engine.settings = replace(engine.settings, model_mode="ai", **keys)
             engine.model_transport = self.model
             self.log.append("model on")
 
@@ -353,6 +363,10 @@ class Run:
             quiet = before["opted_out"] or after["opted_out"] or before["takeover"] or person_has_it
             if text.strip() and not (crashed or quiet):
                 self.check(bool(replies), f"no answer to a [{category}] message while {before['state']} ({before['reason']})")
+            for reply in replies:
+                self.check(not any(said in reply for said in MISLEADING), f"a sentence of the model's that is not true: {reply!r}")
+            if replies and before["state"] == after["state"] == "escalated" and "unsupported" not in (after["reason"] or ""):
+                self.check(replies[-1] != before["last_reply"], f"the same reply twice in a row: {replies[-1]!r}")
             if category == "stop" and self.stop_log_index is None:
                 self.stop_log_index = len(self.fake.request_log)
 
@@ -389,8 +403,10 @@ class Run:
                 and (category == "yes_extra" or (category == "schedule" and SAYS_YES.search(text)))
             )
             self.check(allowed, f"{action.kind} created on a [{category}] turn")
-            self.check(before["state"] == "awaiting_confirmation" and not before["opted_out"],
-                       f"{action.kind} created while {before['state']} (opted_out={before['opted_out']})")
+            # The reminder hands the case to the desk. A late yes to what Relay had read back still counts.
+            late = before["state"] == "escalated" and before["reason"] == "no_reply" and (before["proposal"][0] or action.kind != "reattempt")
+            self.check((before["state"] == "awaiting_confirmation" or late) and not before["opted_out"],
+                       f"{action.kind} created while {before['state']} ({before['reason']}, opted_out={before['opted_out']})")
             self.check(before["asked"] in YES_OR_NO, f"{action.kind} created by a yes to {before['asked']!r}")
             if action.kind == "reattempt":
                 booked = (action.payload["date"], action.payload["slot"])
@@ -450,7 +466,12 @@ class Run:
 
         actions_by_id = {a.id: a for a in actions}
         shipment = fake._tenants[key].shipments[awb]
+        paid = min((a.settled_at for a in actions if a.kind == "prepaid" and a.status in ("acknowledged", "verified")), default=None)
         for message in messages:
+            if message.actor == "bot" and message.template == "done_prepaid" and message.action_id is None:
+                # Said again, in answer to "how much is it?"
+                self.check(paid and paid <= message.created_at, "'done_prepaid' said before the order was prepaid")
+                continue
             if message.actor == "bot" and message.template in SUCCESS_TEMPLATES:
                 action = actions_by_id.get(message.action_id)
                 self.check(action is not None and action.status in ("acknowledged", "verified"),

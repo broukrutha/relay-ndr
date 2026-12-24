@@ -181,11 +181,12 @@ def test_no_day_after_a_corrected_address_is_not_asked_again(chat):
 
 
 @pytest.mark.parametrize("language", supported())
-def test_the_team_has_your_message_in_every_language(chat, language):
+def test_no_message_is_left_with_the_team_in_silence(chat, language):
     customer = chat(language=language)
     customer.say(render("team", language, ONE_O_CLOCK))
     assert customer.now.escalation_reason == "requested_agent"
-    assert customer.say("asdf") == render("with_team", language, ONE_O_CLOCK)
+    assert customer.say("asdf") == render("with_team_day", language, ONE_O_CLOCK)
+    assert customer.say("asdf") == f"{render('with_team_again', language, ONE_O_CLOCK)} {render('when', language, ONE_O_CLOCK)}"
 
 
 def test_the_customer_who_got_no_answer(chat, fake, tenant_key):
@@ -193,8 +194,8 @@ def test_the_customer_who_got_no_answer(chat, fake, tenant_key):
     customer = chat(language="te")
     customer.nobody_answers()
     assert "ఏ రోజు" in customer.say("Naaku delivery Kavali")
-    for text in ("Yes", "Hi", "Hi"):
-        assert "ఏ రోజు" in customer.say(text) and customer.now.escalation_reason is None
+    said = [customer.say(text) for text in ("Yes", "Hi", "Hi")]
+    assert all("రోజు" in reply for reply in said) and len(set(said)) == 3 and customer.now.escalation_reason is None
     assert "గురువారం, 24 డిసెంబర్" in customer.say("repu sayantram")
     customer.say("avunu")
     [booking] = fake.bookings(tenant_key)
@@ -207,4 +208,6 @@ def test_a_second_hi_gets_no_second_introduction(chat, team):
     if team:
         customer.say("let me talk to a person")
     first, second = customer.say("Hi"), customer.say("Hi")
-    assert first == f"Hello! I'm Relay, the automatic assistant for your delivery. {second}"
+    hello = "Hello! I'm Relay, the automatic assistant for your delivery. "
+    assert first.startswith(hello) and "I'm Relay" not in second
+    assert team or first == hello + second

@@ -1,10 +1,9 @@
-"""Desk-only reports. Groq selects a report from filtered words, never an action or SQL."""
+"""Desk-only reports. The language model picks a report from filtered words, never an action or SQL."""
 
 import os
 import re
 from datetime import timedelta
 
-import httpx
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
@@ -13,10 +12,10 @@ from relay.conversation.lexicon import HINGLISH_MARKERS
 from relay.conversation.nlu import parse
 from relay.core.clock import ist_now
 from relay.db.models import Action, Conversation, Message, Ndr, UsageRecord
+from relay.integrations import llm
 from relay.integrations.tms.status import is_terminal
 from relay.ops import metrics, resolve
 
-MODEL = "openai/gpt-oss-20b"
 WORDS = frozenset(
     """
 which what who why how is are has have did do does can should show tell me needs need attention urgent priority first
@@ -50,6 +49,17 @@ RULES = {
     "guide": r"demo|guide|how to use|walkthrough|test|डेमो|டெமோ",
     "case": r"case|shipment|why|fail|next|status|problem|(went|goes|going|is|was) wrong|what happened|reason|deliver(y|ed)|booked|kya|kyun|क्यों|अगला|क्या|ஏன்|அடுத்து|நிலை",
 }
+REPORTS = tuple(RULES)
+SCHEMA = {
+    "title": "report", "type": "object", "additionalProperties": False, "required": ["report"],
+    "properties": {"report": {"type": "string", "enum": [*REPORTS]}},
+}
+PROMPT = (
+    "Someone at a delivery desk asked a question. You get only some of its words. Return JSON with report, the one that answers it:\n"
+    "- case: a shipment's issue, next step or status\n- priority: the queue that needs a person's help\n"
+    "- silent: customers who have not replied\n- performance: counts, rates, stats, outcomes\n- cost: savings, money\n"
+    "- message: what a customer's reply means\n- guide: how to use the demo, or anything unrelated"
+)
 
 
 class Question(BaseModel):
@@ -77,7 +87,7 @@ def reserve(desk):
         db.add(
             UsageRecord(
                 tenant_id=desk.tenant_id,
-                provider="groq",
+                provider=(desk.engine.settings.language_models or ("none",))[0],
                 operation="copilot",
                 units=1,
                 unit="requests",
@@ -88,47 +98,29 @@ def reserve(desk):
 
 
 def route(desk, q):
-    key = os.getenv("GROQ_API_KEY", "").strip()
+    """(report, model) picked by the language model from the listed words of the question, or None."""
+    settings = desk.engine.settings
     spoken = [w.strip(".,?!") for w in q.split()]
     if not HINGLISH_MARKERS.isdisjoint(spoken):
         return None  # the list below is English: of "customer kya bol raha hai" it would send "customer"
     words = [w for w in spoken if w in WORDS][:24]
     if (
-        not key
+        not settings.language_models
         or not words
         or os.getenv("RELAY_COPILOT_MODEL") == "off"
         or (desk.practice and not desk.tenant_id)
         or not reserve(desk)
     ):
         return None
-    try:
-        response = httpx.post(
-            "https://api.groq.com/openai/v1/chat/completions",
-            headers={"Authorization": "Bearer " + key},
-            timeout=6,
-            json={
-                "model": MODEL,
-                "max_completion_tokens": 256,
-                "reasoning_effort": "low",
-                "temperature": 0,
-                "messages": [
-                    {
-                        "role": "system",
-                        "content": (
-                            "Classify filtered delivery desk question words. Answer one lowercase label only. "
-                            "case = shipment issue, next step or status. priority = queue needing staff help. "
-                            "silent = customers with no replies. performance = counts, rates, stats, outcomes. "
-                            "cost = savings, money. message = interpret customer reply. guide = demo help or unrelated."
-                        ),
-                    },
-                    {"role": "user", "content": " ".join(words)},
-                ],
-            },
-        )
-        label = response.raise_for_status().json()["choices"][0]["message"]["content"].strip().lower()
-        return label if label in RULES else None
-    except (httpx.HTTPError, KeyError, ValueError, TypeError, IndexError, AttributeError):
-        return None
+    messages = [{"role": "system", "content": PROMPT}, {"role": "user", "content": " ".join(words)}]
+    for provider in settings.language_models:
+        try:
+            answer = llm.ask(settings, provider, messages, SCHEMA, seconds=3, max_tokens=40, transport=desk.engine.model_transport)
+        except llm.Failed:
+            continue
+        report = answer.data.get("report")
+        return (report, llm.model_name(settings, provider)) if report in REPORTS else None
+    return None
 
 
 def advice(db, c, n):
@@ -191,9 +183,9 @@ def answer(desk, body):
     # Never guess a day-specific financial figure from lifetime totals.
     if re.search(r"\b(today|yesterday|week|month)\b|आज|இன்று", q):
         return {"topic": "period", "links": [], "model": None}
-    model = route(desk, q)
-    topic = model or next((k for k, v in RULES.items() if re.search(v, q)), "guide")
-    data = {"topic": topic, "model": MODEL if model else None, "links": []}
+    picked, model = route(desk, q) or (None, None)
+    topic = picked or next((k for k, v in RULES.items() if re.search(v, q)), "guide")
+    data = {"topic": topic, "model": model, "links": []}
     with desk.engine.sf() as db:
         if topic in ("priority", "silent"):
             condition = (

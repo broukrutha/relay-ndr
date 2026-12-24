@@ -25,13 +25,14 @@ Exception messages never include request text, audio or keys.
 from __future__ import annotations
 
 import base64
-import json
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
 import httpx
+
+from relay.integrations import http
 
 DEFAULT_BASE_URL = "https://api.sarvam.ai"
 CHAT_MODEL = "sarvam-105b"
@@ -139,17 +140,10 @@ class SarvamClient:
     # -- transport ---------------------------------------------------------
     def _post(self, path: str, operation: str, **kwargs: Any) -> tuple[dict[str, Any], int]:
         started = time.perf_counter()
-        content = bytearray()
         try:
-            with self._client.stream("POST", path, **kwargs) as answer:
-                for part in answer.iter_bytes():
-                    content += part
-                    # httpx limits each wait; an answer that trickles in needs a limit of its own.
-                    if time.perf_counter() - started > self._timeout:
-                        raise SarvamUnavailable(f"{operation}: too slow")
+            response = http.post(self._client, path, self._timeout, **kwargs)
         except httpx.TransportError as exc:
             raise SarvamUnavailable(f"{operation}: {type(exc).__name__}") from None
-        response = httpx.Response(answer.status_code, content=bytes(content))
         latency = int((time.perf_counter() - started) * 1000)
         if response.status_code == 429 or response.status_code >= 500:
             raise SarvamUnavailable(f"{operation}: HTTP {response.status_code}", response.status_code)
@@ -282,21 +276,3 @@ class SarvamClient:
         self._meter("tts", len(text), "chars", latency)
         audios = body.get("audios") or []
         return base64.b64decode(audios[0]) if audios and audios[0] else b""
-
-
-def parse_json_object(text: str) -> dict[str, Any] | None:
-    """Parse a model's JSON answer, tolerating code fences and leading prose."""
-    cleaned = text.strip()
-    if "<think>" in cleaned:
-        cleaned = cleaned.split("</think>")[-1].strip()
-    if cleaned.startswith("```"):
-        cleaned = cleaned.strip("`")
-        cleaned = cleaned[cleaned.find("{"):] if "{" in cleaned else cleaned
-    start, end = cleaned.find("{"), cleaned.rfind("}")
-    if start == -1 or end <= start:
-        return None
-    try:
-        value = json.loads(cleaned[start : end + 1])
-    except ValueError:
-        return None
-    return value if isinstance(value, dict) else None

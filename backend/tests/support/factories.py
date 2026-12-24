@@ -28,6 +28,7 @@ def seed_ndr(
     brand: str = "Acme Test",
     phone: str = CUSTOMER_PHONE,
     items: list[dict[str, Any]] | None = None,
+    payment_mode: str = "COD",
 ) -> dict[str, Any]:
     n = next(_counter)
     ndr = {
@@ -38,8 +39,8 @@ def seed_ndr(
         "courier_remark": remark,
         "attempt_no": attempt_no,
         "attempted_at": "2027-01-08T09:10:00+05:30",
-        "payment_mode": "COD",
-        "cod_amount": 799.0,
+        "payment_mode": payment_mode,
+        "cod_amount": 799.0 if payment_mode == "COD" else None,
         "customer": {"name": CUSTOMER_NAME, "phone": phone, "preferred_language": language},
         "address": {"line1": ADDRESS_LINE, "city": "Testpur", "pincode": PINCODE},
         "items": items or [{"sku": "TEST-1", "qty": 1}],

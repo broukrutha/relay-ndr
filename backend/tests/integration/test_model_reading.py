@@ -5,15 +5,17 @@ around it, not how well the real model reads."""
 
 from __future__ import annotations
 
+import json
 from dataclasses import replace
 from datetime import datetime
 
 import pytest
 from sqlalchemy import select
 
-from relay.conversation import intents, model, ordinary, questions
+from relay.conversation import intents, languages, model, ordinary, questions
 from relay.conversation.address import CITIES
 from relay.conversation.nlu import parse
+from relay.conversation.opening import checked
 from relay.db.models import Event
 from relay.simulators.fakesarvam import FakeSarvam
 from tests.support.factories import practice_chat, say, seed_ndr, start
@@ -38,8 +40,8 @@ def chat(client, fake, tenant_key, engine, sarvam):
     return open_chat
 
 
-def answer(meaning, day="none", slot="none"):
-    return {"meaning": meaning, "day": day, "slot": slot}
+def answer(meaning, day="none", slot="none", opening=""):
+    return {"meaning": meaning, "day": day, "slot": slot, "opening": opening}
 
 
 def test_a_day_read_by_the_model_is_only_proposed(chat, sarvam, fake, tenant_key):
@@ -155,7 +157,7 @@ def test_limits_per_chat_and_per_day(chat, sarvam, engine, clock):
     for i in range(10):
         first(f"{UNREAD} {'anna ' * i}")
     in_one_chat = len(sarvam.calls)
-    assert 0 < in_one_chat <= 8
+    assert 0 < in_one_chat <= 10
     for i in range(10):
         second(f"{UNREAD} {'sir ' * i}")
     assert len(sarvam.calls) <= 10
@@ -184,13 +186,13 @@ def test_off_unless_switched_on_with_a_key(client, fake, tenant_key, engine, sar
     assert sarvam.calls == []
 
 
-def test_practice_chats_share_a_quarter_of_the_daily_limit(settings, sf, clock, transport, sarvam):
+def test_practice_chats_share_half_of_the_daily_limit(settings, sf, clock, transport, sarvam):
     from fastapi.testclient import TestClient
 
     from relay.api.app import create_app
 
     app = create_app(
-        replace(settings, model_mode="sarvam", sarvam_api_key="synthetic", model_daily_limit=8), session_factory=sf,
+        replace(settings, model_mode="sarvam", sarvam_api_key="synthetic", model_daily_limit=4), session_factory=sf,
         clock=clock, public_demo=True, tms_transport=transport,
     )
     app.state.engine.model_transport = sarvam.transport()
@@ -234,9 +236,11 @@ def test_the_words_of_a_daily_routine_reach_the_model():
 
 def test_the_instructions_cover_every_meaning_and_their_examples_are_valid():
     assert set(model.MEANS) == {*model.SAYS, "unclear"}
-    for said, meaning, day, slot in model.EXAMPLES:
+    codes = {language.name: code for code, language in languages.supported().items()}
+    for language, said, meaning, day, slot, opening in model.EXAMPLES:
         assert meaning in model.MEANS and day in (*model.DAYS, "none") and slot in (*model.SLOTS, "none"), said
         assert said in model.PROMPT
+        assert not opening or checked(opening, codes[language], datetime(2026, 12, 24, 13)) == opening
 
 
 def test_a_name_relay_knows_is_hidden_even_if_it_is_a_common_word():
@@ -251,7 +255,10 @@ def test_only_listed_words_leave_whatever_the_customer_writes(chat, sarvam):
     for call in sarvam.calls:
         system, user = call.body["messages"]
         assert system["content"] == model.PROMPT
-        assert all(w in ("[x]", "?") or w in whole or any(w[:n] in begins for n in range(4, len(w) + 1)) for w in user["content"].split())
+        shown = json.loads(user["content"])
+        assert set(shown) == {"chat", "earlier", "language", "message"} and shown["chat"].startswith("The courier came and could not reach")
+        said = " ".join([shown["message"], *shown["earlier"]])
+        assert all(w in ("[x]", "?") or w in whole or any(w[:n] in begins for n in range(4, len(w) + 1)) for w in said.split())
         assert call.body["response_format"]["json_schema"]["schema"] == model.SCHEMA
         assert call.body["reasoning_effort"] is None  # sent as null: off, so the answer is quick
 

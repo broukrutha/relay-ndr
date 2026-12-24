@@ -25,7 +25,7 @@ from datetime import date, datetime, timedelta
 from functools import cached_property, lru_cache
 from typing import Any
 
-from relay.conversation import languages, optout
+from relay.conversation import languages, optout, speak
 from relay.conversation.lexicon import (
     CORE,
     ENGLISH_COMMON,
@@ -79,9 +79,11 @@ class Parsed:
     slot: str | None = None
     slot_any: bool = False
     day_any: bool = False  # "any day", "whenever you can"
+    soon: bool = False  # "fast", "jaldi bhejo": the first slot that is open
     slot_unavailable: bool = False
     hour_ambiguous: bool = False
     excludes: tuple[Any, ...] = ()  # days and slots that were ruled out
+    speak: str | None = None  # the language they ask for by name ("Telugu lo cheppandi")
     message: Message | None = field(default=None, repr=False, compare=False)  # the tokens, for intents.py
 
     @property
@@ -792,6 +794,20 @@ class Message:
                     out.update(range(start, end))
         return out
 
+    @cached_property
+    def wants_soon(self) -> bool:
+        """"fast", "jaldi bhejo", "need it urgently", but not "no hurry", "jaldi
+        batao" (tell me quickly) or "how soon can you come?"."""
+        soon = self.at("soon")
+        if not soon or self.has("sooner_later") or (self.at("questions") - self.at("neutral")):
+            return False
+        if any(self.is_(i, "no", "not_after", "not_before", "prohibit") and not self.is_(i, "neutral") for i in range(len(self))):
+            return False
+        rest = [i for i, word in enumerate(self.words) if word != "," and i not in soon and not self.is_(i, "filler", "vocatives", "yes")]
+        return not rest or any(
+            self.is_(i, "deliver_verbs", "wants_it", "resend", "parcel", "my_order") or self.words[i] in ("need", "want") for i in rest
+        )
+
     def wanted_now(self, mention: Mention) -> bool:
         """"abhi bhej do" asks for today; "no cash right now", "abhi link bhejo",
         "abhi rehne do" do not."""
@@ -937,6 +953,7 @@ def parse(text: str, now_ist: datetime, hint: str | None = None) -> Parsed:
     message.settle()
     _read_fields(message, now_ist, parsed)
     _read_answer(message, parsed)
+    parsed.speak = speak.wanted(message.tokens, message.at("filler") | message.at("vocatives") | message.at("yes"), message.at("no") | message.at("not_before"))
     return parsed
 
 
@@ -982,6 +999,10 @@ def _read_fields(message: Message, now: datetime, parsed: Parsed) -> None:
         parsed.slot_any = "any_slot" in labels or message.only("any_alone")
         parsed.slot_unavailable = bool(labels & {"night", "unavailable"})
         parsed.hour_ambiguous = "ambiguous" in labels
+    if message.wants_soon and not parsed.past_day:
+        parsed.soon = parsed.date is None and not parsed.date_ambiguous
+        parsed.day_any = parsed.day_any or parsed.soon
+        parsed.slot_any = parsed.slot_any or not (named or parsed.slot_unavailable or parsed.hour_ambiguous)
     ruled_out = [
         value for m in message.mentions if m.status == "negated" and m.label != "now" and m.value
         for value in (message.away(m, now.date()) if m.kind == "date" else (m.value,))

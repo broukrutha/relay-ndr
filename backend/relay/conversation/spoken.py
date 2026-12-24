@@ -49,11 +49,12 @@ def line(key: str, language: str, **values: Any) -> str:
     return plain(_wording()[voice_language(language)][key].format(**values))
 
 
-def reply(parts: Iterable[tuple[str, Mapping[str, Any]]], language: str, now_ist: datetime) -> str:
-    """The spoken form of a chat message made of these templates."""
+def reply(parts: Iterable[tuple[str, Mapping[str, Any]]], language: str, now_ist: datetime, opening: str | None = None) -> str:
+    """The spoken form of a chat message made of these templates. An `opening` is
+    said too when the voice speaks the language it is written in."""
     code = voice_language(language)
     own = _wording()[code]
-    said = []
+    said = [opening] if opening and code == language else []
     for key, values in parts:
         if key == "anything_else":
             continue  # the call itself asks this
