@@ -54,13 +54,14 @@ Everything marked Done runs on the live link. The [evidence page](docs/evidence.
 
 ## Test logins
 
-| Page | Login |
+**No password, token or sign-up is needed.** Open the link and start.
+
+| Page | What you need |
 | --- | --- |
-| [Customer app](https://relay-ndr.vercel.app/) | None. Your browser gets its own demo account |
-| [Operations desk](https://relay-ndr.vercel.app/desk) | None. It shows the shipments of the same browser |
+| [Customer app](https://relay-ndr.vercel.app/) | Nothing. Your browser gets its own demo account |
+| [Operations desk](https://relay-ndr.vercel.app/desk) | Nothing. It shows the shipments of the same browser |
 | `POST /api/eval/*` | Your own TMS sandbox key, in the request body |
-| The desk for those evaluator chats | **Open your TMS account** on the desk, with the same key. The chats appear there live, with their timeline and figures |
-| [Staff desk](https://relay-ndr.vercel.app/ops?staff=1) | For operators of real shipments. It needs an access token, which is not published. It is the same desk |
+| Optional: the desk for those evaluator chats | **Open your TMS account** on the desk, with the same key. The chats appear there live, with their timeline and figures |
 
 ### Try it in three minutes
 
