@@ -84,8 +84,9 @@ _STEPS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(rf"(?<=[\d]|{_LETTER})[-/](?={_LETTER})|(?<={_LETTER})[-/](?=\d)"), " "),  # 9-jan, day-after
     (re.compile(r"[,;।|!?\n]+|\.(?!\d)|(?<!\d)\.|(?<!\d):|:(?!\d)"), " , "),
     (re.compile(r"[“”\"()\[\]{}*_~<>]+|(?<!\S)'+|'+(?!\S)"), " "),
-    (re.compile(r"(?<![a-z\d])(\d)(moro|mrw|morrow|mro|day)(?![a-z])"), "\\1\ue001\\2"),  # 2moro, 2day
+    (re.compile(r"(?<![a-z\d])(\d)(moro|mrw|mrow|morrow|morow|mro|day)(?![a-z])"), "\\1\ue001\\2"),  # 2moro, 2day
     (re.compile(rf"(?<=\d)(?={_LETTER})|(?<={_LETTER})(?=\d)"), " "),  # 5pm, 9th, jan11
+    (re.compile(r"\bb 4(?= (?:u|you|he|they|com|cum|cmng|reach|deliver|sat|sun|mon|tue|wed|thu|fri|tom|tmr|2m|noon|lunch|dinner|office|work)|\s\d)"), "before"),  # b4 coming
     (re.compile("\ue001"), ""),
     (re.compile(r"(?:\s*,\s*)+"), " , "),
     (re.compile(r"\s+"), " "),

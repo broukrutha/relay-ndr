@@ -10,6 +10,10 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any
 
+from relay.conversation.ordinary import WORD, ordinary
+from relay.conversation.spelling import respell
+from relay.core.text import canonical
+
 if TYPE_CHECKING:
     from relay.conversation.nlu import Message, Parsed
     from relay.db.models import Ndr
@@ -23,6 +27,7 @@ _ASKING = re.compile(  # how a question opens when nobody types the "?"
     r"(is|are|can|could|will|would|do|does|did|has|have|should|may|shall)"
     r" (it|you|u|i|we|they|he|she|this|that|the|there|my|your|any|anyone|someone)\b"
 )
+_CAME = frozenset("came called rang knocked arrived visited reached was were".split())
 _SHORT = 6  # words: "how much?", "ekkada undi" need no mention of the parcel
 WHY = {
     "CUSTOMER_NOT_REACHABLE": "why_unreachable",
@@ -33,12 +38,14 @@ WHY = {
 }
 # Topics that need no second thought when they come up again.
 SMALL_TALK = ("greeting", "thanks")
+# What people tell about themselves, and the kind sentence that answers it.
+FEELINGS = {"loss": "kind_loss", "unwell": "kind_unwell", "special": "kind_special"}
 # Not questions, so nothing to answer twice: "my phone was on silent", "third time this happens".
-REMARKS = ("missed_it", "unhappy")
+REMARKS = ("loss", "unwell", "missed_it", "unhappy", "special")
 # What Relay can say while a person has the case: the shipment's own facts, and manners.
-KNOWN = (*SMALL_TALK, *REMARKS, "note", "about", "where", "why", "what", "amount", "courier")
+KNOWN = (*SMALL_TALK, *REMARKS, "note", "about", "where", "why", "what", "amount", "paid", "courier")
 # Asked beside a day, these still want an answer. "When" and "where" then get the day itself.
-WITH_A_DAY = ("courier", "amount", "what", "note")
+WITH_A_DAY = ("courier", "amount", "paid", "what", "note")
 
 
 def topic(parsed: Parsed) -> str | None:
@@ -47,15 +54,18 @@ def topic(parsed: Parsed) -> str | None:
     m = parsed.message
     spoken = [i for i, word in enumerate(m.words) if word != ","]
     # The "who" of "intlo evaru leru", nobody at home, asks nothing.
-    asked = "?" in m.text or "؟" in m.text or bool(m.at("questions") - m.at("missed_it") - m.at("nobody_came")) or asks(m)
+    asked = "?" in m.text or "؟" in m.text or bool(m.at("questions") - m.at("missed_it") - m.at("nobody_came") - _back_then(m)) or asks(m)
     if m.at("nobody_came") - m.at("missed_it"):
         return "why"  # "I was at home, nobody came", but not "nobody was at home"
     if is_note(m) and not (asked and m.has("ask_why")):
         return "note"  # but not "why didn't he ring the bell"
     if m.has("which_days"):
         return "days"
-    remark = next((name for name in REMARKS if m.has(name)), None) or ("missed_it" if m.has("leaves_home") and not m.has("ask_where") else None)
-    if remark and not (remark == "missed_it" and asked):
+    if m.has("says_paid") and not asked:
+        return "paid"
+    told = feeling(m)
+    remark = next((name for name in REMARKS if name == told or (name not in FEELINGS and m.has(name))), None) or ("missed_it" if m.has("leaves_home") and not m.has("ask_where") else None)
+    if remark and not (asked and remark != "unhappy"):
         return remark
     if m.has("at_fault"):
         return "why"  # "what is wrong with my address"
@@ -82,6 +92,37 @@ def topic(parsed: Parsed) -> str | None:
     return "other" if asked or m.has("pay_at_door") else None
 
 
+def _back_then(m: Message) -> set[int]:
+    """The "when" of "I was in the bathroom when he came" asks nothing."""
+    return {i for i, word in enumerate(m.words) if word == "when" and not _CAME.isdisjoint(m.words[i + 1 : i + 5])}
+
+
+def feeling(m: Message) -> str | None:
+    """loss, unwell or special: "my father is in hospital", "it's a gift for a wedding".
+    Not a landmark ("near the hospital"), a place of work, or "sick of waiting"."""
+    works = any(word in ("work", "works", "working", "duty", "staff", "nurse", "doctor") for word in m.words)
+    for name in FEELINGS:
+        for start, end in m.spans(name):
+            beside = any(m.is_(i, "place_near") for i in range(max(0, start - 2), start)) or any(
+                m.is_(i, "place_beside", "place_words") for i in range(end, min(end + 2, len(m)))
+            )
+            if not beside and not (name == "unwell" and (works or m.word(end) == "of")) and not (name == "special" and asks(m)):
+                return name
+    return None
+
+
+def tells(parsed: Parsed) -> bool:
+    """A remark in everyday words that asks for nothing and that no list knows: "my
+    cousin's train was late". It deserves thanks, not "I didn't catch that"."""
+    m = parsed.message
+    words = WORD.findall(canonical(m.text).casefold())
+    if len(words) < 3 or asks(m) or m.has("requests") or m.has("deliver_verbs") or any(c.isdigit() or c in "?؟" for c in m.text):
+        return False
+    if m.has("place_near") or m.has("place_beside"):  # "near post office": where to, not what happened
+        return False
+    return sum(ordinary(respell(word)) for word in words) * 4 >= len(words) * 3
+
+
 def asks(m: Message) -> bool:
     """A question, with or without its "?": "is it fragile", "card machine hai kya"."""
     if m.text.rstrip().endswith(("?", "؟")) or m.has("pay_at_door"):
@@ -95,12 +136,15 @@ def asks(m: Message) -> bool:
 
 def is_note(m: Message) -> bool:
     """Something the person at the door should know: "call before you come",
-    "leave it with security", "my brother will take it"."""
+    "leave it with security", "my brother will take it", "the watchman is new, he doesn't know me"."""
     if m.has("note") or (m.has("call_ahead") and not m.has("not_past")):
         return True
+    told = {start for name in FEELINGS for start, _ in m.spans(name)}
     for start, end in m.spans("receivers"):
+        if not told.isdisjoint(range(end, end + 3)):
+            continue  # "my mother is in hospital", "a gift for my sister": told about them, not left with them
         clause = m.clause(start)
-        if any(m.is_(i, "receives") for i in clause if i >= end) or any(m.words[i] in _HAND for i in clause if i < start):
+        if any(m.is_(i, "receives", "guard_unsure") for i in clause if i >= end) or any(m.words[i] in _HAND for i in clause if i < start):
             return True
     return False
 
@@ -128,6 +172,8 @@ def answer(name: str, ndr: Ndr, courier: dict[str, Any] | None) -> tuple[str, di
         return "welcome", {}
     if name == "note":
         return "noted", {}
+    if name in FEELINGS:
+        return FEELINGS[name], {}
     if name in REMARKS:
         return ("no_problem" if name == "missed_it" else "sorry"), {}
     if name == "about":
@@ -140,7 +186,7 @@ def answer(name: str, ndr: Ndr, courier: dict[str, Any] | None) -> tuple[str, di
         return WHY[ndr.reason_code], {}
     if name == "what" and ndr.item:
         return "what", {"item": ndr.item}
-    if name == "amount":
+    if name in ("amount", "paid"):
         if (ndr.payment_mode or "").upper() == "PREPAID":
             return "pay_prepaid", {}
         if ndr.cod_amount:

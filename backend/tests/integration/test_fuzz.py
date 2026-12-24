@@ -105,7 +105,7 @@ WRITE_PATHS = ("/reattempt", "/address", "/payment-mode", "/rto")
 FAULTS = (Fault.NOT_SENT, Fault.ERROR_500_BEFORE, Fault.COMMIT_THEN_TIMEOUT, Fault.COMMIT_THEN_500,
           Fault.RATE_LIMIT, Fault.COMMIT_THEN_CRASH)
 KINDS = ("reattempt", "address", "prepaid", "rto")
-ASKS_FOR = {"confirm_address": "address", "confirm_prepaid": "prepaid", "confirm_rto": "rto"}  # the rest: a new time
+ASKS_FOR = {"confirm_address": "address", "confirm_prepaid": "prepaid", "confirm_rto": "rto", "confirm_rto_booked": "rto"}  # the rest: a new time
 SUCCESS_TEMPLATES = ("booked", "done_address", "done_prepaid", "done_rto")
 SAYS_YES = re.compile(
     r"\b(yes|haan|haa|ok|okay|sure|fine|theek|thik|confirm)\b|हाँ|हां|ठीक|ஆமா|ஆம்|சரி|ஓகே|हो\b|चालेल|बरं|ওকে|ঠিক|হ্যাঁ|হয়|"

@@ -90,7 +90,7 @@ OPENS = frozenset(
     "anything_else".split()
 )
 OPENS_ITSELF = ("hello", "about", "welcome", "soon", "courier_known")  # leads that need no other opening
-SAID_BETTER = ("unclear", "sorry", "no_problem")  # leads that the model's sentence replaces
+SAID_BETTER = ("unclear", "heard", "sorry", "no_problem")  # leads that the model's sentence replaces
 FLOW_INTENT = {"address": "address", "prepaid": "prepaid", "refusal": "rto", "rto": "rto"}  # the request each flow is about
 # What the address, payment and refusal flows ask, repeated after an answer to a question.
 FLOW_QUESTIONS = {
@@ -113,12 +113,17 @@ NOTHING_HEARD = model.Reading()
 
 
 def models_resting(session: Session, now: datetime) -> set[str]:
-    """The providers that refused or kept failing within the last minute."""
-    last = session.scalars(
-        select(Event.detail).where(Event.kind == "model.read", Event.created_at > now - timedelta(seconds=model.REST_S))
+    """The providers that refused or kept failing within the last minute. One that
+    said how long its limit lasts is asked again once that time is over."""
+    last = session.execute(
+        select(Event.detail, Event.created_at).where(Event.kind == "model.read", Event.created_at > now - timedelta(seconds=model.REST_S))
         .order_by(Event.id.desc()).limit(40)
     )
-    return model.resting([(name, problem) for detail in last for name, problem in reversed(detail.get("tried", []))])
+    tries = []
+    for detail, at in last:
+        over = {name for name, seconds in detail.get("waits", {}).items() if now - at >= timedelta(seconds=seconds)}
+        tries += [(name, problem) for name, problem in reversed(detail.get("tried", [])) if name not in over]
+    return model.resting(tries)
 
 
 # Conversations about test shipments: the evaluator's and the practice desk's.
@@ -507,7 +512,7 @@ class Engine:
                         session, self.clock, kind="language.switched", actor="customer", previous=conv.language, current=parsed.speak, **ctx
                     )
                     conv.language = parsed.speak
-                if heard is None and self._tells_more(parsed) and conv.state not in ("booking", "closed") and not self._person_spoke_last(session, conv):
+                if heard is None and self._tells_more(parsed, self._kind_said(session, conv, parsed)) and conv.state not in ("booking", "closed") and not self._person_spoke_last(session, conv):
                     self._let_model_read(session, conv, ndr, text.strip(), aside=not self._nothing_read(parsed))
                 if questions.is_note(parsed.message) or (heard and heard.says == model.SAYS["note_for_delivery_person"]):
                     audit.record(session, self.clock, kind="customer.note", message=message.id, **ctx)
@@ -517,6 +522,8 @@ class Engine:
                 if key:
                     if heard and heard.opening:
                         kwargs = self._opened(session, conv, key, kwargs, heard.opening)
+                    if "opening" not in kwargs:
+                        kwargs = self._kindly(session, conv, parsed, key, kwargs)
                     said = [kwargs.pop("first")] if "first" in kwargs else []
                     replies = [self._say(session, conv, k, **values) for k, values in [*said, (key, kwargs)]]
                     self._schedule_followup(session, conv, ndr, now)
@@ -898,12 +905,13 @@ class Engine:
         raise _AskModel(model.Asked(text, name, chat, tuple(reversed(earlier)), private, aside))
 
     @staticmethod
-    def _tells_more(p: Parsed) -> bool:
-        """The rules read it, and the customer also tells something about themselves:
-        an excuse, a complaint, a wedding tomorrow, or simply a long story."""
+    def _tells_more(p: Parsed, said: bool = False) -> bool:
+        """The rules read it, and the customer also complains or tells a long story. What
+        Relay answers kindly by itself (questions.feeling) needs no model and no waiting,
+        unless it was `said` a moment ago."""
         m = p.message
-        told = questions.topic(p) in questions.REMARKS or any(m.has(name) for name in ("complaint", "unhappy", "frustration", "events"))
-        if p.yes or (questions.asks(m) and not told) or intents.intent(p) in ("close_politely", "no_promise", "redirect"):
+        told = said or any(m.has(name) for name in ("complaint", "unhappy", "frustration"))
+        if (questions.feeling(m) and not said) or p.yes or (questions.asks(m) and not told) or intents.intent(p) in ("close_politely", "no_promise", "redirect"):
             return False
         return len([word for word in m.words if word != ","]) >= (4 if told else 10)
 
@@ -917,6 +925,25 @@ class Engine:
         if said is None:
             return values
         return {**values, "lead": [(name, given) for name, given in lead if name not in SAID_BETTER], "opening": said}
+
+    def _kind_said(self, session: Session, conv: Conversation, p: Parsed) -> bool:
+        """Relay's last message already had the kind sentence for what they tell now."""
+        felt = questions.feeling(p.message)
+        if felt is None:
+            return False
+        last = select(Message.text).where(Message.conversation_id == conv.id, Message.actor == "bot").order_by(Message.id.desc()).limit(1)
+        return templates.render(questions.FEELINGS[felt], conv.language, ist_now(self.clock)) in (session.scalar(last) or "")
+
+    def _kindly(self, session: Session, conv: Conversation, p: Parsed, key: str, values: dict[str, Any]) -> dict[str, Any]:
+        """"My mother is in hospital, come on Saturday": a kind word first, then the question.
+        Said once, not again to the next message about the same."""
+        felt, lead = questions.feeling(p.message), list(values.get("lead", ()))
+        returning = conv.workflow in ("refusal", "rto") or key == "confirm_rto_booked"
+        if felt is None or key not in OPENS or "first" in values or (felt == "special" and returning):
+            return values
+        kind = questions.FEELINGS[felt]
+        lead = [(name, given) for name, given in lead if name not in (*SAID_BETTER, kind)]
+        return {**values, "lead": lead if self._kind_said(session, conv, p) else [(kind, {}), *lead]}
 
     @staticmethod
     def _nothing_read(p: Parsed, beside_the_language: bool = False) -> bool:
@@ -944,7 +971,7 @@ class Engine:
         with self.sf.begin() as session:
             audit.record(
                 session, self.clock, kind="model.read", understood=reading.says, tokens=reading.tokens, ms=reading.ms,
-                problem=reading.problem, tried=[list(one) for one in reading.tried], **ctx,
+                problem=reading.problem, tried=[list(one) for one in reading.tried], waits=reading.waits, offered=bool(reading.opening), **ctx,
             )
         return reading
 
@@ -1015,7 +1042,13 @@ class Engine:
             return key, {**values, "first": lead}, None
         if (lead[0], key) == ("already_booked", "confirm_rto_booked"):  # the question says it
             return key, values, None
-        return key, {**values, "lead": [lead]}, None
+        return key, {**values, "lead": [("noted", {}), lead] if self._claims_paid(topic, lead) else [lead]}, None
+
+    @staticmethod
+    def _claims_paid(topic: str, answer: tuple[str, dict[str, Any]]) -> bool:
+        """"I already paid", while the TMS still has cash to collect: Relay says
+        that the team sees the message and what the order shows, and decides nothing."""
+        return topic == "paid" and answer[0] == "pay_cod"
 
     def _just_greeted(self, session: Session, conv: Conversation) -> bool:
         """Relay introduced itself in its last message: a second "Hi" needs no second introduction."""
@@ -1035,11 +1068,12 @@ class Engine:
         if topic != "note":
             conv.draft = {**draft, "told": [*told, topic]}
         lead = self._reply_to(session, conv, ndr, topic)
-        extra = {"first": lead} if lead[0] == "courier_known" else {"lead": [lead]}
+        leads = [("noted", {}), lead] if self._claims_paid(topic, lead) else [lead]
+        extra = {"first": lead} if lead[0] == "courier_known" else {"lead": leads}
         return key, {**values, **extra}, None
 
     def _reply_to(self, session: Session, conv: Conversation, ndr: Ndr, topic: str) -> tuple[str, dict[str, Any]]:
-        if topic == "amount" and session.scalar(
+        if topic in ("amount", "paid") and session.scalar(
             select(Action.id).where(
                 Action.ndr_pk == ndr.id, Action.kind == "prepaid", Action.status.in_(("acknowledged", "verified"))
             )
@@ -1394,11 +1428,12 @@ class Engine:
             return "slot_unavailable", {}, None
         if p.date_negated or p.no:
             conv.state = "collecting"
+            told = {"lead": [("heard", {})]} if not p.date_negated and len(p.message) > 3 and questions.tells(p) else {}
             left = {d.isoformat() for d in eligible_dates(today, now)} - set(not_on)
-            return "ask_both" if left else "too_far", {}, None
+            return "ask_both" if left else "too_far", told, None
         if p.yes:  # "yes" with nothing proposed yet: ask for what is missing
             return self._unclear(session, conv, None)
-        return self._unclear(session, conv, "unclear")
+        return self._unclear(session, conv, "heard" if questions.tells(p) else "unclear")
 
     def _hand_over(self, session: Session, conv: Conversation, p: Parsed):
         """To a person, because the customer asked for one or has a complaint."""
@@ -1473,12 +1508,13 @@ class Engine:
                 return "change_after_booking", booked, None
             conv.draft = {**(conv.draft or {}), "told": [*told, "soon"]}
             return "already_booked", {**booked, "lead": [("soon", {})]}, None
-        if topic in ("about", "amount", "what", "courier", "why"):
+        if topic in ("about", "amount", "paid", "what", "courier", "why"):
             if topic in told:
                 self._escalate(session, conv, "asked_again")
                 return "handoff", {}, None
             conv.draft = {**(conv.draft or {}), "told": [*told, topic]}
-            return (*self._reply_to(session, conv, ndr, topic), None)
+            said, facts = self._reply_to(session, conv, ndr, topic)
+            return said, {**facts, "lead": [("noted", {})]} if self._claims_paid(topic, (said, facts)) else facts, None
         if not (p.yes or p.has_fields or topic in questions.SMALL_TALK):
             conv.unclear_count = (conv.unclear_count or 0) + 1
             if conv.unclear_count > 1:  # the booking did not answer them

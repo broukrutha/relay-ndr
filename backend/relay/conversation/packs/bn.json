@@ -30,6 +30,10 @@
     "noted": "নোট করেছি। আমাদের ডেলিভারি টিম এটি আপনার অর্ডারের সঙ্গে দেখতে পাবে।",
     "sorry": "এর জন্য আমরা দুঃখিত।",
     "no_problem": "কোনো সমস্যা নেই।",
+    "heard": "জানানোর জন্য ধন্যবাদ।",
+    "kind_unwell": "এটা শুনে খারাপ লাগল। আশা করি শিগগিরই সব ঠিক হয়ে যাবে।",
+    "kind_loss": "এটা শুনে খুব খারাপ লাগল। আমাদের সমবেদনা রইল।",
+    "kind_special": "বুঝেছি, এটা আপনার জন্য জরুরি।",
     "why_unreachable": "আপনার সঙ্গে যোগাযোগ করা যায়নি বলে কুরিয়ার লিখেছেন।",
     "why_address": "ঠিকানায় সমস্যা ছিল।",
     "why_payment": "নগদ টাকা নেওয়া যায়নি।",
@@ -109,6 +113,8 @@
     "refused_other": "ডেলিভারির সময় নিতে অস্বীকার করা হয়েছে"
   },
   "understand": {
+    "before_day": ["আগে", "আগেই", "এর আগে"],
+    "before_that": ["তার আগে*", "এর আগে*"],
     "send_back": ["পাঠিয়ে দিন", "দিয়ে দিন"],
     "beside_return": ["ফেরত", "ফেরত দিয়ে দিন", "ফেরত নিয়ে যান", "নিয়ে যান"],
     "beside_payment": ["দেব", "দিয়ে দেব", "করব", "করে দেব", "পে করব", "পাঠান", "পাঠিয়ে দিন", "বদলে দিন", "আমি"],
@@ -131,16 +137,18 @@
       "অর্ডারটা লাগবে*", "আমার চাই*", "আমার লাগবে*", "পার্সেল পাঠান*", "পার্সেলটা পাঠান*"
     ],
     "unhappy": [
-      "এত দেরি*",
-      "কতবার*", "কত বার*", "বারবার*", "বার বার*", "প্রতিবার*", "তৃতীয়বার*", "কতদিন ধরে*", "কত দিন ধরে*",
-      "অনেক দেরি*"
+      "এত দেরি*", "কতবার*", "কত বার*", "বারবার*", "বার বার*", "প্রতিবার*", "তৃতীয়বার*", "কতদিন ধরে*",
+      "কত দিন ধরে*", "অনেক দেরি*", "ভরসা নেই*", "বিশ্বাস নেই*", "কেউ বলেনি*", "আগেই বলেছি*"
     ],
     "missed_it": [
       "বাড়িতে কেউ নেই*", "বাড়িতে কেউ ছিল না*", "বাসায় কেউ নেই*", "বাসায় কেউ ছিল না*", "ব্যস্ত আছি*",
       "বাইরে ছিলাম*", "বাইরে গিয়েছিলাম*", "সাইলেন্ট*", "মিটিংয়ে*", "মিটিং এ*", "মিটিংএ*", "ঘুমাচ্ছিলাম*",
-      "ঘুমিয়ে*", "বাড়ি ছিলাম না*", "বাড়িতে ছিলাম না*", "বাসায় ছিলাম না*", "অফিসে ছিলাম*", "ফোন ধরতে পারিনি*",
-      "ফোন বন্ধ ছিল*",
-      "মিস হয়ে গেছে*", "মিস হয়ে গেল*", "মিস করেছি*"
+      "ঘুমিয়ে*", "বাড়ি ছিলাম না*", "বাড়িতে ছিলাম না*", "বাসায় ছিলাম না*", "অফিসে ছিলাম*",
+      "ফোন ধরতে পারিনি*", "ফোন বন্ধ ছিল*", "মিস হয়ে গেছে*", "মিস হয়ে গেল*", "মিস করেছি*", "চার্জ ছিল না*",
+      "চার্জ শেষ*", "বাচ্চা ঘুমাচ্ছিল*", "ঘুমাচ্ছিল*", "গাড়ি চালাচ্ছিলাম*", "ড্রাইভ করছিলাম*",
+      "স্নান করছিলাম*", "গোসল করছিলাম*", "বাথরুমে*", "এইমাত্র দেখলাম*", "এখনই দেখলাম*", "বৃষ্টি হচ্ছিল*",
+      "বৃষ্টি ছিল*", "কারেন্ট ছিল না*", "গ্রামে ছিলাম*", "গ্রামে গিয়েছিলাম*", "ভুলে গেছি*", "ভুলে গিয়েছি*",
+      "ভুলে গেছিলাম*", "আমার ভুল*", "শুনতে পাইনি*", "মন্দিরে গিয়েছিলাম*", "জিমে*"
     ],
     "complaint": [
       "অভিযোগ*", "খারাপ ব্যবহার*", "দুর্ব্যবহার*", "অভদ্র*", "কমপ্লেইন*", "ভাঙা*", "ভেঙে*", "ভাঙ্গা*", "ছেঁড়া*",
@@ -153,9 +161,9 @@
     "until_day": ["পর্যন্ত", "অবধি"],
     "from_day": ["থেকে"],
     "note": [
-      "গেটে রেখে*", "গেটে রাখ*", "গেটের কাছে রেখে*", "গেটের কাছে রাখ*", "বাইরে রেখে*", "বাইরে রাখ*", "দরজায় রেখে*",
-      "বেল বাজা*", "বেল টিপ*", "খুচরো*", "খুচরা*",
-      "ডেলিভারি বয়কে বল*", "ওনাকে বল*", "তাকে বল*"
+      "গেটে রেখে*", "গেটে রাখ*", "গেটের কাছে রেখে*", "গেটের কাছে রাখ*", "বাইরে রেখে*", "বাইরে রাখ*",
+      "দরজায় রেখে*", "বেল বাজা*", "বেল টিপ*", "খুচরো*", "খুচরা*", "ডেলিভারি বয়কে বল*", "ওনাকে বল*",
+      "তাকে বল*", "নিচে নামতে পার*", "নিচে আসতে পার*", "লিফট নেই*", "নম্বর বদলে*", "নাম্বার চেঞ্জ*"
     ],
     "school": ["স্কুল*"],
     "before_doing": ["যাওয়ার আগে*", "যাবার আগে*", "বেরোনোর আগে*", "বেরোবার আগে*", "আগে*"],
@@ -171,7 +179,10 @@
       "বাসায় ছিলাম*", "বাসাতেই ছিলাম*"
 ],
     "not_received": ["এখনও আসেনি*", "এখনো আসেনি*", "এখনও পাইনি*", "এখনো পাইনি*", "পাইনি*"],
-    "confused": ["বুঝলাম না*", "বুঝতে পারি*", "বুঝতে পারছি না*", "বুঝিনি*"],
+    "confused": [
+      "বুঝলাম না*", "বুঝতে পারি*", "বুঝতে পারছি না*", "বুঝিনি*", "কী করব*", "কি করব*", "কী করতে হবে*",
+      "কি করতে হবে*"
+    ],
     "resend": [
       "আবার পাঠা*", "আবার আস*", "আবার আন*", "আরেকবার পাঠা*", "আবার ডেলিভারি*", "পরে আসুন*", "পরে আসবেন*",
       "পরে পাঠান*", "পরে পাঠাবেন*"
@@ -368,6 +379,16 @@
       "দাদা", "দিদি", "ভাই", "স্যার", "মধ্যে", "ঠিক", "মধ্যেই", "একদম", "জন্য"
     ],
     "home": ["বাড়ি", "বাড়িতে", "বাড়ীতে", "বাসা", "বাসায়", "ঘরে"],
+    "unwell": [
+      "হাসপাতালে*", "হসপিটালে*", "অসুস্থ*", "দুর্ঘটনা*", "অ্যাক্সিডেন্ট*", "অপারেশন*", "জ্বর*", "শরীর খারাপ*",
+      "শরীর ভালো না*", "শরীর ভালো নেই*"
+    ],
+    "loss": ["মৃত্যু*", "শ্রাদ্ধ*", "শেষকৃত্য*", "মারা গে*"],
+    "special": [
+      "উপহার*", "গিফট*", "গিফ্ট*", "জন্মদিনের*", "ওষুধ*", "গুরুত্বপূর্ণ*", "বিয়ের জন্য*", "খুব জরুরি*",
+      "খুব দরকার*"
+    ],
+    "guard_unsure": ["নতুন", "চেনে না*", "চেনেন না*", "জানে না*", "ঢুকতে দেয় না*", "ঢুকতে দিচ্ছে না*"],
     "receivers": [
       "বাবা*", "মা", "আমার মা*", "মাকে", "আমার ভাই*", "ভাইকে", "আমার দিদি*", "আমার দাদা*", "আমার বোন*", "বোন*",
       "স্ত্রী*", "বউ*", "বৌ*", "স্বামী*", "ছেলে*", "মেয়ে*", "প্রতিবেশী*", "পাশের বাড়ি*", "পাশের ফ্ল্যাট*",
@@ -508,6 +529,15 @@
     "delivery_talk": ["টাকা*", "ক্যাশ*", "পেমেন্ট*", "চার্জ*", "সময়*", "সময়", "টাইম*", "কুরিয়ার*"]
   },
   "roman": {
+    "before_day": ["er age", "er aage"],
+    "before_that": ["tar age*", "tar aage*"],
+    "unwell": [
+      "haspatale*", "hospitale*", "osustho*", "asustho*", "hospital e", "shorir kharap*", "sorir kharap*",
+      "shorir bhalo na*", "jor hoy*", "jwor hoy*"
+    ],
+    "loss": ["mrityu*", "mara ge*"],
+    "special": ["upohar*", "jonmodiner*", "oshudh*", "osudh*", "biyer jonno*", "khub dorkar*", "khub joruri*"],
+    "guard_unsure": ["notun", "chene na*", "jane na*", "dhukte dey na*"],
     "beside_return": ["ferot", "ferot pathiye din", "ferot niye jan", "niye jan"],
     "beside_payment": [
       "link", "pathan", "pathiye din", "online debo", "online debo", "online korbo", "pay korbo", "ami"
@@ -526,12 +556,18 @@
       "parcel chai", "order chai", "parcel ta chai", "delivery chai", "delivery ta chai", "order ta chai",
       "amar chai", "delivery lagbe", "parcel lagbe", "order lagbe", "parcel ta lagbe", "amar lagbe", "parcel pathan"
     ],
-    "unhappy": ["eto deri*", "eto late*", "kotobar*", "koto bar*", "barbar", "bar bar"],
+    "unhappy": [
+      "eto deri*", "eto late*", "kotobar*", "koto bar*", "barbar", "bar bar", "bhorsa nei*", "biswas nei*",
+      "keu boleni*", "agei bolechi*"
+    ],
     "missed_it": [
-      "barite keu nei*", "barite keu chilo na*", "basay keu nei*", "basay keu chilo na*", "busy achi*", "byasto achi*",
-      "bari chilam na", "barite chilam na", "basay chilam na", "bashay chilam na", "baire chilam", "office e chilam",
-      "ghumacchilam", "ghumiye*", "meeting e*",
-      "miss hoye geche*", "miss hoye gelo*"
+      "barite keu nei*", "barite keu chilo na*", "basay keu nei*", "basay keu chilo na*", "busy achi*",
+      "byasto achi*", "bari chilam na", "barite chilam na", "basay chilam na", "bashay chilam na",
+      "baire chilam", "office e chilam", "ghumacchilam", "ghumiye*", "meeting e*", "miss hoye geche*",
+      "miss hoye gelo*", "charge chilo na*", "charge sesh*", "gari chalacchilam*", "gari chalachhilam*",
+      "snan korchilam*", "bathroom e*", "ekhoni dekhlam*", "eimatro dekhlam*", "brishti hocchilo*",
+      "brishti chilo*", "current chilo na*", "grame chilam*", "bhule gechi*", "vule gechi*", "bhule giyechi*",
+      "amar bhul*", "amar vul*", "shunte paini*", "gym e chilam*"
     ],
     "complaint": [
       "obhijog*", "ovijog*", "kharap byabohar*", "kharap bebohar*", "bhanga*", "venge*", "bhenge*", "chera*"
@@ -543,7 +579,8 @@
     "until_day": ["porjonto", "obdhi"],
     "from_day": ["theke"],
     "note": [
-      "gate e rekhe*", "gete rekhe*", "baire rekhe*", "bell baja*", "khuchro", "khuchra", "delivery boy ke bol*"
+      "gate e rekhe*", "gete rekhe*", "baire rekhe*", "bell baja*", "khuchro", "khuchra",
+      "delivery boy ke bol*", "niche aste parbo na*", "lift nei*", "number change hoye*"
     ],
     "rto_weak": ["mon bodle*", "mon badle*", "mot bodle*", "bhul order*", "vul order*"],
     "before_doing": ["jawar age", "jabar age", "jaowar age", "berobar age", "beronor age", "er age", "age"],
@@ -560,7 +597,7 @@
       "bashay chilam"
 ],
     "not_received": ["ekhono aseni", "ekhono paini", "akhono aseni", "akhono paini", "paini"],
-    "confused": ["bujhlam na", "bujhte par*", "bujhini"],
+    "confused": ["bujhlam na", "bujhte par*", "bujhini", "ki korbo*", "ki korte hobe*"],
     "resend": [
       "abar patha*", "abar asun", "abar asben", "abar anun", "arekbar patha*", "abar deliver*", "pore asun",
       "pore asben", "pore pathan", "pore pathaben"

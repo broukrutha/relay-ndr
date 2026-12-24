@@ -30,6 +30,10 @@
     "noted": "കുറിച്ചുവെച്ചു. ഞങ്ങളുടെ ഡെലിവറി ടീമിന് ഇത് നിങ്ങളുടെ ഓർഡറിനൊപ്പം കാണാം.",
     "sorry": "ഇതിൽ ഞങ്ങൾ ഖേദിക്കുന്നു.",
     "no_problem": "സാരമില്ല.",
+    "heard": "അറിയിച്ചതിന് നന്ദി.",
+    "kind_unwell": "ഇത് കേട്ടതിൽ വിഷമമുണ്ട്. എല്ലാം വേഗം ശരിയാകട്ടെ.",
+    "kind_loss": "നിങ്ങളുടെ നഷ്ടത്തിൽ ഞങ്ങൾ അനുശോചിക്കുന്നു.",
+    "kind_special": "മനസ്സിലായി, ഇത് നിങ്ങൾക്ക് പ്രധാനമാണ്.",
     "why_unreachable": "നിങ്ങളെ ബന്ധപ്പെടാൻ കഴിഞ്ഞില്ലെന്ന് കൊറിയർ രേഖപ്പെടുത്തി.",
     "why_address": "വിലാസത്തിൽ ഒരു പ്രശ്നമുണ്ടായിരുന്നു.",
     "why_payment": "പണം വാങ്ങാൻ കഴിഞ്ഞില്ല.",
@@ -109,6 +113,8 @@
     "refused_other": "ഡെലിവറി സമയത്ത് നിരസിച്ചു"
   },
   "understand": {
+    "before_day": ["മുമ്പ്", "മുൻപ്", "മുമ്പേ", "മുന്നേ"],
+    "before_that": ["അതിന് മുമ്പ്*", "അതിനു മുമ്പ്*", "അതിന് മുൻപ്*", "അതിനു മുൻപ്*", "അതിനുമുമ്പ്*"],
     "send_back": ["അയച്ചോളൂ"],
     "beside_return": ["തിരിച്ച്", "തിരിച്ചു", "തിരിച്ചയച്ചോളൂ", "തിരിച്ചയക്കൂ", "കൊണ്ടുപൊയ്ക്കോളൂ"],
     "beside_payment": [
@@ -135,16 +141,19 @@
       "പാർസൽ വേണം*", "ഓർഡർ വേണം*", "ഡെലിവറി വേണം*", "എനിക്ക് വേണം*", "പാർസൽ അയക്കൂ*", "പാർസൽ തരൂ*", "ഡെലിവറി ചെയ്യൂ*"
     ],
     "unhappy": [
-      "ഇത്ര ലേറ്റ്*", "ഇത്ര വൈക*",
-      "എത്ര തവണ*", "എത്ര പ്രാവശ്യ*", "എത്ര വട്ട*", "ഓരോ തവണയും*", "വീണ്ടും വീണ്ടും*", "എത്ര ദിവസമായി*",
-      "വളരെ ലേറ്റ്*"
+      "ഇത്ര ലേറ്റ്*", "ഇത്ര വൈക*", "എത്ര തവണ*", "എത്ര പ്രാവശ്യ*", "എത്ര വട്ട*", "ഓരോ തവണയും*",
+      "വീണ്ടും വീണ്ടും*", "എത്ര ദിവസമായി*", "വളരെ ലേറ്റ്*", "വിശ്വാസമില്ല*", "വിശ്വാസം ഇല്ല*",
+      "ആരും പറഞ്ഞില്ല*", "നേരത്തെ പറഞ്ഞ*"
     ],
     "missed_it": [
-      "വീട്ടിൽ ആരും ഇല്ല*", "വീട്ടിൽ ആരുമില്ല*", "ബിസിയാണ്*", "ബിസി ആണ്*",
-      "പുറത്തായിരുന്നു*", "പുറത്ത് ആയിരുന്നു*", "പുറത്തു പോയി*", "സൈലന്റ്*", "മീറ്റിംഗ*", "മീറ്റിങ്*",
-      "ഉറങ്ങുകയായിരുന്നു*", "ഉറങ്ങി*", "ഉറക്ക*", "വീട്ടിൽ ഇല്ലായിരുന്നു*", "വീട്ടിലില്ലായിരുന്നു*",
-      "ഓഫീസിലായിരുന്നു*", "ഫോൺ എടുക്കാൻ പറ്റിയില്ല*", "ഫോൺ എടുക്കാൻ കഴിഞ്ഞില്ല*",
-      "മിസ് ആയി*", "മിസ്സായി*"
+      "വീട്ടിൽ ആരും ഇല്ല*", "വീട്ടിൽ ആരുമില്ല*", "ബിസിയാണ്*", "ബിസി ആണ്*", "പുറത്തായിരുന്നു*",
+      "പുറത്ത് ആയിരുന്നു*", "പുറത്തു പോയി*", "സൈലന്റ്*", "മീറ്റിംഗ*", "മീറ്റിങ്*", "ഉറങ്ങുകയായിരുന്നു*",
+      "ഉറങ്ങി*", "ഉറക്ക*", "വീട്ടിൽ ഇല്ലായിരുന്നു*", "വീട്ടിലില്ലായിരുന്നു*", "ഓഫീസിലായിരുന്നു*",
+      "ഫോൺ എടുക്കാൻ പറ്റിയില്ല*", "ഫോൺ എടുക്കാൻ കഴിഞ്ഞില്ല*", "മിസ് ആയി*", "മിസ്സായി*", "ചാർജ് ഇല്ലായിരുന്നു*",
+      "ചാർജ് തീർന്നു*", "ഡ്രൈവിംഗ്*", "ഡ്രൈവിങ്*", "വണ്ടി ഓടിക്കുകയായിരുന്നു*", "കുളിക്കുകയായിരുന്നു*",
+      "ബാത്ത്റൂമിൽ*", "ബാത്റൂമിൽ*", "ഇപ്പോഴാണ് കണ്ടത്*", "ഇപ്പോൾ കണ്ടു*", "മഴയായിരുന്നു*",
+      "കറന്റ് ഇല്ലായിരുന്നു*", "നാട്ടിലായിരുന്നു*", "നാട്ടിൽ ആയിരുന്നു*", "മറന്നുപോയി*", "മറന്നു പോയി*",
+      "എന്റെ തെറ്റ്*", "കേട്ടില്ല*", "അമ്പലത്തിൽ പോയ*", "ജിമ്മിൽ*"
     ],
     "complaint": [
       "പരാതി*", "കംപ്ലയിന്റ്*", "കംപ്ലെയിന്റ്*", "മോശമായി പെരുമാ*", "മോശമായി സംസാ*", "പൊട്ടി*", "പൊട്ടിയ*", "കീറി*",
@@ -157,8 +166,8 @@
     "from_day": ["മുതൽ", "തൊട്ട്", "*മുതൽ"],
     "note": [
       "ഗേറ്റിൽ വെ*", "ഗേറ്റിൽ വയ്*", "അടുത്ത് വെച്ച*", "അടുത്ത് വെക്ക*", "അടുത്ത് വയ്ക്ക*", "പുറത്ത് വെ*",
-      "പുറത്ത് വയ്*", "ബെൽ അടി*", "ബെല്ലടി*", "ചില്ലറ*",
-      "ഡെലിവറി ബോയിയോട് ~ പറ*", "ഡെലിവറി ബോയോട് ~ പറ*", "അയാളോട് ~ പറ*"
+      "പുറത്ത് വയ്*", "ബെൽ അടി*", "ബെല്ലടി*", "ചില്ലറ*", "ഡെലിവറി ബോയിയോട് ~ പറ*", "ഡെലിവറി ബോയോട് ~ പറ*",
+      "അയാളോട് ~ പറ*", "താഴേക്ക് വരാൻ പറ്റില്ല*", "ലിഫ്റ്റ് ഇല്ല*", "നമ്പർ മാറി*"
     ],
     "school": ["സ്കൂൾ*", "സ്കൂളി*"],
     "before_doing": ["മുമ്പ്*", "മുൻപ്*", "മുന്നെ", "മുന്നേ"],
@@ -174,7 +183,10 @@
       "ആരും വന്നില്ല*", "വീട്ടിൽ ഉണ്ടായിരുന്നു*", "വീട്ടിൽ തന്നെ ഉണ്ടായിരുന്നു*", "വീട്ടിലുണ്ടായിരുന്നു*"
     ],
     "not_received": ["ഇതുവരെ വന്നില്ല*", "ഇതുവരെ കിട്ടിയില്ല*", "കിട്ടിയില്ല*", "ഇനിയും വന്നില്ല*"],
-    "confused": ["മനസ്സിലായില്ല*", "മനസിലായില്ല*", "എന്താ ഉദ്ദേശി*"],
+    "confused": [
+      "മനസ്സിലായില്ല*", "മനസിലായില്ല*", "എന്താ ഉദ്ദേശി*", "എന്ത് ചെയ്യണം*", "എന്തു ചെയ്യണം*",
+      "എന്താ ചെയ്യേണ്ട*", "എന്താണ് ചെയ്യേണ്ട*"
+    ],
     "resend": [
       "വീണ്ടും അയ*", "വീണ്ടും വര*", "വീണ്ടും കൊണ്ടു*", "ഒന്നുകൂടി അയ*", "ഒന്നൂടെ അയ*", "വീണ്ടും ഡെലിവറി*",
       "പിന്നെ വരൂ*", "പിന്നീട് വരൂ*", "പിന്നീട് അയക്*", "പിന്നെ അയക്*"
@@ -427,6 +439,16 @@
       "നേരത്ത്", "ഏകദേശം", "എങ്കിലും", "ഒരു", "ദിവസം", "അപ്പോ", "എനിക്ക്", "എന്തായാലും"
     ],
     "home": ["വീട്ടിൽ*", "വീട്", "വീട്ടിലേക്ക്"],
+    "unwell": [
+      "ആശുപത്രിയിൽ*", "ആശുപത്രിയിലാ*", "ഹോസ്പിറ്റലിൽ*", "ഹോസ്പിറ്റലിലാ*", "സുഖമില്ല*", "പനിയാ*", "പനിയായി*",
+      "അപകടം*", "ഓപ്പറേഷൻ*", "ശസ്ത്രക്രിയ*", "സുഖം ഇല്ല*"
+    ],
+    "loss": ["മരിച്ചു*", "അന്തരിച്ചു*", "ശവസംസ്കാ*"],
+    "special": [
+      "സമ്മാന*", "ഗിഫ്റ്റ്*", "കല്യാണത്തിനുള്ള*", "പിറന്നാളിന്*", "മരുന്ന്*", "മരുന്നാ*", "അത്യാവശ്യ*",
+      "പ്രധാനപ്പെട്ട*", "കല്യാണത്തിന് വേണം*"
+    ],
+    "guard_unsure": ["പുതിയ", "പുതിയതാ*", "അറിയില്ല*", "കടത്തി വിട*", "അകത്തേക്ക് വിട*"],
     "receivers": [
       "അച്ഛൻ*", "അച്ഛന്*", "അച്ഛനെ", "അമ്മ*", "ഉപ്പ*", "ഉമ്മ*", "ചേട്ടൻ*", "ചേട്ടന്*", "അനിയൻ*", "അനിയത്തി*",
       "ചേച്ചിക്ക്", "സഹോദരൻ*", "സഹോദരി*", "ഭാര്യ*", "ഭർത്താവ്*", "ഭർത്താവിന്*", "മകൻ*", "മകൾ*", "മകന്", "മകനെ",
@@ -591,6 +613,8 @@
     "delivery_talk": ["പണ*", "പൈസ*", "കാശ്*", "ക്യാഷ്*", "പേയ്മെന്റ്*", "ചാർജ്*", "സമയ*", "ടൈം*", "കൊറിയർ*"]
   },
   "roman": {
+    "before_day": ["munpu", "mumbu", "munne"],
+    "before_that": ["athinu munpu*", "athinu mumbu*", "athinu mumb*", "athin munp*"],
     "send_back": ["ayacholu", "ayakku"],
     "beside_return": ["thirichu", "thirich", "kondupoykolu"],
     "beside_payment": [
@@ -609,12 +633,18 @@
       "parcel venum", "order venum", "delivery venum", "package venum", "enikku venum", "enikk venum", "enik venum",
       "parcel ayakku", "parcel tharu", "delivery cheyyu"
     ],
-    "unhappy": ["ithra late*", "ethra thavana*", "ethra pravashyam*"],
+    "unhappy": [
+      "ithra late*", "ethra thavana*", "ethra pravashyam*", "viswasam illa*", "vishwasam illa*",
+      "aarum paranjilla*", "nerathe paranju*"
+    ],
     "missed_it": [
       "veettil aarum illa*", "veettil arum illa*", "vittil arum illa*", "busy aanu*", "busy anu",
-      "veettil illayirunnu", "vittil illayirunnu", "purathayirunnu*", "purathu ayirunnu*", "urangi*",
-      "officil ayirunnu*", "meetingil*", "edukkan pattiyilla*",
-      "miss aayi", "missayi"
+      "veettil illayirunnu", "vittil illayirunnu", "purathayirunnu*", "purathu ayirunnu*", "urangi*", "uranguk*",
+      "officil ayirunnu*", "meetingil*", "edukkan pattiyilla*", "miss aayi", "missayi", "charge illayirunnu*",
+      "charge theernnu*", "driving ayirunnu*", "drive cheyyuka*", "kulikkuka*", "kulikkukayayirunnu*",
+      "bathroomil*", "ippozha kandath*", "ippol kandu*", "mazha ayirunnu*", "current illayirunnu*",
+      "nattil ayirunnu*", "nattilayirunnu*", "marannu poyi*", "marannupoyi*", "ente thettu*", "kettilla*",
+      "gymil*"
     ],
     "complaint": ["parathi*", "moshamayi perumari*", "potti*", "pottiya*"],
     "which_days": ["ethokke divasam*"],
@@ -622,7 +652,10 @@
     "sooner_later": ["kurachu late*", "kurachu nerathe*", "kurachu vaiki*"],
     "until_day": ["vare", "vareyum"],
     "from_day": ["muthal", "mudhal"],
-    "note": ["purathu vech*", "gatil vech*", "aduthu vech*", "bell adi*", "chillara", "delivery boyodu ~ para*"],
+    "note": [
+      "purathu vech*", "gatil vech*", "aduthu vech*", "bell adi*", "chillara", "delivery boyodu ~ para*",
+      "thazhe varan pattilla*", "lift illa*", "number maari*"
+    ],
     "before_doing": ["munpu", "munpe", "munp", "munne", "mumbu", "mumbe", "mumb", "munbu", "munbe"],
     "after_doing": [
       "kazhinju", "kazhinj", "kazhinjal", "kazhinjitt*", "kazhinjaal", "vannittu", "vannitt", "vannal", "vannaal",
@@ -634,7 +667,10 @@
     "not_received": [
       "ithuvare vannilla", "ithuvare kittiyilla", "kittiyilla", "ithu vare vannilla", "ithu vare kittiyilla"
     ],
-    "confused": ["manasilayilla*", "manassilayilla*", "manasilaayilla*"],
+    "confused": [
+      "manasilayilla*", "manassilayilla*", "manasilaayilla*", "enthu cheyyanam*", "enth cheyyanam*",
+      "entha cheyyend*"
+    ],
     "thanks": ["nanni", "nani undu"],
     "resend": [
       "veendum aya*", "veendum var*", "veendum kond*", "onnukoodi aya*", "onnoode aya*", "veendum deliver*",
@@ -726,6 +762,14 @@
       "samayam", "samayathu", "thanne", "onnu", "chetta", "dayavayi", "kurachu", "veendum", "neram", "aayi"
     ],
     "home": ["veettil*", "vittil"],
+    "unwell": [
+      "ashupathri*", "aashupathri*", "asupathri*", "hospitalil*", "sukhamilla*", "sukamilla*", "sukham illa*"
+    ],
+    "loss": ["marichu*", "marichupoyi*"],
+    "special": [
+      "sammanam*", "sammaanam*", "pirannalin*", "marunnu*", "athyavashy*", "athyavasy*", "kalyanathinu venam*"
+    ],
+    "guard_unsure": ["puthiya", "puthiyatha*", "ariyilla*", "kadathi vid*"],
     "receivers": [
       "achan*", "amma*", "chettan*", "aniyan*", "bharya*", "bharthavu*", "ayalkkar*", "aduthaveett*"
     ],

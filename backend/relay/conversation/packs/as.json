@@ -30,6 +30,10 @@
     "noted": "টুকি ৰাখিলোঁ। আমাৰ ডেলিভাৰী টীমে এইটো আপোনাৰ অৰ্ডাৰৰ লগত দেখা পাব।",
     "sorry": "ইয়াৰ বাবে আমি দুঃখিত।",
     "no_problem": "একো অসুবিধা নাই।",
+    "heard": "জনোৱাৰ বাবে ধন্যবাদ।",
+    "kind_unwell": "এইটো শুনি বেয়া লাগিল। সোনকালে সকলো ঠিক হওক।",
+    "kind_loss": "এইটো শুনি বৰ বেয়া লাগিল। আমাৰ সমবেদনা আপোনাৰ লগত আছে।",
+    "kind_special": "বুজিলোঁ, এইটো আপোনাৰ বাবে জৰুৰী।",
     "why_unreachable": "আপোনাৰ লগত যোগাযোগ কৰিব পৰা নগ'ল বুলি কুৰিয়াৰে লিখিছে।",
     "why_address": "ঠিকনাত সমস্যা আছিল।",
     "why_payment": "নগদ ধন ল'ব পৰা নগ'ল।",
@@ -109,6 +113,8 @@
     "refused_other": "ডেলিভাৰীৰ সময়ত ল'বলৈ অস্বীকাৰ কৰা হৈছিল"
   },
   "understand": {
+    "before_day": ["আগতে", "আগত", "আগেয়ে", "ৰ আগতে"],
+    "before_that": ["তাৰ আগতে*", "তাৰ আগত*", "তাৰ আগেয়ে*"],
     "send_back": ["পঠিয়াই দিয়ক"],
     "beside_return": ["ঘূৰাই", "ঘূৰাই পঠিয়াওক", "ঘূৰাই লৈ যাওক", "লৈ যাওক"],
     "beside_payment": ["দিম", "কৰিম", "কৰি দিম", "পঠাওক", "পঠিয়াওক", "পঠিয়াই দিয়ক", "সলনি কৰক", "মই"],
@@ -130,12 +136,17 @@
       "পাৰ্চেল লাগে*", "পাৰ্চেলটো লাগে*", "অৰ্ডাৰ লাগে*", "অৰ্ডাৰটো লাগে*", "ডেলিভাৰী লাগে*", "ডেলিভাৰীটো লাগে*",
       "মোক লাগে*", "আমাক লাগে*", "পাৰ্চেল পঠিয়াওক*", "পাৰ্চেলটো পঠিয়াওক*"
     ],
-    "unhappy": ["ইমান দেৰি*", "কিমানবাৰ*", "কিমান বাৰ*", "বাৰে বাৰে*", "প্ৰতিবাৰে*", "তৃতীয়বাৰ*", "কিমান দিনৰ পৰা*", "বহুত দেৰি*"],
+    "unhappy": [
+      "ইমান দেৰি*", "কিমানবাৰ*", "কিমান বাৰ*", "বাৰে বাৰে*", "প্ৰতিবাৰে*", "তৃতীয়বাৰ*", "কিমান দিনৰ পৰা*",
+      "বহুত দেৰি*", "বিশ্বাস নাই*", "ভৰসা নাই*", "কোনেও কোৱা নাই*", "আগতেই কৈছোঁ*"
+    ],
     "missed_it": [
-      "ঘৰত কোনো নাই*", "ঘৰত কোনো নাছিল*", "ব্যস্ত আছোঁ*",
-      "বাহিৰত আছিলোঁ*", "বাহিৰলৈ গৈছিলোঁ*", "চাইলেণ্ট*", "চাইলেন্ট*", "মিটিঙত*", "মিটিংত*", "শুই আছিলোঁ*",
-      "শুইছিলোঁ*", "ঘৰত নাছিলোঁ*", "অফিচত আছিলোঁ*", "ফোন ধৰিব নোৱাৰিলোঁ*", "ফোন বন্ধ আছিল*",
-      "মিছ হ*"
+      "ঘৰত কোনো নাই*", "ঘৰত কোনো নাছিল*", "ব্যস্ত আছোঁ*", "বাহিৰত আছিলোঁ*", "বাহিৰলৈ গৈছিলোঁ*", "চাইলেণ্ট*",
+      "চাইলেন্ট*", "মিটিঙত*", "মিটিংত*", "শুই আছিলোঁ*", "শুইছিলোঁ*", "ঘৰত নাছিলোঁ*", "অফিচত আছিলোঁ*",
+      "ফোন ধৰিব নোৱাৰিলোঁ*", "ফোন বন্ধ আছিল*", "মিছ হ*", "চাৰ্জ নাছিল*", "গাড়ী চলাই আছিলোঁ*",
+      "গা ধুই আছিলোঁ*", "বাথৰুমত*", "এতিয়াহে দেখিলোঁ*", "এইমাত্ৰ দেখিলোঁ*", "বৰষুণ আছিল*", "বৰষুণ দি আছিল*",
+      "কাৰেণ্ট নাছিল*", "গাঁৱত আছিলোঁ*", "গাঁৱলৈ গৈছিলোঁ*", "পাহৰি গ*", "মোৰ ভুল*", "শুনা নাপালোঁ*",
+      "মন্দিৰলৈ গৈছিলোঁ*"
     ],
     "complaint": [
       "অভিযোগ*", "বেয়া ব্যৱহাৰ*", "দুৰ্ব্যৱহাৰ*", "অভদ্ৰ*", "ভঙা*", "ভাঙি*", "ফটা*", "ডেমেজ*", "সলনি কৰি দিয়*"
@@ -147,7 +158,7 @@
     "from_day": ["পৰা"],
     "note": [
       "গেটত থৈ*", "গেটৰ ওচৰত থৈ*", "বাহিৰত থৈ*", "দুৱাৰত থৈ*", "বেল বজা*", "খুচুৰা*", "ডেলিভাৰী বয়ক ~ ক'ব*",
-      "তেওঁক ~ ক'ব*"
+      "তেওঁক ~ ক'ব*", "তললৈ আহিব নোৱাৰোঁ*", "লিফ্ট নাই*", "নম্বৰ সলনি*"
     ],
     "school": ["স্কুল*"],
     "before_doing": ["যোৱাৰ আগতে*", "যোৱাৰ আগত*", "ওলোৱাৰ আগতে*"],
@@ -156,7 +167,7 @@
     "work": ["অফিচ*", "কাম*", "ডিউটি*"],
     "nobody_came": ["ফোন কৰা নাই*", "কল কৰা নাই*", "ফোন নকৰিলে*", "কোনো অহা নাই*", "কোনো নাহিল*", "কোনেও অহা নাই*", "ঘৰতে আছিলোঁ*", "ঘৰত আছিলোঁ*", "ঘৰতেই আছিলোঁ*"],
     "not_received": ["এতিয়াও অহা নাই*", "এতিয়াও পোৱা নাই*", "পোৱা নাই*"],
-    "confused": ["বুজি নাপ*", "বুজা নাই*", "বুজি পোৱা নাই*"],
+    "confused": ["বুজি নাপ*", "বুজা নাই*", "বুজি পোৱা নাই*", "কি কৰিম*", "কি কৰিব লাগিব*"],
     "resend": [
       "আকৌ পঠা*", "আকৌ আহ*", "আকৌ আন*", "পুনৰ পঠা*", "আকৌ ডেলিভাৰী*", "পিছত আহক*", "পিছত আহিব*", "পাছত আহিব*",
       "পিছত পঠিয়া*"
@@ -337,6 +348,16 @@
       "অনুগ্ৰহ", "প্লিজ", "কৰি", "দাদা", "বাইদেউ", "ছাৰ", "বাবে", "ৰ", "ত", "লৈ", "একেবাৰে", "মানত", "হে"
     ],
     "home": ["ঘৰত", "ঘৰ", "ঘৰলৈ"],
+    "unwell": [
+      "হাস্পতালত*", "হস্পিতালত*", "হাস্পিতালত*", "চিকিৎসালয়ত*", "অসুস্থ*", "অসুখ*", "জ্বৰ*", "দুৰ্ঘটনা*",
+      "অপাৰেচন*", "গা বেয়া*", "গা ভাল নহয়*"
+    ],
+    "loss": ["ঢুকাল*", "মৃত্যু*", "শ্ৰাদ্ধ*", "মৰি গ*"],
+    "special": [
+      "উপহাৰ*", "গিফ্ট*", "গিফট*", "জন্মদিনৰ*", "ঔষধ*", "দৰব*", "বিয়াৰ বাবে*", "বহুত জৰুৰী*", "বৰ জৰুৰী*",
+      "বহুত দৰকাৰ*"
+    ],
+    "guard_unsure": ["নতুন", "নাজানে*", "চিনি নাপায়*", "ভিতৰলৈ নিদি*"],
     "receivers": [
       "দেউতা*", "মা", "মায়ে", "মাক", "মোৰ মা*", "ভাইটি*", "মোৰ ভাই*", "দাদাই", "মোৰ দাদা*", "বাইদেউ*", "ভনী*",
       "পত্নী*", "ঘৈণী*", "স্বামী*", "গিৰিয়েক*", "ল'ৰা*", "ছোৱালী*", "ওচৰ চুবুৰীয়া*", "চুবুৰীয়া*", "চিকিউৰিটি*",
@@ -462,6 +483,8 @@
     "delivery_talk": ["টকা*", "কেচ*", "পেমেণ্ট*", "চাৰ্জ*", "সময়*", "টাইম*", "কুৰিয়াৰ*"]
   },
   "roman": {
+    "before_day": ["agote", "aagote"],
+    "before_that": ["tar agote*", "tar aagote*"],
     "beside_return": ["ghurai", "ghurai pothiyaok", "loi jaok"],
     "beside_payment": ["link", "pothaok", "pothiyaok", "online dim", "online korim", "moi"],
     "beside_booking": ["moi ghorot thakim", "ghorot thakim", "loi ahok", "loi aahok", "seidina", "xeidina"],
@@ -471,15 +494,20 @@
     "wants_it": [
       "parcel lage", "order lage", "delivery lage", "mok lage", "amak lage", "parcel pothiyaok"
     ],
-    "unhappy": ["iman deri*", "kiman bar*", "kimanbar*", "bare bare"],
-    "missed_it": ["ghorot kunu nai*", "ghorot kunu nasil*", "busy asu*", "busy aso*", "ghorot nasilu", "ghorot nasilo", "bahirot asilu", "bahirot asilo", "office ot asilu", "xui asilu"],
+    "unhappy": ["iman deri*", "kiman bar*", "kimanbar*", "bare bare", "biswas nai*", "bhorosa nai*"],
+    "missed_it": [
+      "ghorot kunu nai*", "ghorot kunu nasil*", "busy asu*", "busy aso*", "ghorot nasilu", "ghorot nasilo",
+      "bahirot asilu", "bahirot asilo", "office ot asilu", "xui asilu", "gari solai asilu*",
+      "gari chalai asilu*", "ga dhui asilu*", "bathroomot*", "etiyahe dekhilu*", "boroxun asil*",
+      "current nasil*", "gaont asilu*", "pahori golu*", "mur bhul*", "huna napalu*"
+    ],
     "complaint": ["obhijug*", "obhijog*", "beya byabohar*", "bhonga*", "bhanga*"],
     "which_days": ["konkeita din*"],
     "who": ["apuni kon", "kon apuni"],
     "sooner_later": ["olop agote*", "olop deri*", "olop pisot*"],
     "until_day": ["loike"],
     "from_day": ["pora", "pora"],
-    "note": ["gatot thoi*", "bahirot thoi*", "bell boja*", "khusura"],
+    "note": ["gatot thoi*", "bahirot thoi*", "bell boja*", "khusura", "lift nai*", "number change hol*"],
     "rto_weak": ["mon xoloni*", "mon soloni*", "bhul order*"],
     "before_doing": ["juwar agot*", "jowar agot*", "jua agot*"],
     "after_doing": [
@@ -491,7 +519,7 @@
     "not_wanted": ["mok nalage", "mok nelage", "nalage mok", "darkar nai", "dorkar nai"],
     "nobody_came": ["phone kora nai*", "call kora nai*", "kunu oha nai", "kunu nahil", "kono oha nai", "ghorote asilu", "ghorot asilu"],
     "not_received": ["etiyau oha nai", "etiyao oha nai", "etiyau powa nai", "powa nai"],
-    "confused": ["buji nap*", "buja nai", "buji powa nai"],
+    "confused": ["buji nap*", "buja nai", "buji powa nai", "ki korim*"],
     "resend": ["akou potha*", "akou patha*", "akou aah*", "punor potha*", "pisot aahok", "pisot ahibo", "pasot ahibo"],
     "greeting": ["nomoskar*", "namaskar*", "kene ase", "kene asa"],
     "ask_about": ["apuni kon*", "tumi kon*"],
@@ -556,6 +584,10 @@
     "address": ["thikona*", "thikana*", "officeloi patha*", "officeloi pothi*"],
     "questions": ["ki", "ketiya", "kiyo", "kot", "kiman", "kune"],
     "handoff": ["kotha patibo*", "kotha patim", "phone korok", "call korok", "mok phone*", "mok call*"],
+    "unwell": ["hospitalot*", "oxukh*", "osukh*", "ga beya*", "jor hoi*"],
+    "loss": ["dhukal*", "mori gol*"],
+    "special": ["upohar*", "oushodh*", "dorob*", "biyar babe*", "bohut joruri*", "bohut dorkar*"],
+    "guard_unsure": ["notun", "najane*", "sini napay*", "chini napay*"],
     "receivers": ["deuta*", "maa", "mor bhai*", "dada*", "baideu*"],
     "receives": ["thakibo", "ase", "lobo", "ghorot"],
     "home": ["ghorot", "ghor"],

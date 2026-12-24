@@ -493,6 +493,30 @@ _T: dict[str, dict[str, str]] = {
         "hi": "कोई बात नहीं।",
         "ta": "பரவாயில்லை.",
     },
+    "heard": {
+        "en": "Thanks for letting me know.",
+        "hinglish": "Batane ke liye shukriya.",
+        "hi": "बताने के लिए धन्यवाद।",
+        "ta": "சொன்னதற்கு நன்றி.",
+    },
+    "kind_unwell": {
+        "en": "I'm sorry to hear that. I hope things get better soon.",
+        "hinglish": "Yeh sunkar dukh hua. Umeed hai jaldi sab theek ho jayega.",
+        "hi": "यह सुनकर दुख हुआ। उम्मीद है जल्दी सब ठीक हो जाएगा।",
+        "ta": "இதைக் கேட்டு வருந்துகிறோம். விரைவில் எல்லாம் சரியாகட்டும்.",
+    },
+    "kind_loss": {
+        "en": "I'm very sorry for your loss.",
+        "hinglish": "Yeh sunkar bahut dukh hua. Hamari samvedna aapke saath hai.",
+        "hi": "यह सुनकर बहुत दुख हुआ। हमारी संवेदनाएँ आपके साथ हैं।",
+        "ta": "உங்கள் இழப்புக்கு ஆழ்ந்த வருத்தங்கள்.",
+    },
+    "kind_special": {
+        "en": "I understand, this is important to you.",
+        "hinglish": "Samajh gaye, yeh aapke liye zaroori hai.",
+        "hi": "समझ गए, यह आपके लिए ज़रूरी है।",
+        "ta": "புரிகிறது, இது உங்களுக்கு முக்கியமானது.",
+    },
     "why_unreachable": {
         "en": "The courier noted that you could not be reached.",
         "hinglish": "Courier ne likha hai ki aapse sampark nahi ho paaya.",

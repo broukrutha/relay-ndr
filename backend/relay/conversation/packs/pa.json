@@ -29,6 +29,10 @@
     "noted": "ਨੋਟ ਕਰ ਲਿਆ। ਸਾਡੀ ਡਿਲੀਵਰੀ ਟੀਮ ਇਹ ਤੁਹਾਡੇ ਆਰਡਰ ਨਾਲ ਦੇਖ ਸਕਦੀ ਹੈ।",
     "sorry": "ਇਸ ਲਈ ਅਸੀਂ ਮਾਫ਼ੀ ਚਾਹੁੰਦੇ ਹਾਂ।",
     "no_problem": "ਕੋਈ ਗੱਲ ਨਹੀਂ।",
+    "heard": "ਦੱਸਣ ਲਈ ਧੰਨਵਾਦ।",
+    "kind_unwell": "ਇਹ ਸੁਣ ਕੇ ਦੁੱਖ ਹੋਇਆ। ਉਮੀਦ ਹੈ ਜਲਦੀ ਸਭ ਠੀਕ ਹੋ ਜਾਵੇਗਾ।",
+    "kind_loss": "ਇਹ ਸੁਣ ਕੇ ਬਹੁਤ ਦੁੱਖ ਹੋਇਆ। ਅਸੀਂ ਇਸ ਦੁੱਖ ਵਿੱਚ ਤੁਹਾਡੇ ਨਾਲ ਹਾਂ।",
+    "kind_special": "ਸਮਝ ਗਏ, ਇਹ ਤੁਹਾਡੇ ਲਈ ਜ਼ਰੂਰੀ ਹੈ।",
     "why_unreachable": "ਕੋਰੀਅਰ ਨੇ ਲਿਖਿਆ ਹੈ ਕਿ ਤੁਹਾਡੇ ਨਾਲ ਸੰਪਰਕ ਨਹੀਂ ਹੋ ਸਕਿਆ।",
     "why_address": "ਪਤੇ ਵਿੱਚ ਕੁਝ ਦਿੱਕਤ ਸੀ।",
     "why_payment": "ਨਕਦ ਭੁਗਤਾਨ ਨਹੀਂ ਹੋ ਸਕਿਆ।",
@@ -108,6 +112,8 @@
     "refused_other": "ਡਿਲੀਵਰੀ ਵੇਲੇ ਇਨਕਾਰ ਕੀਤਾ ਗਿਆ"
   },
   "understand": {
+    "before_day": ["ਤੋਂ ਪਹਿਲਾਂ", "ਪਹਿਲਾਂ"],
+    "before_that": ["ਉਸ ਤੋਂ ਪਹਿਲਾਂ*", "ਓਸ ਤੋਂ ਪਹਿਲਾਂ*", "ਉਸਤੋਂ ਪਹਿਲਾਂ*"],
     "beside_return": ["ਵਾਪਸ", "ਵਾਪਸ ਕਰ ਦਿਓ", "ਵਾਪਸ ਲੈ ਜਾਓ", "ਲੈ ਜਾਓ"],
     "beside_payment": [
       "ਕਰ ਦਿਆਂਗਾ", "ਕਰ ਦਿਆਂਗੀ", "ਕਰ ਦੇਵਾਂਗਾ", "ਕਰ ਦੇਵਾਂਗੀ", "ਕਰਾਂਗਾ", "ਕਰਾਂਗੀ", "ਦੇ ਦਿਆਂਗਾ", "ਦੇ ਦਿਆਂਗੀ", "ਭੇਜੋ",
@@ -130,13 +136,18 @@
       "ਪਾਰਸਲ ਚਾਹੀਦਾ*", "ਆਰਡਰ ਚਾਹੀਦਾ*", "ਡਿਲੀਵਰੀ ਚਾਹੀਦੀ*", "ਡਿਲਿਵਰੀ ਚਾਹੀਦੀ*", "ਮੈਨੂੰ ਚਾਹੀਦਾ*", "ਮੈਨੂੰ ਚਾਹੀਦੀ*",
       "ਪਾਰਸਲ ਭੇਜੋ*", "ਪਾਰਸਲ ਭੇਜ ਦਿਓ*", "ਡਿਲੀਵਰੀ ਕਰੋ"
     ],
-    "unhappy": ["ਇੰਨਾ ਲੇਟ*", "ਇੰਨੀ ਦੇਰ*", "ਕਿੰਨੀ ਵਾਰ*", "ਵਾਰ ਵਾਰ*", "ਹਰ ਵਾਰ*", "ਤੀਜੀ ਵਾਰ*", "ਕਿੰਨੇ ਦਿਨਾਂ ਤੋਂ*", "ਬਹੁਤ ਲੇਟ*"],
+    "unhappy": [
+      "ਇੰਨਾ ਲੇਟ*", "ਇੰਨੀ ਦੇਰ*", "ਕਿੰਨੀ ਵਾਰ*", "ਵਾਰ ਵਾਰ*", "ਹਰ ਵਾਰ*", "ਤੀਜੀ ਵਾਰ*", "ਕਿੰਨੇ ਦਿਨਾਂ ਤੋਂ*",
+      "ਬਹੁਤ ਲੇਟ*", "ਭਰੋਸਾ ਨਹੀਂ*", "ਯਕੀਨ ਨਹੀਂ*", "ਕਿਸੇ ਨੇ ਨਹੀਂ ਦੱਸਿਆ*", "ਪਹਿਲਾਂ ਹੀ ਦੱਸ*"
+    ],
     "missed_it": [
-      "ਘਰ ਕੋਈ ਨਹੀਂ*", "ਘਰੇ ਕੋਈ ਨਹੀਂ*", "ਬਿਜ਼ੀ ਹਾਂ*", "ਬਿਜੀ ਹਾਂ*",
-      "ਬਾਹਰ ਸੀ", "ਬਾਹਰ ਸਾਂ", "ਬਾਹਰ ਗਿਆ ਸੀ", "ਬਾਹਰ ਗਈ ਸੀ", "ਸਾਈਲੈਂਟ*", "ਸਾਇਲੈਂਟ*", "ਮੀਟਿੰਗ ਵਿੱਚ*", "ਮੀਟਿੰਗ ਚ*",
-      "ਸੌਂ ਰਿਹਾ ਸੀ", "ਸੁੱਤਾ ਸੀ", "ਸੁੱਤੀ ਸੀ", "ਘਰ ਨਹੀਂ ਸੀ", "ਘਰੇ ਨਹੀਂ ਸੀ", "ਦਫ਼ਤਰ ਸੀ", "ਫ਼ੋਨ ਚੁੱਕ ਨਹੀਂ*",
-      "ਫੋਨ ਚੁੱਕ ਨਹੀਂ*", "ਫ਼ੋਨ ਬੰਦ ਸੀ",
-      "ਮਿਸ ਹੋ ਗ*"
+      "ਘਰ ਕੋਈ ਨਹੀਂ*", "ਘਰੇ ਕੋਈ ਨਹੀਂ*", "ਬਿਜ਼ੀ ਹਾਂ*", "ਬਿਜੀ ਹਾਂ*", "ਬਾਹਰ ਸੀ", "ਬਾਹਰ ਸਾਂ", "ਬਾਹਰ ਗਿਆ ਸੀ",
+      "ਬਾਹਰ ਗਈ ਸੀ", "ਸਾਈਲੈਂਟ*", "ਸਾਇਲੈਂਟ*", "ਮੀਟਿੰਗ ਵਿੱਚ*", "ਮੀਟਿੰਗ ਚ*", "ਸੌਂ ਰਿਹਾ ਸੀ", "ਸੁੱਤਾ ਸੀ", "ਸੁੱਤੀ ਸੀ",
+      "ਘਰ ਨਹੀਂ ਸੀ", "ਘਰੇ ਨਹੀਂ ਸੀ", "ਦਫ਼ਤਰ ਸੀ", "ਫ਼ੋਨ ਚੁੱਕ ਨਹੀਂ*", "ਫੋਨ ਚੁੱਕ ਨਹੀਂ*", "ਫ਼ੋਨ ਬੰਦ ਸੀ", "ਮਿਸ ਹੋ ਗ*",
+      "ਚਾਰਜ ਨਹੀਂ ਸੀ*", "ਬੈਟਰੀ ਖਤਮ*", "ਬੈਟਰੀ ਖ਼ਤਮ*", "ਗੱਡੀ ਚਲਾ*", "ਨਹਾ ਰਿਹਾ*", "ਨਹਾ ਰਹੀ*", "ਬਾਥਰੂਮ*",
+      "ਹੁਣੇ ਦੇਖਿਆ*", "ਹੁਣੇ ਵੇਖਿਆ*", "ਮੀਂਹ ਪੈ*", "ਮੀਂਹ ਸੀ*", "ਲਾਈਟ ਨਹੀਂ ਸੀ*", "ਬੱਤੀ ਨਹੀਂ ਸੀ*", "ਪਿੰਡ ਸੀ*",
+      "ਪਿੰਡ ਗਿਆ*", "ਭੁੱਲ ਗਿਆ*", "ਭੁੱਲ ਗਈ*", "ਮੇਰੀ ਗਲਤੀ*", "ਸੁਣਾਈ ਨਹੀਂ ਦਿੱਤ*", "ਗੁਰਦੁਆਰੇ ਗਿਆ*", "ਗੁਰਦੁਆਰੇ ਗਈ*",
+      "ਜਿਮ*"
     ],
     "complaint": [
       "ਸ਼ਿਕਾਇਤ*", "ਮਾੜਾ ਵਤੀਰਾ*", "ਮਾੜਾ ਵਰਤਾਓ*", "ਬਦਤਮੀਜ਼ੀ*", "ਟੁੱਟਿਆ*", "ਟੁੱਟੀ*", "ਟੁੱਟਾ*", "ਫਟਿਆ*", "ਪਾਟਿਆ*",
@@ -151,8 +162,8 @@
     "from_day": ["ਤੋਂ"],
     "note": [
       "ਗੇਟ ਤੇ ਰੱਖ*", "ਗੇਟ 'ਤੇ ਰੱਖ*", "ਬਾਹਰ ਰੱਖ*", "ਦਰਵਾਜ਼ੇ ਤੇ ਰੱਖ*", "ਘੰਟੀ ਵਜਾ*", "ਬੈੱਲ ਵਜਾ*", "ਬੈਲ ਵਜਾ*",
-      "ਖੁੱਲ੍ਹੇ ਨਹੀਂ", "ਖੁੱਲ੍ਹੇ ਪੈਸੇ*", "ਛੁੱਟੇ*",
-      "ਡਿਲੀਵਰੀ ਬੁਆਏ ਨੂੰ ਕਹਿ*", "ਉਸਨੂੰ ਕਹਿ*", "ਉਹਨੂੰ ਕਹਿ*", "ਭਰਾ ਨੂੰ ਕਹਿ*"
+      "ਖੁੱਲ੍ਹੇ ਨਹੀਂ", "ਖੁੱਲ੍ਹੇ ਪੈਸੇ*", "ਛੁੱਟੇ*", "ਡਿਲੀਵਰੀ ਬੁਆਏ ਨੂੰ ਕਹਿ*", "ਉਸਨੂੰ ਕਹਿ*", "ਉਹਨੂੰ ਕਹਿ*",
+      "ਭਰਾ ਨੂੰ ਕਹਿ*", "ਥੱਲੇ ਨਹੀਂ ਆ ਸਕਦ*", "ਹੇਠਾਂ ਨਹੀਂ ਆ ਸਕਦ*", "ਲਿਫਟ ਨਹੀਂ*", "ਨੰਬਰ ਬਦਲ*"
     ],
     "school": ["ਸਕੂਲ*"],
     "before_doing": ["ਤੋਂ ਪਹਿਲਾਂ*", "ਤੋਂ ਪਹਿਲੇ*", "ਪਹਿਲਾਂ*"],
@@ -167,7 +178,7 @@
       "ਕੋਈ ਨਹੀਂ ਆਇਆ*", "ਕੋਈ ਆਇਆ ਨਹੀਂ*", "ਕੋਈ ਆਇਆ ਹੀ ਨਹੀਂ*", "ਘਰ ਹੀ ਸੀ", "ਘਰ ਸੀ", "ਘਰੇ ਸੀ", "ਘਰੇ ਹੀ ਸੀ"
 ],
     "not_received": ["ਅਜੇ ਤੱਕ ਨਹੀਂ*", "ਹਾਲੇ ਤੱਕ ਨਹੀਂ*", "ਮੈਨੂੰ ਨਹੀਂ ਮਿਲਿਆ*", "ਆਰਡਰ ~ ਨਹੀਂ ਮਿਲਿਆ*"],
-    "confused": ["ਸਮਝ ਨਹੀਂ*", "ਕੀ ਮਤਲਬ*", "ਸਮਝਿਆ ਨਹੀਂ*"],
+    "confused": ["ਸਮਝ ਨਹੀਂ*", "ਕੀ ਮਤਲਬ*", "ਸਮਝਿਆ ਨਹੀਂ*", "ਕੀ ਕਰਾਂ*", "ਕੀ ਕਰਨਾ*", "ਕੀ ਕਰੀਏ*"],
     "resend": [
       "ਦੁਬਾਰਾ ਭੇਜ*", "ਫਿਰ ਤੋਂ ਭੇਜ*", "ਫੇਰ ਭੇਜ*", "ਦੁਬਾਰਾ ਆ*", "ਦੁਬਾਰਾ ਲਿਆ*", "ਮੁੜ ਭੇਜ*", "ਦੁਬਾਰਾ ਡਿਲੀਵਰ*",
       "ਬਾਅਦ ਵਿੱਚ ਆ*", "ਬਾਅਦ ਚ ਆ*", "ਬਾਅਦ ਵਿੱਚ ਭੇਜ*"
@@ -373,6 +384,16 @@
       "ਵਾਲਾ", "ਦਿਨ"
     ],
     "home": ["ਘਰ", "ਘਰੇ", "ਘਰ ਵਿੱਚ", "ਘਰ ਚ"],
+    "unwell": [
+      "ਬਿਮਾਰ*", "ਬੀਮਾਰ*", "ਬੁਖ਼ਾਰ*", "ਬੁਖਾਰ*", "ਤਬੀਅਤ*", "ਤਬੀਯਤ*", "ਐਕਸੀਡੈਂਟ*", "ਹਾਦਸਾ*", "ਓਪਰੇਸ਼ਨ*",
+      "ਅਪਰੇਸ਼ਨ*", "ਹਸਪਤਾਲ ਵਿੱਚ*", "ਹਸਪਤਾਲ ਵਿਚ*", "ਹਸਪਤਾਲ ਚ"
+    ],
+    "loss": ["ਦੇਹਾਂਤ*", "ਮੌਤ*", "ਅੰਤਿਮ ਸੰਸਕਾਰ*"],
+    "special": [
+      "ਤੋਹਫ਼*", "ਤੋਹਫ*", "ਗਿਫਟ*", "ਗਿਫ਼ਟ*", "ਦਵਾਈ*", "ਵਿਆਹ ਲਈ", "ਜਨਮਦਿਨ ਲਈ", "ਜਨਮ ਦਿਨ ਲਈ", "ਬਹੁਤ ਜ਼ਰੂਰੀ*",
+      "ਬਹੁਤ ਜਰੂਰੀ*"
+    ],
+    "guard_unsure": ["ਨਵਾਂ", "ਨਹੀਂ ਜਾਣਦਾ*", "ਨਹੀਂ ਪਤਾ", "ਪਛਾਣਦਾ ਨਹੀਂ*", "ਅੰਦਰ ਨਹੀਂ ਆਉਣ*"],
     "receivers": [
       "ਪਾਪਾ*", "ਡੈਡੀ*", "ਮੰਮੀ*", "ਪਿਤਾ*", "ਮਾਤਾ*", "ਬਾਪੂ*", "ਬੇਬੇ*", "ਮੇਰਾ ਭਰਾ*", "ਮੇਰੇ ਭਰਾ*", "ਭਰਾ ਨੂੰ",
       "ਮੇਰੀ ਭੈਣ*", "ਪਤਨੀ*", "ਘਰਵਾਲੀ*", "ਵਾਈਫ*", "ਪਤੀ*", "ਘਰਵਾਲੇ*", "ਘਰ ਵਾਲੇ*", "ਬੇਟਾ*", "ਬੇਟੇ*", "ਪੁੱਤਰ*", "ਮੁੰਡਾ*",
@@ -508,6 +529,8 @@
     "delivery_talk": ["ਪੈਸੇ", "ਪੈਸਾ", "ਕੈਸ਼*", "ਨਕਦ*", "ਪੇਮੈਂਟ*", "ਚਾਰਜ*", "ਸਮਾਂ", "ਸਮੇਂ", "ਟਾਈਮ*", "ਕੋਰੀਅਰ*"]
   },
   "roman": {
+    "before_day": ["ton pehla", "ton pehlan", "ton pehle"],
+    "before_that": ["us ton pehla*", "os ton pehla*"],
     "beside_return": ["vapas", "wapas", "vapas kar deo", "lai jao", "vapas lai jao"],
     "beside_payment": [
       "link", "bhejo", "bhej deo", "online kar dyanga", "online kar dyangi", "online kar devanga", "online karanga"
@@ -524,12 +547,15 @@
       "parcel chahida", "order chahida", "delivery chahidi", "delivery chaidi", "mainu chahida", "mainu chahidi",
       "menu chahida", "menu chahidi", "parcel chaida", "parcel bhej deo", "parcel bhej dyo"
     ],
-    "unhappy": ["inna late*", "inni der*", "kinni vaar*", "kinni var*", "vaar vaar"],
+    "unhappy": [
+      "inna late*", "inni der*", "kinni vaar*", "kinni var*", "vaar vaar", "bharosa nahi*",
+      "kise ne nahi dasya*"
+    ],
     "missed_it": [
-      "ghar koi nahi*", "ghare koi nahi*", "busy haan*",
-      "ghar nahi si", "ghare nahi si", "ghar ni si", "bahar si", "bahar gaya si", "office si", "sutta si",
-      "sutti si",
-      "miss ho g*"
+      "ghar koi nahi*", "ghare koi nahi*", "busy haan*", "ghar nahi si", "ghare nahi si", "ghar ni si",
+      "bahar si", "bahar gaya si", "office si", "sutta si", "sutti si", "miss ho g*", "gaddi chala*",
+      "naha reha si*", "naha rahi si*", "hune dekhya*", "hune vekhya*", "meeh pai*", "light nahi si*",
+      "pind si*", "pind gaya*", "bhull gaya*", "bhul gayi*", "meri galti*", "gurudware gaya*"
     ],
     "address": ["office bhej*", "daftar bhej*"],
     "which_days": ["kehre din*", "kihde din*"],
@@ -538,7 +564,10 @@
     "waiting": ["udeek*", "udik*", "intzaar*"],
     "until_day": ["tak", "takk", "teek"],
     "from_day": ["ton"],
-    "note": ["gate te rakh*", "ghanti vaja*", "bell vaja*", "khulle nahi", "khulle paise", "delivery boy nu keh*"],
+    "note": [
+      "gate te rakh*", "ghanti vaja*", "bell vaja*", "khulle nahi", "khulle paise", "delivery boy nu keh*",
+      "thalle nahi aa sak*", "lift nahi*", "number badal*"
+    ],
     "before_doing": ["ton pehla", "ton pehlan", "ton pehlaan", "to pehla", "to pehlan", "ton pehle", "to pehle"],
     "after_doing": [
       "to baad", "ton baad", "ton bad", "to bad", "tohn baad", "magron", "magro", "ton aa ke", "to aa ke", "muka ke"
@@ -550,7 +579,7 @@
       "koi nahi aaya", "koi ni aaya", "koi aaya nahi", "ghar hi si", "ghare si", "ghare hi si"
 ],
     "not_received": ["aje tak nahi*", "haale tak nahi*", "mainu nahi milea*", "mainu nahi mileya*"],
-    "confused": ["ki matlab*", "samajh nahi*"],
+    "confused": ["ki matlab*", "samajh nahi*", "ki kara*", "ki karna*", "ki kariye*"],
     "resend": [
       "fer bhej*", "pher bhej*", "mud bhej*", "dubara leao", "dobara leao", "baad vich aao", "baad ch aao",
       "baad vich aana", "baad ch bhejo"
@@ -628,6 +657,10 @@
       "paji", "thoda", "phir", "fer", "mainu", "sanu", "tusi"
     ],
     "home": ["ghar", "ghare"],
+    "unwell": ["haspatal*", "bimar*", "bukhar*", "tabiat*", "hospital ch", "hospital vich*"],
+    "loss": ["dehant*", "maut ho*"],
+    "special": ["tohfa*", "dawai*", "viah layi", "viah lai", "bahut zaroori*", "bahut jaruri*"],
+    "guard_unsure": ["nava hai", "navan hai", "nahi janda*", "andar nahi aun*"],
     "receivers": [
       "papa*", "daddy*", "mummy*", "mera bhra*", "mere bhra*", "bhra nu", "gharwali*", "guandi*", "gwandi*"
     ],

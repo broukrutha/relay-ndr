@@ -30,6 +30,10 @@
     "noted": "ଲେଖି ରଖିଲି। ଆମ ଡେଲିଭରି ଟିମ୍ ଏହାକୁ ଆପଣଙ୍କ ଅର୍ଡର ସହ ଦେଖିପାରିବେ।",
     "sorry": "ଏଥିପାଇଁ ଆମେ ଦୁଃଖିତ।",
     "no_problem": "କିଛି ଅସୁବିଧା ନାହିଁ।",
+    "heard": "ଜଣାଇଥିବାରୁ ଧନ୍ୟବାଦ।",
+    "kind_unwell": "ଏହା ଶୁଣି ଦୁଃଖ ଲାଗିଲା। ଶୀଘ୍ର ସବୁ ଠିକ୍ ହୋଇଯାଉ।",
+    "kind_loss": "ଏହା ଶୁଣି ବହୁତ ଦୁଃଖ ଲାଗିଲା। ଆମର ସମବେଦନା ଆପଣଙ୍କ ସହ ଅଛି।",
+    "kind_special": "ବୁଝିଲି, ଏହା ଆପଣଙ୍କ ପାଇଁ ଜରୁରୀ।",
     "why_unreachable": "ଆପଣଙ୍କ ସହ ଯୋଗାଯୋଗ ହୋଇପାରିଲା ନାହିଁ ବୋଲି କୁରିଅର ଲେଖିଛନ୍ତି।",
     "why_address": "ଠିକଣାରେ ଅସୁବିଧା ଥିଲା।",
     "why_payment": "ନଗଦ ଟଙ୍କା ନିଆଯାଇପାରିଲା ନାହିଁ।",
@@ -109,6 +113,8 @@
     "refused_other": "ଡେଲିଭରି ସମୟରେ ମନା କରାଗଲା"
   },
   "understand": {
+    "before_day": ["ପୂର୍ବରୁ", "ଆଗରୁ"],
+    "before_that": ["ତା ପୂର୍ବରୁ*", "ତା ଆଗରୁ*", "ତାପୂର୍ବରୁ*", "ତା'ପୂର୍ବରୁ*"],
     "send_back": ["ପଠାଇ ଦିଅନ୍ତୁ"],
     "beside_return": ["ଫେରାଇ ଦିଅନ୍ତୁ", "ଫେରାଇ ନିଅନ୍ତୁ", "ନେଇ ଯାଆନ୍ତୁ"],
     "beside_payment": ["ଦେବି", "କରିବି", "କରିଦେବି", "ଦେଇଦେବି", "ପଠାନ୍ତୁ", "ପଠାଇ ଦିଅନ୍ତୁ", "ବଦଳାଇ ଦିଅନ୍ତୁ", "ମୁଁ"],
@@ -128,12 +134,17 @@
       "ପାର୍ସଲ ଦରକାର*", "ପାର୍ସଲ ଚାହିଁ*", "ଅର୍ଡର ଦରକାର*", "ଡେଲିଭରି ଦରକାର*", "ଡେଲିଭରି ଚାହିଁ*", "ମୋତେ ଦରକାର*",
       "ମୋର ଦରକାର*", "ପାର୍ସଲ ପଠାନ୍ତୁ*"
     ],
-    "unhappy": ["ଏତେ ଡେରି*", "କେତେ ଥର*", "କେତେଥର*", "ବାରମ୍ବାର*", "ପ୍ରତିଥର*", "ତୃତୀୟ ଥର*", "କେତେ ଦିନ ହେଲା*", "ବହୁତ ଡେରି*"],
+    "unhappy": [
+      "ଏତେ ଡେରି*", "କେତେ ଥର*", "କେତେଥର*", "ବାରମ୍ବାର*", "ପ୍ରତିଥର*", "ତୃତୀୟ ଥର*", "କେତେ ଦିନ ହେଲା*", "ବହୁତ ଡେରି*",
+      "ବିଶ୍ୱାସ ନାହିଁ*", "ଭରସା ନାହିଁ*", "କେହି କହିଲେ ନାହିଁ*", "ଆଗରୁ କହିଛି*"
+    ],
     "missed_it": [
-      "ଘରେ କେହି ନାହାନ୍ତି*", "ଘରେ କେହି ନଥିଲେ*", "ବ୍ୟସ୍ତ ଅଛି*",
-      "ବାହାରେ ଥିଲି*", "ବାହାରକୁ ଯାଇଥିଲି*", "ସାଇଲେଣ୍ଟ*", "ସାଇଲେଂଟ*", "ମିଟିଂରେ*", "ଶୋଇଥିଲି*", "ଶୋଇ ପଡ଼ିଥିଲି*",
-      "ଘରେ ନଥିଲି*", "ଘରେ ନ ଥିଲି*", "ଅଫିସରେ ଥିଲି*", "ଫୋନ ଉଠାଇ ପାରିଲି ନାହିଁ*", "ଫୋନ ବନ୍ଦ ଥିଲା*",
-      "ମିସ ହୋଇଗ*", "ମିସ୍ ହୋଇଗ*"
+      "ଘରେ କେହି ନାହାନ୍ତି*", "ଘରେ କେହି ନଥିଲେ*", "ବ୍ୟସ୍ତ ଅଛି*", "ବାହାରେ ଥିଲି*", "ବାହାରକୁ ଯାଇଥିଲି*", "ସାଇଲେଣ୍ଟ*",
+      "ସାଇଲେଂଟ*", "ମିଟିଂରେ*", "ଶୋଇଥିଲି*", "ଶୋଇ ପଡ଼ିଥିଲି*", "ଘରେ ନଥିଲି*", "ଘରେ ନ ଥିଲି*", "ଅଫିସରେ ଥିଲି*",
+      "ଫୋନ ଉଠାଇ ପାରିଲି ନାହିଁ*", "ଫୋନ ବନ୍ଦ ଥିଲା*", "ମିସ ହୋଇଗ*", "ମିସ୍ ହୋଇଗ*", "ଚାର୍ଜ ନଥିଲା*", "ଚାର୍ଜ୍ ନଥିଲା*",
+      "ଗାଡ଼ି ଚଲାଉଥିଲି*", "ଗାଡି ଚଲାଉଥିଲି*", "ଗାଧୋଉଥିଲି*", "ବାଥରୁମରେ*", "ଏବେ ଦେଖିଲି*", "ବର୍ଷା ହେଉଥିଲା*",
+      "ବର୍ଷା ଥିଲା*", "କରେଣ୍ଟ ନଥିଲା*", "ଗାଁରେ ଥିଲି*", "ଗାଁକୁ ଯାଇଥିଲି*", "ଭୁଲିଗଲି*", "ଭୁଲି ଗଲି*", "ମୋର ଭୁଲ*",
+      "ମୋ ଭୁଲ*", "ଶୁଣିପାରିଲି ନାହିଁ*", "ଶୁଣି ପାରିଲି ନାହିଁ*", "ମନ୍ଦିର ଯାଇଥିଲି*"
     ],
     "complaint": ["ଅଭିଯୋଗ*", "ଖରାପ ବ୍ୟବହାର*", "ଅଭଦ୍ର*", "ଭାଙ୍ଗି*", "ଭଙ୍ଗା*", "ଚିରି*", "ଡ୍ୟାମେଜ*", "ବଦଳାଇ ଦିଅ*"],
     "which_days": ["କେଉଁ ଦିନ*", "କେଉଁ କେଉଁ ଦିନ*"],
@@ -144,7 +155,7 @@
     "from_day": ["ଠାରୁ", "ରୁ", "*ଠାରୁ", "*ରୁ"],
     "note": [
       "ଗେଟ୍ ପାଖରେ ରଖ*", "ଗେଟ୍‌ରେ ରଖ*", "ବାହାରେ ରଖ*", "କବାଟ ପାଖରେ ରଖ*", "ବେଲ୍ ବଜା*", "ଘଣ୍ଟି ବଜା*", "ଖୁଚୁରା*",
-      "ଡେଲିଭରି ବୟକୁ କହି*", "ତାଙ୍କୁ କହି*"
+      "ଡେଲିଭରି ବୟକୁ କହି*", "ତାଙ୍କୁ କହି*", "ତଳକୁ ଆସିପାରିବି ନାହିଁ*", "ଲିଫ୍ଟ ନାହିଁ*", "ନମ୍ବର ବଦଳ*"
     ],
     "school": ["ସ୍କୁଲ*"],
     "before_doing": ["ଆଗରୁ*", "ପୂର୍ବରୁ*"],
@@ -157,7 +168,7 @@
       "ଘରେ ହିଁ ଥିଲି*"
 ],
     "not_received": ["ଏପର୍ଯ୍ୟନ୍ତ ଆସି*", "ଏଯାଏଁ ଆସି*", "ମିଳି ନାହିଁ*", "ମିଳିନାହିଁ*", "ମିଳିନି*"],
-    "confused": ["ବୁଝିପାରି*", "ବୁଝି ପାରି*", "ବୁଝିଲି ନାହିଁ", "ବୁଝିଲିନି*"],
+    "confused": ["ବୁଝିପାରି*", "ବୁଝି ପାରି*", "ବୁଝିଲି ନାହିଁ", "ବୁଝିଲିନି*", "କଣ କରିବି*", "କ'ଣ କରିବି*", "କଣ କରିବାକୁ*"],
     "resend": [
       "ପୁଣି ପଠା*", "ଆଉଥରେ ପଠା*", "ପୁଣି ଆସ*", "ପୁଣି ଆଣ*", "ପୁଣି ଥରେ ପଠା*", "ପୁଣି ଡେଲିଭରି*", "ପରେ ଆସନ୍ତୁ*",
       "ପରେ ଆସିବେ*", "ପରେ ପଠାନ୍ତୁ*"
@@ -382,6 +393,13 @@
       "କେବଳ", "ମତେ", "ମୋତେ", "ଆମକୁ", "ଆପଣ", "ଆପଣମାନେ", "ତାହେଲେ", "ତା ହେଲେ", "ତ", "ପାଇଁ"
     ],
     "home": ["ଘରେ", "ଘର", "ଘରକୁ"],
+    "unwell": [
+      "ହସ୍ପିଟାଲରେ*", "ଡାକ୍ତରଖାନାରେ*", "ମେଡିକାଲରେ*", "ଅସୁସ୍ଥ*", "ଜ୍ୱର*", "ଜ୍ଵର*", "ଦୁର୍ଘଟଣା*", "ଅପରେସନ*",
+      "ଦେହ ଖରାପ*", "ଦେହ ଭଲ ନାହିଁ*"
+    ],
+    "loss": ["ମରିଗ*", "ଦେହାନ୍ତ*", "ମୃତ୍ୟୁ*", "ପରଲୋକ*", "ମରି ଗ*"],
+    "special": ["ଉପହାର*", "ଗିଫ୍ଟ*", "ଔଷଧ*", "ଗୁରୁତ୍ୱପୂର୍ଣ୍ଣ*", "ବାହାଘର ପାଇଁ*", "ଜନ୍ମଦିନ ପାଇଁ*", "ବହୁତ ଜରୁରୀ*"],
+    "guard_unsure": ["ନୂଆ", "ଜାଣିନି*", "ଚିହ୍ନି ନାହିଁ*", "ଚିହ୍ନନ୍ତି ନାହିଁ*", "ଜାଣି ନାହାନ୍ତି*", "ଜାଣି ନାହିଁ*"],
     "receivers": [
       "ବାପା*", "ମାଆ*", "ମା", "ମାଙ୍କ*", "ମୋ ଭାଇ*", "ମୋର ଭାଇ*", "ଭାଇକୁ", "ଭାଉଜ*", "ଭଉଣୀ*", "ସ୍ତ୍ରୀ*", "ପତ୍ନୀ*",
       "ସ୍ୱାମୀ*", "ସ୍ଵାମୀ*", "ପୁଅ*", "ଝିଅ*", "ପଡ଼ୋଶୀ*", "ପଡୋଶୀ*", "ପଡ଼ିଶା*", "ସିକ୍ୟୁରିଟି*", "ସିକ୍ୟୋରିଟି*", "ଗାର୍ଡ*",
@@ -531,6 +549,8 @@
     "delivery_talk": ["ଟଙ୍କା*", "କ୍ୟାସ*", "ପେମେଣ୍ଟ*", "ଚାର୍ଜ*", "ସମୟ*", "ଟାଇମ*", "କୁରିଅର*"]
   },
   "roman": {
+    "before_day": ["purbaru", "agaru"],
+    "before_that": ["ta purbaru*", "ta agaru*"],
     "beside_return": ["pherei diantu", "pherai diantu", "nei jaantu"],
     "beside_payment": ["link", "pathantu", "online debi", "online karibi", "mu"],
     "beside_booking": ["mu ghare thibi", "ghare thibi", "mu ghare rahibi", "ghare rahibi", "sedina"],
@@ -543,11 +563,12 @@
       "parcel darkar", "order darkar", "delivery darkar", "delivery darakar", "parcel darakar", "mote darkar",
       "mote darakar", "mora darkar", "parcel pathantu"
     ],
-    "unhappy": ["ete deri*", "kete thara*", "barambara*"],
+    "unhappy": ["ete deri*", "kete thara*", "barambara*", "biswas nahi*", "bharasa nahi*"],
     "missed_it": [
-      "ghare kehi nahanti*", "ghare kehi nathile*", "busy achi*",
-      "gharare nathili", "ghare nathili", "bahare thili", "soithili", "office re thili", "miss heigala*",
-      "miss hoigala*"
+      "ghare kehi nahanti*", "ghare kehi nathile*", "busy achi*", "gharare nathili", "ghare nathili",
+      "bahare thili", "soithili", "office re thili", "miss heigala*", "miss hoigala*", "gadi chalauthili*",
+      "gadhouthili*", "bathroom re*", "ebe dekhili*", "barsa heuthila*", "current nathila*", "gaan re thili*",
+      "gaon re thili*", "bhuligali*", "bhuli gali*", "mora bhul*"
     ],
     "complaint": ["abhijoga*", "kharap byabahara*", "bhangi*"],
     "which_days": ["keun dina*"],
@@ -556,7 +577,7 @@
     "waiting": ["apekhya*", "apekha*"],
     "until_day": ["parjyanta", "jaen"],
     "from_day": ["tharu", "ru", "*tharu"],
-    "note": ["gate pakhare rakh*", "bahare rakh*", "bell baja*", "khuchura"],
+    "note": ["gate pakhare rakh*", "bahare rakh*", "bell baja*", "khuchura", "lift nahi*", "number badal*"],
     "routine_afternoon": ["khaisari*"],
     "before_doing": ["agaru", "purbaru", "poorbaru"],
     "after_doing": ["pare", "parey", "sarile", "sari", "asile", "sariba pare"],
@@ -565,7 +586,7 @@
     "not_wanted": ["darkar nahi", "darkar nahin", "darakar nahi", "darkar nai", "darkar nain"],
     "nobody_came": ["phone kale nahi*", "call kale nahi*", "kehi asi*", "kehi aasi*", "ghare thili*"],
     "not_received": ["ejae asi*", "milini*", "mili nahi*"],
-    "confused": ["bujhipari*", "bujhi pari*", "bujhilini"],
+    "confused": ["bujhipari*", "bujhi pari*", "bujhilini", "kana karibi*"],
     "resend": [
       "puni patha*", "authare patha*", "puni aas*", "puni thare patha*", "pare asantu", "pare asibe",
       "pare pathantu"
@@ -657,6 +678,10 @@
       "mate", "mote", "amaku", "khali", "kebala", "tahele", "paain", "pain", "time re", "hin", "bi"
     ],
     "home": ["ghare", "gharare", "ghara"],
+    "unwell": ["hospitalre*", "asustha*", "hospital re", "medical re", "deha kharap*", "deha bhala nahi*"],
+    "loss": ["marigal*", "dehanta*", "mari gal*"],
+    "special": ["upahara*", "oushadha*", "ausadha*", "bahaghara pain*", "bahut jaruri*"],
+    "guard_unsure": ["nua", "chinhi nahi*", "jani nahi*"],
     "receivers": [
       "bapa*", "baapa*", "maa", "mo bhai*", "bhauni*", "stri*", "swami*", "pua*", "jhia*", "padosi*", "padisa*",
       "ghara loka*"
