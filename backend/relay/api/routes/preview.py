@@ -100,7 +100,7 @@ def read_feed(desk: Desk = Depends(visitor)) -> dict:
         # Somebody may be testing the evaluator routes with the same key: leave them half of the requests.
         return feed.advance(desk.engine, _account(desk), share=15 if desk.connected else 24)
     except feed.FeedProblem as why:
-        raise HTTPException(503, detail=str(why)) from None
+        raise HTTPException(503 if isinstance(why, feed.NoAnswer) else 409, detail=str(why)) from None
 
 
 @router.get("/api/preview/feed")

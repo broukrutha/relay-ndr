@@ -41,6 +41,10 @@ class FeedProblem(Exception):
     """The text is for the operator."""
 
 
+class NoAnswer(FeedProblem):
+    """It may work in a moment. The desk goes on by itself."""
+
+
 def _fresh() -> dict[str, Any]:
     return {"page": 1, "total": None, "requests": 0, "pages": 0, "tail": False, "busy": 0.0}
 
@@ -102,16 +106,16 @@ def advance(engine: Engine, tenant_id: str, *, share: int = 24, step_s: float = 
     except TmsRateLimited as limit:
         wait = max(1.0, limit.retry_after)
     except TenantKeyExpired:
-        problem = "Relay no longer holds the key of this account."
+        problem = FeedProblem("Relay no longer holds the key of this account.")
     except TmsRejected:
-        problem = "The TMS no longer accepts the key of this account."
+        problem = FeedProblem("The TMS no longer accepts the key of this account.")
     except TmsError:
-        problem = "The TMS did not answer. Try again in a moment."
+        problem = NoAnswer("The TMS did not answer. Try again in a moment.")
     state["busy"] = 0.0
     with engine.sf.begin() as session:
         session.execute(update(Tenant).where(Tenant.id == tenant_id).values(feed=state))
     if problem:
-        raise FeedProblem(problem)
+        raise problem
     with engine.sf() as session:
         return {**view(session, tenant_id), "wait_s": math.ceil(wait)}
 

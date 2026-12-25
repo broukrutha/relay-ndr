@@ -6,6 +6,7 @@ const backlog = (() => {
   let feed = null; // what the server last said about the import
   let running = false;
   let goOnAt = 0; // the TMS wants a pause until then
+  let failed = 0; // answers that did not come, one after the other
   let looked = 0; // only the newest answer may draw the list
   let rows = [];
 
@@ -20,7 +21,7 @@ const backlog = (() => {
       state === "none" && !running ? ["Failed deliveries in the TMS", "Read them all, 50 at a time", "Import"]
       : state !== "done"
         ? [total ? count(read) + " of " + count(total) + " imported" : "Reading the first page",
-           !running ? "Paused" : pause > 0 ? "The TMS allows 30 requests a minute. Next page in " + pause + " s" : "Page by page, 50 at a time" + again,
+           !running ? "Paused" : pause > 0 ? (failed ? "The TMS did not answer. Next try in " : "The TMS allows 30 requests a minute. Next page in ") + pause + " s" : "Page by page, 50 at a time" + again,
            running ? "Pause" : "Continue"]
       : [count(waiting) + " not contacted yet", count(total) + " in the TMS" + again, tab === "waiting" ? "" : "View"];
     $("feedTitle").textContent = title;
@@ -43,9 +44,16 @@ const backlog = (() => {
     line();
     try {
       while (running) {
-        const said = await request(ops + "feed", { body: {}, timeout: 45000 });
-        const { wait_s: wait } = (feed = said);
-        if (feed.state === "done") {
+        let wait;
+        try {
+          ({ wait_s: wait } = feed = await request(ops + "feed", { body: {}, timeout: 45000 }));
+          failed = 0;
+        } catch (e) {
+          // Relay has asked for this page several times. It goes on where it stopped, up to five more times.
+          if ((e.status && e.status < 500) || ++failed > 5) throw e;
+          wait = 3 * failed;
+        }
+        if (!failed && feed.state === "done") {
           running = false;
           const fresh = known === null ? feed.waiting : Math.max(0, feed.waiting - known);
           toast(known === null ? count(feed.total) + " failed deliveries are in Relay." : fresh ? count(fresh) + " new." : "Nothing new in the TMS.",
@@ -59,7 +67,7 @@ const backlog = (() => {
       toast(e.message);
     } finally {
       running = false;
-      goOnAt = 0;
+      goOnAt = failed = 0;
       line();
     }
   }

@@ -20,6 +20,14 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
 | Bonus: voice call to people who do not reply | **PASS** | Rings in the customer's open app, not over a phone line. Live with real Sarvam speech: bookings in English and Hindi on 25 December, in Tamil and STOP on 24 December. Broken for customers who began with "Hello" until 25 December, 12:00 UTC. See the next table |
 
+## The import goes on by itself (run on 2026-12-25)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Import on the live site, release `a2a8780` | Chromium, live site, new sandbox account | **Failed:** stopped at 1,050 of 2,002 after one 503. A second run ended after 68 s, 4 pages asked for again |
+| Two failures and on to the end, a pause during the wait, a refused key, six failures | Chromium, laptop and phone, local server, stand-in answers for the import | **7 / 7** and **7 / 7** after the change |
+| A refused key and the daily limit are told apart from "no answer" | `pytest tests/integration/test_feed.py` | Pass, 25 in the file |
+
 ## How it was booked (run on 2026-12-25)
 
 | Check | Command | Observed |
