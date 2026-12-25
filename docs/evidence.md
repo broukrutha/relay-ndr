@@ -20,6 +20,36 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
 | Bonus: voice call to people who do not reply | **PASS** | Rings in the customer's open app, not over a phone line. Live with real Sarvam speech: bookings in English and Hindi on 25 December, in Tamil and STOP on 24 December. Broken for customers who began with "Hello" until 25 December, 12:00 UTC. See the next table |
 
+## Use my current location fills in the address (run on 2026-12-25)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Address from a position: fields, PIN code not served, map down or slow, limits, pace, what is sent to the map, positions outside India | `pytest tests/integration/test_where.py`, against a stand-in | Pass, 24 in the file |
+| Chat, order page and desk: fill in, correct, send, read-back, yes; refused permission; no map | Chromium, local server, stand-in for the map | **22 / 22**, **12 / 12** and **3 / 3** |
+| The real map through Relay: public places in Bengaluru, Hyderabad, Chennai and Delhi | Own script, local server, OpenStreetMap | **4 / 4** with the right city and a PIN code, in 1.7 to 2.2 s. A second request for the same place 0.06 s. London is refused |
+| The map alone: seven public places | Own script, OpenStreetMap | Street and city right in 7 of 7, the PIN code wrong in 2 of 7 |
+| Time until the desk shows that the customer has opened the chat, 300 ms per request | Chromium, local server | Telugu **26.8 s** before the fix, **1.8 s** after. English 1.5 s in both |
+
+## Relay calls first, then a person (run on 2026-12-25)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Who may ring and when, takeover, STOP during the call, microphone refused, app closed, networks that cannot reach each other, the encrypted offer and its deletion | `pytest tests/integration/test_person_calls.py` | Pass, 23 in the file |
+| One contact only: a ring that was sent to the phone as a notification, and no reminder after it | `pytest tests/integration/test_alerts.py -k "reminder"` | Failed before the fix: the customer got the ring and then the reminder. Pass now |
+| A call between two browsers with real sound: connected, heard on both sides, mute, a booking during the call, decline, give up, hang up, STOP, closed page | Chromium, two browsers, local server | **29 / 29**. Connected 0.4 to 0.8 s after the customer answered. **Both ran on one machine**, so no strict network was in between |
+| The brief, both sides on one computer, no microphone, no connection | Chromium, local server | **19 / 19** |
+| The same call on the live site, release `2f6db1a` | Chromium, two browsers, live site | **29 / 29**, connected 1.1 s after the answer. **Both ran on one machine** |
+| Ordinary words that may be sent for translation, against 5,000 public Indian names | Own script | Four matches, all ordinary words. Of 1,058 test messages in Indian languages 977 may be sent, 724 of them whole |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **5,771 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
+
+## A chat every operator can read (run on 2026-12-25)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| English lines: what is hidden, what stays here, a changed placeholder, limits, a model that is down | `pytest tests/integration/test_english_lines.py`, against a stand-in | Pass |
+| Height of the conversation in the case "The customer asked for a person" at 1279 × 676 | Chromium | 209 px before, **291 px** after |
+| English lines with the real model, release `5ccbfa0` | Chromium, live site, sentences written for this run | **9 / 9**: Telugu 1.3 s, Tamil 1.4 s, Hindi 0.9 s, Bengali 1.6 s |
+
 ## Every language heard in a call, and a desk that fits a laptop (run on 2026-12-25)
 
 | Check | Command | Observed |
