@@ -68,7 +68,7 @@ class BrandUpdate(BaseModel):
     languages: list[Spoken] = Field(min_length=1)
     actions_enabled: list[Literal["reattempt", "address", "prepaid", "rto"]]
     reminder_minutes: int = Field(ge=5, le=1440)
-    remind_by: Literal["message", "call"] = "message"  # a call inside the company's app
+    remind_by: Literal["message", "call"] = "call"  # a call inside the company's app
     quiet_start_hour: int = Field(ge=0, le=23)
     quiet_end_hour: int = Field(ge=0, le=23)
     photos: str | None = Field(default=None, max_length=300)
@@ -98,7 +98,7 @@ def brand_view(row: BrandSetting | None, engine: Engine) -> dict:
             "languages": list(LANGUAGES),
             "actions_enabled": list(KINDS),
             "reminder_minutes": engine.settings.reminder_after_minutes,
-            "remind_by": "message",
+            "remind_by": "call",
             "quiet_start_hour": 0,
             "quiet_end_hour": 0,
             "photos": None,

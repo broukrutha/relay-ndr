@@ -14,6 +14,10 @@ Relay also rings when the customer writes "call me", and when an operator lets
 it call. A case that waits for the team stays there until somebody picks up, and
 goes back to it after a call that settled nothing.
 
+What Relay could not settle, an operator does: they call the customer themselves
+(by "person"). Then the two devices are connected directly, Relay is silent, and
+no speech service hears the call.
+
 Nobody is rung after STOP, at night or in the brand's quiet hours, more than
 twice in a day without having asked, or while a person has the chat, unless
 that person lets Relay call.
@@ -50,6 +54,7 @@ CALLING_HOURS = (9, 21)  # IST
 VOICED_FOR_A_DEMO = 10  # calls in 24 hours for one demo account
 OPEN = ("ringing", "live")
 ASKING = ("opened", "collecting", "awaiting_confirmation")
+PERSON = "person"  # an operator calls, Relay does not speak
 OUTREACH = ("relay", "desk")  # calls that nobody asked for. The others are by the "customer", or "asked" for in the chat.
 
 
@@ -66,7 +71,8 @@ WHY_NOT = {
     "language": "The brand's settings leave this language to your team.",
     "busy": "A call is already going on.",
     "enough": "Relay has already called this customer twice today.",
-    "hours": "Relay calls customers between 9 am and 9 pm only.",
+    "often": "This customer was already called five times today.",
+    "hours": "Customers are called between 9 am and 9 pm only.",
 }
 
 
@@ -92,6 +98,7 @@ def view(call: Call) -> dict[str, Any]:
     return {
         "id": call.id,
         "by": call.by,
+        "agent": call.agent,
         "status": call.status,
         "reason": call.reason,
         "voiced": call.voiced,
@@ -115,11 +122,18 @@ class Calls:
         return list(session.scalars(select(Call).where(Call.conversation_id == conversation_id).order_by(Call.rang_at, Call.id)))
 
     def why_not(self, session: Session, conv: Conversation, ndr: Ndr, by: str) -> str | None:
-        """What stands against a call now, or None. `by`: customer, asked, relay or desk."""
+        """What stands against a call now, or None. `by`: customer, asked, relay, desk or person."""
         if conv.opted_out or conv.channel == "eval":
             return "stop"
         if is_terminal(ndr.tms_status) or conv.state == "closed":
             return "finished"
+        now = self.clock.now()
+        too_late = conv.channel != "demo" and not CALLING_HOURS[0] <= now.astimezone(IST).hour < CALLING_HOURS[1]
+        if by == PERSON:
+            called = select(func.count()).where(Call.conversation_id == conv.id, Call.by == PERSON, Call.rang_at > now - timedelta(days=1))
+            if self.open(session, conv.id):
+                return "busy"
+            return "often" if session.scalar(called) >= ASKED_A_DAY else "hours" if too_late else None
         with_team = conv.state == "escalated"
         if (conv.human_takeover and by != "desk") or (with_team and (by == "relay" or not self.engine.can_go_on(session, conv))):
             return "person"
@@ -132,20 +146,18 @@ class Calls:
             return "language"
         if self.open(session, conv.id):
             return "busy"
-        now = self.clock.now()
         rings = select(func.count()).where(
             Call.conversation_id == conv.id, Call.by.in_(("asked",) if by == "asked" else OUTREACH), Call.rang_at > now - timedelta(days=1)
         )
         if session.scalar(rings) >= (ASKED_A_DAY if by == "asked" else RINGS_A_DAY):
             return "enough"
-        if by != "asked" and conv.channel != "demo" and not CALLING_HOURS[0] <= now.astimezone(IST).hour < CALLING_HOURS[1]:
-            return "hours"
-        return None
+        return "hours" if by != "asked" and too_late else None
 
     # -- ringing ------------------------------------------------------------------
     def instead_of_reminder(self, session: Session, conv: Conversation, policy: BrandSetting | None) -> bool:
-        """The brand chose a call for customers who do not reply."""
-        if policy is None or not policy.voice_enabled:
+        """A customer who does not reply is called first. The brand can choose a message, and
+        a message goes out when no device of the customer could ring."""
+        if (policy is not None and not policy.voice_enabled) or not self.engine.alerts.can_ring(session, conv):
             return False
         ndr = session.get(Ndr, conv.ndr_pk)
         assert ndr is not None
@@ -180,6 +192,54 @@ class Calls:
                 raise NoCall(why)
             self._ring(session, conv, "desk", agent=agent)
 
+    # -- a person calls -------------------------------------------------------------
+    def ring_for(self, conversation_id: str, agent: str, offer: str) -> None:
+        """The operator calls. They have the chat from now on, and `offer` is how to reach their device."""
+        with self.engine.sf.begin() as session:
+            conv, ndr = self._case(session, conversation_id)
+            why = self.why_not(session, conv, ndr, PERSON)
+            if why:
+                raise NoCall(why)
+            if not conv.human_takeover:
+                self.engine._give_to(session, conv, agent)
+            self._ring(session, conv, PERSON, agent=agent, line=self._sealed(offer=offer))
+
+    def reach(self, conversation_id: str, call_id: str) -> str:
+        """How the customer's device reaches the operator who rings."""
+        with self.engine.sf() as session:
+            call = session.get(Call, call_id)
+            if call is None or call.conversation_id != conversation_id or call.status != "ringing" or not call.line:
+                raise NoCall("over")
+            return self.engine.vault.decrypt_json(call.line)["offer"]
+
+    def picked_up(self, conversation_id: str, call_id: str, answer: str) -> None:
+        """The customer answered the operator. `answer` is how to reach the customer's device."""
+        with self.engine.sf.begin() as session:
+            conv, _ = self._case(session, conversation_id)
+            call = self._mine(session, conv, call_id)
+            if call.status != "ringing" or call.by != PERSON or conv.opted_out:
+                raise NoCall("over")
+            now = self.clock.now()
+            call.status, call.answered_at, call.alive_at, call.line = "live", now, now, self._sealed(answer=answer)
+            conv.updated_at = now
+            audit.record(session, self.clock, kind="call.answered", actor="customer", by=PERSON, agent=call.agent, **self._ctx(conv))
+
+    def answer_from(self, session: Session, conversation_id: str) -> str | None:
+        """How to reach the customer who picked up, for the operator who called."""
+        call = self.open(session, conversation_id)
+        return self.engine.vault.decrypt_json(call.line).get("answer") if call and call.line else None
+
+    def put_down(self, conversation_id: str, *, lost: bool = False) -> None:
+        """The operator ends their own call or gives up while it rings, or the two devices lost each other."""
+        with self.engine.sf.begin() as session:
+            conv, _ = self._case(session, conversation_id)
+            call = self.open(session, conv.id)
+            if call and call.by == PERSON:
+                self._close(session, conv, call, "ended" if call.status == "live" else "cancelled", "lost" if lost else "put_down")
+
+    def _sealed(self, **line: str) -> str:
+        return self.engine.vault.encrypt_json(line)
+
     def _to_relay(self, session: Session, conv: Conversation) -> None:
         """The customer is on the line: Relay has the case until the call ends."""
         if conv.human_takeover:
@@ -192,14 +252,15 @@ class Calls:
             if conv.state == "escalated":  # a person has to check a change first
                 raise NoCall("person")
 
-    def _ring(self, session: Session, conv: Conversation, by: str, **detail: Any) -> None:
+    def _ring(self, session: Session, conv: Conversation, by: str, *, agent: str | None = None, line: str | None = None) -> None:
         now = self.clock.now()
         conv.followup_due_at = None  # the call has its own clock
         conv.updated_at = now
-        call = self._new(conv, by, status="ringing")
+        call = self._new(conv, by, status="ringing", agent=agent if by == PERSON else None, line=line)
         session.add(call)
         session.flush()
-        audit.record(session, self.clock, kind="call.ringing", actor="agent" if by == "desk" else "bot", **detail, **self._ctx(conv))
+        said = {"by": by, **({"agent": agent} if agent else {})}
+        audit.record(session, self.clock, kind="call.ringing", actor="agent" if agent else "bot", **said, **self._ctx(conv))
         self.engine.alerts.calling(session, conv)
 
     def _new(self, conv: Conversation, by: str, **values: Any) -> Call:
@@ -257,7 +318,7 @@ class Calls:
         with self.engine.sf.begin() as session:
             conv, ndr = self._case(session, conversation_id)
             call = self._mine(session, conv, call_id)
-            if call.status != "ringing" or conv.opted_out:
+            if call.status != "ringing" or call.by == PERSON or conv.opted_out:
                 raise NoCall("over")
             self._to_relay(session, conv)
             return self._begin(session, conv, ndr, call, speech)
@@ -294,7 +355,7 @@ class Calls:
         with self.engine.sf.begin() as session:
             conv, _ = self._case(session, conversation_id)
             call = self._mine(session, conv, call_id)
-            if call.status != "live":
+            if call.status != "live" or call.by == PERSON:
                 raise NoCall("over")
             call.alive_at = self.clock.now()
             if not text.strip():
@@ -314,7 +375,7 @@ class Calls:
         with self.engine.sf.begin() as session:
             conv, _ = self._case(session, conversation_id)
             call = self._mine(session, conv, call_id)
-            if call.answered_at is None:
+            if call.answered_at is None or call.by == PERSON:
                 raise NoCall("over")
             return self._next(session, conv, call)
 
@@ -418,12 +479,14 @@ class Calls:
             if call and call.conversation_id == conversation_id and call.status == "live":
                 call.alive_at = self.clock.now()
 
-    def hang_up(self, conversation_id: str, call_id: str) -> None:
+    def hang_up(self, conversation_id: str, call_id: str, *, lost: bool = False) -> None:
         with self.engine.sf.begin() as session:
             conv, _ = self._case(session, conversation_id)
             call = self._mine(session, conv, call_id)
             if call.status == "live":
-                self._close(session, conv, call, "ended", "hung_up")
+                self._close(session, conv, call, "ended", "lost" if lost and call.by == PERSON else "hung_up")
+            elif call.status == "ringing" and call.by == PERSON:  # answered, but their microphone is off
+                self._close(session, conv, call, "missed", "lost")
 
     # -- ending -----------------------------------------------------------------------
     def stop(self, session: Session, conv: Conversation, reason: str) -> None:
@@ -437,13 +500,15 @@ class Calls:
 
     def _close(self, session: Session, conv: Conversation, call: Call, status: str, reason: str | None = None) -> None:
         now = self.clock.now()
-        call.status, call.reason, call.ended_at = status, reason, now
+        call.status, call.reason, call.ended_at, call.line = status, reason, now, None
         conv.updated_at = now
         detail: dict[str, Any] = {"by": call.by, "reason": reason}
+        if call.agent:
+            detail["agent"] = call.agent
         if call.answered_at:
             detail |= {"seconds": round((now - call.answered_at).total_seconds()), "turns": call.turns}
         audit.record(session, self.clock, kind=f"call.{status}", actor="customer" if status == "declined" else "system", **detail, **self._ctx(conv))
-        if status == "ended" and reason not in ("stop", "takeover") and conv.state in (*ASKING, "resolved"):
+        if call.by != PERSON and status == "ended" and reason not in ("stop", "takeover") and conv.state in (*ASKING, "resolved"):
             self.engine.back_to_team(session, conv)
 
     def expire(self, limit: int = 20) -> int:
@@ -474,7 +539,7 @@ class Calls:
                     self._unanswered(session, conv)
                 elif call.by == "asked":
                     self.engine.call_not_made(session, conv)
-                else:  # no device rang: that was no reminder
+                elif call.by != PERSON:  # no device rang: that was no reminder
                     self.engine._handle_silence(session, conv, now)
         return len(due)
 

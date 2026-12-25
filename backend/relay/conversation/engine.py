@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from relay.conversation import consent, intents, languages, model, questions, situation, spoken, templates
 from relay.conversation.address import address_fields
-from relay.conversation.calls import Calls
+from relay.conversation.calls import PERSON, Calls
 from relay.conversation.nlu import Parsed, parse
 from relay.conversation.opening import checked
 from relay.conversation.policy import SLOTS, check_booking, eligible_dates, has_passed, open_slots
@@ -433,7 +433,7 @@ class Engine:
             assert ndr is not None
             now = self.clock.now()
             call = self.calls.open(session, conv.id)
-            if call and call.status == "ringing":
+            if call and call.status == "ringing" and call.by != PERSON:
                 self.calls.stop(session, conv, "wrote")  # they answered in the chat
             # Payment secrets are masked before the text is stored, parsed or
             # shown on the desk; the turn then gets a safety notice only.
@@ -2208,19 +2208,23 @@ class Engine:
                 raise ConversationNotFound(conversation_id)
             if active:
                 self.calls.stop(session, conv, "takeover")
-            conv.human_takeover = active
+                return self._give_to(session, conv, agent)
+            call = self.calls.open(session, conv.id)
+            if call and call.by == PERSON:
+                self.calls.stop(session, conv, "handed_back")
+            conv.human_takeover = False
             conv.followup_due_at = None
             conv.updated_at = self.clock.now()
-            if not active and not conv.opted_out:
+            if not conv.opted_out:
                 self._resume(session, conv)
-            audit.record(
-                session,
-                self.clock,
-                kind="conversation.takeover" if active else "conversation.released",
-                actor="agent",
-                agent=agent,
-                **self._ctx(conv),
-            )
+            audit.record(session, self.clock, kind="conversation.released", actor="agent", agent=agent, **self._ctx(conv))
+
+    def _give_to(self, session: Session, conv: Conversation, agent: str) -> None:
+        """The operator has the chat, and Relay is silent."""
+        conv.human_takeover = True
+        conv.followup_due_at = None
+        conv.updated_at = self.clock.now()
+        audit.record(session, self.clock, kind="conversation.takeover", actor="agent", agent=agent, **self._ctx(conv))
 
     def choose_language(self, conversation_id: str, language: str) -> bool:
         """The customer picked a language on the page. Relay says its open question

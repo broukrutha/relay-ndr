@@ -174,10 +174,12 @@ def totals(session: Session, scope) -> dict[str, Any]:
         .where(scope)
     ).one()
 
+    relays = Call.by.not_in(("customer", "person"))  # Relay calls, not the customer and not an operator
     calls = session.execute(
         select(
-            func.count().filter(Call.by != "customer").label("made"),
-            func.count().filter(Call.by != "customer", Call.answered_at.is_not(None)).label("answered"),
+            func.count().filter(relays).label("made"),
+            func.count().filter(relays, Call.answered_at.is_not(None)).label("answered"),
+            func.count().filter(Call.by == "person", Call.answered_at.is_not(None)).label("by_operators"),
             func.count().filter(Call.by == "customer").label("received"),
         )
         .join(Conversation, Call.conversation_id == Conversation.id)

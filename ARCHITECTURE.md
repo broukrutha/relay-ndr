@@ -68,6 +68,7 @@ erDiagram
 | "Unknown" as a real state | Retry at once | A lost reply never books twice | The customer may read "we are confirming" for a few seconds |
 | Polling the NDR feed | The TMS webhook | Nothing is missed; the webhook drops events | A case can start a little later, within the 30 requests a minute |
 | Voice calls ring in the open app, through the browser | A phone line | The customer hears the same engine as in the chat, for about ₹1 of speech per booking, and no number leaves Relay | A customer whose app is closed is not reached. They get the reminder message instead |
+| An operator's call goes straight from browser to browser (WebRTC) | A telephony service | No cost per minute, no recording, no third party hears it | On some strict networks the two cannot connect without a relay server of your own. The desk says so and offers Relay's call or the chat |
 | One held request per page | WebSockets | Works on serverless and behind any proxy | One open request per page |
 | Plain HTML, CSS and JavaScript | React with a build step | Fast on cheap phones, strict content policy, nothing to build | Larger screens would need more structure |
 | Vercel and Neon | An always-on server | No operations work during the pilot | Reminders run when a page is open or on a schedule, and can be late. For strict timing run `python -m relay.worker` on a server |

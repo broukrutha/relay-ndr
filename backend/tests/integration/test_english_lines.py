@@ -115,6 +115,29 @@ def test_only_the_desk_that_has_the_case_can_ask(practice, models):
     assert practice.post(f"/api/preview/conversations/{cid}/english", headers=other, json={}).status_code == 404
 
 
+@pytest.mark.parametrize("text", [
+    "కొరియర్ వాడు చాలా కోపంగా మాట్లాడాడు, నేను ఇంట్లోనే ఉన్నాను",
+    "நான் ஊருக்கு போயிருக்கேன், பக்கத்து வீட்டில் கொடுக்க முடியுமா?",
+    "मेरी बेटी का जन्मदिन है, क्या पार्सल जल्दी आ सकता है?",
+    "डिलीवरी वाले ने बदतमीज़ी की और झूठ बोला",
+    "আমি অফিসে ছিলাম, কেউ ফোন করেনি",
+    "ಕೊರಿಯರ್ ಅವರು ಕೋಪದಿಂದ ಮಾತನಾಡಿದರು",
+    "delivery vadu kopanga matladadu, nenu intlo unnanu",
+    "delivery wale ne bahut gusse se baat ki",
+])
+def test_everyday_words_reach_the_model_whole(text):
+    seen, hidden = interpreter.veil(text)
+    assert hidden == [], seen
+
+
+@pytest.mark.parametrize("name", [
+    "రవితేజ", "అన్నపూర్ణ", "వెంకటేశ్వర్లు", "சுப்பிரமணியன்", "அண்ணாமலை", "दुर्गेश", "नवीन", "रागिनी", "ಮಂಜುನಾಥ್", "മഞ്ജു", "অন্নপূর্ণা", "ਗੁਰਪ੍ਰੀਤ", "Annapurna", "Thangaraj", "Pattabhi", "Vachaspati",
+])
+def test_a_name_beside_everyday_words_is_hidden(name):
+    seen, hidden = interpreter.veil(f"{name} call me tomorrow please")
+    assert hidden == [name] and name not in seen
+
+
 @pytest.mark.parametrize("text", ["", "?", "mail me at a@b.in", "my name is Karan", ADDRESS_LINE, "x " * 80])
 def test_what_stays_here(text):
     assert interpreter.veil(text, [CUSTOMER_NAME]) is None

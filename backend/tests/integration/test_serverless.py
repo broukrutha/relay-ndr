@@ -94,7 +94,7 @@ def test_migrations_downgrade_and_upgrade_cleanly(scratch_db):
 
 
 def _rows(url):
-    """Row count and checksum per table, ignoring what revisions 0006 to 0011 add."""
+    """Row count and checksum per table, ignoring what revisions 0006 to 0012 add."""
     engine = create_engine(url)
     try:
         with engine.connect() as conn:

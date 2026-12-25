@@ -185,7 +185,7 @@ function thread() {
     name: (m) => (m.actor === "agent" ? t("status_team") : ""),
     lang: byCode[chat.language]?.locale || "en-IN",
     more: (m) =>
-      m === newest && !dialer.live && canPlay(m)
+      m === newest && !dialer.open && canPlay(m)
         ? '<button class="quiet" type="button" data-listen>' + icon(playing ? "i-stop" : "i-listen") + t(playing ? "stop" : "listen") + "</button>"
         : "",
   });
@@ -193,17 +193,17 @@ function thread() {
   writing();
 }
 function controls() {
-  const stopped = chat.opted_out, calling = dialer.live;
-  $("hint").hidden = stopped || calling;
+  const stopped = chat.opted_out, calling = dialer.live, open = dialer.open;
+  $("hint").hidden = stopped || open;
   $("language").hidden = stopped;
-  $("dial").hidden = calling || !chat.can_call || !canCall();
-  $("call").hidden = !calling;
+  $("dial").hidden = open || !chat.can_call || !canCall();
+  $("call").hidden = !open;
   $("bell").hidden = stopped || guest;
   if (document.activeElement !== $("language")) $("language").value = chat.language;
   $("closed").hidden = !stopped;
   if (stopped) voice.cancel();
   $("composer").hidden = stopped || voice.busy || (calling && !dialer.typing);
-  $("mic").hidden = calling || !voice.offered();
+  $("mic").hidden = open || !voice.offered();
   const quiet = stopped || out.of(cid).length;
   const offered = quiet ? [] : chat.choices;
   const place = !quiet && !calling && chat.asks_place && canPlace && !chat.messages.some((m) => placeCard(m.text)) ? '<button class="choice" type="button" data-place>' + icon("i-pin") + t("share_place") + "</button>" : "";
@@ -211,7 +211,7 @@ function controls() {
     [...$("choices").children].forEach((el, i) => enter(el, {}, { delay: 80 + i * 40 }));
   $("choices").hidden = !offered.length && !place;
   const useful = chat.waiting_for_team || chat.human_takeover || ["booked", "confirming"].includes(chat.delivery.state);
-  $("nudge").hidden = stopped || calling || guest || !useful || alerts.on || store.getItem("relay.nudge." + cid) === "no" || (!pushWorks && !onIphone);
+  $("nudge").hidden = stopped || open || guest || !useful || alerts.on || store.getItem("relay.nudge." + cid) === "no" || (!pushWorks && !onIphone);
 }
 
 /* ---- Writing ---- */

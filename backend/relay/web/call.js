@@ -4,7 +4,8 @@
 
    chat.js calls the functions of `dialer`: look (what the server last said),
    start, say (typed or tapped during a call), reask (another language was
-   chosen) and hangUp. */
+   chosen) and hangUp. When an operator calls, Relay is not on the line: join()
+   connects the two devices (phone.js) and the chat stays open beside it. */
 "use strict";
 const SPOKE_MS = 120; // this much sound is speech and not a click
 const PAUSE_MS = 900; // a pause this long ends an answer
@@ -131,16 +132,18 @@ const dialer = (() => {
 
   /* ---- Ringing ---- */
   function look() {
-    const call = chat.calls.find((c) => c.status === "ringing" && c.by !== "customer");
+    const call = chat.calls.find((c) => c.status === "ringing" && c.by !== "customer" && (c.by !== "person" || canPhone()));
     if (!call || line || ring?.id !== call.id) stopRing();
     if (call && !line && !ring && !seen.has(call.id)) startRing(call);
-    if (line && !line.over && line.id && !["ringing", "live"].includes(chat.calls.find((c) => c.id === line.id)?.status ?? "live")) line.nudge?.();
+    const over = line && !line.over && line.id && !["ringing", "live"].includes(chat.calls.find((c) => c.id === line.id)?.status ?? "live");
+    if (over) line.person ? finish(line, true) : line.nudge?.();
     else if (line?.state === "waiting") line.nudge?.();
   }
   function startRing(call) {
     const item = chat.shipment.items[0];
-    ring = { id: call.id };
-    $("ringBrand").textContent = $("title").textContent;
+    ring = { id: call.id, call };
+    $("ringBrand").textContent = call.by === "person" ? caller(call) : $("title").textContent;
+    word($("ringNote"), call.by === "person" ? "call_person" : "call_note");
     draw($("ringItem"), item ? picture(item) + '<strong dir="auto">' + esc(item.name) + "</strong>" : "");
     if (!$("ring").open) $("ring").showModal();
     enter($("ring"), { transform: "translateY(16px)" });
@@ -180,12 +183,16 @@ const dialer = (() => {
       tone.stop(start + 0.45);
     });
   }
+  /* "Priya, Delivery team", or only the team when the operator gave no name. */
+  const caller = ({ agent }) => (agent && agent !== "desk" ? agent + ", " : "") + t("status_team");
+  const word = (el, key) => (el.textContent = t((el.dataset.t = key)));
   $("ringYes").onclick = () => {
-    const { id } = ring || {};
+    const { id, call } = ring || {};
     if (!id) return $("ring").close();
     seen.add(id);
     stopRing();
-    begin("/call/" + id + "/answer", id);
+    if (call.by === "person") join(call);
+    else begin("/call/" + id + "/answer", id);
   };
   const decline = () => {
     const { id } = ring || {};
@@ -197,12 +204,47 @@ const dialer = (() => {
   $("ringNo").onclick = decline;
   $("ring").addEventListener("cancel", (e) => (e.preventDefault(), decline()));
 
-  /* ---- The call ---- */
+  /* ---- A person's call ---- */
+  async function join(call) {
+    if (line) return;
+    playing?.stop();
+    voice.cancel();
+    const path = home + "/call/" + call.id + "/";
+    const mine = (line = { id: call.id, person: call, state: "connecting", muted: false, over: false });
+    open(mine);
+    mine.beat = setInterval(() => request(path + "alive", { body: {} }).catch(() => {}), 25000);
+    const failed = () => mine.over || ((mine.unreached = true), toast(t("call_failed")), finish(mine));
+    try {
+      const { offer, ice } = await request(path + "line");
+      mine.phone = await openPhone(cid, ice, (now) => {
+        if (now === "lost") return failed();
+        mine.tick = callClock($("callTime"));
+        state("person");
+      });
+      if (mine.over) return mine.phone.close();
+      await request(path + "line", { body: { answer: await mine.phone.answer(offer) } });
+    } catch (e) {
+      if (!e.microphone) return failed();
+      if (!mine.over) toast(t("no_mic")), finish(mine);
+    }
+  }
+  function open(mine) {
+    $("callAvatar").textContent = $("avatar").textContent;
+    $("callTime").textContent = "0:00";
+    word($("callNote"), mine.person ? "call_person" : "call_note");
+    caption("");
+    panel();
+    controls();
+    enter($("call"), { transform: "translateY(24px)" });
+  }
+
+  /* ---- Relay's call ---- */
   async function begin(path, id) {
     if (line) return;
     playing?.stop();
     voice.cancel();
     const mine = (line = { id, state: "", muted: false, typing: false, since: 0, voiced: chat.call_voice, ears: null, over: false });
+    mine.state = "connecting";
     try {
       speaker ||= new AudioContext();
       if (speaker.state !== "running") speaker.resume();
@@ -210,12 +252,7 @@ const dialer = (() => {
     mine.meter = speaker?.createAnalyser();
     mine.meter?.connect(speaker.destination);
     $("stream").setAttribute("aria-live", "off"); // Relay's voice already says it
-    $("callAvatar").textContent = $("avatar").textContent;
-    $("callTime").textContent = "0:00";
-    caption("");
-    state("connecting");
-    controls();
-    enter($("call"), { transform: "translateY(24px)" });
+    open(mine);
     // Ask for the microphone first: a phone may mute the page's sound while it asks.
     const mic = mine.voiced && speaker ? openEars(speaker) : Promise.resolve(null);
     mic.then((ears) => (mine.over || !mine.voiced ? ears?.close() : (mine.ears = ears)), () => (mine.blocked = true));
@@ -423,8 +460,10 @@ const dialer = (() => {
     mine.stop?.();
     mine.typed?.(SILENCE);
     mine.nudge?.();
-    if (mine.id && !settled) request(home + "/call/" + mine.id + "/end", { body: {}, keepalive: true }).catch(() => {});
+    if (mine.id && !settled) request(home + "/call/" + mine.id + "/end", { body: { lost: !!mine.unreached }, keepalive: true }).catch(() => {});
     mine.ears?.close();
+    mine.phone?.close();
+    mine.tick?.();
     mine.meter?.disconnect();
     if (line === mine) line = null;
     $("stream").removeAttribute("aria-live");
@@ -442,6 +481,7 @@ const dialer = (() => {
   /* ---- What the panel shows ---- */
   const says = {
     connecting: "call_connecting", speaking: "call_speaking", listening: "listening", thinking: "call_moment", waiting: "confirming", typing: "call_muted",
+    person: "status_team",
   };
   function state(now) {
     if (!line) return;
@@ -451,13 +491,14 @@ const dialer = (() => {
   function panel() {
     if (!line) return;
     $("call").dataset.state = line.state;
-    $("callState").textContent = t(says[line.state]);
+    $("callState").textContent = line.state === "person" ? caller(line.person) : t(says[line.state]);
     $("callCut").hidden = line.state !== "speaking";
     $("callMute").setAttribute("aria-pressed", line.muted);
     $("callMute").disabled = line.typing && !line.muted; // it is off already
     $("callMuteText").textContent = t(line.muted ? "call_unmute" : "call_mute");
     draw($("callMuteIcon"), icon(line.muted ? "i-mic-off" : "i-mic"));
-    $("callType").setAttribute("aria-pressed", line.typing);
+    $("callType").setAttribute("aria-pressed", !!line.typing);
+    $("callType").hidden = !!line.person; // the chat is open below the call
   }
   const caption = (text) => ($("callSaid").textContent = text);
   function pulse(level) {
@@ -483,6 +524,7 @@ const dialer = (() => {
     if (!line) return;
     line.muted = !line.muted;
     panel();
+    line.phone?.mute(line.muted);
     line.again?.();
   };
   $("callType").onclick = () => {
@@ -498,7 +540,7 @@ const dialer = (() => {
     start: () => begin("/call"),
     /* The customer chose another language: Relay says its question again in it. */
     reask() {
-      if (!line) return;
+      if (!line || line.person) return;
       line.cut = true;
       line.stop?.();
       if (line.typed) line.typed(ENDED);
@@ -514,7 +556,11 @@ const dialer = (() => {
       line.stop?.();
       if (line.state === "waiting") line.nudge?.();
     },
+    /* Relay is on the line: what is typed or tapped is an answer to it. */
     get live() {
+      return !!line && !line.person;
+    },
+    get open() {
       return !!line;
     },
     get typing() {

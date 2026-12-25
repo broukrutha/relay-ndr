@@ -171,6 +171,8 @@
   "call_unmute": "Unmute",
   "call_type": "Type instead",
   "call_note": "This is an automated voice. What you say is turned into text. The recording is not kept.",
+  "call_person": "A person from our team, not an automated voice. The call is not recorded.",
+  "call_failed": "The call could not connect. Please write to us here.",
   "call_speaking": "Speaking",
   "call_tap": "Tap to answer now",
   "call_connecting": "Connecting…",

@@ -109,12 +109,13 @@ In a private chat the microphone records a voice note (up to 30 seconds, 1 MB), 
 
 ### Voice calls in the app
 
-Relay can ring the customer's open chat or order page. It does so when the customer writes "call me", when an operator chooses **Call customer**, or in place of the one reminder when the brand's settings say **Remind by: Voice call**. The customer can also start a call from the chat. No phone number is dialled and no phone line is needed.
+Relay can ring the customer's open chat or order page. It does so in place of the one reminder when a device can ring (**Brand settings** → **Remind by**), when the customer writes "call me", or when an operator chooses **Let Relay call**. The customer can also start a call from the chat. An operator can ring too, with **Call yourself**: the two browsers then connect directly. No phone number is dialled and no phone line is needed.
 
 | Setting | What it does |
 | --- | --- |
 | `RELAY_SARVAM_SPEECH=true`, `SARVAM_API_KEY` | Speech through Sarvam. Without them the call uses the browser's own speech, where the device has it, and the customer can always type |
-| `RELAY_CALL_DAILY_LIMIT` | Calls in 24 hours that may use Sarvam, 60 by default. Later calls use the browser's speech. A demo account has 10 |
+| `RELAY_CALL_DAILY_LIMIT` | Calls in 24 hours that may use Sarvam, 60 by default. Later calls use the browser's speech. A demo account has 10. Calls by operators do not count: they use no speech service |
+| `RELAY_ICE_SERVERS` | For **Call yourself** only: how two browsers find each other, as JSON, for example `[{"urls":"turn:turn.example.com:3478","username":"…","credential":"…"}]`. Without it a public STUN server is used, which is enough for most home and mobile networks. Behind a strict company firewall you need a TURN server of your own. The browsers of both sides receive these values |
 
 Calls also work on the public demo, so set the limit to what you are ready to pay for. Sarvam bills about ₹30 per hour of speech to text and ₹20 per 10,000 characters read aloud (₹30 in Malayalam and Odia). While an address is given or read back, no audio is accepted: the customer types it.
 

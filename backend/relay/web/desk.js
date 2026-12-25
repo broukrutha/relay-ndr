@@ -254,7 +254,8 @@ function renderSafety(stats) {
     item(s.reminders_deferred, "Reminders held for quiet hours", "Reminders moved out of the brand's night-time quiet hours"),
     item(s.payment_data_masked, "Payment details masked", "Card numbers, CVV, OTP or PINs typed by customers, removed before storage"),
     item(stats.disputed, "Customers who say nobody came", "The courier noted an attempt, the customer says nobody came or called. Ask Relay lists these shipments."),
-    item(stats.calls.answered + " of " + stats.calls.made, "Calls answered", "Calls Relay made in the app: when a customer asked, for an operator, or for a brand that reminds by call"),
+    item(stats.calls.answered + " of " + stats.calls.made, "Calls answered", "Calls Relay made in the app: in place of the reminder, when a customer asked, or when an operator let it"),
+    item(stats.calls.by_operators, "Calls by operators", "Calls your team made themselves and the customer answered"),
     item(s.resends_ignored, "Repeated messages ignored", "A customer message sent again after a lost reply was recognised and not processed twice"),
   ].join(""));
 }
@@ -331,22 +332,29 @@ function renderCustomer() {
   }
 }
 function renderWhy() {
-  const d = current, view = d.desk.view, [what, next] = standing(d);
+  const d = current, view = d.desk.view, [what, todo] = standing(d);
+  const next = view === "needs" && !d.call && d.brief.call ? inShort(d.brief) : todo;
   const taken = d.human_takeover && d.timeline.filter((e) => e.kind === "conversation.takeover").at(-1)?.detail.agent;
   const who = taken && taken !== "desk" ? taken + " has this chat" : "";
   $("case").dataset.view = view;
+  $("why").hidden = myCall?.id === cid; // the call's own line says it, and the chat keeps the space
   draw(
     $("why"),
     "<strong>" + esc(d.state === "escalated" || !who ? what : who) + "</strong>" +
       (view === "needs" ? ' <span class="wait">' + waited(d.updated_at) + "</span>" : "") + (next ? "<p>" + esc(next) + "</p>" : ""),
   );
-  const first = d.can_call ? "" : d.desk.actions.includes(suggested[d.shipment.reason_code]) ? suggested[d.shipment.reason_code] : "reattempt";
+  // Relay calls first. What it could not settle, or a wish for a person, is for the operator to call about.
+  const person = d.can_phone && canPhone() && !myCall;
+  const mine = person && !d.desk.recheck && !!(d.brief.call || d.escalation_reason === "requested_agent");
+  const first = d.can_call || mine ? "" : d.desk.actions.includes(suggested[d.shipment.reason_code]) ? suggested[d.shipment.reason_code] : "reattempt";
   const order = [...d.desk.actions].sort((a, b) => (b === first) - (a === first));
   const button = (kind, label, strong) =>
     '<button class="button' + (strong ? " primary" : "") + '" type="button" data-do="' + kind + '">' + label + "</button>";
   const ways = [
     d.desk.recheck && button("recheck", "Check the TMS again", true),
-    d.can_call && button("call", icon("i-call") + "Call customer", view === "needs"),
+    mine && button("phone", icon("i-call") + "Call yourself", view === "needs"),
+    d.can_call && button("call", icon("i-call") + "Let Relay call", view === "needs" && !mine),
+    person && !mine && button("phone", icon("i-call") + "Call yourself"),
     ...order.map((kind) => button(kind, solutions[kind][0], view === "needs" && kind === first)),
     d.desk.courier && button("courier", d.courier && !d.courier.example ? "Change delivery person" : "Assign delivery person"),
     button("check", "Check in TMS"),
@@ -408,8 +416,10 @@ async function translate() {
 function renderThread() {
   if (!current) return;
   const written = out.of(cid).map((m) => ({ ...m, actor: "agent" }));
-  const said = (c) =>
-    ({ missed: "Call not answered", declined: "Call declined", ended: "Voice call, " + lasted(c.seconds || 0) })[c.status];
+  const said = (c) => {
+    const what = c.by === "person" ? "Call by your team" : "Voice call";
+    return { missed: what + " not answered", declined: what + " declined", ended: what + ", " + lasted(c.seconds || 0) }[c.status];
+  };
   const rows = lines([...withCalls(current.messages, current.calls, said), ...written], {
     mine: (m) => m.actor !== "customer",
     read: current.customer.seen,
@@ -459,9 +469,9 @@ function renderRecord() {
         .map((e) => {
           const by = e.detail.via === "app" ? "The customer chose it on the order page" : e.detail.agent && e.detail.agent !== "desk" ? "By " + e.detail.agent : "";
           const heard = e.detail.problem ? "No answer (" + e.detail.problem + "). Relay used its built-in rules." : e.detail.understood || "Not sure of the meaning";
-          const call = [e.kind === "call.answered" && { customer: "The customer called", relay: "Relay called", desk: "Relay called for an operator", asked: "Relay called, as the customer asked" }[e.detail.by], endings[e.detail.reason], e.detail.seconds != null && lasted(e.detail.seconds)].filter(Boolean).join(", ");
+          const call = [e.kind === "call.answered" && { customer: "The customer called", relay: "Relay called", desk: "Relay called for an operator", asked: "Relay called, as the customer asked", person: e.detail.agent && e.detail.agent !== "desk" ? "By " + e.detail.agent : "" }[e.detail.by], endings[e.detail.reason], e.detail.seconds != null && lasted(e.detail.seconds)].filter(Boolean).join(", ");
           const note = e.kind === "conversation.escalated" ? why(e.detail.reason)[0] : e.kind === "model.read" ? heard : e.kind.startsWith("call.") && call ? call : by;
-          return '<li><time title="' + dayName(dateOf(e.at)) + '">' + clock(e.at) + "</time><span>" + esc(events[e.kind] || human(e.kind)) + (note ? "<small>" + esc(note) + "</small>" : "") + "</span></li>";
+          return '<li><time title="' + dayName(dateOf(e.at)) + '">' + clock(e.at) + "</time><span>" + esc((e.detail.by === "person" && operatorCalls[e.kind]) || events[e.kind] || human(e.kind)) + (note ? "<small>" + esc(note) + "</small>" : "") + "</span></li>";
         })
         .join("") +
       "</ol>",
@@ -635,7 +645,8 @@ $("solve").onclick = $("menu").onclick = (e) => {
   if (menus) $("menu").hidePopover();
   if (kind === "check") checkInTms(button);
   else if (kind === "recheck") act(button, "recheck", {}, ({ status }) => (status === "uncertain" ? null : outcome(status, "The TMS confirmed the change")));
-  else if (kind === "call") callCustomer(button);
+  else if (kind === "call") callCustomer((says) => act(button, "call", {}, () => says("Relay is calling"), true));
+  else if (kind === "phone") callCustomer((says) => callMyself(button, says));
   else if (kind === "done" && !current.desk.recheck) act(button, "done", {}, () => "Marked as done.");
   else openChange(kind);
 };
@@ -758,13 +769,12 @@ function customerSide(id) {
 }
 /* In the demo one person plays both sides, so a call opens the customer's side
    in front of the desk and it rings there. A real customer's phone rings. */
-async function callCustomer(button) {
+async function callCustomer(ring) {
   if (busy) return;
   const id = cid, awb = current.shipment.awb;
   const elsewhere = current.customer.online && !sides.has(id); // on a phone, or in a window beside this one
   const side = practice && !elsewhere ? customerSide(id) : null;
-  const says = side ? "Relay is calling. Answer in the customer's window." : elsewhere ? "Relay is calling. It rings in the customer's chat." : "Relay is calling the customer in the app.";
-  const ringing = act(button, "call", {}, () => says, true);
+  const ringing = ring((who) => who + (side ? ". Answer in the customer's window." : elsewhere ? ". It rings in the customer's chat." : " the customer in the app."));
   if (!practice || elsewhere) return;
   let url;
   try {
@@ -774,8 +784,92 @@ async function callCustomer(button) {
     side?.close();
   }
   if (!(await ringing)) return side?.close();
-  if (url && !side) toast("Relay is calling the customer.", { strong: awb, action: "Answer as the customer", press: () => customerSide(id)?.show(url) });
+  if (url && !side) toast("Calling the customer.", { strong: awb, action: "Answer as the customer", press: () => customerSide(id)?.show(url) });
 }
+
+/* ---- The operator's own call ---- */
+let myCall = null; // one at a time, whichever case is open
+async function callMyself(button, says) {
+  const mine = (myCall = { id: cid, awb: current.shipment.awb, muted: false });
+  const url = caseUrl(mine.id, "phone");
+  button.disabled = true;
+  caseError();
+  showPhone("Waiting for your microphone…");
+  try {
+    const { ice } = await request(url);
+    mine.line = await openPhone(mine.id, ice, (now) => {
+      if (now === "lost") return hangUp("The two devices could not connect. Let Relay call, or write to the customer.", true);
+      mine.clock = callClock($("phoneTime"));
+      showPhone("On the call", mine.line.bothSides ? "The window in front has the microphone." : "Make the change below while you talk.");
+      renderWhy();
+    });
+    const offer = await mine.line.offer();
+    if (myCall !== mine) return mine.line.close(), false;
+    mine.rings = true;
+    showCase((await request(url, { body: { agent: operator(), offer }, timeout: 20000 })).case);
+    if (myCall !== mine) return false;
+    showPhone("Calling the customer…");
+    toast(says("Calling"), { strong: mine.awb });
+    untilOver(mine);
+    return true;
+  } catch (e) {
+    const ears = e.name === "NotFoundError" ? "No microphone was found on this device." : "Your browser did not allow the microphone. Allow it for this page, then call again.";
+    if (myCall === mine) hangUp(e.microphone ? ears : e.message, false, true);
+    return false;
+  }
+}
+/* Whether the customer picked up, or the call is over. */
+async function untilOver(mine) {
+  while (myCall === mine) {
+    await new Promise((go) => setTimeout(go, mine.clock ? 4000 : 900));
+    if (myCall !== mine) return;
+    try {
+      const { answer, call } = await request(caseUrl(mine.id, "phone"));
+      if (myCall !== mine) return;
+      if (answer && !mine.answered) {
+        mine.answered = true;
+        showPhone("Connecting…");
+        await mine.line.answered(answer);
+      } else if (!["ringing", "live"].includes(call?.status)) {
+        const missed = call?.reason === "not_shown" ? "The customer's app was not open, so it did not ring." : "Nobody answered.";
+        const lost = call?.reason === "lost" && "The two devices could not connect. Let Relay call, or write to the customer.";
+        return hangUp(lost || { missed, declined: "The customer declined the call.", cancelled: "The call was cancelled." }[call?.status]);
+      }
+    } catch {
+      // asked again in a moment
+    }
+  }
+}
+/* `lost`: the server still has to hear that the devices did not find each other. */
+function hangUp(why, lost = false, failed = false) {
+  const mine = myCall;
+  if (!mine) return;
+  myCall = null;
+  const talked = mine.clock && $("phoneTime").textContent;
+  mine.clock?.();
+  mine.line?.close();
+  $("phone").hidden = true;
+  if (failed && cid === mine.id) caseError(why);
+  else toast(why || (talked ? "Call ended after " + talked + ". Now make the change you agreed on." : "Call ended."), { strong: mine.awb });
+  if (mine.rings && (lost || !why))
+    request(caseUrl(mine.id, "phone/end"), { body: { lost }, keepalive: true }).then(({ case: d }) => showCase(d)).catch(() => {});
+  if (current) renderWhy();
+}
+function showPhone(state, note) {
+  $("phone").hidden = false;
+  $("phoneState").textContent = state;
+  $("phoneNote").textContent = note ?? (myCall.id === cid ? inShort({ ...current.brief, call: "" }) : myCall.awb);
+  $("phoneMute").hidden = !myCall.clock;
+  if (!myCall.clock) $("phoneTime").textContent = "";
+}
+$("phoneMute").onclick = () => {
+  myCall.muted = !myCall.muted;
+  myCall.line.mute(myCall.muted);
+  $("phoneMute").setAttribute("aria-pressed", myCall.muted);
+  $("phoneMute").textContent = myCall.muted ? "Unmute" : "Mute";
+};
+$("phoneEnd").onclick = () => hangUp();
+addEventListener("pagehide", () => hangUp());
 let link = "";
 $("view").onclick = async () => {
   $("view").disabled = true;

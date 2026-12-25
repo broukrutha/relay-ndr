@@ -4,7 +4,8 @@ Relay's own messages need no translation: the same template is rendered in
 English when the message is written (messages.english). A customer's message is
 put into English by a language model, the first time an operator looks at it.
 
-The model sees what model.py lets it see: words on Relay's own published lists.
+The model sees only words on Relay's own published lists: those of the rules
+(model.py) and the everyday words of talk.py.
 Every other word, and every number, travels as [1], [2] … and is put back here,
 so no name, street, amount or code leaves. A message that introduces a name or an
 address stays untranslated. A translation that loses or adds a placeholder is
@@ -29,6 +30,7 @@ from relay.db.models import Message, Ndr, UsageRecord
 from relay.integrations import llm
 from relay.ops.copilot import reserve
 from relay.ops.metrics import MODEL_INR
+from relay.ops.talk import everyday
 
 AT_ONCE = 12  # messages in one request, the newest first
 MAX_WORDS = 60
@@ -62,7 +64,10 @@ def veil(text: str, private: Iterable[str] = ()) -> tuple[str, list[str]] | None
 
     def shown(match: re.Match[str]) -> str:
         nonlocal clear
-        plain = None if any(c.isdigit() for c in match[0]) else model.listed(match[0].casefold(), known)
+        word = match[0].casefold()
+        plain = None if any(c.isdigit() for c in word) else model.listed(word, known)
+        if plain is None and everyday(word) and not model.names_something(word, known):
+            plain = word
         if plain is not None:
             clear += 1
             return plain

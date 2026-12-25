@@ -2,6 +2,15 @@
 
 Updated 25 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## Relay calls first, then a person, 25 December
+
+- **Relay's call takes the place of the one reminder** whenever a device of the customer can ring: the chat is on screen, or notifications are on. If not, the message goes out at once. A brand can choose the message in every case.
+- **What Relay's call did not settle goes to a person with a brief.** Above the buttons stands when Relay called and how it ended, the customer's last words, and what is still open: a day, an address, or only the yes. It is built from the record, not by a model.
+- **Call yourself.** The operator's browser and the customer's connect directly and both hear each other. The customer's phone shows "Priya, Delivery team" and says that a person is calling and that nothing is recorded. The operator reads the chat and makes the change while talking.
+- **The same rules protect the customer.** No ring after STOP, before 9 am or after 9 pm, while another call runs, or more than five times a day. STOP during the call ends it at once.
+- **When it cannot work, both sides are told**: microphone refused, app closed, nobody answers, or two networks that cannot reach each other.
+- **More everyday words reach the translation.** On the live site "The courier వాడు spoke కోపంగా a lot" kept two ordinary Telugu words, because only words on Relay's lists may go to a model. About 2,200 words about people, feelings and occasions were added, checked against 5,000 public Indian names.
+
 ## A chat every operator can read, 25 December
 
 On a laptop set to 150% the case "The customer asked for a person" had seven buttons in two rows, and the chat below them kept 209 pixels. An operator who does not read Telugu could not tell what the chat said.

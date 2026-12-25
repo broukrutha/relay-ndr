@@ -59,7 +59,7 @@ def test_brands_are_listed_with_defaults_then_saved_once_and_reset(client, fake,
     start(client, tenant_key, seed_ndr(fake, tenant_key)["awb"])
     listed = item(client.get("/api/ops/brands", headers=ops_headers).json())
     assert listed["custom"] is False and listed["conversations"] == 1
-    assert listed["settings"]["actions_enabled"] == ALL_ACTIONS and listed["settings"]["remind_by"] == "message"
+    assert listed["settings"]["actions_enabled"] == ALL_ACTIONS and listed["settings"]["remind_by"] == "call"
 
     saved = save(
         client,

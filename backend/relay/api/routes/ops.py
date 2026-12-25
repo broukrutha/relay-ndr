@@ -24,13 +24,15 @@ from relay.api.schemas import (
     CourierInput,
     DeskReply,
     DoneRequest,
+    PhoneCall,
     PinQuestion,
     PresenceInput,
+    PutDown,
     SolveRequest,
     TakeoverRequest,
 )
 from relay.conversation.calls import OPEN as OPEN_CALL
-from relay.conversation.calls import NoCall
+from relay.conversation.calls import PERSON, NoCall
 from relay.conversation.calls import view as call_view
 from relay.conversation.engine import TEST_CHANNELS, ConversationNotFound, Engine
 from relay.core import audit
@@ -43,7 +45,7 @@ from relay.integrations.tms.status import is_terminal, normalise
 from relay.live import presence
 from relay.live.pulse import Change
 from relay.live.updates import MAX_WAIT_S, follow, note_presence
-from relay.ops import copilot, feed, interpreter, metrics, parcel, resolve
+from relay.ops import brief, copilot, feed, interpreter, metrics, parcel, resolve
 from relay.ops.timeline import conversation_summary, conversation_view
 
 
@@ -140,11 +142,14 @@ def queue(session: Session, wanted: QueueFilter, scope) -> dict[str, Any]:
             .order_by(Message.conversation_id, Message.id.desc())
         )
     }
-    calls = dict(
-        session.execute(select(Call.conversation_id, Call.status).where(Call.conversation_id.in_(list(last)), Call.status.in_(OPEN_CALL))).all()
-    )
+    calls = {
+        cid: {"call": status, "call_by": by}
+        for cid, status, by in session.execute(
+            select(Call.conversation_id, Call.status, Call.by).where(Call.conversation_id.in_(list(last)), Call.status.in_(OPEN_CALL))
+        )
+    }
     items = [
-        {**conversation_summary(conv, ndr, by_ndr[ndr.id]), "view": view, "last": last.get(conv.id), "call": calls.get(conv.id)}
+        {**conversation_summary(conv, ndr, by_ndr[ndr.id]), "view": view, "last": last.get(conv.id), **calls.get(conv.id, {})}
         for conv, ndr, view in rows
     ]
     return {"items": items, "counts": resolve.counts(session, *where)}
@@ -171,11 +176,15 @@ def detail(session: Session, desk: Desk, cid: str) -> dict[str, Any]:
     ndr = session.get(Ndr, conv.ndr_pk)
     brand = desk.engine.brand_policy(session, conv.tenant_id, ndr.brand)
     calls = desk.engine.calls.of(session, conv.id)
+    now = next((call for call in calls if call.status in OPEN_CALL), None)
     return {
         **conversation_view(session, conv, clock),
-        "call": next((call.status for call in calls if call.status in OPEN_CALL), None),
+        "call": now and now.status,
+        "call_by": now and now.by,
+        "brief": brief.of(session, desk.engine, conv, calls),
         "calls": [call_view(call) for call in calls],
         "can_call": desk.engine.calls.why_not(session, conv, ndr, "desk") is None,
+        "can_phone": desk.engine.calls.why_not(session, conv, ndr, PERSON) is None,
         "asks_for_call": desk.engine.calls.still_asked(session, conv.id),
         "customer": presence.view(session, clock, conv.id, "customer"),
         "items": parcel.items(ndr, brand.photos if brand else None, demo=conv.channel == "demo"),
@@ -288,6 +297,28 @@ def desk_routes(prefix: str, access: Callable[..., Desk]) -> APIRouter:
     def call(cid: str, body: TakeoverRequest, desk: Desk = Depends(owned)) -> dict:
         """Relay rings the customer inside the company's app."""
         _press(lambda: desk.engine.calls.ring(cid, body.agent))
+        return with_case(desk, cid)
+
+    @router.get("/conversations/{cid}/phone")
+    def line(cid: str, desk: Desk = Depends(owned)) -> dict:
+        """What the operator's own call needs: before it, and once the customer has answered."""
+        with desk.engine.sf() as session:
+            call = next((call for call in reversed(desk.engine.calls.of(session, cid)) if call.by == PERSON), None)
+            return {
+                "ice": desk.engine.settings.ice_servers,
+                "answer": desk.engine.calls.answer_from(session, cid),
+                "call": call and call_view(call),
+            }
+
+    @router.post("/conversations/{cid}/phone")
+    def phone(cid: str, body: PhoneCall, desk: Desk = Depends(owned)) -> dict:
+        """The operator calls the customer themselves, inside the company's app."""
+        _press(lambda: desk.engine.calls.ring_for(cid, body.agent, body.offer))
+        return with_case(desk, cid)
+
+    @router.post("/conversations/{cid}/phone/end")
+    def put_down(cid: str, body: PutDown, desk: Desk = Depends(owned)) -> dict:
+        _press(lambda: desk.engine.calls.put_down(cid, lost=body.lost))
         return with_case(desk, cid)
 
     @router.post("/conversations/{cid}/resolve")

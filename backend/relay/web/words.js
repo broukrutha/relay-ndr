@@ -83,8 +83,18 @@ const events = {
   "shipment.cancelled": "Cancelled in the TMS",
 };
 /* Why a voice call ended. */
+/* The same moments in a call that an operator made. */
+const operatorCalls = {
+  "call.ringing": "An operator called the customer",
+  "call.answered": "The customer answered the operator",
+  "call.ended": "The operator's call ended",
+  "call.missed": "Nobody answered the operator",
+  "call.declined": "The customer declined the operator's call",
+  "call.cancelled": "The operator's call was cancelled",
+};
 const endings = {
   hung_up: "The customer hung up",
+  put_down: "The operator hung up",
   finished: "Everything was settled",
   stop: "The customer opted out",
   takeover: "An operator took over",
@@ -93,6 +103,7 @@ const endings = {
   lost: "The connection was lost",
   time: "The time limit was reached",
   closed: "An operator finished the case",
+  handed_back: "The chat went back to Relay",
   wrote: "The customer wrote instead",
   not_shown: "No open device showed it",
 };
@@ -118,7 +129,7 @@ const tag = (s) =>
 /* Why a case needs a person, and what to do about it. */
 const askAgain = "Check the TMS again. Relay uses the same reference, so nothing is sent twice.";
 const whys = {
-  requested_agent: ["The customer asked for a person", "Reply below, let Relay call them, or make the change for them."],
+  requested_agent: ["The customer asked for a person", "Call them yourself, reply below, or make the change for them."],
   complaint: ["The customer has a complaint", "Read what happened and reply below."],
   not_understood: ["Relay could not understand the customer", "Read the last message, then reply or make the change."],
   no_reply: ["No reply after one reminder", "Relay sends no second reminder. Let it call the customer, make the change for them, or mark this as done."],
@@ -144,11 +155,18 @@ const langs = Object.fromEntries(languages.map((l) => [l.code, l.name])); // ope
 const slots = { morning: "morning", afternoon: "afternoon", evening: "evening" };
 const asking = { address: "Relay is asking for the address", prepaid: "Relay is asking how they want to pay", refusal: "Relay is asking: deliver again or return" };
 const tabOf = (r) => r.view || r.desk?.view;
+/* What an operator should know before calling: what Relay's call brought, and what is open. */
+const inShort = ({ call, said, open }) =>
+  [call, said && "Last words: “" + said + "”", open && "Still open: " + open + "."].filter(Boolean).join(" ");
 /* One sentence that says where any case stands, and one that says what to do. */
 function standing(r) {
+  if (r.call && r.call_by === "person") {
+    if (r.call === "ringing") return ["Your team is calling the customer", "It rings in the Dellivery app."];
+    return ["An operator is on a call with the customer", "Make the change below while you talk. The customer can also write here."];
+  }
   if (r.call === "ringing") return ["Relay is calling the customer", "It rings in the Dellivery app. If nobody answers, the case comes back to you."];
   if (r.call === "live") return ["The customer is on a call with Relay", "What both say appears below. Taking over ends the call."];
-  if (r.asks_for_call && r.can_call) return ["The customer is asking for a call", "Press Call customer. Relay talks with them in the app, and you can follow it here."];
+  if (r.asks_for_call && r.can_call) return ["The customer is asking for a call", "Let Relay call. It talks with them in the app, and you can follow it here."];
   if (tabOf(r) === "needs") {
     if (r.opted_out) return ["The TMS did not record this customer's opt-out", "Record it in the TMS, then mark this as done."];
     if (r.state === "escalated") return why(r.escalation_reason);
