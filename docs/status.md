@@ -10,7 +10,7 @@ Updated 25 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Oper
 - **OpenStreetMap answers whenever Ola cannot:** a refused key, an error, no street with a PIN code, or 3,000 requests in a day.
 - **The chat never asks Ola.** Reading Ola's terms changed the first version: they forbid use in connection with an AI system. In a form the address goes to the TMS and to no model. Whether that is enough is a question for Ola, before real customers use it ([what to know](deploy-vercel.md#use-my-current-location)).
 
-Checked: **TOTAL** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser, with stand-ins for both maps, 7 / 7 on a laptop and 7 / 7 on a phone. With a wrong key on purpose, the real Ola answered 401 and the real OpenStreetMap filled in the address, in 4.2 s.
+Checked: **5,929** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser, with stand-ins for both maps, 7 / 7 on a laptop and 7 / 7 on a phone. With a wrong key on purpose, the real Ola answered 401 and the real OpenStreetMap filled in the address, in 4.2 s.
 
 **Not shown by these checks:** an address from the real Ola Maps. The tests answer in the shape of [Ola's API description](https://maps.olakrutrim.com/apidocs). Whether its PIN codes are right more often than OpenStreetMap's is not known.
 
