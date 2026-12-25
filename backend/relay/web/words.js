@@ -129,10 +129,10 @@ const tag = (s) =>
 /* Why a case needs a person, and what to do about it. */
 const askAgain = "Check the TMS again. Relay uses the same reference, so nothing is sent twice.";
 const whys = {
-  requested_agent: ["The customer asked for a person", "Call them yourself, reply below, or make the change for them."],
+  requested_agent: ["The customer asked for a person", "Call them, reply below, or make the change for them."],
   complaint: ["The customer has a complaint", "Read what happened and reply below."],
   not_understood: ["Relay could not understand the customer", "Read the last message, then reply or make the change."],
-  no_reply: ["No reply after one reminder", "Relay sends no second reminder. Let it call the customer, make the change for them, or mark this as done."],
+  no_reply: ["No reply after one reminder", "Relay sends no second reminder. Start an AI call, make the change for them, or mark this as done."],
   brand_policy: ["Brand settings send this change to your team", "If the request is fine, make the change here."],
   change_after_booking: ["The customer wants to change a booked delivery", "Change the date in the TMS, tell the customer, then mark this as done."],
   booked_day_passed: ["The booked time has passed and the customer is asking", "Check in the TMS whether the parcel was delivered, then tell the customer."],
@@ -166,7 +166,7 @@ function standing(r) {
   }
   if (r.call === "ringing") return ["Relay is calling the customer", "It rings in the Dellivery app. If nobody answers, the case comes back to you."];
   if (r.call === "live") return ["The customer is on a call with Relay", "What both say appears below. Taking over ends the call."];
-  if (r.asks_for_call && r.can_call) return ["The customer is asking for a call", "Let Relay call. It talks with them in the app, and you can follow it here."];
+  if (r.asks_for_call && r.can_call) return ["The customer is asking for a call", "Start the AI call. Relay talks with them in the app, and you can follow it here."];
   if (tabOf(r) === "needs") {
     if (r.opted_out) return ["The TMS did not record this customer's opt-out", "Record it in the TMS, then mark this as done."];
     if (r.state === "escalated") return why(r.escalation_reason);
@@ -179,7 +179,8 @@ function standing(r) {
   if (r.state === "resolved") return ["Resolved", ""];
   if (r.state === "closed") return [r.escalation_reason === "closed_by_desk" ? "Marked as done by an operator" : "Closed politely by Relay", ""];
   if (r.state === "booking") return ["Being confirmed with the TMS", "Relay tells the customer as soon as the TMS accepts it."];
-  if (r.state === "opened" && !r.replied) return ["Waiting for the customer's first reply", "Relay sends one reminder, then passes the case to you."];
+  const called = r.calls?.some((c) => c.by === "relay" || c.by === "desk"); // in place of the one reminder
+  if (r.state === "opened" && !r.replied) return ["Waiting for the customer's first reply", called ? "Relay has called them. If they stay silent, the case comes to you." : "Relay sends one reminder, then passes the case to you."];
   if (r.state === "awaiting_confirmation") return ["Waiting for the customer to say yes", "Nothing is changed before that."];
   return [asking[r.workflow] || "Relay is asking for a day and time", "Step in at any time."];
 }

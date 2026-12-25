@@ -23,7 +23,7 @@ class Both:
     """The operator's desk and the customer's page."""
 
     def __init__(self, client, engine, ops_headers, cid):
-        self.client, self.cid, self.ops = client, cid, ops_headers
+        self.client, self.engine, self.cid, self.ops = client, engine, cid, ops_headers
         self.mine = {"Authorization": "Bearer " + chat_key(engine.vault, cid)}
 
     def desk(self, path="", body=None):
@@ -34,7 +34,17 @@ class Both:
         url = f"/api/chat/{self.cid}{path}"
         return self.client.get(url, headers=self.mine) if body is None else self.client.post(url, headers=self.mine, json=body)
 
+    def relay_tried(self, status="ended", ago=timedelta(hours=1)):
+        """A call of Relay's that settled nothing."""
+        at = self.engine.clock.now() - ago
+        with self.engine.sf.begin() as session:
+            tenant = session.get(Conversation, self.cid).tenant_id
+            session.add(Call(id=f"call_{self.cid[:12]}{ago.total_seconds():.0f}", tenant_id=tenant, conversation_id=self.cid, by="desk", status=status,
+                             rang_at=at, answered_at=at if status == "ended" else None, ended_at=at, voiced=False, said_id=0, turns=0, silent=0, closing=False))
+
     def call(self, agent="Priya"):
+        if not self.desk("").json()["calls"]:
+            self.relay_tried()
         answer = self.desk("/phone", {"agent": agent, "offer": OFFER})
         assert answer.status_code == 200, answer.text
         return answer.json()["case"]
@@ -70,6 +80,7 @@ def one(sf, cid) -> Call:
 
 def test_the_operator_calls_and_the_two_devices_find_each_other(both, sf):
     case = both()
+    case.relay_tried()
     assert case.desk("").json()["can_phone"]
     seen = case.call()
     assert seen["call"] == "ringing" and seen["call_by"] == "person" and seen["human_takeover"]
@@ -201,6 +212,77 @@ def test_the_line_is_only_for_this_call(both, engine):
     assert case.page(f"/call/{ring}/line").status_code == 409
     engine.calls.ring(other.cid, "desk")  # Relay's own call has no line to a person
     assert other.page(f"/call/{other.shown['id']}/line").status_code == 409
+
+
+# -- Relay calls first, a person last ------------------------------------------------
+def ways(case) -> tuple[bool, bool]:
+    seen = case.desk("").json()
+    return seen["can_call"], seen["can_phone"]
+
+
+def test_a_person_calls_only_after_relay(both):
+    case = both()
+    assert ways(case) == (True, False)
+    refused = case.desk("/phone", {"agent": "Priya", "offer": OFFER})
+    assert refused.status_code == 409 and refused.json()["detail"].startswith("Relay calls first.")
+    assert not case.desk("").json()["human_takeover"], "a refused call takes nothing away from Relay"
+
+
+@pytest.mark.parametrize("status", ["ended", "missed", "declined"])
+def test_a_call_that_settled_nothing_opens_the_way_for_a_person(both, status):
+    case = both()
+    case.relay_tried(status)
+    assert ways(case) == (True, True)
+
+
+def test_a_call_that_the_customer_answered_in_writing_was_no_attempt(both):
+    case = both()
+    case.relay_tried("cancelled")
+    assert ways(case) == (True, False)
+
+
+def test_relay_goes_first_again_the_next_day(both):
+    case = both()
+    case.relay_tried(ago=timedelta(hours=25))
+    assert ways(case) == (True, False)
+
+
+@pytest.mark.parametrize("text", ["I want to talk to a person", "This is the worst service, I want to complain"])
+def test_a_customer_who_wants_a_person_gets_one(both, text):
+    case = both()
+    case.page("", {"text": text, "ref": "typed-0001"})
+    assert ways(case) == (True, True)
+
+
+def test_a_person_calls_where_relay_may_not(both, engine):
+    case = both()
+    engine.handle_customer_message(case.cid, "म भोलि घरमा छैन, पर्सि पठाउनुहोस्")  # Nepali
+    assert ways(case) == (False, True)
+
+
+def test_after_two_calls_by_relay_it_is_a_persons_turn(both, engine, clock):
+    case = both()
+    for _ in range(2):
+        engine.calls.ring(case.cid, "desk")
+        assert case.page(f"/call/{case.shown['id']}/decline", {}).status_code == 204
+        clock.advance(minutes=1)
+    assert ways(case) == (False, True)
+
+
+def test_after_a_booking_relay_calls_even_when_an_operator_has_the_chat(both, engine):
+    """Whatever the operator wants to ask about a booking, Relay can ask it."""
+    case = both()
+    case.relay_tried()
+    case.page("", {"text": "tomorrow evening", "ref": "typed-0001"})
+    case.page("", {"text": "yes", "ref": "typed-0002"})
+    assert case.desk("").json()["state"] == "resolved"
+    case.desk("/takeover", {"agent": "Priya"})
+    assert ways(case) == (True, False), "the earlier call no longer counts: the delivery is booked"
+    assert case.desk("/call", {"agent": "Priya"}).status_code == 200
+    said = case.page(f"/call/{case.shown['id']}/answer", {}).text
+    assert "evening" in said and '"next":"listen"' in said
+    assert not case.desk("").json()["human_takeover"], "Relay has the chat while they talk"
+    assert case.desk("").json()["state"] == "resolved"
 
 
 # -- the brief ------------------------------------------------------------------

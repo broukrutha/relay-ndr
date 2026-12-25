@@ -2,12 +2,24 @@
 
 Updated 25 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## The AI call always comes first, 25 December
+
+The owner found **Call yourself** as the only call button on a booked delivery, and no quick way to the customer's side.
+
+- **Start AI call** is the call button in every open case, also after a booking and while an operator has the chat. Relay then says what is booked and asks whether anything is left to do. By itself Relay still never calls about a booking.
+- **Call manually** appears only when a call of Relay's within the last day settled nothing, when the customer wants a person or complains, or when Relay may not call. The server holds to this, not only the page: before that it answers "Relay calls first."
+- **Every call in the demo brings the customer's side to the front**, also when that chat is open in another tab of the browser. While it rings, **Switch to the customer** is the first button of the case. The customer's window says whose side it is and has **Back to the desk**. A chat that is open on a phone rings on the phone.
+- **Two faults found on the way.** After a change to online payment, Relay said hello in a call and then waited: it now asks for the day. The English line below a first message in another language kept the courier's reason in that language: it is now English throughout. About a parcel that goes back to the seller, Relay does not call.
+- **The desk at laptop width:** the buttons of a case stay in one row, the empty message box has no scroll arrows, and **Ask Relay** stands in the header, where it covers nothing.
+
+Checked: **5,960** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser against a local server with stand-in speech: the new call flow 24 / 24 in windows with Windows-style scroll bars, which window is really in front 6 / 6 as a window and 6 / 6 as a tab, an operator's call 29 / 29 and 19 / 19 with real sound between two browsers, calls by Relay in the older checks without a failure, desk buttons 37 / 37 and 40 / 40 on a phone, the guide 18 / 18, page widths 32 / 32, no contrast or naming faults.
+
 ## Email is on, and Ola refuses its key, 25 December
 
 The owner added a mailbox and an Ola key to the live site. Checked there at 19:20 UTC:
 
 - **Email works.** Relay signed in to Gmail, and Gmail accepted a code mail for an address that cannot exist (`.invalid`), so nobody received it. **Not shown yet:** a code that arrives in a real mailbox, and an answer read back from it.
-- **Ola answers 401 to the key**, for four public places in Bengaluru, Delhi, Hyderabad and Chennai. OpenStreetMap filled in all four, in about 3 s each. No address from the real Ola Maps has been seen.
+- **Ola answers 401 to the key**, for four public places in Bengaluru, Delhi, Hyderabad and Chennai. OpenStreetMap filled in all four, in about 3 s each. No address from the real Ola Maps has been seen. The owner then took the key out: since 19:31 UTC `/healthz` says `"map":"osm"`.
 
 ## Ola Maps as a second map, 25 December
 
@@ -108,7 +120,7 @@ Checked against a local server: **5,836** tests passed and 1 skipped (the privat
 
 - **Relay's call takes the place of the one reminder** whenever a device of the customer can ring: the chat is on screen, or notifications are on. If not, the message goes out at once. A brand can choose the message in every case. A customer is never called and reminded as well: a ring that was sent to their phone as a notification counts, even if nobody opened it.
 - **What Relay's call did not settle goes to a person with a brief.** Above the buttons stands when Relay called and how it ended, the customer's last words, and what is still open: a day, an address, or only the yes. It is built from the record, not by a model.
-- **Call yourself.** The operator's browser and the customer's connect directly and both hear each other. The customer's phone shows "Priya, Delivery team" and says that a person is calling and that nothing is recorded. The operator reads the chat and makes the change while talking.
+- **Call yourself** (now **Call manually**). The operator's browser and the customer's connect directly and both hear each other. The customer's phone shows "Priya, Delivery team" and says that a person is calling and that nothing is recorded. The operator reads the chat and makes the change while talking.
 - **The same rules protect the customer.** No ring after STOP, before 9 am or after 9 pm, while another call runs, or more than five times a day. STOP during the call ends it at once.
 - **When it cannot work, both sides are told**: microphone refused, app closed, nobody answers, or two networks that cannot reach each other.
 - **More everyday words reach the translation.** On the live site "The courier వాడు spoke కోపంగా a lot" kept two ordinary Telugu words, because only words on Relay's lists may go to a model. About 2,200 words about people, feelings and occasions were added, checked against 5,000 public Indian names.
@@ -596,7 +608,7 @@ Either way Relay stops messaging at once, cancels unsent writes and waits for th
 8. **Quiet hours cover timer reminders only.** The evaluator's empty message (silence) still gets its reminder at once, so the evaluator contract does not change.
 9. **Serverless cold starts.** The first request after an idle period connects to Neon and checks the migration head. It can take a few seconds. Migrations run once under an advisory lock.
 10. **A booked delivery cannot be moved from Relay.** The TMS has no way to cancel or change a re-attempt, and a second one sends the courier twice. When a customer asks for another time after booking, the case goes to the desk with the reason, and the operator changes it in the TMS.
-11. **Operators read the customer's own language.** Ready replies cover common questions, but customer messages are not translated on the desk.
+11. **Translations on the desk come from a model.** The English line under a customer's message, and the operator's English sent in the customer's language, were not reviewed by native speakers. Without a model key the desk shows the customer's own words only.
 12. **Notifications depend on others.** Phone notifications go through the browser maker's push service and email through the configured account. Relay retries four times and records a failure on the case. Gmail limits a normal account to about 500 emails a day. A growing brand needs a mail provider and its own sender domain.
 
 ## Next actions

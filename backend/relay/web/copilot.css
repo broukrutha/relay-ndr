@@ -1,18 +1,15 @@
+/* In the header, where it covers nothing. On a phone it floats over the list of cases. */
 #askRelay {
-  position: fixed; bottom: max(18px, env(safe-area-inset-bottom)); right: 18px; z-index: 4;
-  display: flex; align-items: center; gap: 8px; min-height: 50px;
-  border: 0; border-radius: 12px; padding: 0 20px 0 16px;
-  background: var(--brand-deep); color: #fff; font-weight: 600; cursor: pointer;
-  box-shadow: 0 14px 30px -12px rgb(33 28 16 / 0.5);
+  border-color: transparent; background: var(--brand-deep); color: #fff; font-weight: 600;
   transition: background-color .2s, scale .3s var(--settle);
 }
+body:has(#main[hidden]) #askRelay { display: none; }
 @media (hover: hover) {
   #askRelay:hover { background: var(--brand); }
 }
 #askRelay:active { scale: .97; }
 #askRelay .icon { color: var(--gold); }
 #askInline { display: none; }
-#activity { padding-bottom: 82px; }
 #copilot {
   margin: auto 16px 16px auto; padding: 0; border-radius: 18px;
   width: min(424px, 100vw - 32px); height: min(634px, 100dvh - 32px);
@@ -48,14 +45,12 @@
 #copilot .coNote { font-size: 12px; text-align: center; padding: 0 16px 13px; }
 #coLog .coTile { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--paper); border: 1px solid var(--line); color: var(--ink); font-size: 15px; }
 .coTile .icon { flex: none; color: var(--ink-soft); transform: rotate(-90deg); }
-@media (max-width: 1080px) {
-  #askInline { display: inline-flex; }
-  #main.reading #askRelay { display: none; }
-}
-@media (min-width: 721px) and (max-width: 1080px) {
-  #main:has(#controls:not([hidden])) #askRelay { display: none; }
-}
 @media (max-width: 720px) {
+  #askInline { display: inline-flex; }
+  #askRelay {
+    position: fixed; bottom: max(18px, env(safe-area-inset-bottom)); right: 18px; z-index: 4;
+    min-height: 50px; border-radius: 12px; padding: 0 20px 0 16px; box-shadow: 0 14px 30px -12px rgb(33 28 16 / 0.5);
+  }
   #main:not(.reading) { padding-bottom: 74px; }
   #copilot { margin: auto 6px max(6px, env(safe-area-inset-bottom)); width: calc(100vw - 12px); max-width: none; }
 }

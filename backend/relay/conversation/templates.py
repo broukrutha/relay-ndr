@@ -667,15 +667,13 @@ _REASONS: dict[str, dict[str, str]] = {
 }
 
 
-def remark_reason(reason_code: str | None, courier_remark: str | None, language: str | None) -> str:
-    """Translated reason for an opener, chosen from the courier remark by keyword."""
+def remark_reason(reason_code: str | None, courier_remark: str | None) -> str:
+    """The reason for an opener, chosen from the courier remark by keyword. `render` words it."""
     remark = (courier_remark or "").casefold()
-    key = next(
+    return next(
         (k for code, k, words in _REASON_RULES if code == reason_code and any(w in remark for w in words)),
         _REASON_DEFAULT.get(reason_code or "", "address_other"),
     )
-    added = pack(language)
-    return added.reasons[key] if added else _REASONS[key][_lang(language)]
 
 
 def _lang(language: str | None) -> str:
@@ -760,6 +758,8 @@ def render(key: str, language: str | None, as_of: date | datetime, wording: str 
             values[name] = _comma(lang).join(slot_label(v, lang) for v in value)
         elif name == "open" and isinstance(value, list | tuple):
             values[name] = either(value, lang)
+        elif name == "reason" and isinstance(value, str):
+            values[name] = reasons(lang)[value]
         elif isinstance(value, date):
             values[name] = format_date(value, lang, today)
         else:

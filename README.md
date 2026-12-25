@@ -50,8 +50,8 @@ Everything marked Done runs on the live link. The [evidence page](docs/evidence.
 | G2 Brand settings | Done | Tone, allowed actions, languages and reminder timing under **Brand settings** |
 | Bonus: PIN code check | Done | Before an address is offered back to the customer |
 | Bonus: Tamil and Hindi script | Done | And ten more Indian languages. Not yet reviewed by native speakers |
-| Bonus: outbound voice call | Done, inside the app | Relay rings the customer's open app in place of the reminder, when the customer writes "call me", or when the desk chooses **Let Relay call**. The customer speaks or types, and the same rules apply as in the chat. No phone line is connected |
-| Beyond the brief: a person calls next | Done, inside the app | When Relay's call did not settle it, the desk shows what was said and what is still open, and the operator chooses **Call yourself**: a direct voice call between the two browsers, not recorded |
+| Bonus: outbound voice call | Done, inside the app | Relay rings the customer's open app in place of the reminder, when the customer writes "call me", or when the desk chooses **Start AI call**, also after a booking. The customer speaks or types, and the same rules apply as in the chat. No phone line is connected |
+| Beyond the brief: a person calls last | Done, inside the app | **Call manually** appears only when Relay's call settled nothing, the customer wants a person, or Relay may not call. The server refuses it before that. The desk shows what was said and what is still open. A direct voice call between the two browsers, not recorded |
 | Beyond the brief: how it was booked | Done | For "you booked the wrong time": one press shows what the customer wrote, what they agreed to, what was sent and what the TMS has now, and says where two of them differ |
 | Beyond the brief: each writes in their own language | Done, needs a language model key | The operator writes English and sees the message in the customer's language, and what it says, before it is sent |
 | Beyond the brief: answers by email | Done, not yet tried with a real mailbox | A customer who switched on email updates answers from their own mailbox, and the chat and the desk show it. Your own copy needs two [mail settings](docs/deploy-vercel.md#notifications) |
@@ -73,7 +73,7 @@ Everything marked Done runs on the live link. The [evidence page](docs/evidence.
 2. Choose **Add a test order** for another reason, such as an address problem, cash not ready or a refusal.
 3. Choose **Chat with us** and write as a customer would: `kal nahi, parso shaam ko`. A change agreed in the chat shows on the order page behind it.
 4. Open the **Operations desk** in a second window. Take over, reply, or choose **Reschedule**, and watch the customer's side update.
-5. Choose **Let Relay call** on the desk. The customer's side opens in its own window and rings. Answer and say when you will be at home, in any of the 14 languages. Allow the microphone, or choose **Type instead**. Decline a second one: the desk then offers **Call yourself**, with a short brief above it.
+5. Choose **Start AI call** on the desk. The customer's side comes to the front in its own window and rings. Answer and say when you will be at home, in any of the 14 languages. Allow the microphone, or choose **Type instead**. **Back to the desk** returns. Decline a second call: the desk then offers **Call manually** as well, with a short brief above it.
 6. Choose **Import** on the desk. All 2,000 take about two minutes, because the TMS allows 30 requests a minute. Then choose **View** and contact customers from the list. They are sandbox customers, so nobody gets a message.
 7. Write `STOP` as the customer. Relay sends nothing more.
 
@@ -159,7 +159,7 @@ A booking is only a promise to try again. The desk counts a shipment as rescued 
 | 22 Dec | Fourteen languages, random-conversation testing, desk actions, checks against the live TMS sandbox |
 | 23 Dec | Everyday messages, live updates, notifications, the Sarvam reading. ChatGPT Codex reviewed the brief against the repository and added speech privacy guards, outcome tracking, the no-login demo and the desk Copilot |
 | 24 Dec | The customer app, the current design, playing 32 customers through the evaluator routes, cost per rescued shipment, voice calls in the app, the import of the TMS feed, spelling mistakes, Groq in the customer chat |
-| 25 Dec | The current look of all pages, "call me" and "I got the parcel", addresses in every script, exact location, answers by email, the check of the courier's note, a look at [how other companies do it](docs/market.md), a call that broke on "Hello" (found in the live error log), quicker first answers, a person's call after Relay's, the address from the current location, English replies in the customer's language, the proof of a booking, a guide for visitors with a local start that needs no key, and Ola Maps as an optional second map |
+| 25 Dec | The current look of all pages, "call me" and "I got the parcel", addresses in every script, exact location, answers by email, the check of the courier's note, a look at [how other companies do it](docs/market.md), a call that broke on "Hello" (found in the live error log), quicker first answers, a person's call only after Relay's, the address from the current location, English replies in the customer's language, the proof of a booking, a guide for visitors with a local start that needs no key, and Ola Maps as an optional second map |
 
 **What the AI got wrong, and how it was found**
 

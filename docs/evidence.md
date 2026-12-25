@@ -20,6 +20,16 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
 | Bonus: voice call to people who do not reply | **PASS** | Rings in the customer's open app, not over a phone line. Live with real Sarvam speech: bookings in English and Hindi on 25 December, in Tamil and STOP on 24 December. Broken for customers who began with "Hello" until 25 December, 12:00 UTC. See the next table |
 
+## The AI call always comes first (run on 2026-12-25)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Order of the two calls: AI first, manual only after it, a customer who wants a person, a language Relay may not use, two calls already, the next day, after a booking | `pytest tests/integration/test_person_calls.py tests/integration/test_calls.py` | 34 and 177 passed |
+| The first message's English line | `pytest tests/integration/test_english_lines.py` | 57 passed. The Telugu one was seen to fail before the fix |
+| The flow in the browser, with windows and Windows-style scroll bars | Local server, stand-in speech | 24 / 24 |
+| Which window is in front after each press, and after the desk is loaded again | A plain Chromium without test helpers, which report every tab as visible | 6 / 6 with windows, 6 / 6 with tabs |
+| Other browsers | Safari and Firefox on a computer | **Not run** |
+
 ## Mailbox and Ola key on the live site (run on 2026-12-25)
 
 | Check | Command | Observed |

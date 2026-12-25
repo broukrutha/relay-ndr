@@ -344,7 +344,7 @@ class Engine:
             tone=policy.tone if policy else "friendly",
             brand=brand_name,
             tail=ndr.awb[-4:],
-            reason=templates.remark_reason(ndr.reason_code, ndr.courier_remark, language),
+            reason=templates.remark_reason(ndr.reason_code, ndr.courier_remark),
         )
         if not automated:
             audit.record(

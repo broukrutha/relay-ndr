@@ -21,7 +21,7 @@ from relay.conversation.calls import ASKED_A_DAY, MAX_TURNS, VOICED_FOR_A_DEMO, 
 from relay.conversation.languages import supported
 from relay.core.capability import chat_key
 from relay.core.clock import IST
-from relay.db.models import BrandSetting, Call, Conversation, Event, Message, Notice, UsageRecord
+from relay.db.models import BrandSetting, Call, Conversation, Event, Message, Ndr, Notice, UsageRecord
 from relay.ops.orders import orders
 from relay.simulators.fakesarvam import FakeSarvam
 from relay.simulators.faketms.transport import Fault, FaultRule
@@ -454,9 +454,45 @@ def test_the_desk_cannot_call_too_often(chat, engine, clock):
         engine.calls.ring(phone.cid, "desk")
 
 
-def test_the_desk_does_not_call_about_a_finished_delivery(chat, engine):
+def test_the_desk_does_not_call_about_a_finished_delivery(chat, engine, sf):
+    phone = chat()
+    with sf.begin() as session:
+        session.get(Conversation, phone.cid).state = "closed"
+    with pytest.raises(NoCall, match="no reason"):
+        engine.calls.ring(phone.cid, "desk")
+
+
+def test_relay_never_calls_about_a_booking_by_itself(chat, engine, sf):
+    """An operator may let it: then it says what is booked and asks whether anything is left to do."""
     phone = chat()
     for text in ("tomorrow evening", "yes"):
+        engine.handle_customer_message(phone.cid, text, channel="chat")
+    with sf() as session:
+        now = session.get(Conversation, phone.cid)
+        assert engine.calls.why_not(session, now, session.get(Ndr, now.ndr_pk), "relay") == "finished"
+    engine.calls.ring(phone.cid, "desk")
+    assert phone.answer() == "listen"
+    assert any("evening" in line for line in phone.said) and "anything else" in phone.said[-1].lower(), phone.said
+    phone.say("monday morning please")
+    assert (conv(sf, phone.cid).state, conv(sf, phone.cid).escalation_reason) == ("escalated", "change_after_booking"), "never booked twice"
+
+
+@pytest.mark.parametrize("language", ["en", "te"])
+def test_a_call_after_the_payment_was_changed_asks_for_the_day(chat, engine, sf, language):
+    phone = chat(language=language, payment_mode="COD")
+    for text in ("I want to pay online", "yes"):
+        engine.handle_customer_message(phone.cid, text, channel="chat")
+    engine.calls.ring(phone.cid, "desk")
+    assert phone.answer() == "listen"
+    assert "?" in phone.said[-1], phone.said
+    phone.say("tomorrow evening")
+    phone.say("yes")
+    assert conv(sf, phone.cid).proposal_slot == "evening"
+
+
+def test_nobody_is_called_about_a_parcel_that_goes_back(chat, engine):
+    phone = chat()
+    for text in ("cancel the order, send it back", "yes"):
         engine.handle_customer_message(phone.cid, text, channel="chat")
     with pytest.raises(NoCall, match="no reason"):
         engine.calls.ring(phone.cid, "desk")

@@ -32,6 +32,19 @@ addEventListener("message", ({ source, data }) => {
   } else if (data === "relay:opened" && !live.running && $("nothing").hidden) live.start();
 });
 
+/* The demo desk opened this window for whoever plays both sides. One press goes back to it. */
+function demoDesk() {
+  try {
+    return !inside && window.opener?.name.startsWith("relay-desk-") && !window.opener.closed && window.opener.name;
+  } catch {
+    return ""; // that tab is on another site by now
+  }
+}
+$("toDesk").onclick = () => demoDesk() && window.open("", demoDesk())?.focus();
+/* The desk asks which chats are open in this browser. A call rings aloud in one of them only. */
+pages?.addEventListener("message", ({ data }) => (data.who ? chat && pages.postMessage({ here: cid }) : data.rings && dialer.hush(data.rings)));
+addEventListener("pagehide", () => pages?.postMessage({ left: cid }));
+
 /* ---- The page is written in the language of the conversation ---- */
 let written = "en";
 function write(code) {
@@ -114,6 +127,8 @@ function header() {
   if (!document.hidden) document.title = $("title").textContent;
   $("avatar").textContent = (brand || "R").trim().charAt(0).toUpperCase();
   $("practice").hidden = !chat.practice;
+  $("fromDesk").hidden = !chat.practice || !demoDesk();
+  if (!before) pages?.postMessage({ here: cid });
   const team = chat.agent;
   const now = chat.opted_out
     ? "closed"
