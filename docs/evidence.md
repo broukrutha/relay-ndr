@@ -33,8 +33,20 @@ Colours, type, spacing and motion changed. Page texts and server code did not, a
 | Every desk button | Chromium | **37 / 37**, on a phone **40 / 40** |
 | Calls, two chats, late and finished orders, alerts, no answer, Copilot | Chromium, speech was a stand-in | **63 / 63**, 28 / 28, 36 / 36, 15 / 15, 15 / 15, 6 / 6, 11 / 11 |
 | The chat inside a page on another address | Chromium, phone and computer | **8 / 8**: it opens, answers and closes |
-| Work per frame | Chromium metrics, phone and computer size: scrolling, opening an order, going back, choosing a time, opening the chat | At most 2.0 ms of main-thread work per frame, 8.3 ms available at 120 frames per second. One frame is late (29 to 34 ms) when an order opens. **Not measured on a real 120 Hz screen** |
+| Work per frame | Chromium metrics, phone and computer size: scrolling, opening an order, going back, choosing a time, opening the chat | At most 2.7 ms of main-thread work per frame, on the live site 2.4 ms. 8.3 ms are available at 120 frames per second. One frame is late (29 to 35 ms) when an order opens. **Not measured on a real 120 Hz screen** |
 | Font for Latin letters | File size | 25 KB, it was 48 KB |
+
+On https://relay-ndr.vercel.app at commit `624a898`, 25 December, 10:11 to 10:20 UTC, with new browsers and new TMS sandbox accounts:
+
+| Check | Observed |
+| --- | --- |
+| Customers through the evaluator routes, result read from the TMS | **32 / 32**, slowest reply 2.2 s |
+| Typed messages, short forms and spelling mistakes in many languages | **44 / 44**, median 0.4 s, slowest 2.5 s, none without an answer |
+| Desk buttons, on a computer and a phone | **37 / 37** and **40 / 40** |
+| "Call me", real speech | **13 / 13** |
+| Two windows, Copilot, brand settings | 19 / 19, 11 / 11, 6 / 6 |
+| Contrast, names and roles on twelve pages | **No violations** |
+| Errors on the server in that hour | None |
 
 The first run of the suite had one failure in 4,693. That test sorted changes by time while its clock stood still, so their order was left to the database. Its clock moves now.
 

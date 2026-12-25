@@ -13,7 +13,9 @@ The pages worked but looked dull: cold grey, everything in boxes of the same siz
 - **Calmer motion.** A page comes in part by part, photos fade in, buttons give a little when pressed. What moves is position, size and opacity, and the colour of a button. It all stops for people who ask their device for less motion.
 - The chat, the call, the desk, the Copilot and the emails share the look.
 
-Checked on this branch, against a local server: **4,693** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser: no contrast or naming faults on twelve pages, nothing wider than the screen at eight widths from 320 to 1920 px, the chat page in 14 languages 92 / 92, desk buttons 37 / 37 and 40 / 40 on a phone, calls 63 / 63, two chats 28 / 28, late orders 36 / 36, finished cases 15 / 15, alerts 15 / 15, no answer 6 / 6, Copilot 11 / 11. A frame needs at most 2.0 ms of work, and 120 frames per second allow 8.3 ms. That was measured in a container, **not on a 120 Hz phone**.
+Checked on this branch, against a local server: **4,693** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser: no contrast or naming faults on twelve pages, nothing wider than the screen at eight widths from 320 to 1920 px, the chat page in 14 languages 92 / 92, desk buttons 37 / 37 and 40 / 40 on a phone, calls 63 / 63, two chats 28 / 28, late orders 36 / 36, finished cases 15 / 15, alerts 15 / 15, no answer 6 / 6, Copilot 11 / 11. A frame needs at most 2.7 ms of work, and 120 frames per second allow 8.3 ms. That was measured in a container, **not on a 120 Hz phone**.
+
+Checked again on the live site after the release: customers 32 / 32, typed messages 44 / 44, desk buttons 37 / 37 and 40 / 40, calls with real speech 13 / 13, two windows 19 / 19, Copilot 11 / 11, brand settings 6 / 6, no contrast or naming faults, no server errors. The pictures in the README come from the live site.
 
 ## "Call me", and "I got the parcel", 25 December
 
