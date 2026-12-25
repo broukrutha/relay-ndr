@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>How to try it · Dellivery</title>
+    <meta name="description" content="Every part of the delivery help and of the operations desk, step by step. No sign-in and no key." />
+    <meta name="theme-color" content="#f1ebdf" />
+    <link rel="icon" href="/assets/icon-192.png?v={{version}}" />
+    <link rel="preload" href="/assets/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/assets/fonts.css?v={{version}}" />
+    <link rel="stylesheet" href="/assets/base.css?v={{version}}" />
+    <link rel="stylesheet" href="/assets/guide.css?v={{version}}" />
+  </head>
+  <body>
+    {{icons}}
+    <header>
+      <a class="brand" href="/">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11a6 6 0 0 1 0 12H5m4-4-4 4 4 4" fill="none" stroke="currentColor" stroke-width="2.6" /></svg>
+        Dellivery
+      </a>
+    </header>
+    <main>
+      <h1>How to try it</h1>
+      <p class="lead">There is no sign-in and no key to enter. Your browser has a demo account of its own, with test shipments only. Nobody receives a real message or call.</p>
+      <div class="open">
+        <a class="button primary" href="/" target="_blank">Open the customer app</a>
+        <a class="button" href="/desk" target="_blank">Open the operations desk</a>
+      </div>
+      <p>Keep the two windows side by side. What you do in one shows in the other.</p>
+
+      <section>
+        <h2>As the customer</h2>
+        <ol>
+          <li>
+            <h3>Choose a new time</h3>
+            <p>Open the order at the top, pick a day and a time, and confirm.</p>
+            <p class="see">The order shows the new time once the courier's system has it.</p>
+          </li>
+          <li>
+            <h3>Say it in your own words</h3>
+            <p>Choose <b>Add a test order</b>, open it and choose <b>Chat with us</b>. Write <q lang="hi-Latn">kal nahi, parso shaam ko</q>, <q lang="te-Latn">repu madhyanam</q>, or a sentence of your own in any of 14 languages.</p>
+            <p class="see">Relay reads the change back. It books only after you agree.</p>
+          </li>
+          <li>
+            <h3>Correct an address</h3>
+            <p>Add a test order with <b>The address was incomplete</b>. On the order choose <b>Change the address</b>, then <b>Use my current location</b>, or tell Relay the address in the chat.</p>
+            <p class="see">Relay checks the PIN code, and asks for what is missing.</p>
+          </li>
+          <li>
+            <h3>Stop the messages</h3>
+            <p>Write <q>STOP</q> in one of the chats.</p>
+            <p class="see">Relay sends nothing more to that customer.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section>
+        <h2>As the operations team</h2>
+        <ol start="5">
+          <li>
+            <h3>Bring in the failed deliveries</h3>
+            <p>On the desk choose <b>Import</b>. The TMS allows 30 requests a minute, so all 2,000 take a minute or two. Then choose <b>View</b> and contact the customers on the list.</p>
+            <p class="see">Each customer gets a first message in their language, about their own delivery problem.</p>
+          </li>
+          <li>
+            <h3>Let Relay call</h3>
+            <p>Open one of these cases and choose <b>Let Relay call</b>. The customer's side rings. Answer and talk, or choose <b>Type instead</b>. Calls ring from 9:00 to 21:00, India time.</p>
+            <p class="see">A call follows the same rules as the chat. If you decline it, the desk offers <b>Call yourself</b>, with a short brief.</p>
+          </li>
+          <li>
+            <h3>Step in as a person</h3>
+            <p>Open a case in another language, choose <b>Take over</b> and write in English.</p>
+            <p class="see">You see the message in their language, and what it says, before it is sent. Relay stays silent until you choose <b>Hand back to Relay</b>.</p>
+          </li>
+          <li>
+            <h3>Check a booking</h3>
+            <p>Open a case from step 1 or 2 under <b>Done</b> and choose <b>How it was booked</b> in the shipment record.</p>
+            <p class="see">What the customer wrote, what they agreed to, what was sent, and what the TMS has now.</p>
+          </li>
+          <li>
+            <h3>Ask about your cases</h3>
+            <p>Choose <b>Ask Relay</b> and write <q>Which cases need a person?</q>, or ask about one shipment while it is open.</p>
+            <p class="see">The answer comes from the cases on your desk. Asking never changes a shipment.</p>
+          </li>
+          <li>
+            <h3>See the figures and the rules</h3>
+            <p>Open <b>Pilot targets</b> for the return rate and the cost per rescued shipment, and <b>Brand settings</b> for tone, languages and what Relay may do.</p>
+            <p class="see">A change of the settings applies from the next message.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="api"{{evaluation}}>
+        <h2>The evaluation API</h2>
+        <p>This is only for somebody who tests <code>/api/eval</code> with a TMS sandbox key of their own. Those chats belong to that key, so the demo desk does not show them. <a href="/desk?account">Open them on the desk</a> with the same key.</p>
+      </section>
+    </main>
+  </body>
+</html>

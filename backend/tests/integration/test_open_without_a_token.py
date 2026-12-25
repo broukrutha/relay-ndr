@@ -34,6 +34,13 @@ def test_the_app_and_the_desk_open_without_a_sign_in(local):
     assert local.get("/api/preview/metrics", headers=demo).status_code != 401
 
 
+@pytest.mark.parametrize("address", ["/ops", "/ops?staff=1"])
+def test_the_staff_address_leads_to_the_open_desk_where_no_staff_desk_is_set_up(local, address, monkeypatch):
+    assert local.get(address, follow_redirects=False).headers["location"] == "/desk"
+    monkeypatch.setenv("OPS_TOKEN", "a-staff-token")
+    assert 'data-practice="false"' in TestClient(api.create_demo()).get(address, follow_redirects=False).text
+
+
 def test_the_evaluator_routes_are_on(local):
     assert local.post("/api/eval/conversations", json={}).status_code == 422  # there, and asking for its two fields
 

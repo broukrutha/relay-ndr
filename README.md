@@ -64,7 +64,7 @@ Everything marked Done runs on the live link. The [evidence page](docs/evidence.
 | --- | --- |
 | [Customer app](https://relay-ndr.vercel.app/) | Nothing. Your browser gets its own demo account |
 | [Operations desk](https://relay-ndr.vercel.app/desk) | Nothing. It shows the shipments of the same browser |
-| `POST /api/eval/*` | Your own TMS sandbox key, in the request body |
+| `POST /api/eval/*` | The TMS sandbox key that the evaluation itself uses, in the request body |
 | Optional: the desk for those evaluator chats | **Open your TMS account** on the desk, with the same key. The chats appear there live, with their timeline and figures |
 
 ### Try it in three minutes
@@ -81,15 +81,13 @@ Use fictional details only. The [runbook](docs/runbook.md) has a full demo scrip
 
 ## Setup
 
-You need Docker with Compose v2. The local stack brings PostgreSQL and a simulated TMS, so no account or key is needed.
+You need Docker with Compose 2.24 or newer. The stack brings PostgreSQL and a simulated TMS. **There is no account, key or token to fill in.**
 
 ```sh
-cp .env.example .env
-# In .env, replace the placeholders of RELAY_SECRET_KEY and OPS_TOKEN with two long random values.
 docker compose up --build
 ```
 
-Open http://localhost:8000/ops and enter your `OPS_TOKEN`. [docs/local-demo.md](docs/local-demo.md) goes on from there, with the test suite.
+Open the [customer app](http://localhost:8000/) and the [operations desk](http://localhost:8000/desk). [docs/local-demo.md](docs/local-demo.md) goes on from there, with the test suite.
 
 Every setting is explained in [.env.example](.env.example). For a public deployment see [docs/deploy-vercel.md](docs/deploy-vercel.md).
 
@@ -97,7 +95,7 @@ Every setting is explained in [.env.example](.env.example). For a public deploym
 | --- | --- | --- |
 | `RELAY_SECRET_KEY` | Yes | Encrypts TMS keys and customer details in the database |
 | `DATABASE_URL` | Yes | PostgreSQL. Compose and the Neon integration fill it in |
-| `OPS_TOKEN` | For staff | Sign-in for the staff desk |
+| `OPS_TOKEN` | No | Only for a company's own staff desk. The demo desk needs no sign-in |
 | `ENABLE_EVAL_ENDPOINTS` | For evaluation | `true` opens the two routes below. Off by default |
 | `MODEL_MODE=ai`, `GROQ_API_KEY`, `SARVAM_API_KEY` | No | A language model helps with messages the rules cannot read. With both keys, Sarvam stands in for Groq |
 
