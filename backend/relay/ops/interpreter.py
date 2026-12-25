@@ -13,7 +13,7 @@ not shown.
 
 The other way round, `for_the_customer` puts an operator's English into the
 customer's language. It is hidden the same way, and the other model, which sees
-only the translation says in English what it means, so an operator who cannot
+only the translation, says in English what it means, so an operator who cannot
 read it knows what the customer will read. Nothing is sent before they press Send.
 """
 
