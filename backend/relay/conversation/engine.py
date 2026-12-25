@@ -31,7 +31,7 @@ from relay.conversation.nlu import Parsed, parse
 from relay.conversation.opening import checked
 from relay.conversation.policy import SLOTS, check_booking, eligible_dates, has_passed, open_slots
 from relay.conversation.scripts import normalise
-from relay.core import audit
+from relay.core import audit, place
 from relay.core.clock import IST, Clock, ist_now
 from relay.core.config import Settings
 from relay.core.crypto import Vault
@@ -89,7 +89,7 @@ OPENS = frozenset(
     "confirm_prepaid confirm_rto confirm_rto_booked handoff change_after_booking with_team with_team_again with_team_day already_booked was_booked "
     "anything_else".split()
 )
-OPENS_ITSELF = ("hello", "about", "welcome", "soon", "courier_known")  # leads that need no other opening
+OPENS_ITSELF = ("hello", "about", "welcome", "soon", "courier_known", "got_place", "no_links")  # leads that need no other opening
 SAID_BETTER = ("unclear", "heard", "sorry", "no_problem")  # leads that the model's sentence replaces
 FLOW_INTENT = {"address": "address", "prepaid": "prepaid", "refusal": "rto", "rto": "rto"}  # the request each flow is about
 # What the address, payment and refusal flows ask, repeated after an answer to a question.
@@ -222,7 +222,7 @@ class Engine:
             max_attempts=settings.action_max_attempts,
             worker_id=worker_id,
             on_settled=self.on_action_settled,
-            decrypt_payload=self.vault.decrypt_json,
+            decrypt_payload=lambda sealed: place.as_sent(self.vault.decrypt_json(sealed)),
         )
 
     # ------------------------------------------------------------------
@@ -438,7 +438,8 @@ class Engine:
             # Payment secrets are masked before the text is stored, parsed or
             # shown on the desk; the turn then gets a safety notice only.
             text, payment_data = mask_payment_data(text)
-            parsed = parse(text, ist_now(self.clock), conv.language)
+            spot, rest, unread = place.find(text)
+            parsed = parse(rest, ist_now(self.clock), conv.language)
             message = Message(
                 conversation_id=conv.id,
                 actor="customer",
@@ -514,11 +515,14 @@ class Engine:
                         session, self.clock, kind="language.switched", actor="customer", previous=conv.language, current=parsed.speak, **ctx
                     )
                     conv.language = parsed.speak
-                if heard is None and self._tells_more(parsed, self._kind_said(session, conv, parsed)) and conv.state not in ("booking", "closed") and not self._person_spoke_last(session, conv):
+                if heard is None and not (spot or unread) and self._tells_more(parsed, self._kind_said(session, conv, parsed)) and conv.state not in ("booking", "closed") and not self._person_spoke_last(session, conv):
                     self._let_model_read(session, conv, ndr, text.strip(), aside=not self._nothing_read(parsed))
                 if questions.is_note(parsed.message) or (heard and heard.says == model.SAYS["note_for_delivery_person"]):
                     audit.record(session, self.clock, kind="customer.note", message=message.id, **ctx)
-                key, kwargs, action_id = self._route(session, conv, ndr, parsed, text.strip(), heard)
+                if spot or unread:
+                    key, kwargs, action_id = self._at_the_place(session, conv, ndr, parsed, rest, spot)
+                else:
+                    key, kwargs, action_id = self._route(session, conv, ndr, parsed, text.strip(), heard)
                 # Synchronous replies belong only to this turn. Another
                 # confirmation may settle before this caller reads its response.
                 if key:
@@ -1174,7 +1178,7 @@ class Engine:
 
     @staticmethod
     def _summary(fields: dict[str, Any]) -> str:
-        return ", ".join(fields[k] for k in ("line1", "landmark", "city", "pincode"))
+        return ", ".join(place.as_sent(fields).values())
 
     @staticmethod
     def _new_request(parsed: Parsed) -> bool:
@@ -1259,6 +1263,27 @@ class Engine:
         except (TmsError, TenantKeyExpired, ValueError):
             return "pin_wait", {}, None
         return self._offer_address(session, conv, fields)
+
+    def _at_the_place(self, session, conv, ndr, parsed, text, spot):
+        """A shared position, a DIGIPIN or a map link is part of an address, whatever
+        Relay asked. The address the order has is kept, unless it was the problem."""
+        known = {}
+        if conv.workflow != "address" or conv.state not in ACTIVE_STATES:
+            wish = "change my address"
+            answer = self._route(session, conv, ndr, parse(wish, ist_now(self.clock), "en"), wish, NOTHING_HEARD)
+            if conv.workflow != "address" or conv.state != "collecting":
+                return answer  # a person has the case, or the parcel is on its way back
+            if ndr.reason_code != "ADDRESS_ISSUE" and ndr.pii_enc:
+                kept = self.vault.decrypt_json(ndr.pii_enc).get("address") or {}
+                known = {name: kept[name] for name in ("line1", "landmark", "city", "pincode") if kept.get(name)}
+        if spot:
+            fields = known or (self.vault.decrypt_json(conv.draft["sealed"]) if "sealed" in (conv.draft or {}) else {})
+            conv.draft = {"sealed": self.vault.encrypt_json({**fields, "digipin": spot})}
+            audit.record(session, self.clock, kind="address.place_shared", **self._ctx(conv))
+        key, values, action_id = self._address(session, conv, ndr, parsed, text)
+        if key in FLOW_QUESTIONS["address"]:
+            values = {**values, "lead": [("got_place" if spot else "no_links", {})]}
+        return key, values, action_id
 
     def _address_begun(self, conv: Conversation) -> bool:
         fields = self.vault.decrypt_json(conv.draft["sealed"]) if "sealed" in (conv.draft or {}) else {}

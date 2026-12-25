@@ -320,6 +320,28 @@ textarea {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+.button[aria-pressed="true"] {
+  border-color: var(--brand);
+  background: var(--sand);
+  color: var(--brand-deep);
+}
+/* A place the customer shared: the way to a map, never the numbers. */
+.bubble .spot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+.spot .icon {
+  width: 24px;
+  height: 24px;
+}
+.spot a {
+  display: block;
+  color: inherit;
+  font-weight: 500;
+  text-underline-offset: 3px;
+}
 .mine .bubble {
   border-color: transparent;
   border-radius: 16px;

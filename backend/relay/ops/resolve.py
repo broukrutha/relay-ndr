@@ -24,7 +24,7 @@ from relay.conversation import templates
 from relay.conversation.calls import waits_for_team
 from relay.conversation.engine import CLOSED_BY_DESK, ConversationNotFound, Engine
 from relay.conversation.policy import check_booking, eligible_dates, open_slots
-from relay.core import audit
+from relay.core import audit, place
 from relay.core.clock import Clock, ist_now
 from relay.core.tenants import TenantKeyExpired
 from relay.db.models import Action, BrandSetting, Conversation, Ndr, Tenant
@@ -220,6 +220,8 @@ def _sealed_address(engine: Engine, cid: str, address: dict[str, str] | None) ->
         raise Refused("The PIN code could not be checked just now. Try again.", "pin_wait") from None
     if not isinstance(found, dict) or found.get("valid", True) is not True or found.get("serviceable") is not True:
         raise Invalid("The courier does not deliver to this PIN code.", "pin")
+    if spot := place.find(str((address or {}).get("place") or ""))[0]:
+        fields["digipin"] = spot
     return {"sealed": engine.vault.encrypt_json(fields)}
 
 

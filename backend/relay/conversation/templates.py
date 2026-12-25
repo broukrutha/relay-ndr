@@ -584,6 +584,18 @@ _T: dict[str, dict[str, str]] = {
         "hi": "समझ गए, आपको यह जल्दी चाहिए।",
         "ta": "புரிகிறது, உங்களுக்கு இது சீக்கிரம் வேண்டும்.",
     },
+    "got_place": {
+        "en": "Got your exact location.",
+        "hinglish": "Aapki exact location mil gayi.",
+        "hi": "आपकी सटीक लोकेशन मिल गई।",
+        "ta": "உங்கள் சரியான இருப்பிடம் கிடைத்தது.",
+    },
+    "no_links": {
+        "en": "I can't open map links.",
+        "hinglish": "Main map link nahi khol sakta.",
+        "hi": "मैप लिंक यहाँ नहीं खुलते।",
+        "ta": "மேப் லிங்குகளை இங்கே திறக்க முடியாது.",
+    },
 }
 
 # Courier remarks are free text from the TMS. They are mapped to fixed,

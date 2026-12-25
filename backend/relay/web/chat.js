@@ -202,10 +202,12 @@ function controls() {
   if (stopped) voice.cancel();
   $("composer").hidden = stopped || voice.busy || (calling && !dialer.typing);
   $("mic").hidden = calling || !voice.offered();
-  const offered = stopped || out.of(cid).length ? [] : chat.choices;
-  if (draw($("choices"), offered.map((c) => '<button class="choice" type="button" data-text="' + esc(c.text) + '">' + esc(c.label) + "</button>").join("")))
+  const quiet = stopped || out.of(cid).length;
+  const offered = quiet ? [] : chat.choices;
+  const place = !quiet && !calling && chat.asks_place && canPlace && !chat.messages.some((m) => placeCard(m.text)) ? '<button class="choice" type="button" data-place>' + icon("i-pin") + t("share_place") + "</button>" : "";
+  if (draw($("choices"), place + offered.map((c) => '<button class="choice" type="button" data-text="' + esc(c.text) + '">' + esc(c.label) + "</button>").join("")))
     [...$("choices").children].forEach((el, i) => enter(el, {}, { delay: 80 + i * 40 }));
-  $("choices").hidden = !offered.length;
+  $("choices").hidden = !offered.length && !place;
   const useful = chat.waiting_for_team || chat.human_takeover || ["booked", "confirming"].includes(chat.delivery.state);
   $("nudge").hidden = stopped || calling || guest || !useful || alerts.on || store.getItem("relay.nudge." + cid) === "no" || (!pushWorks && !onIphone);
 }
@@ -224,6 +226,11 @@ $("stream").onclick = (e) => {
   else if (e.target.closest("[data-listen]")) playing ? playing.stop() : listen();
 };
 $("choices").onclick = (e) => {
+  const place = e.target.closest("[data-place]");
+  if (place) {
+    place.disabled = true;
+    return whereIAm().then(send, (problem) => hint(problem.message)).finally(() => (place.disabled = false));
+  }
   const text = e.target.closest("[data-text]")?.dataset.text;
   if (text) send(text);
 };

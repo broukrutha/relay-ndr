@@ -34,7 +34,7 @@ window.Relay ??= (() => {
     root.adoptedStyleSheets = [look];
     dialog = root.appendChild(document.createElement("dialog"));
     frame = dialog.appendChild(document.createElement("iframe"));
-    frame.allow = "microphone; autoplay";
+    frame.allow = "microphone; autoplay; geolocation";
     frame.onload = () => frame.classList.add("ready");
     dialog.addEventListener("cancel", (e) => (e.preventDefault(), close()));
     dialog.addEventListener("click", (e) => e.target === dialog && close()); // beside the chat

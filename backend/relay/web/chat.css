@@ -263,6 +263,12 @@ footer {
     color 0.2s,
     scale 0.3s var(--settle);
 }
+.choice .icon {
+  width: 18px;
+  height: 18px;
+  margin-inline-end: 7px;
+  vertical-align: -3px;
+}
 .choice:active {
   scale: 0.96;
 }
