@@ -702,7 +702,7 @@ addEventListener("pagehide", gone);
 const sides = new Map();
 function customerSide(id) {
   const open = sides.get(id);
-  if (open && !open.closed) return open.focus(), { show() {}, close() {} };
+  if (open && !open.closed) return open.focus(), { show: (url) => open.location.href === url || open.location.replace(url), close() {} };
   const place = ",width=430,height=780,left=" + Math.max(0, screenX + outerWidth - 470) + ",top=" + (screenY + 80);
   const side = window.open("", "relay-" + id, wide.matches ? "popup" + place : "");
   if (!side) return null; // the browser does not allow it

@@ -392,10 +392,10 @@ class Calls:
     def believes(self, text: str, language: str, *, instead: bool) -> bool:
         """Whether to go by words that only came when the service listened for any
         language. `instead`: it also wrote down something in the chat's language."""
-        own_letters = languages.identify(text, language)[0] in (None, language)
-        if not text or (own_letters and agrees(parse(text, ist_now(self.clock), language), "reattempt")):
-            return False  # a noise must never become a yes
-        return self.makes_sense(text, language) or not (own_letters or (instead and len(text.split()) < 3))
+        same = languages.identify(text, language)[0] in (None, language)
+        if not text or ((same or not instead) and agrees(parse(text, ist_now(self.clock), language), "reattempt")):
+            return False  # a noise must never become a yes: Relay asks again
+        return self.makes_sense(text, language) or not (same or (instead and len(text.split()) < 3))
 
     @staticmethod
     def private(conv: Conversation) -> bool:

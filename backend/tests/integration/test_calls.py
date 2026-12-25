@@ -618,12 +618,14 @@ def test_words_the_service_misses_in_one_language_are_listened_to_in_any(chat, s
     assert (conv(sf, phone.cid).language, conv(sf, phone.cid).state) == (language, "awaiting_confirmation")
 
 
-def test_a_noise_is_never_taken_for_a_yes(chat, speech, sf):
+@pytest.mark.parametrize("guess", ["Yes.", "हाँ", "అవును", "ஆமா"])
+def test_a_noise_is_never_taken_for_a_yes(chat, speech, sf, guess):
+    """Nothing was heard in the chat's language, so a bare yes in any other is asked again."""
     phone = chat(language="en")
     phone.dial()
     phone.say("tomorrow evening")
     speech.add_transcript(wav(3.0, 10), "", "en-IN", asked="en-IN")
-    speech.add_transcript(wav(3.0, 10), "Yes.", "en-IN", asked="unknown")
+    speech.add_transcript(wav(3.0, 10), guess, "xx-IN", asked="unknown")
     phone.play(phone.speak(wav(3.0, 10)))
     assert "heard" not in phone.rows[0] and conv(sf, phone.cid).state == "awaiting_confirmation"
 
