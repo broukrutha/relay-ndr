@@ -18,7 +18,7 @@ from relay.api.deps import get_engine, get_session_factory, get_settings
 from relay.conversation.engine import Engine, models_resting
 from relay.core.config import Settings
 from relay.db.models import Event
-from relay.integrations import llm
+from relay.integrations import llm, maps
 
 router = APIRouter(tags=["health"])
 
@@ -64,6 +64,7 @@ def healthz(
         "stop_acknowledgement": settings.stop_acknowledgement,
         "serverless": settings.serverless,
         "email": bool(settings.smtp_user and settings.smtp_password),
+        "map": maps.first(settings),
     }
     try:
         with sf() as session:

@@ -508,8 +508,14 @@ async function fillFromHere(form, url, more) {
   const found = await request(url, { body: { lat, lon, ...more }, timeout: 20000 }).catch(() => ({}));
   form.elements.place.value = at;
   for (const [name, value] of Object.entries(found.address || {})) if (value) form.elements[name].value = value;
+  nameMap(form.querySelector("[data-map]"), found.map);
   askHouse(form, !!found.address);
   return found;
+}
+/* The map that the address came from is named beside it. */
+function nameMap(link, map) {
+  const named = { osm: ["© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"], ola: ["Address from Ola Maps", "https://maps.olakrutrim.com/"] }[map];
+  if (named) [link.textContent, link.href] = named;
 }
 function askHouse(form, apart) {
   const house = form.elements.house.closest("label"), street = form.elements.line1.previousElementSibling;

@@ -14,7 +14,8 @@ from relay.ops.resolve import Refused, delivers_to
 
 def around(engine: Engine, cid: str, lat: float, lon: float, language: str | None = None) -> dict[str, Any]:
     """The exact place, the address the map has for it, and whether the courier
-    serves its PIN code. The address is None when the map does not answer."""
+    serves its PIN code. The address is None when no map answers. `map` says which one
+    did, because it is named beside its answer."""
     with engine.sf() as session:
         conv = session.get(Conversation, cid)
         if conv is None:
@@ -22,6 +23,7 @@ def around(engine: Engine, cid: str, lat: float, lon: float, language: str | Non
         language = language if language in languages.supported() else conv.language
         tenant_id, demo = conv.tenant_id, session.get(Tenant, conv.tenant_id).practice_tag is not None
     address = maps.address_at(engine, tenant_id, lat, lon, demo=demo)
+    asked = address.pop("map") if address else None
     delivers = None
     if address and address["pincode"]:
         try:
@@ -29,6 +31,6 @@ def around(engine: Engine, cid: str, lat: float, lon: float, language: str | Non
         except Refused:  # not six digits, or the TMS is busy: checked again when the address is saved
             pass
     return {
-        "digipin": digipin(lat, lon), "address": address, "delivers": delivers,
+        "digipin": digipin(lat, lon), "address": address, "map": asked, "delivers": delivers,
         "problem": templates.texts(language)["pin"] if delivers is False else None,  # in the customer's language
     }
