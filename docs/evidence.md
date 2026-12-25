@@ -24,7 +24,7 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 
 | Check | Command | Observed |
 | --- | --- | --- |
-| Address, landmark, one place and no mixture, fallback in 15 cases, daily limits, key and position never logged, chat without Ola | `pytest tests/integration/test_ola_maps.py tests/integration/test_where.py` | 55 passed, stand-in answers |
+| Address, landmark, one place and no mixture, fallback in 14 cases, daily limits, key and position never logged, chat without Ola | `pytest tests/integration/test_ola_maps.py tests/integration/test_where.py` | 55 passed, stand-in answers |
 | Order page and chat with both maps, then a refused key | Chromium, laptop and phone, local server, stand-ins for both maps | **7 / 7** and **7 / 7** |
 | The real services with a wrong key | `maps.address_at` for a public place in Bengaluru | Ola: 401. OpenStreetMap: street, city and PIN code. 4.2 s together |
 | An address from the real Ola Maps | Needs a key | **BLOCKED** |
