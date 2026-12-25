@@ -349,8 +349,7 @@ function renderWhy() {
   );
   // Relay calls. The server offers a manual call only where that settled nothing, or cannot.
   const person = d.can_phone && canPhone() && !myCall;
-  const talked = d.calls.filter((c) => c.by !== "person").at(-1)?.status === "ended";
-  const mine = person && !d.desk.recheck && (!d.can_call || talked || ["requested_agent", "complaint"].includes(d.escalation_reason));
+  const mine = person && !d.desk.recheck && (!d.can_call || (d.state === "escalated" && ["requested_agent", "complaint"].includes(d.escalation_reason)));
   const first = d.can_call || mine ? "" : d.desk.actions.includes(suggested[d.shipment.reason_code]) ? suggested[d.shipment.reason_code] : "reattempt";
   const order = [...d.desk.actions].sort((a, b) => (b === first) - (a === first));
   const button = (kind, label, strong) =>

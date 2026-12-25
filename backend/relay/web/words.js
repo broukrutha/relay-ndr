@@ -179,7 +179,8 @@ function standing(r) {
   if (r.state === "resolved") return ["Resolved", ""];
   if (r.state === "closed") return [r.escalation_reason === "closed_by_desk" ? "Marked as done by an operator" : "Closed politely by Relay", ""];
   if (r.state === "booking") return ["Being confirmed with the TMS", "Relay tells the customer as soon as the TMS accepts it."];
-  if (r.state === "opened" && !r.replied) return ["Waiting for the customer's first reply", "Relay sends one reminder, then passes the case to you."];
+  const called = r.calls?.some((c) => c.by === "relay" || c.by === "desk"); // in place of the one reminder
+  if (r.state === "opened" && !r.replied) return ["Waiting for the customer's first reply", called ? "Relay has called them. If they stay silent, the case comes to you." : "Relay sends one reminder, then passes the case to you."];
   if (r.state === "awaiting_confirmation") return ["Waiting for the customer to say yes", "Nothing is changed before that."];
   return [asking[r.workflow] || "Relay is asking for a day and time", "Step in at any time."];
 }

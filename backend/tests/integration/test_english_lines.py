@@ -9,9 +9,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from relay.api.app import create_app
-from relay.db.models import UsageRecord
+from relay.db.models import Message, UsageRecord
 from relay.ops import interpreter
-from tests.support.factories import ADDRESS_LINE, CUSTOMER_NAME, practice_chat
+from tests.support.factories import ADDRESS_LINE, CUSTOMER_NAME, practice_chat, seed_ndr
 from tests.support.models import Models
 
 
@@ -141,3 +141,18 @@ def test_a_name_beside_everyday_words_is_hidden(name):
 @pytest.mark.parametrize("text", ["", "?", "mail me at a@b.in", "my name is Karan", ADDRESS_LINE, "x " * 80])
 def test_what_stays_here(text):
     assert interpreter.veil(text, [CUSTOMER_NAME]) is None
+
+
+@pytest.mark.parametrize("language", ["te", "mr", "ta", "ur"])
+@pytest.mark.parametrize(
+    ("reason", "remark"),
+    [("ADDRESS_ISSUE", "address problem"), ("ADDRESS_ISSUE", "house number missing"), ("COD_NOT_READY", "no cash"), ("CUSTOMER_REFUSED", "refused at the door")],
+)
+def test_the_english_of_the_first_message_is_english_throughout(engine, fake, tenant_key, sf, language, reason, remark):
+    """The courier's reason stands inside that message, and stayed in the customer's language."""
+    item = seed_ndr(fake, tenant_key, language=language, reason=reason, remark=remark)
+    cid, _ = engine.start_conversation(tenant_key, item["awb"], channel="chat")
+    with sf() as session:
+        first = session.scalars(select(Message).where(Message.conversation_id == cid)).first()
+        assert first.english.isascii(), first.english
+        assert not first.text.isascii()
