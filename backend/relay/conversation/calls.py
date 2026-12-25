@@ -533,7 +533,7 @@ class Calls:
                     if call.alive_at <= now - LOST:
                         self._close(session, conv, call, "ended", "lost")
                     continue
-                shown = call.received_at is not None
+                shown = call.received_at is not None or self.engine.alerts.told_of(session, conv, call.rang_at)
                 self._close(session, conv, call, "missed", None if shown else "not_shown")
                 if shown:
                     self._unanswered(session, conv)
