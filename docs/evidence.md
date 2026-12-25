@@ -2,15 +2,15 @@
 
 Status values: **PASS** means executed here and the result was observed. **FAIL** means executed and did not meet the requirement. **BLOCKED** means it needs an external dependency or permission this environment does not have. **UNTESTED** means not built or not run. Offline rows use the fake TMS behind real HTTP semantics and a frozen IST clock. A green offline row says nothing about live behaviour unless a live row says so.
 
-## The brief, item by item (24 December 2026)
+## The brief, item by item (25 December 2026)
 
-"Live" is https://relay-ndr.vercel.app at commit `90840a5`, checked on 24 December, 11:04 to 11:06 UTC, with new browsers and new TMS sandbox accounts. The desk on a phone, the import and opening an account were checked at `ecd8088`, 10:49 to 10:51 UTC. Only the call and its tests changed in between.
+"Live" is https://relay-ndr.vercel.app on 25 December, with new browsers and new TMS sandbox accounts. Customers, languages, location and the desk on a computer were checked at `1eedfd1`, 12:55 to 12:57 UTC. Brand settings, the desk on a phone, two windows and the Copilot were checked at `01aa326`, 12:46 to 12:50 UTC. Only the answer to "one minute" changed in between. The import of the feed was last checked live on 24 December.
 
 | Item | Result | Evidence |
 | --- | --- | --- |
 | M1 Discovery note | **PASS** | [discovery.md](discovery.md), under two pages: users, process, metrics, scope, risks |
 | M2 TMS client | **PASS** | Retries, rate limit, pages and one key per write: `pytest tests/contract tests/integration/test_writeback.py`. Sandbox 13 / 13, one of them with a lost reply. Restarts and crashes in the tests |
-| M3 Conversation agent | **PASS** | Live: 32 customers through the evaluator routes, result read from the TMS, **32 / 32**, slowest reply 2.3 s. An earlier version had 27 / 32: it passed a customer to a person when they named a day after correcting the address. One reminder, then silence: seen live on that version, not repeated in this run |
+| M3 Conversation agent | **PASS** | Live: 32 customers through the evaluator routes, result read from the TMS, **32 / 32**, slowest reply 1.6 s, and **94 / 94** in 14 languages with all five failure reasons. One reminder, then silence: seen live on an earlier version, not repeated in this run |
 | M4 Write-back and timeline | **PASS** | Each of the 32 ended with at most one write of each kind in the TMS. The desk shows every step |
 | M5 Operations console | **PASS** | Live: 37 / 37 buttons, 40 / 40 on a phone, two windows 19 / 19, Copilot 11 / 11, filters, chat view, takeover, figures. "Rescued" stays empty until the TMS reports a final outcome. No sandbox shipment was reported as delivered in these runs |
 | M6 Safety | **PASS** | Live: STOP silent afterwards, no refund promised, nothing written for abuse or an attack on the instructions. Masking: `pytest tests/integration/test_privacy.py tests/integration/test_model_reading.py` |
@@ -18,7 +18,25 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | G2 Brand settings | **PASS** | Live: **6 / 6**. With prepaid switched off it is not offered, and a request for it goes to a person at once. The version before still offered it. Languages, reminder time and quiet hours: `pytest tests/integration/test_brand_settings.py` |
 | Bonus: PIN code check | **PASS** | Checked with the TMS before an address is offered |
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
-| Bonus: voice call to people who do not reply | **PASS** | Rings in the customer's open app, not over a phone line. Live with real Sarvam speech: bookings in English, Hindi and Tamil, and STOP. See the next two tables |
+| Bonus: voice call to people who do not reply | **PASS** | Rings in the customer's open app, not over a phone line. Live with real Sarvam speech: bookings in English and Hindi on 25 December, in Tamil and STOP on 24 December. Broken for customers who began with "Hello" until 25 December, 12:00 UTC. See the next table |
+
+## Picking up a call, and quicker first answers (run on 2026-12-25)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| The error log of the live site | Vercel runtime errors | `KeyError: 'brand'` three times at 11:11 UTC, in a call. None from 12:00 to 12:58 UTC |
+| "Hello" as the first words of a call, 14 languages; every spoken sentence needs only what the written one needs | `pytest tests/integration/test_calls.py -k "hello or spoken_sentence"` | All failed before the fix, pass now |
+| "Yes, tell me", "say that again", "one minute", "call me later" in 14 languages; a repeated offer books nothing; "bye" beside a wish ends no call | `pytest tests/integration/test_calls.py` | Pass, 162 in the file |
+| Three empty answers in a chat bring a person; a customer who asks for a moment keeps the chat | `pytest tests/integration/test_confirmations.py tests/integration/test_whole_chats.py` | Pass. The first full run had three failures here and in the masking of the place name Kothapet, caused by the new words. Fixed before the release |
+| Who speaks which language, and what happens when the faster voice is refused | `pytest tests/unit/test_sarvam_client.py`, against a stand-in | Pass |
+| Time to make one spoken sentence, live, from the metering | 144 sentences before, 18 after, about 50 characters each | Median 1.10 s before, **0.81 s** after; slowest tenth 1.56 s and 1.00 s |
+| The voice in twelve languages, live | One ring each | Twelve of twelve voiced. Whether they sound natural was not judged by a person |
+| Preparing the word lists of all languages, one process | Own script | 5.3 s before, **1.5 s** after, and done right after the start |
+| Small requests on a new process while that happens, one processor | Own script | 3 ms without it, 31 ms at first, **8 ms** after requests were given their turn more often |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **5,683 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
+| Calls in the browser | Chromium, local server, stand-in speech | **63 / 63** |
+
+Live results of the release are in [status.md](status.md#picking-up-a-call-and-quicker-first-answers-25-december).
 
 ## Exact places, answers by email, the courier's note (run on 2026-12-25)
 
@@ -371,7 +389,7 @@ The fuzzer checks, after every random conversation:
 - no card number or phone appears in a reply, an event or a log line;
 - no write is left unresolved once faults stop, and an opt-out in Relay is recorded at the TMS.
 
-The first two rounds ran on the development tree: 600, then 1,300 conversations. They found the defects listed in [the status page](status.md#verification), each fixed with a regression test that fails without the fix. Three more reports were the check itself: a random identifier contained "4111", the start of the synthetic card number. The check now looks for the card number. Two reports came from a scenario in the wrong pool: "my brother ordered it, we want it" may confirm a re-delivery.
+The first two rounds ran on the development tree: 600, then 1,300 conversations. They found the defects listed in [the status page](status.md#earlier-verification), each fixed with a regression test that fails without the fix. Three more reports were the check itself: a random identifier contained "4111", the start of the synthetic card number. The check now looks for the card number. Two reports came from a scenario in the wrong pool: "my brother ordered it, we want it" may confirm a re-delivery.
 
 **What these runs do not show.** No model or paid messaging was used. The 300 samples were used during development, so 300/300 measures agreement on that set. It does not estimate accuracy on unseen conversations, translation quality, deliveries or savings. The fuzzer's phrases come from the acceptance scenarios, so it tests combinations, faults and timing rather than new language.
 
@@ -448,7 +466,7 @@ An earlier full run passed 8 of 9 scenarios. The sandbox injected a 500 on the P
 | | Clean clone | Fresh `git clone` of the pushed branch, new venv, `pip install -e ".[dev]"`, `ruff check .`, `pytest` | PASS on an earlier revision: 480 passed, 1 skipped; no `private/` data in the clone |
 | | Upgrade of the live schema (0004 to 0006) and its rollback keep every row; an older build serves a newer schema | `test_the_production_upgrade_and_its_rollback_keep_every_row`, `test_an_older_build_serves_the_schema_a_newer_build_applied`; the documented downgrade command run on a scratch database | PASS |
 | | Deployment instructions and runbook | `docs/deploy-vercel.md`, `docs/runbook.md`, `docs/local-demo.md` | PASS (written) |
-| | Public Vercel deployment | Anonymous browser, health check, both evaluator POST routes and sandbox shipment GET | PASS on 22 Dec 2026 for `286fa86`. This branch is not deployed until it is merged into `main`. |
+| | Public Vercel deployment | Anonymous browser, health check, both evaluator POST routes and sandbox shipment GET | PASS on 25 Dec 2026 for `1eedfd1` |
 | | Docker image build | `docker compose build` | UNTESTED here (no Docker daemon in this environment) |
 
 ## Historical live evidence (earlier revision, 2026-12-21)

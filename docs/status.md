@@ -2,6 +2,32 @@
 
 Updated 25 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## Picking up a call, and quicker first answers, 25 December
+
+A real call on the live site broke when the customer began with "Hello?". The error log showed it three times between 11:11 and 11:12 UTC: the written greeting was spoken with a sentence that needs the brand's name, and nobody had passed it on. "Hello" failed this way in calls in all 14 languages, and no test had begun a call like that. **Live and fixed since 12:00 UTC** (`9adc08f`).
+
+- **What people say when they pick up is understood** in 14 languages: "yes, tell me", "say that again", "one minute", "I'm driving, call me later". "Say it again" repeats the open question and agrees to nothing. "Call me later" ends the call kindly and leaves the question in the chat.
+- **A bad line is not held against the customer.** In a call these words can be said as often as needed. In a chat, the third "tell me" without an answer brings in a person.
+- **A faster voice** in nine languages, English and Hindi among them: Sarvam `bulbul:v4-flash`. One sentence takes 0.8 s to make instead of 1.1 s in the median. It costs a third less. Malayalam and Odia keep the older voice, which also steps in when the faster one is refused.
+- **No wait on the first message.** On a new server process the first message in each language waited until its word lists were ready, about a second on the live site. Shared words are now prepared once, and every language is ready before anyone writes.
+- **"Check in TMS" on the desk asks up to three times.** Before, one failed answer of the TMS reached the operator as an error.
+
+Checked against a local server: **5,683** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). Calls in the browser 63 / 63, with speech from a stand-in.
+
+**Live since 25 December, 12:55 UTC** (`1eedfd1`):
+
+| On the live site | Before | Now |
+| --- | --- | --- |
+| Five failure reasons in 14 languages, 94 customers, result read from the TMS | 94 / 94 | **94 / 94** |
+| Slowest reply in each of those chats | 1.6 s in the median, 3.6 s at most | **0.8 s** in the median, 3.9 s at most |
+| 44 quick typed messages | 0.43 s in the median, 2.5 s at most | **0.33 s** in the median, 1.1 s at most |
+| "Hello?" typed as the first words of a call, time until it is understood | 1.4 s | **0.4 to 0.6 s** |
+| Spoken answer until Relay's first words | 3.2 to 4.4 s | 2.6 to 3.5 s |
+
+Also live: 32 of 32 graded customers, slowest reply 1.6 s; what people say when they pick up, in a chat, 14 of 14 languages; the voice in twelve languages; spoken bookings in English and Hindi, confirmed by the TMS; location 5 / 5; desk buttons 37 / 37 and 40 / 40 on a phone; two windows 19 / 19; Copilot 11 / 11; brand settings; no runtime errors since 12:00 UTC. The desk on a phone, two windows, the Copilot, the brand settings, the twelve voices and the Hindi booking were checked on the releases of the 40 minutes before.
+
+**Not shown by these checks:** a call with a human voice. The customer's part came from a speech program. Its Telugu "yes" was heard as other words, Relay asked again, and nothing was booked. The new words were not reviewed by native speakers.
+
 ## Exact places, answers by email, and the courier's note, 25 December
 
 Other companies' answers to a failed delivery were compared with Relay ([market.md](market.md)). Playing all five failure reasons in 14 languages on the live site showed what to fix first: **80 of 94** customers ended right. All 14 misses were addresses whose landmark Relay did not read.
@@ -13,6 +39,8 @@ Other companies' answers to a failed delivery were compared with Relay ([market.
 - **"Nobody came."** When a customer contradicts the courier's note, the shipment record says so, the desk counts it, and **Ask Relay** lists these shipments. Relay has no location of the courier, so it does not say who is right.
 
 Checked on this branch, against a local server: **5,624** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). 676 of the new tests are the city names, each checked to be hidden from language models. In the browser: location 12 / 12 and 3 / 3, answers by email 5 / 5, "nobody came" 4 / 4, desk buttons 37 / 37 and 40 / 40 on a phone, calls 63 / 63, the chat page in 14 languages 92 / 92, two chats 28 / 28, late orders 36 / 36, finished cases 15 / 15, alerts 15 / 15, no answer 6 / 6, Copilot 11 / 11, nothing wider than the screen, no contrast or naming faults.
+
+**Live since 25 December, 11:43 UTC** (`f8e854c`). 94 of 94 customers in 14 languages, 32 of 32 graded customers, location 5 / 5 through the routes, 12 / 12 in the chat and 3 / 3 on the order page, calls 13 / 13, two windows 19 / 19, desk buttons 40 / 40 on a phone and 36 / 37 on a computer. The one miss was "Check in TMS" after a failed answer of the TMS, fixed in the release above.
 
 **Not shown by these checks:** email through real Gmail. The tests use their own mail server with encryption and a real mailbox protocol, and the browser runs a stand-in for it. The new wording in 13 languages was not reviewed by native speakers.
 
