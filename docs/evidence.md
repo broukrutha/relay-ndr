@@ -37,6 +37,8 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | The real map through Relay: public places in Bengaluru, Hyderabad, Chennai and Delhi | Own script, local server, OpenStreetMap | **4 / 4** with the right city and a PIN code, in 1.7 to 2.2 s. A second request for the same place 0.06 s. London is refused |
 | The map alone: seven public places | Own script, OpenStreetMap | Street and city right in 7 of 7, the PIN code wrong in 2 of 7 |
 | Time until the desk shows that the customer has opened the chat, 300 ms per request | Chromium, local server | Telugu **26.8 s** before the fix, **1.8 s** after. English 1.5 s in both |
+| The same on the live site, release `54f0869` | Own script and Chromium, live site | **4 / 4** in 2.1 to 2.6 s. The desk shows the customer after 1.9 s (Telugu), 1.6 s (Hindi) and 1.2 s (English) |
+| Evaluator routes and all languages, release `54f0869` | Own scripts, live site, new sandbox accounts | **32 / 32** and **94 / 94** |
 
 ## Relay calls first, then a person (run on 2026-12-25)
 

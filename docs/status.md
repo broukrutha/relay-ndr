@@ -28,6 +28,8 @@ The courier could not find the house, and typing a full address on a phone is sl
 
 Checked against a local server: **5,836** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser: filling in, correcting and confirming in the chat, on the order page and on the desk 22 / 22, 12 / 12 and 3 / 3, a customer seen at once 5 / 5, a person's call 29 / 29 and 19 / 19, calls by Relay 63 / 63 with stand-in speech, desk buttons 37 / 37 and 40 / 40 on a phone, the chat page in 14 languages 92 / 92, two chats 28 / 28, late orders 36 / 36, finished cases 15 / 15, alerts 15 / 15, no answer 6 / 6, nothing wider than the screen, no contrast or naming faults.
 
+**Live since 25 December, 17:34 UTC** (`54f0869`): four public places in Bengaluru, Hyderabad, Chennai and Delhi **4 / 4** in 2.1 to 2.6 s, a repeated place in 0.5 s, London refused. For three of them Dellivery's PIN list says that it does not deliver, and the form says so. The desk shows a customer who opens the chat after 1.9 s in Telugu, 1.6 s in Hindi and 1.2 s in English. The evaluator routes **32 / 32** and all languages **94 / 94** on the same release.
+
 **Not shown by these checks:** a phone in a real street. The positions were given to the browser. Indoors a phone can be tens of metres off, which is why the customer sees and confirms the address.
 
 ## Relay calls first, then a person, 25 December
