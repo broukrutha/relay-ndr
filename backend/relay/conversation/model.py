@@ -157,10 +157,15 @@ def private_words(values: Iterable[str]) -> set[str]:
     return {part for value in values for part in WORD.findall(canonical(str(value)).casefold()) if len(part) > 2}
 
 
+def names_something(word: str, known: set[str]) -> bool:
+    """It can be the name of a person or a place."""
+    return word in known or word in ALSO_NAMES or bool(_PLACE.match(word))
+
+
 def listed(word: str, known: set[str]) -> str | None:
     """The word, correctly spelt, when it stands on Relay's lists and is nobody's name and no place."""
     plain = respell(word)
-    return plain if word not in known and word not in ALSO_NAMES and not _PLACE.match(word) and ordinary(plain) else None
+    return plain if not names_something(word, known) and ordinary(plain) else None
 
 
 def shareable(text: str, private: Iterable[str] = ()) -> str | None:

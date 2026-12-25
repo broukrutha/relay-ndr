@@ -93,10 +93,11 @@ def chat(client, engine, fake, tenant_key):
 
 
 @pytest.fixture
-def calls_first(sf):
-    """The brand follows up by call."""
+def calls_first(engine, sf, monkeypatch):
+    """The brand follows up by call, and the customer has a device that can ring."""
 
     def build(**settings):
+        monkeypatch.setattr(engine.alerts, "can_ring", lambda *_: True)
         with sf.begin() as session:
             tenant = session.scalars(select(Conversation.tenant_id)).first()
             now = datetime(2027, 1, 8, 10, 30, tzinfo=IST)

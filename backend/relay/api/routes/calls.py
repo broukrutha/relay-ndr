@@ -23,6 +23,7 @@ import threading
 from collections import OrderedDict
 from collections.abc import Callable, Iterator
 from concurrent.futures import Future, ThreadPoolExecutor
+from functools import partial
 from math import ceil
 from typing import Any
 
@@ -34,7 +35,7 @@ from pydantic import ValidationError
 from relay.api.deps import get_engine
 from relay.api.routes.calling_agent import read_audio, sarvam, sarvam_enabled
 from relay.api.routes.chat import require_chat
-from relay.api.schemas import CallTurn
+from relay.api.schemas import CallTurn, PickedUp, PutDown
 from relay.conversation import spoken
 from relay.conversation.calls import NoCall, Said, view
 from relay.conversation.engine import Engine
@@ -266,14 +267,31 @@ def more(cid: str, call_id: str, engine: Engine = Depends(get_engine)) -> Stream
     return _Line(engine, cid, call_id).respond(lambda: engine.calls.more(cid, call_id))
 
 
+@router.get("/{call_id}/line")
+def reach(cid: str, call_id: str, engine: Engine = Depends(get_engine)) -> dict[str, Any]:
+    """An operator rings: how this device can reach theirs."""
+    try:
+        return {"offer": engine.calls.reach(cid, call_id), "ice": engine.settings.ice_servers}
+    except NoCall as problem:
+        raise _refuse(problem) from None
+
+
+@router.post("/{call_id}/line", status_code=204)
+def picked_up(cid: str, call_id: str, body: PickedUp, engine: Engine = Depends(get_engine)) -> None:
+    try:
+        engine.calls.picked_up(cid, call_id, body.answer)
+    except NoCall as problem:
+        raise _refuse(problem) from None
+
+
 @router.post("/{call_id}/{step}", status_code=204)
-def note(cid: str, call_id: str, step: str, engine: Engine = Depends(get_engine)) -> None:
+def note(cid: str, call_id: str, step: str, body: PutDown | None = None, engine: Engine = Depends(get_engine)) -> None:
     """The page shows the ring (received), is still open (alive), or the customer hung up."""
     steps = {
         "received": engine.calls.received,
         "alive": engine.calls.alive,
         "decline": engine.calls.decline,
-        "end": engine.calls.hang_up,
+        "end": partial(engine.calls.hang_up, lost=body is not None and body.lost),
     }
     if step not in steps:
         raise HTTPException(404)

@@ -2,6 +2,19 @@
 
 Updated 25 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## Relay calls first, then a person, 25 December
+
+- **Relay's call takes the place of the one reminder** whenever a device of the customer can ring: the chat is on screen, or notifications are on. If not, the message goes out at once. A brand can choose the message in every case. A customer is never called and reminded as well: a ring that was sent to their phone as a notification counts, even if nobody opened it.
+- **What Relay's call did not settle goes to a person with a brief.** Above the buttons stands when Relay called and how it ended, the customer's last words, and what is still open: a day, an address, or only the yes. It is built from the record, not by a model.
+- **Call yourself.** The operator's browser and the customer's connect directly and both hear each other. The customer's phone shows "Priya, Delivery team" and says that a person is calling and that nothing is recorded. The operator reads the chat and makes the change while talking.
+- **The same rules protect the customer.** No ring after STOP, before 9 am or after 9 pm, while another call runs, or more than five times a day. STOP during the call ends it at once.
+- **When it cannot work, both sides are told**: microphone refused, app closed, nobody answers, or two networks that cannot reach each other.
+- **More everyday words reach the translation.** On the live site "The courier వాడు spoke కోపంగా a lot" kept two ordinary Telugu words, because only words on Relay's lists may go to a model. About 2,200 words about people, feelings and occasions were added, checked against 5,000 public Indian names.
+
+Checked against a local server: **5,771** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser: a call between two browsers with real sound 29 / 29, the brief and both sides on one computer 19 / 19, both sides at 1279 × 676 14 / 14, the English lines 14 / 14, calls by Relay 63 / 63 with stand-in speech, desk buttons 37 / 37 and 40 / 40 on a phone, the chat page in 14 languages 92 / 92, two chats 28 / 28, late orders 36 / 36, finished cases 15 / 15, alerts 15 / 15, no answer 6 / 6, no contrast or naming faults.
+
+**Not shown by these checks:** a call by an operator between two different networks. Both browsers ran on one machine. Strict company networks need a TURN server (`RELAY_ICE_SERVERS`); without one both sides are told after 15 seconds that it did not work.
+
 ## A chat every operator can read, 25 December
 
 On a laptop set to 150% the case "The customer asked for a person" had seven buttons in two rows, and the chat below them kept 209 pixels. An operator who does not read Telugu could not tell what the chat said.
@@ -12,7 +25,9 @@ On a laptop set to 150% the case "The customer asked for a person" had seven but
 
 Checked against a local server: **5,723** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser: the English lines and the one row of actions 14 / 14, both sides at 1279 × 676 14 / 14, calls 63 / 63 with stand-in speech, desk buttons 37 / 37 and 40 / 40 on a phone, the chat page in 14 languages 92 / 92, two chats 28 / 28, finished cases 15 / 15, alerts 15 / 15, no answer 6 / 6, Copilot 11 / 11, nothing wider than the screen, no contrast or naming faults.
 
-**Not shown by these checks:** how good the English is. A stand-in answered for the language model, so the translation itself is checked on the live site after the release.
+**Live since 25 December, 14:42 UTC** (`5ccbfa0`). With the real language model **9 / 9**: the English line stood below the message after 1.3 s in Telugu, 1.4 s in Tamil, 0.9 s in Hindi and 1.6 s in Bengali. Two ordinary Telugu words stayed untranslated in one of them, which the release above corrects. Nobody who speaks these languages has judged the translations.
+
+At 8 pm the case of the lapsed evening offer was looked at again on the live site: both chats answered without the old offer and offered Saturday and Monday, and the order page said "Time passed".
 
 ## Every language heard in a call, and a desk that fits a laptop, 25 December
 

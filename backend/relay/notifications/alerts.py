@@ -158,11 +158,27 @@ class Alerts:
             by_mail = self.inbox and session.scalar(said.order_by(Message.id.desc()).limit(1)) == "email"
             self._queue(session, chat_scope(conv.id), conv.id, "message", message.id, timedelta(0) if by_mail else GRACE)
 
+    def _in_the_chat(self, session: Session, conv: Conversation) -> bool:
+        presence = session.get(Presence, conv.id)
+        return bool(presence and presence.customer_at and presence.customer_at > self.clock.now() - WATCHING)
+
+    def can_ring(self, session: Session, conv: Conversation) -> bool:
+        """The customer has the chat open, or a device of theirs shows notifications."""
+        push = select(Subscription.id).where(
+            Subscription.scope == chat_scope(conv.id), Subscription.channel == "push", Subscription.status == "active"
+        )
+        return self._in_the_chat(session, conv) or session.scalar(push.limit(1)) is not None
+
     def calling(self, session: Session, conv: Conversation) -> None:
         """Relay rings. An open chat rings by itself; other devices get a notification at once."""
-        presence = session.get(Presence, conv.id)
-        near = presence and presence.customer_at and presence.customer_at > self.clock.now() - WATCHING
-        self._queue(session, chat_scope(conv.id), conv.id, "call", None, GRACE if near else timedelta(0), channel="push")
+        wait = GRACE if self._in_the_chat(session, conv) else timedelta(0)
+        self._queue(session, chat_scope(conv.id), conv.id, "call", None, wait, channel="push")
+
+    def told_of(self, session: Session, conv: Conversation, since: datetime) -> bool:
+        """A device of the customer was sent the notification of a ring. Most phones cannot say whether
+        it was shown, so it counts as shown: a customer is never called and reminded as well."""
+        sent = select(Notice.id).where(Notice.conversation_id == conv.id, Notice.kind == "call", Notice.status == "sent", Notice.created_at >= since)
+        return session.scalar(sent.limit(1)) is not None
 
     def needs_person(self, session: Session, conv: Conversation) -> None:
         self._queue(session, self._desk_of(conv), conv.id, "escalated", None, GRACE)

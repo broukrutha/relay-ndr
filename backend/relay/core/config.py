@@ -7,6 +7,7 @@ and DATABASE_URL_UNPOOLED; plain postgres:// URLs are accepted.
 
 from __future__ import annotations
 
+import json
 import os
 import re
 from dataclasses import dataclass, field
@@ -94,6 +95,8 @@ class Settings:
     sarvam_base_url: str = "https://api.sarvam.ai"
     sarvam_timeout_s: float = 8.0
     model_daily_limit: int = 500  # messages read by the model in 24 hours
+    # Servers that help two devices to find each other for an operator's own call
+    ice_servers: tuple[dict[str, str], ...] = ({"urls": "stun:stun.l.google.com:19302"},)
     call_daily_limit: int = 60  # calls in 24 hours that may use the speech service; later ones use the browser's own
     # STOP handling. "silent" honours the strict brief (default); "confirm_once"
     # sends one acknowledgement and nothing more (the sample gold behaviour).
@@ -193,6 +196,21 @@ def _origins(problems: list[str]) -> tuple[str, ...]:
     return tuple(given)
 
 
+def _ice_servers(problems: list[str]) -> dict[str, tuple[dict[str, str], ...]]:
+    """RELAY_ICE_SERVERS: a JSON list such as [{"urls": "turn:…", "username": "…", "credential": "…"}]."""
+    given = os.environ.get("RELAY_ICE_SERVERS", "").strip()
+    if not given:
+        return {}
+    try:
+        servers = json.loads(given)
+        if isinstance(servers, list) and all(re.match(r"(stun|turn)s?:", str(server["urls"])) for server in servers):
+            return {"ice_servers": tuple(servers)}
+    except (ValueError, TypeError, KeyError):
+        pass
+    problems.append('RELAY_ICE_SERVERS must be a JSON list such as [{"urls": "stun:stun.example.com:3478"}]')
+    return {}
+
+
 def load_settings() -> Settings:
     serverless = bool(os.environ.get("VERCEL"))
     problems: list[str] = []
@@ -235,6 +253,7 @@ def load_settings() -> Settings:
         smtp_password = "".join(smtp_password.split())  # Google shows app passwords in groups of four
 
     app_origins = _origins(problems)
+    ice_servers = _ice_servers(problems)
 
     if problems:
         raise ConfigError(problems)
@@ -261,6 +280,7 @@ def load_settings() -> Settings:
         sarvam_base_url=_first_env("SARVAM_BASE_URL") or "https://api.sarvam.ai",
         sarvam_timeout_s=sarvam_timeout_s,
         call_daily_limit=call_daily_limit,
+        **ice_servers,
         stop_acknowledgement=stop_ack,
         reminder_after_minutes=reminder_after_minutes,
         escalate_after_minutes=escalate_after_minutes,

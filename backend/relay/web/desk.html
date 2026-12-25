@@ -123,6 +123,12 @@
           </div>
           <div id="case" hidden>
             <div id="why"></div>
+            <div id="phone" role="group" aria-label="Your call with the customer" hidden>
+              <p><strong id="phoneState" role="status"></strong><small id="phoneNote"></small></p>
+              <time id="phoneTime" aria-hidden="true"></time>
+              <button class="button" type="button" id="phoneMute" aria-pressed="false">Mute</button>
+              <button class="button" type="button" id="phoneEnd">{{i-call}}End call</button>
+            </div>
             <div id="solve" role="group" aria-label="Solve this case"></div>
             <div id="menu" popover aria-label="More ways to solve this case"></div>
             <form id="change" hidden>
@@ -251,8 +257,8 @@
           <input type="number" id="brandreminder" min="5" max="1440" required />
           <label for="brandremind">Remind by</label>
           <select id="brandremind">
+            <option value="call">Voice call by Relay, a message if the app is closed</option>
             <option value="message">Chat message</option>
-            <option value="call">Voice call in the app, a message if no device rings</option>
           </select>
           <label class="check"><input type="checkbox" id="brandquiet" /> Hold reminders at night (IST)</label>
           <div class="hours" id="brandhours">
@@ -280,6 +286,7 @@
     <script src="/assets/vendor/qrcode.js?v={{version}}"></script>
     <script src="/assets/words.js?v={{version}}"></script>
     <script src="/assets/feed.js?v={{version}}"></script>
+    <script src="/assets/phone.js?v={{version}}"></script>
     <script src="/assets/desk.js?v={{version}}"></script>
     <script src="/assets/vendor/gsap.min.js?v={{version}}"></script>
     <script src="/assets/copilot.js?v={{version}}"></script>

@@ -305,7 +305,7 @@ class Call(Base):
     id: Mapped[str] = mapped_column(String(40), primary_key=True)
     tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), nullable=False)
     conversation_id: Mapped[str] = mapped_column(ForeignKey("conversations.id"), nullable=False)
-    by: Mapped[str] = mapped_column(String(10), nullable=False)  # customer | relay | desk
+    by: Mapped[str] = mapped_column(String(10), nullable=False)  # customer | asked | relay | desk | person
     status: Mapped[str] = mapped_column(String(10), nullable=False)  # ringing | live | ended | missed | declined | cancelled
     reason: Mapped[str | None] = mapped_column(String(20))  # why it ended
     voiced: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)  # by the speech service, not the browser
@@ -318,6 +318,10 @@ class Call(Base):
     turns: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     silent: Mapped[int] = mapped_column(Integer, nullable=False, default=0)  # times nothing was heard in a row
     closing: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)  # "anything else?" was asked
+    # A person's own call: who calls, and how the two devices reach each other. The
+    # line holds their internet addresses, so it is encrypted and gone when the call ends.
+    agent: Mapped[str | None] = mapped_column(String(80))
+    line: Mapped[str | None] = mapped_column(Text)
 
 
 class Subscription(Base):

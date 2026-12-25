@@ -171,6 +171,8 @@
   "call_unmute": "Mic chalu karein",
   "call_type": "Type karein",
   "call_note": "Yeh automatic awaaz hai. Aapki baat text mein badli jaati hai. Recording rakhi nahi jaati.",
+  "call_person": "Hamari team ka ek vyakti, automatic awaaz nahi. Call record nahi hoti.",
+  "call_failed": "Call connect nahi ho payi. Kripya yahan likhein.",
   "call_speaking": "Bol rahe hain",
   "call_tap": "Abhi jawab dene ke liye tap karein",
   "call_connecting": "Connect ho raha hai…",

@@ -50,7 +50,8 @@ Everything marked Done runs on the live link. The [evidence page](docs/evidence.
 | G2 Brand settings | Done | Tone, allowed actions, languages and reminder timing under **Brand settings** |
 | Bonus: PIN code check | Done | Before an address is offered back to the customer |
 | Bonus: Tamil and Hindi script | Done | And ten more Indian languages. Not yet reviewed by native speakers |
-| Bonus: outbound voice call | Done, inside the app | Relay rings the customer's open app in place of the reminder, when the customer writes "call me", or when the desk chooses **Call customer**. The customer speaks or types, and the same rules apply as in the chat. No phone line is connected |
+| Bonus: outbound voice call | Done, inside the app | Relay rings the customer's open app in place of the reminder, when the customer writes "call me", or when the desk chooses **Let Relay call**. The customer speaks or types, and the same rules apply as in the chat. No phone line is connected |
+| Beyond the brief: a person calls next | Done, inside the app | When Relay's call did not settle it, the desk shows what was said and what is still open, and the operator chooses **Call yourself**: a direct voice call between the two browsers, not recorded |
 | Beyond the brief: answers by email | Done, needs a mailbox | A customer who switched on email updates answers from their own mailbox, and the chat and the desk show it. Off until the two [mail settings](docs/deploy-vercel.md#notifications) are present |
 
 ## Test logins
@@ -70,7 +71,7 @@ Everything marked Done runs on the live link. The [evidence page](docs/evidence.
 2. Choose **Add a test order** for another reason, such as an address problem, cash not ready or a refusal.
 3. Choose **Chat with us** and write as a customer would: `kal nahi, parso shaam ko`. A change agreed in the chat shows on the order page behind it.
 4. Open the **Operations desk** in a second window. Take over, reply, or choose **Reschedule**, and watch the customer's side update.
-5. Choose **Call customer** on the desk. The customer's side opens in its own window and rings. Answer and say when you will be at home, in any of the 14 languages. Allow the microphone, or choose **Type instead**.
+5. Choose **Let Relay call** on the desk. The customer's side opens in its own window and rings. Answer and say when you will be at home, in any of the 14 languages. Allow the microphone, or choose **Type instead**. Decline a second one: the desk then offers **Call yourself**, with a short brief above it.
 6. Choose **Import** on the desk. All 2,000 take about two minutes, because the TMS allows 30 requests a minute. Then choose **View** and contact customers from the list. They are sandbox customers, so nobody gets a message.
 7. Write `STOP` as the customer. Relay sends nothing more.
 

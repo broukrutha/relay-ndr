@@ -32,7 +32,7 @@ from sqlalchemy import select, text
 from relay.api.app import create_app
 from relay.conversation.phrases import phrase
 from relay.core.capability import chat_key
-from relay.db.models import Event, Notice, Subscription
+from relay.db.models import Conversation, Event, Notice, Subscription
 from relay.notifications import alerts as rules
 from relay.notifications.delivery import Gone, Rejected, TryLater
 from relay.notifications.mailer import Mailer
@@ -257,16 +257,34 @@ def test_a_customer_who_is_reading_is_not_notified(client, chat, service, clock)
     assert len(service.to(browser)) == 1
 
 
-def test_the_one_reminder_reaches_a_customer_who_left(client, chat, service, clock):
+def test_the_one_reminder_reaches_a_customer_who_left(client, chat, service, clock, sf):
     browser = Browser()
     push_on(client, f"/api/chat/{chat[0]}", chat[1], browser)
     clock.advance(minutes=31)
     client.engine.maintain()
     later(client, clock)
-    clock.advance(minutes=300)
+    for minutes in (1, 61):
+        clock.advance(minutes=minutes)
+        client.engine.maintain()
+        later(client, clock)
+    # Hello, then the ring. A ring their phone showed is the one reminder: no message follows, and the desk takes over.
+    assert [n["body"] for n in service.to(browser)][1:] == ["We are calling about your delivery"]
+    with sf() as db:
+        assert db.get(Conversation, chat[0]).escalation_reason == "no_reply"
+
+
+def test_a_ring_that_no_phone_was_told_of_becomes_the_reminder_message(client, chat, service, clock):
+    browser = Browser()
+    push_on(client, f"/api/chat/{chat[0]}", chat[1], browser)
+    clock.advance(minutes=31)
+    service.answers = [503] * 20  # the push service is down while Relay rings
     client.engine.maintain()
     later(client, clock)
-    assert len(service.to(browser)) == 2  # hello and one reminder; the hand-off to the desk is silent
+    later(client, clock, 60)
+    service.answers = []
+    client.engine.maintain()
+    later(client, clock)
+    assert [n["body"][:10] for n in service.to(browser)][-1] == "Still need"
 
 
 def test_stop_ends_every_notification(client, chat, service, mailbox, clock, sf):

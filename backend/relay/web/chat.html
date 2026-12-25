@@ -70,7 +70,7 @@
             <button type="button" id="callType" aria-pressed="false"><i>{{i-keys}}</i><span data-t="call_type"></span></button>
             <button type="button" id="callEnd"><i>{{i-call}}</i><span data-t="call_end"></span></button>
           </div>
-          <small data-t="call_note"></small>
+          <small id="callNote" data-t="call_note"></small>
         </div>
         <div id="last"><p id="hint"></p><select id="language" data-t-label="chat_language"></select></div>
         <p id="closed" data-t="closed" hidden></p>
@@ -89,7 +89,7 @@
         <button type="button" id="ringNo"><i>{{i-call}}</i><span data-t="call_decline"></span></button>
         <button type="button" id="ringYes" autofocus><i>{{i-call}}</i><span data-t="call_answer"></span></button>
       </div>
-      <small data-t="call_note"></small>
+      <small id="ringNote" data-t="call_note"></small>
     </dialog>
     <div id="toast" role="status" hidden></div>
     {{alerts}}
@@ -98,6 +98,7 @@
     <script src="/assets/common.js?v={{version}}"></script>
     <script src="/assets/order.js?v={{version}}"></script>
     <script src="/assets/speech.js?v={{version}}"></script>
+    <script src="/assets/phone.js?v={{version}}"></script>
     <script src="/assets/call.js?v={{version}}"></script>
     <script src="/assets/chat.js?v={{version}}"></script>
   </body>

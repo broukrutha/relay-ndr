@@ -601,6 +601,42 @@ main {
   height: 15px;
   margin: 0 -3px 0 4px;
 }
+/* The operator's own call: what is open, the time, and the two buttons a call needs. */
+#phone:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 12px;
+  padding: 10px 12px 10px 16px;
+  border-radius: 12px;
+  background: var(--brand-deep);
+  color: #fff;
+}
+#why[hidden] + #phone {
+  margin-top: 0;
+}
+#phone p {
+  flex: 1;
+  min-width: 0;
+}
+#phone strong {
+  display: block;
+  font-weight: 600;
+}
+#phone small {
+  display: block;
+  color: rgb(255 255 255 / 78%);
+}
+#phoneTime {
+  font-variant-numeric: tabular-nums;
+}
+#phoneEnd {
+  background: #b53a2b;
+  color: #fff;
+}
+#phoneEnd .icon {
+  rotate: 135deg;
+}
 #menu {
   position: fixed;
   inset: auto;

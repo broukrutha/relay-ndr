@@ -3,9 +3,9 @@ additional fields; secrets are excluded from repr so they never reach logs."""
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 
 class StartConversation(BaseModel):
@@ -31,6 +31,30 @@ class ChatInput(ReplyInput):
 class CallTurn(ReplyInput):
     text: str = Field(default="", max_length=4000)  # empty: nothing was heard
     typed: bool = False  # on the keyboard or a button, during the call
+
+
+def _audio_only(sdp: str) -> str:
+    """How a device can be reached, as its browser wrote it (SDP). Only sound is passed on."""
+    media = [line for line in sdp.splitlines() if line.startswith("m=")]
+    if not sdp.startswith("v=0") or len(media) != 1 or not media[0].startswith("m=audio "):
+        raise ValueError("not an audio line")
+    return sdp
+
+
+Line = Annotated[str, Field(max_length=20_000), AfterValidator(_audio_only)]
+
+
+class PhoneCall(BaseModel):
+    agent: str = Field(default="desk", max_length=80)
+    offer: Line
+
+
+class PutDown(BaseModel):
+    lost: bool = False  # the two devices could not reach each other
+
+
+class PickedUp(BaseModel):
+    answer: Line
 
 
 class DeskReply(ReplyInput):
