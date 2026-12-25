@@ -39,7 +39,7 @@ from relay.conversation.lexicon import (
     SAID_EVERYWHERE,
     SHARED_WITH_HINDI,
 )
-from relay.conversation.policy import MAX_DAYS_AHEAD, check_booking
+from relay.conversation.policy import MAX_DAYS_AHEAD, check_booking, slot_at
 from relay.conversation.scripts import normalise
 from relay.conversation.spelling import settle_venam
 from relay.conversation.stop_words import STOP_WORDS
@@ -948,15 +948,6 @@ def _this_month(day: int, today: date) -> date | None:
     return _date(year, month, day)
 
 
-def _slot_at(hour: float) -> str | None:
-    # Assumed slot hours; the TMS only names the slots.
-    if 9 <= hour < 12:
-        return "morning"
-    if 12 <= hour < 16:
-        return "afternoon"
-    return "evening" if 16 <= hour < 20 else None
-
-
 def _hour24(hour: float, half: str | None) -> float | None:
     if half:
         return hour % 12 + (12 if half == "pm" else 0)
@@ -987,7 +978,7 @@ def _slot_for(first, last, relation) -> tuple[str | None, str | None, str]:
             return None, None, "unavailable"
         if end - begin >= 6:
             return None, None, "any_slot"
-        slot = _slot_at((begin + end) / 2)
+        slot = slot_at((begin + end) / 2)
         return slot, None, "hour" if slot else "unavailable"
     hour = _hour24(*first)
     if hour is None:
@@ -995,9 +986,9 @@ def _slot_for(first, last, relation) -> tuple[str | None, str | None, str]:
             hour = 20.0 + first[0] - 8  # "before 8" is the evening
         else:
             return None, None, "ambiguous"
-    later = _slot_at(hour + 0.5)
-    earlier = _slot_at(max(9.0, hour - 1.5)) if hour > 9 else None
-    slot, opposite = {"after": (later, earlier), "before": (earlier, later)}.get(relation, (_slot_at(hour), None))
+    later = slot_at(hour + 0.5)
+    earlier = slot_at(max(9.0, hour - 1.5)) if hour > 9 else None
+    slot, opposite = {"after": (later, earlier), "before": (earlier, later)}.get(relation, (slot_at(hour), None))
     return slot, opposite, "hour" if slot else "unavailable"
 
 

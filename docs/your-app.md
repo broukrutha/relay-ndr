@@ -42,7 +42,7 @@ curl -H "Authorization: Bearer $RELAY_APP_KEY" https://RELAY-ADDRESS/api/app/ord
 
 | Field | Meaning |
 | --- | --- |
-| `delivery` | `state` is `missed`, `confirming`, `booked`, `returning` or `delivered`, with the booked `date` and `slot` |
+| `delivery` | `state` is `missed`, `confirming`, `booked`, `late`, `returning` or `delivered`, with the booked `date` and `slot`. `late` means that the booked time is over and the TMS has not reported a delivery |
 | `changes` | What the customer may change now: `reattempt`, `address`, `prepaid`, `rto`. Show only these. The brand's settings are already applied. |
 | `days` | Dates and slots the courier can still serve |
 | `shipment`, `courier` | Product, amount to pay, city and PIN code, and the delivery person once the desk has named one |

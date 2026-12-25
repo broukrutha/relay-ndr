@@ -10,7 +10,8 @@ from sqlalchemy import func, select
 
 from relay.conversation import languages, templates
 from relay.core.clock import IST, ist_now
-from relay.db.models import Action, Conversation, Message
+from relay.db.models import Action, Conversation, Message, Ndr
+from relay.ops.chat import delivery
 from tests.support.factories import say, seed_ndr, start
 
 FIRST = datetime(2027, 1, 8, 9, 30, tzinfo=IST)  # a Friday
@@ -189,3 +190,52 @@ def test_a_late_yes_to_a_return_that_was_left_goes_to_the_team(engine, client, f
     with sf() as db:
         assert db.get(Conversation, cid).escalation_reason == "booked_day_passed"
         assert [a.kind for a in db.scalars(select(Action).where(Action.conversation_id == cid))] == ["reattempt"]
+
+
+@pytest.mark.parametrize("slot, last_minute", [("morning", (11, 59)), ("afternoon", (15, 59)), ("evening", (19, 59))])
+def test_a_booked_time_is_over_when_its_part_of_the_day_ends(client, fake, tenant_key, sf, clock, slot, last_minute):
+    clock.set(FIRST)
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
+    say(client, cid, f"tomorrow {slot}")
+    say(client, cid, "yes")
+    end = datetime(2027, 1, 9, *last_minute, tzinfo=IST)
+    clock.set(end)
+    assert " ".join(say(client, cid, "where is my order")) == f"Your re-delivery is booked for Sat, 9 Jan (today), {slot}."
+    clock.set(end + timedelta(minutes=1))
+    assert " ".join(say(client, cid, "where is my order")) == (
+        f"Your re-delivery was booked for Sat, 9 Jan (today), {slot}, and that time has passed. "
+        "Our delivery team has your message and will reply here."
+    )
+    with sf() as db:
+        assert db.get(Conversation, cid).escalation_reason == "booked_day_passed"
+
+
+@pytest.mark.parametrize("text", ["i got the parcel", "mil gaya", "received it"])
+def test_a_parcel_that_came_on_the_booked_day_is_thanked(client, fake, tenant_key, sf, clock, text):
+    clock.set(FIRST)
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
+    say(client, cid, "tomorrow morning")
+    say(client, cid, "yes")
+    clock.set(datetime(2027, 1, 9, 10, 40, tzinfo=IST))
+    reply = " ".join(say(client, cid, text))
+    assert "is booked for" not in reply and reply.startswith(("Thanks for letting me know.", "Batane ke liye shukriya."))
+    with sf() as db:
+        assert db.get(Conversation, cid).state == "resolved"
+
+
+def test_the_order_page_does_not_say_arriving_after_the_booked_time(engine, client, fake, tenant_key, sf, clock):
+    clock.set(FIRST)
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
+    say(client, cid, "tomorrow morning")
+    say(client, cid, "yes")
+
+    def shown():
+        with sf() as db:
+            conv = db.get(Conversation, cid)
+            actions = db.scalars(select(Action).where(Action.conversation_id == cid)).all()
+            return delivery(db.get(Ndr, conv.ndr_pk), list(actions), ist_now(clock))
+
+    clock.set(datetime(2027, 1, 9, 11, 59, tzinfo=IST))
+    assert (shown()["state"], shown()["date"], shown()["slot"]) == ("booked", "2027-01-09", "morning")
+    clock.set(datetime(2027, 1, 9, 12, 0, tzinfo=IST))
+    assert (shown()["state"], shown()["date"], shown()["slot"]) == ("late", "2027-01-09", "morning")

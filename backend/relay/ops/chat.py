@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date, datetime
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import select
@@ -11,6 +12,7 @@ from relay.conversation.calls import view as call_view
 from relay.conversation.calls import waits_for_team
 from relay.conversation.choices import choices
 from relay.conversation.engine import last_said
+from relay.conversation.policy import has_passed
 from relay.core.clock import ist_now
 from relay.core.crypto import Vault
 from relay.core.privacy import local_voice_only
@@ -26,7 +28,7 @@ DONE = ("acknowledged", "verified")
 MOVING = ("pending", "in_flight", "uncertain")
 
 
-def delivery(ndr: Ndr, actions: list[Action]) -> dict[str, Any]:
+def delivery(ndr: Ndr, actions: list[Action], now_ist: datetime) -> dict[str, Any]:
     """Where the parcel stands, from the TMS status and confirmed changes only."""
     live = {a.kind: a for a in actions if a.status in (*DONE, *MOVING)}
     confirmed = {kind for kind, action in live.items() if action.status in DONE}
@@ -36,12 +38,9 @@ def delivery(ndr: Ndr, actions: list[Action]) -> dict[str, Any]:
     elif is_terminal(ndr.tms_status) or "rto" in confirmed:
         step = {"state": "returning"}
     elif "reattempt" in live:
-        payload = live["reattempt"].payload
-        step = {
-            "state": "booked" if "reattempt" in confirmed else "confirming",
-            "date": payload.get("date"),
-            "slot": payload.get("slot"),
-        }
+        day, slot = live["reattempt"].payload.get("date"), live["reattempt"].payload.get("slot")
+        booked = "late" if day and has_passed(date.fromisoformat(day), slot, now_ist) else "booked"
+        step = {"state": booked if "reattempt" in confirmed else "confirming", "date": day, "slot": slot}
     elif any(kind in live and kind not in confirmed for kind in ("address", "prepaid", "rto")):
         step = {"state": "confirming"}
     return {**step, "address_updated": "address" in confirmed, "payment_link": "prepaid" in confirmed}
@@ -101,7 +100,7 @@ def chat_view(session: Session, engine: Engine, conv: Conversation) -> dict[str,
         "calls": [call_view(call) for call in calls],
         "shipment": shipment(engine, conv, ndr, list(actions), brand),
         "courier": parcel.courier(engine.vault, ndr),
-        "delivery": delivery(ndr, list(actions)),
+        "delivery": delivery(ndr, list(actions), ist_now(clock)),
         "messages": [
             {
                 "id": m.id,

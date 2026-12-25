@@ -50,7 +50,7 @@ function order(o) {
   if (!o.changes.includes("reattempt")) choice = {};
   draw($("label"), stateLabel(d));
   draw($("state"), esc(stateLine(o)));
-  $("why").textContent = (d.state === "missed" && words.noted[s.reason]) || "";
+  $("why").textContent = (d.state === "missed" ? words.noted[s.reason] : d.state === "late" && o.chat && !o.with_team && t("late_text")) || "";
   $("why").hidden = !$("why").textContent;
   if ($("summary").dataset.state !== d.state || !same) {
     $("summary").dataset.state = d.state;

@@ -20,6 +20,16 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
 | Bonus: voice call to people who do not reply | **PASS** | Rings in the customer's open app, not over a phone line. Live with real Sarvam speech: bookings in English, Hindi and Tamil, and STOP. See the next two tables |
 
+## A booked time ends with its part of the day (run on 2026-12-25)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Live site, release `351d98f`, 12:44 in India: an offer and a booking for that morning | Two chats through the evaluator routes | The offer was replaced by the evening and booked after a yes. The booking was still called "today, morning": a fault, fixed on this branch |
+| One minute before and at the end of each part of the day; "I got the parcel" on the booked day; the state for the order page | `pytest tests/integration/test_offer_has_passed.py` | Pass. All 7 new tests failed before the change |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **4,544 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
+| Conversation fuzzing in 14 languages with jumps of up to a week | `pytest tests/integration/test_fuzz.py`, seeds from 321300 | **480 / 480** kept every rule (14 turns each) |
+| The pages | Playwright Chromium, local server; the booked day moved back in the local database | Order page after the booked time **36**, chat page in 14 languages **92** and **92**, finished cases **15**, buttons on a phone **40**, two chats **28**, calls **12** and **7**, none failed |
+
 ## Customers who come back later (run on 2026-12-24)
 
 | Check | Command | Observed |
