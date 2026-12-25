@@ -21,7 +21,7 @@ Checked against a local server: **5,878** tests passed and 1 skipped (the privat
 - **A booking that was used is not "changed".** When the courier has come and failed again, the TMS holds no next attempt. The first version of this page took that for a change by somebody else. Corrected, with a test.
 - **Copy for the courier partner** holds the facts and times, and nothing the customer wrote.
 
-Checked against a local server: **5,873** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser 14 / 14 on a laptop and 14 / 14 on a phone, and again the English replies 25 / 25 and 25 / 25, a person's call 29 / 29, desk buttons 37 / 37 and 40 / 40, English lines 14 / 14, Copilot 11 / 11, finished cases 15 / 15, nothing wider than the screen, no contrast or naming faults.
+Checked against a local server: **5,873** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser 15 / 15 on a laptop and 15 / 15 on a phone, and again the English replies 25 / 25 and 25 / 25, a person's call 29 / 29, desk buttons 37 / 37 and 40 / 40, English lines 14 / 14, Copilot 11 / 11, finished cases 15 / 15, nothing wider than the screen, no contrast or naming faults.
 
 **Live since 25 December, 17:48 UTC** (`a2a8780`): **14 / 14** with a booking in the TMS sandbox.
 
