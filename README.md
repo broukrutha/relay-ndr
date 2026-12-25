@@ -149,7 +149,7 @@ A booking is only a promise to try again. The desk counts a shipment as rescued 
 | Customer chat | GPT-OSS 120B on Groq, with Sarvam 105B standing in | Choose a meaning for a message the rules cannot read, and offer one kind sentence to open the reply, which Relay checks. It never confirms a change, and every fact in a reply is Relay's own text |
 | Desk, **Ask Relay** | The same models | Choose one of eight reports. They see no desk records |
 | Desk, English below a customer's message | The same models, Sarvam first | Say in English what the customer wrote. Names, numbers and unknown words are hidden before it leaves and put back on the desk. A message that may hold an address is not sent |
-| Desk, an operator's English message | The same models, Sarvam first | Put it into the customer's language, and in a second request say in English what the result says. The operator reads that and sends it, or does not. Hidden in the same way |
+| Desk, an operator's English message | The same models, Sarvam first | Put it into the customer's language, and the other model says in English what the result says. The operator reads that and sends it, or does not. Hidden in the same way |
 | Voice calls in the app, and voice notes in private chats | Sarvam `saaras:v4`, `bulbul:v4-flash` (`bulbul:v3` for Malayalam and Odia) | Speech to text, and Relay's own sentences read aloud. It decides nothing. Addresses are typed, never spoken |
 
 **In building it.** AI coding assistants wrote most of the code, tests and documentation. The author set the direction, tried the versions on a phone, decided what had to change, and merged it.

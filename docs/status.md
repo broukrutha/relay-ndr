@@ -6,8 +6,9 @@ Updated 25 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Oper
 
 An operator who does not speak Telugu could read a Telugu chat since this afternoon, but not answer it.
 
-- **The operator writes English and presses Translate.** They see the sentence in the customer's language and, below it, what it says in English. The second line comes from a separate request that sees only the translation, so a wrong translation shows. Nothing is sent before they press **Send in Telugu**.
+- **The operator writes English and presses Translate.** They see the sentence in the customer's language and, below it, what it says in English. The second line comes from the other language model when it is available. It sees only the translation, so a mistake of the first model is more likely to show. Nothing is sent before they press **Send in Telugu**.
 - **Names, numbers and unknown words never reach the model.** They are replaced by numbered places and put back afterwards. If one is missing, doubled or new, there is no translation. The operator can then send the English as it is.
+- **Corrected after the first live run:** the instructions named hidden places also when a sentence had none. The real model then wrote such marks into its answer, Relay refused it, and the other model had to do the work again. One read-back came in Telugu instead of English. And the limit counted answers instead of translations, so twelve in a minute were too many. All three are fixed, with a test for each.
 - **What the customer cannot be promised is pointed out** while the operator types: a refund, a discount, free delivery.
 - **The desk keeps both**: the words the customer read, and the operator's English below them.
 - **A person's phone call is not translated.** Relay does not listen to it. Turning it into text would send a private conversation to a model.

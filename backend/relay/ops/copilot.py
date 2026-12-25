@@ -81,7 +81,7 @@ def reserve(desk, operation="copilot", *, day=250, minute=12, demo=20):
         usage = (
             select(func.count())
             .select_from(UsageRecord)
-            .where(UsageRecord.operation == operation, UsageRecord.created_at > now - timedelta(days=1))
+            .where(UsageRecord.operation == operation, UsageRecord.unit == "requests", UsageRecord.created_at > now - timedelta(days=1))
         )
         if (
             db.scalar(usage) >= day
