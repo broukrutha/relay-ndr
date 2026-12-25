@@ -146,7 +146,7 @@ A booking is only a promise to try again. The desk counts a shipment as rescued 
 | --- | --- | --- |
 | Customer chat | GPT-OSS 120B on Groq, with Sarvam 105B standing in | Choose a meaning for a message the rules cannot read, and offer one kind sentence to open the reply, which Relay checks. It never confirms a change, and every fact in a reply is Relay's own text |
 | Desk, **Ask Relay** | The same models | Choose one of eight reports. They see no desk records |
-| Voice calls in the app, and voice notes in private chats | Sarvam `saaras:v4`, `bulbul:v3` | Speech to text, and Relay's own sentences read aloud. It decides nothing. Addresses are typed, never spoken |
+| Voice calls in the app, and voice notes in private chats | Sarvam `saaras:v4`, `bulbul:v4-flash` (`bulbul:v3` for Malayalam and Odia) | Speech to text, and Relay's own sentences read aloud. It decides nothing. Addresses are typed, never spoken |
 
 **In building it.** AI coding assistants wrote most of the code, tests and documentation. The author set the direction, tried the versions on a phone, decided what had to change, and merged it.
 

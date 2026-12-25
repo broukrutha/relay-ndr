@@ -184,6 +184,19 @@
       "कोणी आल* नाही*", "कोणीच आल* नाही*", "कोणीही आल* नाही*", "घरीच होतो", "घरीच होते", "घरी होतो", "घरी होते"
 ],
     "not_received": ["अजून आल* नाही*", "अजून मिळाल* नाही*", "मला मिळाल* नाही*", "अद्याप आल* नाही*"],
+    "say_again": [
+      "पुन्हा सांग*", "परत सांग*", "पुन्हा बोल*", "परत बोल*", "पुन्हा एकदा सांग*", "परत एकदा सांग*", "ऐकू येत नाही*", "ऐकू आलं नाही*",
+      "ऐकू आले नाही*", "ऐकायला येत नाही*", "आवाज येत नाही*", "आवाज तुटत*", "मोठ्याने बोल*", "जोरात बोल*", "हळू बोल*"
+    ],
+    "go_on": [
+      "बोला", "सांगा", "सांग", "बोलतोय", "बोलतेय", "ऐकतोय", "ऐकतेय", "मीच", "मी"
+    ],
+    "hold_on": [
+      "एक मिनिट*", "एक मिनीट*", "दोन मिनिट*", "दोन मिनीट*", "एक सेकंद*", "एक क्षण", "थांबा", "थांब", "जरा थांब*", "थोडं थांब*"
+    ],
+    "goodbye": [
+      "नंतर बोल*", "नंतर कॉल*", "नंतर फोन*", "फोन ठेवतो*", "फोन ठेवते*", "आता बोलू शकत नाही*"
+    ],
     "confused": [
       "समजल* नाही", "समजले नाही", "कळल* नाही", "काय म्हण*", "काय करू*", "काय करायचं*", "काय करायचे*",
       "काय करावं*"
@@ -650,6 +663,19 @@
     "not_received": [
       "ajun aala nahi", "ajun aali nahi", "ajun milala nahi", "ajun milali nahi", "mala milala nahi",
       "mala milali nahi"
+    ],
+    "say_again": [
+      "punha sang*", "parat sang*", "punha bol*", "parat bol*", "aiku yet nahi*", "aikayla yet nahi*", "awaj yet nahi*", "awaaz yet nahi*",
+      "jorat bol*", "halu bol*"
+    ],
+    "go_on": [
+      "bola", "sanga", "sang", "boltoy", "boltey", "aiktoy", "aiktey"
+    ],
+    "hold_on": [
+      "ek minit*", "don minit*", "ek second*", "thamba", "thamb", "jara thamb*", "thoda thamb*"
+    ],
+    "goodbye": [
+      "nantar bol*", "nantar call*", "nantar phone*", "phone thevto*", "phone thevte*"
     ],
     "confused": [
       "samajla nahi", "samjla nahi", "samajle nahi", "kalla nahi", "kay mhan*", "kay karu*", "kay karaych*",

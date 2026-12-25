@@ -100,7 +100,7 @@ The browser provides recognition and playback. Device support varies and audio m
 
 Address confirmations, operator messages and replies flagged by the privacy filter can only use a local device voice. If none is available the customer can still read the text.
 
-Relay reuses the speech stack of [AI Calling Agent](https://github.com/broukrutha/Ai-Calling-Agent) with Sarvam `saaras:v4` speech-to-text and `bulbul:v3` text-to-speech. Both providers are off by default and only serve private customer chats.
+Relay reuses the speech stack of [AI Calling Agent](https://github.com/broukrutha/Ai-Calling-Agent) with Sarvam `saaras:v4` speech-to-text and `bulbul:v4-flash` text-to-speech (`bulbul:v3` for Malayalam and Odia, and when the faster voice is refused). Both providers are off by default and only serve private customer chats.
 
 - **Sarvam directly.** Set `RELAY_SARVAM_SPEECH=true` and a server-side `SARVAM_API_KEY`. Voice notes are transcribed with language auto-detection (WebM or Ogg). **Listen** plays the latest reply through Sarvam, read from the database rather than sent by the browser, so languages play even where the browser has no voice for them. Sarvam has no Assamese or Urdu voice, so those chats use the browser's voice where there is one. Each reply is synthesised once per process and replays come from a small cache.
 - **AI Calling Agent.** Set the same server-only `RELAY_VOICE_TOKEN` on both services, `SARVAM_API_KEY` on the calling agent and `RELAY_CALLING_AGENT_ENABLED=true` on Relay. `RELAY_CALLING_AGENT_URL` overrides the agent address and must use https. The agent accepts WebM in English, Hindi or Tamil, so automatic language uses the chat's language.
@@ -116,7 +116,7 @@ Relay can ring the customer's open chat or order page. It does so when the custo
 | `RELAY_SARVAM_SPEECH=true`, `SARVAM_API_KEY` | Speech through Sarvam. Without them the call uses the browser's own speech, where the device has it, and the customer can always type |
 | `RELAY_CALL_DAILY_LIMIT` | Calls in 24 hours that may use Sarvam, 60 by default. Later calls use the browser's speech. A demo account has 10 |
 
-Calls also work on the public demo, so set the limit to what you are ready to pay for. Sarvam bills about ₹30 per hour of speech to text and ₹30 per 10,000 characters read aloud. While an address is given or read back, no audio is accepted: the customer types it.
+Calls also work on the public demo, so set the limit to what you are ready to pay for. Sarvam bills about ₹30 per hour of speech to text and ₹20 per 10,000 characters read aloud (₹30 in Malayalam and Odia). While an address is given or read back, no audio is accepted: the customer types it.
 
 ## Copilot
 

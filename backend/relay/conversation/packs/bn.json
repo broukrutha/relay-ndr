@@ -185,6 +185,19 @@
       "বাসায় ছিলাম*", "বাসাতেই ছিলাম*"
 ],
     "not_received": ["এখনও আসেনি*", "এখনো আসেনি*", "এখনও পাইনি*", "এখনো পাইনি*", "পাইনি*"],
+    "say_again": [
+      "আবার বল*", "আরেকবার বল*", "আর একবার বল*", "রিপিট*", "শুনতে পাচ্ছি না*", "শুনতে পারছি না*", "শুনতে পাইনি*", "শোনা যাচ্ছে না*", "কী বললেন*",
+      "কি বললেন*", "কী বলছেন*", "কি বলছেন*", "জোরে বল*", "আস্তে বল*"
+    ],
+    "go_on": [
+      "বলুন", "বলো", "বলেন", "বল", "বলছি", "শুনছি", "আমি"
+    ],
+    "hold_on": [
+      "এক মিনিট*", "দুই মিনিট*", "দু মিনিট*", "এক সেকেন্ড*", "দাঁড়ান", "দাঁড়াও", "একটু দাঁড়া*", "একটু অপেক্ষা*", "একটু ধরুন*"
+    ],
+    "goodbye": [
+      "বাই", "বাই বাই", "পরে কথা*", "পরে কল*", "পরে ফোন*", "ফোন রাখছি*", "রাখছি", "এখন কথা বলতে পার*"
+    ],
     "confused": [
       "বুঝলাম না*", "বুঝতে পারি*", "বুঝতে পারছি না*", "বুঝিনি*", "কী করব*", "কি করব*", "কী করতে হবে*",
       "কি করতে হবে*"
@@ -610,6 +623,19 @@
       "bashay chilam"
 ],
     "not_received": ["ekhono aseni", "ekhono paini", "akhono aseni", "akhono paini", "paini"],
+    "say_again": [
+      "abar bol*", "arekbar bol*", "ar ekbar bol*", "shunte pacchi na*", "shunte pachhi na*", "sunte pacchi na*", "shona jacche na*", "ki bollen*",
+      "jore bol*"
+    ],
+    "go_on": [
+      "bolun", "bolen", "bolchi", "shunchi", "ami"
+    ],
+    "hold_on": [
+      "ek minit*", "du minute*", "ektu daran*", "daran", "ektu dhorun*"
+    ],
+    "goodbye": [
+      "pore kotha", "pore call*", "pore phone*", "rakhchi", "phone rakhchi*"
+    ],
     "confused": ["bujhlam na", "bujhte par*", "bujhini", "ki korbo*", "ki korte hobe*"],
     "resend": [
       "abar patha*", "abar asun", "abar asben", "abar anun", "arekbar patha*", "abar deliver*", "pore asun",

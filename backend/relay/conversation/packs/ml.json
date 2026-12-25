@@ -191,6 +191,19 @@
       "ആരും വന്നില്ല*", "വീട്ടിൽ ഉണ്ടായിരുന്നു*", "വീട്ടിൽ തന്നെ ഉണ്ടായിരുന്നു*", "വീട്ടിലുണ്ടായിരുന്നു*"
     ],
     "not_received": ["ഇതുവരെ വന്നില്ല*", "ഇതുവരെ കിട്ടിയില്ല*", "കിട്ടിയില്ല*", "ഇനിയും വന്നില്ല*"],
+    "say_again": [
+      "വീണ്ടും പറ*", "ഒന്നുകൂടി പറ*", "ഒന്ന് കൂടി പറ*", "ഒന്നുകൂടെ പറ*", "ഒന്നൂടെ പറ*", "റിപ്പീറ്റ്*", "കേൾക്കുന്നില്ല*", "കേക്കുന്നില്ല*",
+      "കേട്ടില്ല*", "എന്താ പറഞ്ഞ*", "എന്താണ് പറഞ്ഞ*", "എന്ത് പറഞ്ഞ*", "ഉറക്കെ പറ*", "പതുക്കെ പറ*"
+    ],
+    "go_on": [
+      "പറയൂ", "പറയു", "പറ", "പറഞ്ഞോളൂ", "പറഞ്ഞോ", "സംസാരിക്കൂ", "കേൾക്കുന്നുണ്ട്*", "ഞാനാണ്", "ഞാൻ തന്നെ*"
+    ],
+    "hold_on": [
+      "ഒരു മിനിറ്റ്*", "ഒരു മിനിട്ട്*", "ഒരു നിമിഷം*", "രണ്ട് മിനിറ്റ്*", "ഒരു സെക്കൻഡ്*", "ഒരു സെക്കന്റ്*", "നിൽക്കൂ", "നിക്കൂ", "കാത്തിരിക്കൂ"
+    ],
+    "goodbye": [
+      "ബൈ", "ബൈ ബൈ", "പിന്നെ സംസാരിക്ക*", "പിന്നീട് സംസാരിക്ക*", "പിന്നെ വിളിക്ക*", "പിന്നീട് വിളിക്ക*", "ഇപ്പോൾ സംസാരിക്കാൻ പറ്റ*"
+    ],
     "confused": [
       "മനസ്സിലായില്ല*", "മനസിലായില്ല*", "എന്താ ഉദ്ദേശി*", "എന്ത് ചെയ്യണം*", "എന്തു ചെയ്യണം*",
       "എന്താ ചെയ്യേണ്ട*", "എന്താണ് ചെയ്യേണ്ട*"
@@ -683,6 +696,19 @@
     "nobody_came": ["vilichilla*", "call cheythilla*", "aarum vannilla*", "arum vannilla*", "veettil undayirunnu*", "vittil undayirunnu*"],
     "not_received": [
       "ithuvare vannilla", "ithuvare kittiyilla", "kittiyilla", "ithu vare vannilla", "ithu vare kittiyilla"
+    ],
+    "say_again": [
+      "veendum para*", "onnu koodi para*", "onnukoodi para*", "onnoode para*", "kelkunnilla*", "kekkunnilla*", "kettilla*", "entha paranj*",
+      "enthanu paranj*", "urakke para*", "pathukke para*"
+    ],
+    "go_on": [
+      "parayu", "parayoo", "parayuu", "para", "paranjolu", "paranjo", "samsarikku"
+    ],
+    "hold_on": [
+      "oru minute*", "oru minit*", "oru nimisham*", "randu minute*", "oru second*", "nilkku", "nikku"
+    ],
+    "goodbye": [
+      "pinne samsarikk*", "pinneedu samsarikk*", "pinne vilikk*", "pinneedu vilikk*"
     ],
     "confused": [
       "manasilayilla*", "manassilayilla*", "manasilaayilla*", "enthu cheyyanam*", "enth cheyyanam*",

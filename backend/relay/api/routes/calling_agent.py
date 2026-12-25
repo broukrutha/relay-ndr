@@ -4,7 +4,7 @@ a locale leave Relay; never the AWB, the conversation id or a phone number.
 Two providers, both off by default:
 - Sarvam directly (RELAY_SARVAM_SPEECH=true and a server-side SARVAM_API_KEY):
   speech-to-text with saaras:v4 (language auto-detection, WebM or Ogg) and
-  text-to-speech of the latest reply with bulbul:v3. This is the speech stack
+  text-to-speech of the latest reply with bulbul. This is the speech stack
   of the AI Calling Agent, run inside Relay with Relay's own key.
 - The AI Calling Agent's narrow /relay/transcribe service
   (RELAY_CALLING_AGENT_ENABLED=true and a RELAY_VOICE_TOKEN of 32+ characters

@@ -593,7 +593,7 @@ class Engine:
         if done_by_desk or (conv.state == "resolved" and conv.workflow != "reattempt"):
             if not self._new_request(parsed):
                 topic = questions.topic(parsed)
-                if topic == "thanks":
+                if topic in ("thanks", "goodbye"):
                     return "welcome", {}, None
                 if parsed.no and not done_by_desk:
                     if conv.workflow not in ("address", "prepaid"):  # "no" to a return that is on its way
@@ -932,7 +932,7 @@ class Engine:
         elif topic in questions.KNOWN and not (topic == "greeting" and self._just_greeted(session, conv)):
             answer = self._reply_to(session, conv, ndr, topic)
             first, lead = ({"first": answer}, []) if answer[0] == "courier_known" else ({}, [answer])
-        plain = p.no or topic in questions.SMALL_TALK  # nothing is asked: only who answers next
+        plain = p.no or topic in (*questions.SMALL_TALK, "again")  # nothing is asked: only who answers next
         settled = conv.escalation_reason not in (*WRITE_REASONS, "duplicate_write_blocked", "reason_not_automated_yet", "says_arrived")
         if settled and not plain and not self._unsettled(session, conv) and self._can_book(session, conv, ndr):
             if last != "with_team_day":
@@ -1052,6 +1052,8 @@ class Engine:
         told = topic in (*questions.REMARKS, "note") and conv.workflow != "address"
         if topic is None or (any(c.isdigit() for c in text) and not told):  # "I leave for work at 9" is told, not asked
             return None
+        if topic == "again":  # "yes, tell me" agrees to nothing
+            return topic
         asked = questions.asks(parsed.message)
         if topic in questions.SMALL_TALK:
             answers = parsed.no or (parsed.yes and conv.state == "awaiting_confirmation")
@@ -1079,16 +1081,21 @@ class Engine:
             conv.draft = {**draft, "told": [*told, "disputed"]}
             key, values, _ = self._open_question(session, conv)
             return key, {**values, "lead": [("sorry", {})]}, None
-        if topic in told or (topic in ("other", "confused", "unhappy") and conv.unclear_count + 1 >= MAX_UNCLEAR):
+        unclear, patience = topic in ("other", "confused", "unhappy"), MAX_UNCLEAR
+        if topic in ("again", "wait"):  # in a chat the question can be read again; a bad line is nobody's fault
+            call = self.calls.open(session, conv.id)
+            unclear = call is None or call.status != "live"
+            patience += conv.workflow == "address"  # which takes longer to write
+        if topic in told or (unclear and conv.unclear_count + 1 >= patience):
             self._escalate(session, conv, "asked_again" if topic in told else "not_understood")
             return "handoff", {}, None
         if topic == "days" and (conv.workflow or "reattempt") == "reattempt":
             return "ask_both", {}, None
-        if topic in ("other", "confused", "unhappy"):
+        if unclear:
             conv.unclear_count += 1
-        elif topic not in (*questions.SMALL_TALK, *questions.REMARKS, "note"):
+        elif topic not in (*questions.SMALL_TALK, *questions.REMARKS, "note", "again"):
             conv.draft = {**draft, "told": [*told, topic]}
-        if topic == "confused":  # said once more, in full
+        if topic in ("confused", "again"):  # said once more, in full
             waiting = conv.state == "awaiting_confirmation" or (conv.workflow or "reattempt") != "reattempt"
             return self._open_question(session, conv) if waiting else ("ask_both", {}, None)
         key, values, _ = self._open_question(session, conv)
@@ -1186,7 +1193,7 @@ class Engine:
         asks = intents.intent(parsed) in ("handoff", "address", "prepaid", "rto") or questions.asks(parsed.message)
         topic = questions.topic(parsed)
         told = topic is None and not parsed.yes and len(parsed.message.words) >= 3  # "link nahi aaya"
-        return asks or told or parsed.has_fields or topic not in (None, "note", *questions.SMALL_TALK)
+        return asks or told or parsed.has_fields or topic not in (None, "note", "again", *questions.SMALL_TALK)
 
     @staticmethod
     def _corrects_address(conv: Conversation, parsed: Parsed) -> bool:
@@ -1576,7 +1583,9 @@ class Engine:
         if topic == "note" and not (other_time or p.date_negated or p.changes or intent):
             return "noted", {}, None
         over = self._is_over(booked)
-        if topic == "thanks" and not (other_time or p.no or p.changes):
+        if topic == "again":
+            return (*self._booking_line(booked), None)
+        if topic in ("thanks", "goodbye") and not (other_time or p.no or p.changes):
             said = over or last in ("booked", "already_booked")
             return ("welcome", {}, None) if said else ("already_booked", {**booked, "lead": [("welcome", {})]}, None)
         came = p.message.has("got_it") and not (p.no or p.message.has("not_before") or p.message.has("not_past") or questions.asks(p.message))
