@@ -289,3 +289,20 @@ def test_an_hour_they_leave_home_is_not_the_hour_they_want(chat):
     conv, _, reply = say("I leave for work at 9")
     assert reply.startswith("No problem.") and "slot" not in (conv.draft or {})
     assert "evening" in say("after 6 tomorrow")[2]
+
+
+# -- addresses --------------------------------------------------------------------
+def test_a_time_given_too_early_does_not_ask_for_the_whole_address_again(chat, fake, tenant_key):
+    fake.unserviceable_pincodes.add("110001")
+    say = chat("ADDRESS_ISSUE")
+    assert say("Flat 7, Rose Apartments, opposite City Hospital, 110001")[1] == "pin"
+    assert say("I'll be home tomorrow evening")[1] == "pin"
+    _, said, reply = say("110092")
+    assert said == "confirm_address" and "opposite City Hospital" in reply
+    assert say("tomorrow evening")[1] == "confirm_address"
+    assert say("yes")[1] == "done_address"
+
+
+def test_a_marathi_address_is_answered_in_marathi(chat):
+    conv, _, _ = chat("ADDRESS_ISSUE")("फ्लॅट 7, रोझ अपार्टमेंट, सिटी हॉस्पिटल समोर, 110001")
+    assert conv.language == "mr"

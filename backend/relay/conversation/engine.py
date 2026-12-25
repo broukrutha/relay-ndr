@@ -671,7 +671,7 @@ class Engine:
             elif conv.state != "awaiting_confirmation" and not parsed.has_fields and not topic:
                 # "don't cancel my order": the parcel is wanted, so ask for what is missing
                 if flow == "address" and not any(c.isdigit() for c in text):
-                    return "address", {}, None
+                    return self._open_question(session, conv)
                 if flow == "reattempt":
                     return self._open_question(session, conv)
             if topic:
@@ -699,7 +699,7 @@ class Engine:
             and parsed.has_fields
         ):
             if WORKFLOWS.get(ndr.reason_code) == "address" or self._address_begun(conv):
-                return "address", {}, None
+                return self._open_question(session, conv)  # a time, while the address is still open
             flow = "reattempt"  # "to my office", then "tomorrow afternoon at home then"
             conv.workflow, conv.state, conv.draft = flow, "collecting", {}
         if flow == "address" and intent != "rto":
@@ -1161,7 +1161,11 @@ class Engine:
                 return "confirm_address", {"summary": self._summary(self.vault.decrypt_json(conv.draft["sealed"]))}, None
             return self._question(session, conv, "prepaid" if flow == "prepaid" else "rto")
         asked = last_said(session, conv.id)
-        return asked if asked in FLOW_QUESTIONS[flow] else FLOW_QUESTIONS[flow][0], {}, None
+        if asked in FLOW_QUESTIONS[flow]:
+            return asked, {}, None
+        sealed = (conv.draft or {}).get("sealed") if flow == "address" else None
+        missing = address_fields("", self.vault.decrypt_json(sealed), None)[1] if sealed else None
+        return missing or FLOW_QUESTIONS[flow][0], {}, None
 
     def _question(self, session: Session, conv: Conversation, kind: str) -> tuple[str, dict[str, Any], None]:
         """The yes-or-no question for a return or for prepaid. A return names the booking it ends."""
@@ -1184,7 +1188,7 @@ class Engine:
     def _corrects_address(conv: Conversation, parsed: Parsed) -> bool:
         """"yes, near the temple": part of an address, not doubt about it."""
         return conv.workflow == "address" and any(
-            parsed.message.has(name) for name in ("place_near", "place_beside", "place_words", "place_house")
+            parsed.message.has(name) for name in ("place_near", "place_by", "place_beside", "place_side", "place_words", "place_house")
         )
 
     def _not_yet(self, session: Session, conv: Conversation, parsed: Parsed):

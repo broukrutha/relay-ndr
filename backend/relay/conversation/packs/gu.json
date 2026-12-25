@@ -571,6 +571,7 @@
     "place_beside": [
       "પાસે", "ની પાસે", "નજીક", "ની નજીક", "સામે", "ની સામે", "બાજુમાં", "ની બાજુમાં", "પાછળ", "ની પાછળ"
     ],
+    "place_side": ["સામે", "ની સામે", "પાછળ", "ની પાછળ", "આગળ", "ની આગળ", "ઉપર", "ની ઉપર", "નીચે", "ની નીચે", "બાજુમાં", "ની બાજુમાં"],
     "place_words": [
       "ઘર*", "મકાન*", "ફ્લેટ*", "રોડ*", "રસ્ત*", "શેરી*", "ગલી*", "સોસાયટી*", "કોલોની*", "નગર*", "બ્લોક*",
       "સેક્ટર*", "માળ*", "એપાર્ટમેન્ટ*", "મેટ્રો*", "પાર્ક*", "મંદિર*", "માર્કેટ*", "બજાર*", "ચોક*", "સર્કલ*",
@@ -600,6 +601,8 @@
     ]
   },
   "roman": {
+    "place_beside": ["ni pase", "ni paase", "ni najik", "ni bajuma", "najik"],
+    "place_side": ["ni same", "ni saame", "ni pachal", "ni pachhal", "ni agal", "ni aagal", "ni upar", "ni niche"],
     "beside_came": ["mane", "amne", "hamna", "pehlethi"],
     "got_it": ["mali gayu", "mali gayo", "mali gai", "aavi gayu"],
     "before_day": ["pehla", "pahela", "pela"],

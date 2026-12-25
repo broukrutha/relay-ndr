@@ -5,6 +5,8 @@ to the customer (tests/integration/test_recovery.py)."""
 
 from __future__ import annotations
 
+import time
+
 import pytest
 
 from relay.conversation.address import address_fields
@@ -141,3 +143,83 @@ def test_a_flat_number_before_it_is_in_is_kept():
     fields, missing = address_fields("flat 3, it is in Rose Lane, near Star Bakery, 560034", {}, "Testpur")
     assert missing is None and fields["line1"] == "flat 3, Rose Lane"
     assert address_fields("its in Rose Lane", {}, "Testpur")[0]["street"] == "Rose Lane"
+
+
+# Found on the live site (25 December): of 188 ways to name a landmark in the 14
+# languages, only 60 were read, so Relay kept asking for one that was there.
+SIDES = {
+    "Flat 7, Rose Apartments, {}, 500034": [
+        "opposite City Hospital", "behind City Hospital", "beside City Hospital", "next to City Hospital", "in front of City Hospital",
+        "above Canara Bank", "right opposite City Hospital", "City Hospital opposite la", "City Hospital ke saamne", "City Hospital ke peeche",
+        "City Hospital ke bagal mein", "City Hospital ke theek saamne", "City Hospital pinnadi", "City Hospital edhire", "City Hospital eduruga",
+        "City Hospital venuka", "City Hospital hinde", "City Hospital ethirvasham", "City Hospital samor", "City Hospital er samne",
+        "City Hospital ni same", "City Hospital de samne",
+    ],
+    "फ्लैट 7, रोज़ अपार्टमेंट, {}, 500034": ["सिटी हॉस्पिटल के सामने", "सिटी हॉस्पिटल के पीछे", "सिटी हॉस्पिटल के ठीक सामने", "सिटी हॉस्पिटलसमोर"],
+    "பிளாட் 7, ரோஸ் தெரு, {}, 500034": ["சிட்டி மருத்துவமனை எதிரில்", "சிட்டி மருத்துவமனைக்கு பின்னால்", "சிட்டி மருத்துவமனை மேலே"],
+    "ఫ్లాట్ 7, రోజ్ వీధి, {}, 500034": ["సిటీ హాస్పిటల్ ఎదురుగా", "సిటీ హాస్పిటల్ వెనకాల"],
+    "ಫ್ಲಾಟ್ 7, ರೋಸ್ ರಸ್ತೆ, {}, 500034": ["ಸಿಟಿ ಆಸ್ಪತ್ರೆ ಎದುರು", "ಸಿಟಿ ಆಸ್ಪತ್ರೆ ಹಿಂದೆ"],
+    "ഫ്ലാറ്റ് 7, റോസ് റോഡ്, {}, 500034": ["സിറ്റി ഹോസ്പിറ്റലിന് പിന്നിൽ", "സിറ്റി ഹോസ്പിറ്റലിന് എതിർവശം"],
+    "ফ্ল্যাট 7, রোজ রোড, {}, 500034": ["সিটি হাসপাতালের উল্টো দিকে", "সিটি হাসপাতালের পেছনে"],
+    "ફ્લેટ 7, રોઝ રોડ, {}, 500034": ["સિટી હોસ્પિટલની સામે", "સિટી હોસ્પિટલની પાછળ"],
+    "ਫਲੈਟ 7, ਰੋਜ਼ ਰੋਡ, {}, 500034": ["ਸਿਟੀ ਹਸਪਤਾਲ ਦੇ ਸਾਹਮਣੇ", "ਸਿਟੀ ਹਸਪਤਾਲ ਦੇ ਪਿੱਛੇ"],
+    "ଫ୍ଲାଟ 7, ରୋଜ୍ ରୋଡ, {}, 500034": ["ସିଟି ହସ୍ପିଟାଲ ସାମ୍ନା", "ସିଟି ହସ୍ପିଟାଲ ପଛରେ"],
+    "ফ্লেট 7, ৰোজ ৰোড, {}, 500034": ["চিটি হস্পিতালৰ সন্মুখত", "চিটি হস্পিতালৰ পিছফালে"],
+    "فلیٹ 7، روز روڈ، {}، 500034": ["سٹی ہسپتال کے سامنے", "سٹی ہسپتال کے پیچھے"],
+}  # fmt: skip
+
+
+@pytest.mark.parametrize(("frame", "landmark"), [(frame, one) for frame, many in SIDES.items() for one in many])
+def test_the_side_of_a_landmark_is_read_and_kept(frame, landmark):
+    """ "Behind" and "opposite" tell the courier where to look, so they are not dropped."""
+    fields, missing = address_fields(frame.format(landmark), {}, "Testpur")
+    assert missing is None and fields["landmark"] == landmark
+    assert "7" in fields["line1"] and landmark not in fields["line1"]
+    known = {"city": "Testpur", "line1": "Flat 12, Rose Lane", "pincode": "560034"}
+    assert address_fields(landmark, known, "Testpur") == ({**known, "landmark": landmark}, None)
+
+
+@pytest.mark.parametrize(
+    "landmark",
+    ["Star Bakery ke nazdeek", "Star Bakery pakkathula", "Star Bakery daggara", "Star Bakery hattira", "Star Bakery aduthu", "Star Bakery javal",
+     "Star Bakery er kache", "Star Bakery ni najik", "Star Bakery de kol", "nearby Star Bakery", "nr. Star Bakery", "Star Bakery is the landmark",
+     "landmark is near Star Bakery", "Star Bakery nearby"],
+)  # fmt: skip
+def test_near_is_dropped_in_every_language(landmark):
+    assert address_fields(f"Flat 12, Rose Lane, {landmark}, 560034", {}, "Testpur") == ({"line1": "Flat 12, Rose Lane", **COMPLETE}, None)
+
+
+@pytest.mark.parametrize(
+    ("text", "line1", "landmark"),
+    [
+        ("flat 7 rose apartments city hospital ke saamne testpur 560034", "flat 7 rose apartments", "city hospital ke saamne"),
+        ("flat 12 rose lane star bakery ke paas 560034", "flat 12 rose lane", "star bakery"),
+        ("house no 5 gandhi nagar behind old temple pin 560034", "house no 5 gandhi nagar", "behind old temple"),
+        ("मकान नंबर 5 गांधी नगर पुराने मंदिर के पास 560034", "मकान नंबर 5 गांधी नगर", "पुराने मंदिर"),
+        ("ఫ్లాట్ 7 గాంధీ నగర్ సిటీ హాస్పిటల్ ఎదురుగా 560034", "ఫ్లాట్ 7 గాంధీ నగర్", "సిటీ హాస్పిటల్ ఎదురుగా"),
+        ("Flat 7, Rose Apartments. Opp. City Hospital. 560034", "Flat 7, Rose Apartments", "Opp City Hospital"),
+    ],
+)
+def test_an_address_without_commas(text, line1, landmark):
+    fields, missing = address_fields(text, {}, "Testpur")
+    assert (fields["line1"], fields["landmark"], missing) == (line1, landmark, None)
+
+
+@pytest.mark.parametrize("text", ["opposite", "ke paas", "landmark nahi hai", "nothing nearby", "mere paas nahi hai", "कोई नहीं है पास में"])
+def test_a_side_without_a_place_is_no_landmark(text):
+    known = {"city": "Testpur", "line1": "Flat 12, Rose Lane", "pincode": "560034"}
+    assert address_fields(text, known, "Testpur") == (known, "landmark")
+
+
+def test_a_numbered_landmark_never_replaces_the_house():
+    known = {"city": "Testpur", "line1": "Flat 12, Rose Lane", "pincode": "560034"}
+    fields, _ = address_fields("gate no 4, SBI ke paas", known, "Testpur")
+    assert fields == {**known, "landmark": "gate no 4, SBI"}
+
+
+@pytest.mark.parametrize("piece", ["x ", "1 ", "is hai near ", "just right ", "yes ok "])
+def test_a_long_message_is_read_quickly(piece):
+    """It took up to 3.5 seconds: a search from every letter of the message."""
+    began = time.perf_counter()
+    address_fields((piece * 4000)[:4000], {}, "Testpur")
+    assert time.perf_counter() - began < 0.5
