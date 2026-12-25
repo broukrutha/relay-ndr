@@ -131,15 +131,29 @@ def test_the_same_question_twice_goes_to_a_person(chat):
     assert asked == "handoff" and conv.escalation_reason == "asked_again"
 
 
-def test_a_customer_who_says_nobody_came_is_heard(chat, sf):
-    from sqlalchemy import select
+NOBODY_CAME = {
+    "en": "I was at home, nobody came", "hinglish": "main ghar pe tha, koi nahi aaya", "hi": "मैं घर पर था, कोई नहीं आया",
+    "ta": "நான் வீட்டில்தான் இருந்தேன், யாரும் வரவில்லை", "te": "నేను ఇంట్లోనే ఉన్నాను, ఎవరూ రాలేదు", "kn": "ನಾನು ಮನೆಯಲ್ಲೇ ಇದ್ದೆ, ಯಾರೂ ಬರಲಿಲ್ಲ",
+    "ml": "ഞാൻ വീട്ടിൽ ഉണ്ടായിരുന്നു, ആരും വന്നില്ല", "mr": "मी घरीच होतो, कोणीही आले नाही", "gu": "હું ઘરે જ હતો, કોઈ આવ્યું નથી",
+    "bn": "আমি বাড়িতেই ছিলাম, কেউ আসেনি", "as": "মই ঘৰতে আছিলো, কোনো অহা নাই", "or": "ମୁଁ ଘରେ ଥିଲି, କେହି ଆସିନାହାନ୍ତି",
+    "pa": "ਮੈਂ ਘਰ ਹੀ ਸੀ, ਕੋਈ ਨਹੀਂ ਆਇਆ", "ur": "میں گھر پر ہی تھا، کوئی نہیں آیا",
+}
+
+
+@pytest.mark.parametrize("language", languages.supported())
+def test_a_customer_who_says_nobody_came_is_heard_and_counted(chat, sf, language):
+    from sqlalchemy import select, true
 
     from relay.db.models import Event
+    from relay.ops import metrics
 
-    _, _, reply, _ = chat()("I was at home, nobody came")
-    assert "noted that you could not be reached" in reply
-    with sf() as session:
-        assert session.scalars(select(Event.kind).where(Event.kind == "attempt.disputed")).all() == ["attempt.disputed"]
+    say = chat(language)
+    _, _, reply, _ = say(NOBODY_CAME[language])
+    assert language != "en" or "noted that you could not be reached" in reply
+    say(NOBODY_CAME[language])
+    with sf() as session:  # said twice, noted once
+        assert session.scalars(select(Event.kind).where(Event.kind == metrics.DISPUTED)).all() == [metrics.DISPUTED]
+        assert metrics.totals(session, true())["disputed"] == 1
 
 
 @pytest.mark.parametrize("text", ["why was my order cancelled?", "order cancel kyun hua", "enduku cancel ayyindi"])

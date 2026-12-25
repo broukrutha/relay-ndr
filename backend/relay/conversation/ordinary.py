@@ -20,7 +20,7 @@ WORD = re.compile(r"[^\s,.;:!?؟।()\"“”‘’*_~|/\\<>\[\]{}@#+=]+")
 # Words of the lists that are also people's or cities' names.
 ALSO_NAMES = frozenset("karan nisha pooja ram sudha manish manikandan mani subhash dadar kondapur biju indu karuna manisha sandhya alagappan khushi anna anya avi reva bedi bhat das "
     "kotha kottha navin nidhan nidhana नवीन નવીન "
-    "isha janya karnik karaikudi pathak sai sara veer andre ben jane karen kara shari sheri पूजा राम दिलीप मित्रा পূজা রবি পુજા પૂજા મણિ ବାବୁ ମାର୍କଣ୍ଡ ମଙ୍ଗଳ".split()) | (CITIES - {"پونے"})  # also "a quarter to"
+    "isha janya karnik karaikudi pathak sai sara veer andre ben jane karen kara shari sheri पूजा राम दिलीप मित्रा পূজা রবি পુજા પૂજા મણિ ବାବୁ ମାର୍କଣ୍ଡ ମଙ୍ଗଳ".split()) | CITIES
 
 
 @lru_cache(maxsize=1)

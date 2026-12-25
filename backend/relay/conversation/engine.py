@@ -1072,6 +1072,8 @@ class Engine:
         so that a yes or a day still fits. Asked twice, a person answers."""
         draft = dict(conv.draft or {})
         told = list(draft.get("told", ()))
+        if disputed and not session.scalar(select(Event.id).where(Event.conversation_id == conv.id, Event.kind == "attempt.disputed").limit(1)):
+            audit.record(session, self.clock, kind="attempt.disputed", **self._ctx(conv))  # the desk sees it
         if disputed and topic in told and "disputed" not in told:
             # "nobody called me", then "I was home all day": the reason was given, nothing was asked
             conv.draft = {**draft, "told": [*told, "disputed"]}
@@ -1086,8 +1088,6 @@ class Engine:
             conv.unclear_count += 1
         elif topic not in (*questions.SMALL_TALK, *questions.REMARKS, "note"):
             conv.draft = {**draft, "told": [*told, topic]}
-        if disputed:  # the desk sees that the customer contradicts the courier
-            audit.record(session, self.clock, kind="attempt.disputed", **self._ctx(conv))
         if topic == "confused":  # said once more, in full
             waiting = conv.state == "awaiting_confirmation" or (conv.workflow or "reattempt") != "reattempt"
             return self._open_question(session, conv) if waiting else ("ask_both", {}, None)

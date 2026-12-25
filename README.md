@@ -12,7 +12,7 @@ Relay is the part of Dellivery's customer app that deals with a missed delivery.
 
 ![Operations desk with a test shipment from the TMS sandbox](docs/desk.jpg)
 
-[Discovery note](docs/discovery.md) · [Architecture](ARCHITECTURE.md) · [Evidence](docs/evidence.md) · [Status](docs/status.md) · [Runbook](docs/runbook.md) · [Add it to your app](docs/your-app.md) · [Run locally](docs/local-demo.md) · [Deploy](docs/deploy-vercel.md)
+[Discovery note](docs/discovery.md) · [How others do it](docs/market.md) · [Architecture](ARCHITECTURE.md) · [Evidence](docs/evidence.md) · [Status](docs/status.md) · [Runbook](docs/runbook.md) · [Add it to your app](docs/your-app.md) · [Run locally](docs/local-demo.md) · [Deploy](docs/deploy-vercel.md)
 
 ## The problem
 
@@ -42,15 +42,16 @@ Everything marked Done runs on the live link. The [evidence page](docs/evidence.
 | --- | --- | --- |
 | M1 Discovery note | Done | [docs/discovery.md](docs/discovery.md), two pages |
 | M2 TMS client | Done | Choose **Import** on the desk: 2,000 failed deliveries arrive page by page, inside 30 requests a minute, and pages that fail are asked for again. One `Idempotency-Key` per write: [`integrations/tms`](backend/relay/integrations/tms) |
-| M3 Conversation agent | Done | The app's chat, in 14 languages. One conversation per failure reason, PIN check, landmark, switch to prepaid, read-back, one reminder |
+| M3 Conversation agent | Done | The app's chat, in 14 languages. One conversation per failure reason, PIN check, landmark, exact location, switch to prepaid, read-back, one reminder |
 | M4 Write-back and timeline | Done | Re-attempt, address, prepaid, return and opt-out. Open any case on the desk: the shipment record beside the chat lists every step |
-| M5 Operations desk | Done | Live list, filters, chat, takeover, contacted, resolved, rescued %, time to resolve. Start chats from the imported list, one or 20 at a time |
+| M5 Operations desk | Done | Live list, filters, chat, takeover, contacted, resolved, rescued %, time to resolve, and who says nobody came. Start chats from the imported list, one or 20 at a time |
 | M6 Safety | Done | Personal details hidden from models and logs, no promises of money, STOP in every language |
 | G1 Evaluation and cost | Done | 300 of 300 sample conversations. Estimated cost per rescued shipment on the desk under **Pilot targets** |
 | G2 Brand settings | Done | Tone, allowed actions, languages and reminder timing under **Brand settings** |
 | Bonus: PIN code check | Done | Before an address is offered back to the customer |
 | Bonus: Tamil and Hindi script | Done | And ten more Indian languages. Not yet reviewed by native speakers |
 | Bonus: outbound voice call | Done, inside the app | Relay rings the customer's open app in place of the reminder, when the customer writes "call me", or when the desk chooses **Call customer**. The customer speaks or types, and the same rules apply as in the chat. No phone line is connected |
+| Beyond the brief: answers by email | Done, needs a mailbox | A customer who switched on email updates answers from their own mailbox, and the chat and the desk show it. Off until the two [mail settings](docs/deploy-vercel.md#notifications) are present |
 
 ## Test logins
 
@@ -144,7 +145,7 @@ A booking is only a promise to try again. The desk counts a shipment as rescued 
 | Where | Model | What it may do |
 | --- | --- | --- |
 | Customer chat | GPT-OSS 120B on Groq, with Sarvam 105B standing in | Choose a meaning for a message the rules cannot read, and offer one kind sentence to open the reply, which Relay checks. It never confirms a change, and every fact in a reply is Relay's own text |
-| Desk, **Ask Relay** | The same models | Choose one of seven reports. They see no desk records |
+| Desk, **Ask Relay** | The same models | Choose one of eight reports. They see no desk records |
 | Voice calls in the app, and voice notes in private chats | Sarvam `saaras:v4`, `bulbul:v3` | Speech to text, and Relay's own sentences read aloud. It decides nothing. Addresses are typed, never spoken |
 
 **In building it.** AI coding assistants wrote most of the code, tests and documentation. The author set the direction, tried the versions on a phone, decided what had to change, and merged it.
@@ -155,12 +156,14 @@ A booking is only a promise to try again. The desk counts a shipment as rescued 
 | 22 Dec | Fourteen languages, random-conversation testing, desk actions, checks against the live TMS sandbox |
 | 23 Dec | Everyday messages, live updates, notifications, the Sarvam reading. ChatGPT Codex reviewed the brief against the repository and added speech privacy guards, outcome tracking, the no-login demo and the desk Copilot |
 | 24 Dec | The customer app, the current design, playing 32 customers through the evaluator routes, cost per rescued shipment, voice calls in the app, the import of the TMS feed, spelling mistakes, Groq in the customer chat |
+| 25 Dec | The current look of all pages, "call me" and "I got the parcel", addresses in every script, exact location, answers by email, the check of the courier's note, and a look at [how other companies do it](docs/market.md) |
 
 **What the AI got wrong, and how it was found**
 
 - "Yes, I know" to "Return this parcel?" returned it. The author's own set of 208 replies found it. The rule now accepts only a plain yes, and 927 replies in 14 languages are permanent tests.
 - After a corrected address, a customer who named a day was passed to a person. Playing 32 customers on the live site found it.
 - Prepaid was still offered when a brand had switched it off. A check of each brand setting against the TMS sandbox found it.
+- A landmark was read in only 60 of 188 ways to write it, and "పుణె" was no city. Playing five failure reasons in 14 languages on the live site found both. Now it is 186 of 188.
 - The Groq key was used by the desk only, and after a booking the chat gave one sentence to every message. The author found both by chatting on a phone.
 
 No customer data from the pilot pack was given to an outside model by Relay. The pack is not in this repository or its history.

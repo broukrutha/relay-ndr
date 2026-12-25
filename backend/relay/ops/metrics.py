@@ -24,6 +24,7 @@ SAFETY_EVENTS = {
     "payment_data_masked": ("privacy.payment_data_masked",),
     "resends_ignored": ("message.duplicate_ignored",),
 }
+DISPUTED = "attempt.disputed"  # the courier noted an attempt, the customer says nobody came or called
 OPEN_WRITES = ("pending", "in_flight", "uncertain", "acknowledged")
 
 # Prices behind the estimate, in rupees. docs/runbook.md says where each comes from.
@@ -184,6 +185,13 @@ def totals(session: Session, scope) -> dict[str, Any]:
         .where(scope)
     ).one()
 
+    disputed = session.scalar(
+        select(func.count(Event.conversation_id.distinct()))
+        .join(Conversation, Event.conversation_id == Conversation.id)
+        .join(Ndr, Conversation.ndr_pk == Ndr.id)
+        .where(scope, Event.kind == DISPUTED)
+    )
+
     kinds = [kind for group in SAFETY_EVENTS.values() for kind in group]
     events = dict(
         session.execute(
@@ -216,6 +224,7 @@ def totals(session: Session, scope) -> dict[str, Any]:
         "cost_per_rescue_inr": _cost_per_rescue(outcomes.delivered),
         "cost_estimate": _estimate(session, scope, outcomes.delivered, attempts.booked - attempts.checked),
         "calls": dict(calls._mapping),
+        "disputed": disputed,
         "writes": {name: int(value) for name, value in writes._mapping.items()},
         "safety": {name: sum(events.get(kind, 0) for kind in group) for name, group in SAFETY_EVENTS.items()},
     }

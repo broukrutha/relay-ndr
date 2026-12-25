@@ -251,6 +251,7 @@ function renderSafety(stats) {
     item(s.messages_held, "Messages held after STOP or takeover", "Automated messages not sent because the customer opted out or a person took over"),
     item(s.reminders_deferred, "Reminders held for quiet hours", "Reminders moved out of the brand's night-time quiet hours"),
     item(s.payment_data_masked, "Payment details masked", "Card numbers, CVV, OTP or PINs typed by customers, removed before storage"),
+    item(stats.disputed, "Customers who say nobody came", "The courier noted an attempt, the customer says nobody came or called. Ask Relay lists these shipments."),
     item(stats.calls.answered + " of " + stats.calls.made, "Calls answered", "Calls Relay made in the app: when a customer asked, for an operator, or for a brand that reminds by call"),
     item(s.resends_ignored, "Repeated messages ignored", "A customer message sent again after a lost reply was recognised and not processed twice"),
   ].join(""));
@@ -390,6 +391,7 @@ function renderRecord() {
     "Customer's note": [...new Set(notes)].filter(Boolean).join("\n"),
     "Delivery issue": reasons[d.shipment.reason_code] || human(d.shipment.reason_code.toLowerCase()),
     "Courier's note": d.shipment.courier_remark,
+    "Customer says": d.timeline.some((e) => e.kind === "attempt.disputed") && "Nobody came or called",
     "Delivery person": d.courier && [d.courier.name + (d.courier.example ? " (sample name)" : ""), d.courier.phone && phone(d.courier.phone)].filter(Boolean).join(", "),
     Attempt: d.shipment.attempt_no,
     Payment: d.shipment.payment_mode === "COD" ? "Cash on delivery" + (d.shipment.cod_amount ? ", ₹" + d.shipment.cod_amount.toLocaleString("en-IN") : "") : d.shipment.payment_mode && human(d.shipment.payment_mode.toLowerCase()),
@@ -401,7 +403,7 @@ function renderRecord() {
     $("events"),
     '<ul class="goods">' + d.items.map((x) => "<li>" + picture(x) + "<span><strong>" + esc(x.name) + "</strong><small>Quantity " + x.qty + (x.sku ? ", " + (/^sku/i.test(x.sku) ? "" : "SKU ") + esc(x.sku) : "") + (x.sample ? "<br>Sample photo" : "") + "</small></span></li>").join("") + "</ul>" +
       '<dl class="facts">' +
-      Object.entries(facts).filter(([, v]) => v != null && v !== "").map(([k, v]) => "<dt>" + k + "</dt><dd>" + esc(v) + "</dd>").join("") +
+      Object.entries(facts).filter(([, v]) => v != null && v !== "" && v !== false).map(([k, v]) => "<dt>" + k + "</dt><dd>" + esc(v) + "</dd>").join("") +
       "</dl>" +
       d.actions
         .map(
