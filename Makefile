@@ -29,7 +29,7 @@ faketms: ## run the local fake TMS with 20 synthetic NDRs
 	cd $(BACKEND) && $(VENV)/bin/python -m relay.simulators.faketms.server --host 127.0.0.1 --port 8100 --seed 20
 
 api: ## run the API on 127.0.0.1:8000
-	cd $(BACKEND) && $(LOAD_ENV) $(VENV)/bin/uvicorn relay.api.app:create_app --factory --host 127.0.0.1 --port 8000
+	cd $(BACKEND) && $(LOAD_ENV) $(VENV)/bin/uvicorn relay.api.app:create_demo --factory --host 127.0.0.1 --port 8000
 
 worker: ## run the background worker
 	cd $(BACKEND) && $(LOAD_ENV) $(VENV)/bin/python -m relay.worker

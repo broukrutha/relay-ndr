@@ -436,6 +436,7 @@ footer {
   white-space: normal;
 }
 #nothing p {
+  margin-bottom: 22px;
   color: var(--ink-soft);
 }
 /* On a computer the chat is a card on the page. */

@@ -831,9 +831,22 @@ legend,
     flex: 1 0 100%;
   }
 }
-@media (max-width: 380px) {
+@media (max-width: 480px) {
   #demo i {
     display: none;
+  }
+  #demo a {
+    display: inline-block;
+  }
+  #demo a::first-letter {
+    text-transform: uppercase;
+  }
+}
+@media (max-width: 350px) {
+  #demo .inner {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-block: 4px;
   }
 }
 #changes .by {

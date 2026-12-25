@@ -86,3 +86,9 @@ def create_app(
         app.include_router(routes.router)
     app.mount("/assets", pages.Assets(directory=pages.WEB), name="assets")
     return app
+
+
+def create_demo() -> FastAPI:
+    """RELAY on your own computer (docker compose, `make api`): the app and the
+    desk open without a sign-in, each browser with its own test shipments."""
+    return create_app(public_demo=True)

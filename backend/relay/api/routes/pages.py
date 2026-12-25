@@ -108,11 +108,24 @@ def my_orders(request: Request):
     return page(request, "orders.html")
 
 
+@router.get("/guide")
+def guide(request: Request):
+    """What to try in the demo, step by step. A company's own server has no demo."""
+    if not request.app.state.public_demo:
+        raise HTTPException(404)
+    evaluation = "" if request.app.state.settings.enable_eval_endpoints else " hidden"
+    return page(request, "guide.html", evaluation=evaluation)
+
+
 @router.get("/desk")
 @router.get("/ops")
 def desk(request: Request):
-    """/desk is the open practice desk where one is offered, else the sign-in."""
-    practice = request.app.state.public_demo and request.url.path == "/desk"
+    """/desk is the open practice desk where one is offered, else the sign-in.
+    Without OPS_TOKEN there is no staff desk to sign in to, only the open one."""
+    open_desk = request.app.state.public_demo
+    practice = open_desk and request.url.path == "/desk"
+    if open_desk and not practice and not request.app.state.settings.ops_token:
+        return RedirectResponse("/desk")
     return page(
         request,
         "desk.html",
@@ -129,7 +142,8 @@ def chat(request: Request):
     writes its own text, in the language of the conversation. It may stand
     inside the company's own pages, and nobody else's."""
     frames = ("'self'", *request.app.state.settings.app_origins)
-    return page(request, "chat.html", frames=frames, alertsTitle="", alertsText="")
+    elsewhere = "" if request.app.state.public_demo else "hidden"  # "/" is the customer's side only in the demo
+    return page(request, "chat.html", frames=frames, elsewhere=elsewhere, alertsTitle="", alertsText="")
 
 
 @router.get("/embed.js")

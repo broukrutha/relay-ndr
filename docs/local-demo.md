@@ -4,18 +4,10 @@ The local stack uses a simulated transport management system (TMS), PostgreSQL 1
 
 ## Start the stack
 
-From the repository root, with Docker Compose v2 installed, copy the example settings to a new local file. Keep an existing `.env` if you already have one.
-
-```powershell
-Copy-Item .env.example .env
-docker compose build
-docker compose run --rm --no-deps api python -c "import secrets; from cryptography.fernet import Fernet; print('RELAY_SECRET_KEY='+Fernet.generate_key().decode()); print('OPS_TOKEN='+secrets.token_urlsafe(32))"
-```
-
-On macOS or Linux use `cp .env.example .env` for the first command. Replace the two placeholders in `.env` with the generated values and set `ENABLE_EVAL_ENDPOINTS=true` for this local run. Keep these values private. Compose points the API and worker at the simulator.
+You need Docker with Compose 2.24 or newer. From the repository root:
 
 ```sh
-docker compose up -d
+docker compose up --build -d
 docker compose ps
 ```
 
@@ -23,7 +15,7 @@ Wait for migrations to finish and check [API health](http://127.0.0.1:8000/healt
 
 ## Try both sides of a delivery
 
-1. Open [the desk](http://127.0.0.1:8000/ops) and enter the generated `OPS_TOKEN`. This is a shared desk credential. Never send it to a customer.
+1. Open [the desk](http://localhost:8000/desk). There is no sign-in. The first visit creates two test shipments. The [customer app](http://localhost:8000/) in the same browser shows the same ones.
 2. Choose **New test shipment**, a reason and a language. The button appears with the local simulator, and with the Dellivery sandbox unless `RELAY_SANDBOX_DEMO=false`. It never appears for any other TMS.
 3. Choose **Customer's chat**, then **Open here**. The link opens that single conversation. (The code in the dialog is for a phone and needs an address the phone can reach, such as the Vercel deployment.) Treat the whole link as a secret.
 4. For an address case try “Flat 9, Example Road, near Central Park, 560034”. Check the summary before confirming. For payment try “Can I pay online?” and then “Yes”.

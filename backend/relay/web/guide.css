@@ -1,0 +1,83 @@
+/* How to try it: one column of steps, each with what to do and what comes of it. */
+body {
+  background: var(--bench);
+}
+header {
+  padding: 16px 28px;
+  border-bottom: 1px solid var(--gold);
+}
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 44px 20px 80px;
+}
+h1 {
+  font-size: clamp(32px, 5vw, 42px);
+  line-height: 1.15;
+}
+.lead {
+  margin-top: 14px;
+  font-size: 18px;
+}
+.open {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 24px 0 14px;
+}
+main > p:not(.lead),
+.see {
+  color: var(--ink-soft);
+}
+section {
+  margin-top: 48px;
+}
+h2 {
+  margin-bottom: 6px;
+  font-size: 24px;
+}
+ol {
+  counter-reset: step var(--from, 0);
+}
+ol[start="5"] {
+  --from: 4;
+}
+li {
+  position: relative;
+  padding: 20px 0 20px 48px;
+  border-bottom: 1px solid var(--line);
+}
+li::before {
+  position: absolute;
+  top: 19px;
+  left: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--brand-wash);
+  color: var(--brand-deep);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 30px;
+  text-align: center;
+  content: counter(step);
+  counter-increment: step;
+}
+h3 {
+  margin-bottom: 4px;
+  font-size: 18px;
+  letter-spacing: -0.015em;
+}
+b {
+  font-weight: 600;
+}
+.see {
+  margin-top: 6px;
+}
+.api p {
+  margin-top: 8px;
+}
+code {
+  font-family: inherit;
+  font-weight: 600;
+}

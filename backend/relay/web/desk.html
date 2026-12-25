@@ -24,7 +24,8 @@
         Dellivery
       </a>
       <span id="label"></span>
-      <button type="button" id="account" aria-haspopup="dialog" hidden></button>
+      <a id="guide" href="/guide" target="_blank" hidden>How to try it</a>
+      <button type="button" id="account" hidden>Leave this TMS account</button>
       <span id="status" aria-live="polite"></span>
       <button class="button" id="bell" aria-label="Alerts" hidden>{{i-bell}}<span class="long">Alerts</span></button>
       <button class="button" id="brandsbtn" aria-label="Brand settings" hidden>Brand<span class="long">&nbsp;settings</span></button>
@@ -213,14 +214,14 @@
 
     <dialog id="accountDialog" aria-labelledby="accountTitle">
       <form id="connect">
-        <h2 id="accountTitle">Open a TMS account</h2>
-        <p>Enter a TMS sandbox key to work with that account: its failed deliveries, and every chat the evaluation API started with the same key.</p>
-        <label for="tmsKey">TMS API key</label>
+        <h2 id="accountTitle">Chats from the evaluation API</h2>
+        <p>The demo desk needs no key. Enter one only to see the chats that you started through the evaluation API with your own TMS sandbox key.</p>
+        <label for="tmsKey">Your TMS sandbox key</label>
         <input type="password" id="tmsKey" autocomplete="off" spellcheck="false" minlength="8" maxlength="200" required />
         <small id="connectNote" role="status">Relay stores the key encrypted. This browser keeps only a pass that ends after 12 hours.</small>
         <div class="actions">
           <button class="button" type="button" data-close>Cancel</button>
-          <button class="button primary" id="connectGo">Open account</button>
+          <button class="button primary" id="connectGo">Show these chats</button>
         </div>
       </form>
     </dialog>

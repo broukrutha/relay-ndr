@@ -2,6 +2,18 @@
 
 Updated 25 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## Nobody needs a key to look at Relay, 25 December
+
+A visitor found **Open your TMS account** on the desk and took it for a sign-in. The desk never needed that key: it only shows the chats that somebody started through the evaluation API with a key of their own.
+
+- **The desk does not mention a key any more.** The box is at `/desk?account`, for people who test the evaluation API, and says that the demo desk needs none.
+- **[How to try it](https://relay-ndr.vercel.app/guide)** leads through every part in ten steps, with what to press and what should happen. The app and the desk link to it. A test fails when it names a button that is not on the pages.
+- **On your own computer `docker compose up --build` is all.** Before, two values had to be made up and one of them typed into a sign-in. The app and the desk now open as on the live site. The key in the Compose file is for made-up shipments on one computer, and every port is bound to that computer.
+- **`/ops` leads to the open desk** where no staff desk is set up, and a chat address without its key offers **My orders**. The stack no longer takes port 5432, which a PostgreSQL on the same computer may already use.
+- **A read-back must be English, and now says so to the model.** After the last release 3 of 20 English replies came without the line that says what they mean, because the model had not answered in English.
+
+Checked: **5,897** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). The stack was built with Docker from a clean copy without a `.env` file, and the ten steps were followed there in a browser: 18 / 18. Before that, the first visit: 9 / 9. Against the local server again: desk buttons 37 / 37 and 40 / 40, English replies 25 / 25, proof 15 / 15, Copilot 11 / 11.
+
 ## The import goes on by itself, 25 December
 
 Found in the evening check of the live site: the import stopped at 1,050 of 2,002. The sandbox had failed on one page more often than Relay asks again, and the desk then paused until somebody pressed **Continue**. It showed this for a few seconds only.
@@ -287,7 +299,7 @@ A strict reading of the brief left three gaps on the live link: no call to custo
 - **Relay can call.** It rings the customer's open app, in place of the one reminder when a brand chooses that, or when the desk presses **Call customer**. The customer talks or types. A call is the same conversation: the same read-back, the same plain yes, STOP at any time. Nobody is rung after STOP, while a person has the case, before 9 am or after 9 pm, or more than twice a day. If the app is closed, the reminder message is sent instead.
 - **An address is never spoken.** Speech goes to an outside service, so the customer types an address and reads it on the screen. Recordings are not kept.
 - **Import on the desk** reads the failed deliveries of the TMS account, 50 a page and inside 30 requests a minute, with the wait shown. Pages that fail are asked for again. The deliveries appear under **Not contacted**, and a chat starts for one of them or for the next 20.
-- **Open your TMS account** shows the desk for a sandbox key: the chats the evaluator started, live, with timeline and figures. The key is checked with the TMS and not kept in the browser.
+- **`/desk?account`** shows the desk for a sandbox key: the chats the evaluator started, live, with timeline and figures. The key is checked with the TMS and not kept in the browser.
 - **"Rescued" says how many are on the way** while the TMS has no final outcome yet.
 - **A busy hour no longer closes the demo.** The limit on new demo accounts was 400 a day. It is now 250 an hour, so the demo opens again within the hour.
 

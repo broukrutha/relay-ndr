@@ -144,16 +144,12 @@ const backlog = (() => {
 
   /* ---- Whose account this is ---- */
   const roomy = matchMedia("(min-width: 1081px)");
-  const seat = () => (roomy.matches ? $("label").after($("account")) : $("subtitle").append($("account")));
+  const seat = () => (roomy.matches ? $("label").after($("guide"), $("account")) : $("subtitle").append($("guide"), $("account")));
   roomy.addEventListener("change", seat);
   seat();
   $("account").onclick = () => {
-    if (pass) {
-      store.removeItem("relay.account");
-      return location.reload();
-    }
-    $("connect").reset();
-    openDialog($("accountDialog"));
+    store.removeItem("relay.account");
+    location.reload();
   };
   $("connect").onsubmit = async (e) => {
     e.preventDefault();
@@ -165,7 +161,7 @@ const backlog = (() => {
       const { account } = await request(ops + "account", { body: { tms_api_key: $("tmsKey").value.trim() } });
       $("tmsKey").value = "";
       store.setItem("relay.account", account);
-      location.reload();
+      location.replace("/desk");
     } catch (err) {
       note.textContent = err.message;
       note.classList.add("bad");
@@ -178,7 +174,6 @@ const backlog = (() => {
     list,
     contact,
     heard(said) {
-      $("account").textContent = pass ? "Leave this TMS account" : "Open your TMS account";
       if (!running) feed = said || null;
       line();
     },

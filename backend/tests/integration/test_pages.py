@@ -22,7 +22,7 @@ def public(settings, sf, clock):
 
 
 def test_pages_and_their_files_load(public):
-    for path in ("/", "/desk", "/ops", "/chat"):
+    for path in ("/", "/desk", "/ops", "/chat", "/guide"):
         page = public.get(path)
         assert page.status_code == 200 and "{{" not in page.text
         files = set(re.findall(r"/assets/[^\"')]+", page.text))
@@ -55,6 +55,29 @@ def test_the_demo_is_only_offered_where_it_is_switched_on(client, public):
     assert 'data-practice="false"' in public.get("/ops").text
 
 
+def test_the_guide_names_only_what_is_on_the_pages(public):
+    """Somebody follows it word by word. A button that was renamed must be renamed here too."""
+    guide = public.get("/guide").text
+    named = set(re.findall(r"<b>(.*?)</b>", guide))
+    shown = "".join(p.read_text(encoding="utf-8") for p in pages.WEB.glob("*") if p.suffix in (".html", ".js") and p.stem != "guide")
+    shown += pages.words("en")
+    assert len(named) > 12 and not [name for name in named if name not in shown]
+    for path in ("/", "/desk"):
+        assert 'href="/guide"' in public.get(path).text
+
+
+def test_a_company_server_has_no_guide(client):
+    assert client.get("/guide").status_code == 404
+
+
+def test_the_desk_never_asks_a_visitor_for_a_key(public):
+    """Only somebody who tests the evaluation API has one. The guide leads them to it, and the desk does not mention it."""
+    page = public.get("/desk").text
+    header = page[page.index("<header>"):page.index("</header>")]
+    assert "How to try it" in header and "TMS account</button>" in header and "Open your TMS account" not in page
+    assert "/desk?account" in public.get("/guide").text
+
+
 def test_pages_list_every_language(public):
     for path in ("/", "/chat"):
         page = public.get(path).text
@@ -74,7 +97,7 @@ def test_the_desk_has_words_for_everything_it_can_show():
     assert not missing
 
 
-@pytest.mark.parametrize("path", ["/", "/desk", "/ops", "/chat"])
+@pytest.mark.parametrize("path", ["/", "/desk", "/ops", "/chat", "/guide"])
 def test_a_page_is_sent_once_per_release(public, path):
     first = public.get(path)
     again = public.get(path, headers={"If-None-Match": first.headers["etag"]})

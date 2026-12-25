@@ -2,7 +2,7 @@
 
 Relay is the part of Dellivery's customer app that deals with a missed delivery. The customer opens the order, picks a new time, corrects the address or writes in the chat, in their own language. Relay writes the change to the transport management system (TMS) once. The operations desk sees every step and can take over at any point.
 
-**[Open the app](https://relay-ndr.vercel.app/)** · **[Open the operations desk](https://relay-ndr.vercel.app/desk)** · no login needed, both show the same test shipments
+**[Open the app](https://relay-ndr.vercel.app/)** · **[Open the operations desk](https://relay-ndr.vercel.app/desk)** · **[How to try it](https://relay-ndr.vercel.app/guide)** · no login needed, both show the same test shipments
 
 <p>
 <img src="docs/orders.jpg" width="250" alt="My orders on a phone: one missed delivery among other orders" />
@@ -58,14 +58,14 @@ Everything marked Done runs on the live link. The [evidence page](docs/evidence.
 
 ## Test logins
 
-**No password, token or sign-up is needed.** Open the link and start.
+**No password, token or sign-up is needed.** Open the link and start. [How to try it](https://relay-ndr.vercel.app/guide) leads through every part in ten steps.
 
 | Page | What you need |
 | --- | --- |
 | [Customer app](https://relay-ndr.vercel.app/) | Nothing. Your browser gets its own demo account |
 | [Operations desk](https://relay-ndr.vercel.app/desk) | Nothing. It shows the shipments of the same browser |
-| `POST /api/eval/*` | Your own TMS sandbox key, in the request body |
-| Optional: the desk for those evaluator chats | **Open your TMS account** on the desk, with the same key. The chats appear there live, with their timeline and figures |
+| `POST /api/eval/*` | The TMS sandbox key that the evaluation itself uses, in the request body |
+| [The desk for those evaluator chats](https://relay-ndr.vercel.app/desk?account), optional | The same key, because the chats belong to it. They appear there live, with their timeline and figures |
 
 ### Try it in three minutes
 
@@ -81,15 +81,13 @@ Use fictional details only. The [runbook](docs/runbook.md) has a full demo scrip
 
 ## Setup
 
-You need Docker with Compose v2. The local stack brings PostgreSQL and a simulated TMS, so no account or key is needed.
+You need Docker with Compose 2.24 or newer. The stack brings PostgreSQL and a simulated TMS. **There is no account, key or token to fill in.**
 
 ```sh
-cp .env.example .env
-# In .env, replace the placeholders of RELAY_SECRET_KEY and OPS_TOKEN with two long random values.
 docker compose up --build
 ```
 
-Open http://localhost:8000/ops and enter your `OPS_TOKEN`. [docs/local-demo.md](docs/local-demo.md) goes on from there, with the test suite.
+Open the [customer app](http://localhost:8000/) and the [operations desk](http://localhost:8000/desk). [docs/local-demo.md](docs/local-demo.md) goes on from there, with the test suite.
 
 Every setting is explained in [.env.example](.env.example). For a public deployment see [docs/deploy-vercel.md](docs/deploy-vercel.md).
 
@@ -97,7 +95,7 @@ Every setting is explained in [.env.example](.env.example). For a public deploym
 | --- | --- | --- |
 | `RELAY_SECRET_KEY` | Yes | Encrypts TMS keys and customer details in the database |
 | `DATABASE_URL` | Yes | PostgreSQL. Compose and the Neon integration fill it in |
-| `OPS_TOKEN` | For staff | Sign-in for the staff desk |
+| `OPS_TOKEN` | No | Only for a company's own staff desk. The demo desk needs no sign-in |
 | `ENABLE_EVAL_ENDPOINTS` | For evaluation | `true` opens the two routes below. Off by default |
 | `MODEL_MODE=ai`, `GROQ_API_KEY`, `SARVAM_API_KEY` | No | A language model helps with messages the rules cannot read. With both keys, Sarvam stands in for Groq |
 
@@ -161,7 +159,7 @@ A booking is only a promise to try again. The desk counts a shipment as rescued 
 | 22 Dec | Fourteen languages, random-conversation testing, desk actions, checks against the live TMS sandbox |
 | 23 Dec | Everyday messages, live updates, notifications, the Sarvam reading. ChatGPT Codex reviewed the brief against the repository and added speech privacy guards, outcome tracking, the no-login demo and the desk Copilot |
 | 24 Dec | The customer app, the current design, playing 32 customers through the evaluator routes, cost per rescued shipment, voice calls in the app, the import of the TMS feed, spelling mistakes, Groq in the customer chat |
-| 25 Dec | The current look of all pages, "call me" and "I got the parcel", addresses in every script, exact location, answers by email, the check of the courier's note, a look at [how other companies do it](docs/market.md), a call that broke on "Hello" (found in the live error log), quicker first answers, a person's call after Relay's, the address from the current location, English replies in the customer's language, and the proof of a booking |
+| 25 Dec | The current look of all pages, "call me" and "I got the parcel", addresses in every script, exact location, answers by email, the check of the courier's note, a look at [how other companies do it](docs/market.md), a call that broke on "Hello" (found in the live error log), quicker first answers, a person's call after Relay's, the address from the current location, English replies in the customer's language, the proof of a booking, and a guide for visitors with a local start that needs no key |
 
 **What the AI got wrong, and how it was found**
 

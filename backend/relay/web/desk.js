@@ -223,7 +223,8 @@ function renderNumbers(n) {
   draw($("pilotRates"), pilot.map(([name, result, hint]) =>
     "<div><dt>" + esc(name) + "</dt><dd>" + esc(result) + "<small>" + esc(hint) + "</small></dd></div>"
   ).join(""));
-  $("account").hidden = !n.accounts;
+  $("guide").hidden = !practice || !!pass;
+  $("account").hidden = !pass;
   $("source").textContent =
     ({ simulator: "Local simulator", sandbox: "TMS sandbox" }[n.tms_mode] || "Connected TMS") +
     ", times in IST" +
@@ -1069,7 +1070,7 @@ function signIn(problem) {
     $("welcome").hidden = false;
     store.removeItem("relay.account");
     $("setupError").textContent = pass
-      ? "The pass for this TMS account has ended. Enter the key again from your own demo desk."
+      ? "The pass for this TMS account has ended."
       : "Your demo session ended. Reload to reconnect.";
     if (pass) $("again").textContent = "Go to my demo desk";
     $("setupError").hidden = false;
@@ -1137,4 +1138,6 @@ addEventListener("hashchange", () => openAsked(asked()));
 navigator.serviceWorker?.addEventListener("message", (e) => e.data?.open && openAsked(e.data.open));
 if (setup.started) setup.begin();
 else live.start();
+// Only for somebody who tests the evaluation API with their own key: the desk itself never asks for one.
+if (practice && !pass && new URLSearchParams(location.search).has("account")) openDialog($("accountDialog"));
 alerts.renew();

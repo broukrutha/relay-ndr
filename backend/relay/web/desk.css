@@ -408,9 +408,10 @@ main {
   flex: 1 1 auto;
   padding: 0 10px;
 }
-#subtitle #account {
+#subtitle :is(#guide, #account) {
   margin-left: 10px;
 }
+#guide,
 #account {
   padding: 0;
   border: 0;

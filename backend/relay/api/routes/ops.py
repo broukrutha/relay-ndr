@@ -169,7 +169,6 @@ def numbers(session: Session, desk: Desk) -> dict[str, Any]:
         "simulator": mode == "simulator",
         "tms_mode": mode,
         "demo": desk.practice or settings.offers_test_shipments,
-        "accounts": desk.practice and settings.enable_eval_endpoints,
         "feed": feed.view(session, desk.tenant_id) if desk.practice and desk.tenant_id else None,
     }
 
