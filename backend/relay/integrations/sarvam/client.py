@@ -40,6 +40,20 @@ TRANSLATE_MODEL = "sarvam-translate:v1"
 STT_MODEL = "saaras:v4"
 TTS_MODEL = "bulbul:v3"
 TTS_SPEAKER = "shubh"
+# The faster model has its own voices, one language each. These are men's voices, as
+# Relay's Hindi, Marathi and Punjabi sentences need. Malayalam and Odia have none yet.
+FAST_TTS_MODEL = "bulbul:v4-flash"
+FAST_SPEAKERS = {
+    "en-IN": "sunny_enhi_customer",
+    "hi-IN": "shubh_hi_customer",
+    "ta-IN": "vijay_ta_narration",
+    "te-IN": "tarun_te_narration",
+    "kn-IN": "chetan_kn_conversation",
+    "mr-IN": "nilesh_mr_conversation",
+    "gu-IN": "bhavik_gu_conversation",
+    "bn-IN": "arnab_bn_conversation",
+    "pa-IN": "anand_pa_customer",
+}
 
 
 class SarvamError(Exception):
@@ -69,6 +83,7 @@ class Usage:
     units: float
     unit: str  # tokens | chars | seconds
     latency_ms: int
+    model: str | None = None  # where the price depends on it
 
 
 @dataclass(frozen=True)
@@ -155,9 +170,9 @@ class SarvamClient:
             raise SarvamUnavailable(f"{operation}: response was not JSON") from None
         return (body if isinstance(body, dict) else {}), latency
 
-    def _meter(self, operation: str, units: float, unit: str, latency_ms: int) -> None:
+    def _meter(self, operation: str, units: float, unit: str, latency_ms: int, model: str | None = None) -> None:
         if self._on_usage:
-            self._on_usage(Usage(operation, units, unit, latency_ms))
+            self._on_usage(Usage(operation, units, unit, latency_ms, model))
 
     # -- text --------------------------------------------------------------
     def chat(
@@ -257,22 +272,28 @@ class SarvamClient:
         text: str,
         *,
         language_code: str,
-        speaker: str = TTS_SPEAKER,
-        model: str = TTS_MODEL,
         sample_rate: int = 22050,
         codec: str = "wav",
         pace: float = 1.0,
     ) -> bytes:
+        """The text read aloud, by the faster model where it has a voice for the language."""
         payload = {
             "text": text,
             "language_code": language_code,
-            "speaker": speaker,
-            "model": model,
             "speech_sample_rate": sample_rate,
             "output_audio_codec": codec,
             "pace": pace,
         }
-        body, latency = self._post("/text-to-speech", "tts", json=payload)
-        self._meter("tts", len(text), "chars", latency)
+        voices = [(TTS_MODEL, TTS_SPEAKER)]
+        if language_code in FAST_SPEAKERS:
+            voices.insert(0, (FAST_TTS_MODEL, FAST_SPEAKERS[language_code]))
+        for model, speaker in voices:
+            try:
+                body, latency = self._post("/text-to-speech", "tts", json={**payload, "model": model, "speaker": speaker})
+                break
+            except SarvamRejected:  # the voice was withdrawn: the older model still speaks
+                if model == TTS_MODEL:
+                    raise
+        self._meter("tts", len(text), "chars", latency, model)
         audios = body.get("audios") or []
         return base64.b64decode(audios[0]) if audios and audios[0] else b""

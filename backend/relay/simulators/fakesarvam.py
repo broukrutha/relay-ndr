@@ -40,6 +40,7 @@ class FakeSarvam:
     chat_replies: deque = field(default_factory=deque)
     calls: list[RecordedCall] = field(default_factory=list)
     fail_with: int | None = None  # force an HTTP status for every call (e.g. 503)
+    withdrawn: set[str] = field(default_factory=set)  # voice models it refuses
 
     def add_transcript(self, audio: bytes, text: str, language_code: str, *, asked: str = "") -> None:
         """`asked`: only when the request names this language, or "unknown"."""
@@ -93,6 +94,8 @@ class FakeSarvam:
             return httpx.Response(200, json={"request_id": "fake", "transcript": text, "language_code": lang,
                                              "language_probability": 0.99})
         if path == "/text-to-speech":
+            if body.get("model") in self.withdrawn:
+                return httpx.Response(400, json={"error": {"code": "invalid_request_error"}})
             audio_out = b"FAKEWAV:" + body.get("language_code", "").encode() + b":" + body.get("text", "").encode()
             return httpx.Response(200, json={"request_id": "fake", "audios": [base64.b64encode(audio_out).decode()]})
         return httpx.Response(404, json={"error": {"code": "not_found"}})

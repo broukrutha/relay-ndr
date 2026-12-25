@@ -8,9 +8,10 @@ from relay.integrations.llm import json_object
 from relay.integrations.sarvam.client import (
     SarvamClient,
     SarvamNotConfigured,
+    SarvamRejected,
     SarvamUnavailable,
 )
-from relay.integrations.sarvam.languages import script_language, to_sarvam
+from relay.integrations.sarvam.languages import LANGUAGES, script_language, to_sarvam
 from relay.simulators.fakesarvam import FakeSarvam
 
 
@@ -64,6 +65,31 @@ def test_speech_round_trip():
         audio = client.synthesize("సరే", language_code="te-IN")
     assert (heard.text, heard.language_code) == ("నాళె ఉదయం", "te-IN")
     assert audio.startswith(b"FAKEWAV:te-IN")
+
+
+@pytest.mark.parametrize("language", [lang for lang in LANGUAGES.values() if lang.tts], ids=lambda lang: lang.tag)
+def test_a_sentence_is_read_by_a_voice_of_its_own_language(language):
+    fake = FakeSarvam()
+    with _client(fake) as client:
+        assert client.synthesize("x", language_code=language.sarvam)
+    [sent] = [call.body for call in fake.calls]
+    if language.tag in ("ml", "or"):
+        assert (sent["model"], sent["speaker"]) == ("bulbul:v3", "shubh")
+    else:
+        code = "enhi" if language.tag == "en" else language.sarvam[:2]  # English as spoken in India
+        assert sent["model"] == "bulbul:v4-flash" and sent["speaker"].split("_")[1] == code
+
+
+def test_the_older_voice_speaks_when_the_faster_one_is_refused():
+    fake, usage = FakeSarvam(), []
+    fake.withdrawn.add("bulbul:v4-flash")
+    with _client(fake, usage) as client:
+        assert client.synthesize("सही", language_code="hi-IN").startswith(b"FAKEWAV:hi-IN")
+        fake.withdrawn.add("bulbul:v3")
+        with pytest.raises(SarvamRejected):
+            client.synthesize("सही", language_code="hi-IN")
+    assert [call.body["model"] for call in fake.calls] == ["bulbul:v4-flash", "bulbul:v3"] * 2
+    assert [u.model for u in usage] == ["bulbul:v3"]
 
 
 def test_outage_is_reported_as_unavailable():

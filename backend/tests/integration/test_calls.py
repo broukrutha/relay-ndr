@@ -474,7 +474,7 @@ def test_speech_goes_through_the_service_and_is_metered(chat, speech, sf):
         spoken_chars = sum(u.units for u in session.scalars(select(UsageRecord).where(UsageRecord.operation == "tts")))
         cost = sum(u.cost_inr for u in session.scalars(select(UsageRecord)))
     assert rows[("stt", "seconds")].units == 1.0
-    assert spoken_chars > 50 and cost == pytest.approx(1 / 120 + spoken_chars * 0.003)
+    assert spoken_chars > 50 and cost == pytest.approx(1 / 120 + spoken_chars * 0.002)
 
 
 def test_a_sentence_is_paid_for_once(chat, speech):

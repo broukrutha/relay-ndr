@@ -10,6 +10,7 @@ from relay.integrations.sarvam.client import Usage, UsageHook
 SPEECH_INR = {
     "stt": 30 / 3600,  # one second of listening
     "tts": 30 / 10_000,  # one character said aloud
+    "bulbul:v4-flash": 20 / 10_000,  # the same, by the faster model
 }
 
 
@@ -24,7 +25,7 @@ def meter(engine: Engine, tenant_id: str, conversation_id: str) -> UsageHook:
                     operation=usage.operation,
                     units=usage.units,
                     unit=usage.unit,
-                    cost_inr=usage.units * SPEECH_INR.get(usage.operation, 0.0),
+                    cost_inr=usage.units * SPEECH_INR.get(usage.model or "", SPEECH_INR.get(usage.operation, 0.0)),
                     latency_ms=usage.latency_ms,
                     created_at=engine.clock.now(),
                 )
