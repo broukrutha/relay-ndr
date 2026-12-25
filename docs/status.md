@@ -12,7 +12,7 @@ A visitor found **Open your TMS account** on the desk and took it for a sign-in.
 - **`/ops` leads to the open desk** where no staff desk is set up, and a chat address without its key offers **My orders**. The stack no longer takes port 5432, which a PostgreSQL on the same computer may already use.
 - **A read-back must be English, and now says so to the model.** After the last release 3 of 20 English replies came without the line that says what they mean, because the model had not answered in English.
 
-Checked: **TOTAL** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). The stack was built with Docker from a clean copy without a `.env` file, and the ten steps were followed there in a browser: 18 / 18. Before that, the first visit: 9 / 9.
+Checked: **5,897** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). The stack was built with Docker from a clean copy without a `.env` file, and the ten steps were followed there in a browser: 18 / 18. Before that, the first visit: 9 / 9. Against the local server again: desk buttons 37 / 37 and 40 / 40, English replies 25 / 25, proof 15 / 15, Copilot 11 / 11.
 
 ## The import goes on by itself, 25 December
 
