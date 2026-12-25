@@ -129,7 +129,8 @@ def chat(request: Request):
     writes its own text, in the language of the conversation. It may stand
     inside the company's own pages, and nobody else's."""
     frames = ("'self'", *request.app.state.settings.app_origins)
-    return page(request, "chat.html", frames=frames, alertsTitle="", alertsText="")
+    elsewhere = "" if request.app.state.public_demo else "hidden"  # "/" is the customer's side only in the demo
+    return page(request, "chat.html", frames=frames, elsewhere=elsewhere, alertsTitle="", alertsText="")
 
 
 @router.get("/embed.js")

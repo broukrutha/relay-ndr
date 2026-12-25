@@ -1,12 +1,18 @@
 # Local stack: PostgreSQL, the fake TMS, the RELAY API and the background worker.
-# Usage: cp .env.example .env  (fill in RELAY_SECRET_KEY and OPS_TOKEN), then  docker compose up --build
-# All ports bind to 127.0.0.1 only.
+# Usage: docker compose up --build, then open http://localhost:8000
+# There is nothing to fill in: no account, key or token. A .env file is read if there is one.
+# All ports bind to 127.0.0.1 only. For a public deployment see docs/deploy-vercel.md.
 name: relay
 
 x-backend: &backend
   build: ./backend
-  env_file: .env
+  env_file:
+    - path: .env
+      required: false
   environment:
+    # Good enough for made-up shipments on your own computer, and for nothing else.
+    RELAY_SECRET_KEY: ${RELAY_SECRET_KEY:-for-this-computer-only-never-for-a-deployment}
+    ENABLE_EVAL_ENDPOINTS: ${ENABLE_EVAL_ENDPOINTS:-true}
     DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres:5432/relay
     TMS_BASE_URL: http://faketms:8100
 
@@ -43,7 +49,7 @@ services:
 
   api:
     <<: *backend
-    command: ["sh", "-c", "alembic upgrade head && uvicorn relay.api.app:create_app --factory --host 0.0.0.0 --port 8000"]
+    command: ["sh", "-c", "alembic upgrade head && uvicorn relay.api.app:create_demo --factory --host 0.0.0.0 --port 8000"]
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

@@ -1077,7 +1077,7 @@ function signIn(problem) {
     $("again").onclick = () => location.reload();
     return;
   }
-  if (demoAvailable && first && !staffEntry && problem?.status === 401) {
+  if (demoAvailable && first && !staffEntry && [401, 503].includes(problem?.status)) {
     location.replace("/desk");
     return;
   }
