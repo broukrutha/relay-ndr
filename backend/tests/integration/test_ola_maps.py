@@ -16,7 +16,7 @@ from relay.api.app import create_app
 from relay.core.config import load_settings
 from relay.db.models import Conversation, UsageRecord
 from relay.integrations import maps
-from tests.integration.test_where import BANK, HERE, STREET, ask
+from tests.integration.test_where import BANK, HERE, STREET
 from tests.support.factories import practice_chat
 
 KEY = "ola-key-for-tests"
@@ -60,8 +60,18 @@ def practice(settings, sf, clock, transport, monkeypatch):
 @pytest.fixture
 def case(practice):
     cid, desk, _, _ = practice_chat(practice, "ADDRESS_ISSUE", "en")
+    awb = practice.get(f"/api/preview/conversations/{cid}", headers=desk).json()["shipment"]["awb"]
     link = practice.get(f"/api/preview/conversations/{cid}/link", headers=desk).json()["link"]
-    return {"cid": cid, "desk": desk, "mine": {"Authorization": "Bearer " + link.split("#")[1].split(".", 1)[1]}}
+    return {"cid": cid, "awb": awb, "desk": desk, "mine": {"Authorization": "Bearer " + link.split("#")[1].split(".", 1)[1]}}
+
+
+def ask(practice, case, where=HERE):
+    """The address form of the order page."""
+    return practice.post(f"/api/preview/orders/{case['awb']}/where", headers=case["desk"], json=where)
+
+
+def ask_in_chat(practice, case):
+    return practice.post(f"/api/chat/{case['cid']}/where", headers=case["mine"], json=HERE).json()
 
 
 def test_one_request_brings_the_whole_address(practice, case):
@@ -76,6 +86,19 @@ def test_ola_gets_the_position_the_key_and_nothing_else(practice, case):
     request = practice.map.ola[0]
     assert dict(request.url.params) == {"latlng": "12.93521,77.62449", "api_key": KEY}
     assert request.url.path == "/places/v1/reverse-geocode" and "referer" not in request.headers and not request.content
+
+
+def test_the_desk_asks_ola_too(practice, case):
+    assert practice.post(f"/api/preview/conversations/{case['cid']}/where", headers=case["desk"], json=HERE).json()["map"] == "ola"
+
+
+def test_the_chat_never_gets_an_address_from_ola(practice, case):
+    """There the address becomes a message to Relay, and Ola's terms keep its data away from AI systems."""
+    assert ask(practice, case).json()["map"] == "ola"
+    found = ask_in_chat(practice, case)
+    assert found["map"] == "osm" and found["address"]["landmark"] == "State Bank", "not from memory either"
+    assert len(practice.map.ola) == 1
+    assert ask(practice, case).json()["map"] == "ola"
 
 
 def test_openstreetmap_never_sees_the_key(practice, case):

@@ -1,19 +1,20 @@
 """From a position to the address around it, for "Use my current location".
 
 Asked only when somebody presses that button, and only with the position: no
-name, phone number, shipment or order goes along. With RELAY_OLA_MAPS_KEY, Ola
-Maps is asked first. OpenStreetMap's public Nominatim answers without that key,
-and whenever Ola has no street with a PIN code. RELAY_MAPS_URL names a Nominatim
-server of your own instead, or switches both maps off.
+name, phone number, shipment or order goes along. OpenStreetMap's public
+Nominatim answers, or the Nominatim server that RELAY_MAPS_URL names, or none.
 
-An address comes from one map, never from a mixture of two.
+With RELAY_OLA_MAPS_KEY, the address forms ask Ola Maps first, and OpenStreetMap
+when Ola has no street with a PIN code. Three of Ola's rules
+(maps.olakrutrim.com, terms of 2026) shape this: its data stays away from AI
+systems, so the chat never asks Ola; an address comes from one map, never from
+a mixture of two; and "Ola Maps" is named where its answer is shown.
 
 OpenStreetMap's public server allows one request a second for the whole
 application, wants to know which application asks, and wants OpenStreetMap named
 where its answer is shown (operations.osmfoundation.org/policies/nominatim).
-Ola's free allowance is counted by the month, so the requests of a day stay
-below a thirty-first of it. `_turn` keeps both, across all instances, through
-the database.
+Ola gives 100,000 requests a month without charge, so a day has 3,000. `_turn`
+keeps both, across all instances, through the database.
 
 What a map cannot know is left to the customer: the number of the house or flat
 is never filled in, and the page asks to check the PIN code, because a map can
@@ -58,7 +59,7 @@ class Map(NamedTuple):
 OSM = Map("map", "osm", 0x4D415053, 1.1, 2000)
 OLA = Map("ola", "ola", 0x4D415054, 0.0, 3000)
 
-_known: OrderedDict[tuple[float, float], dict[str, str]] = OrderedDict()  # in memory only
+_known: OrderedDict[tuple[bool, float, float], dict[str, str]] = OrderedDict()  # in memory only
 _guard = threading.Lock()
 
 
@@ -67,20 +68,21 @@ def forget() -> None:
 
 
 def first(settings) -> str:
-    """Which map is asked first."""
+    """Which map an address form asks first."""
     return "off" if not settings.maps_url else (OLA if settings.ola_maps_key else OSM).credit
 
 
-def address_at(engine, tenant_id: str, lat: float, lon: float, *, demo: bool) -> dict[str, str] | None:
+def address_at(engine, tenant_id: str, lat: float, lon: float, *, demo: bool, chat: bool = False) -> dict[str, str] | None:
     """line1, landmark, city and pincode as far as the map knows them, and which `map` it was. Or None."""
     if not engine.settings.maps_url:
         return None
-    spot = (round(lat, 4), round(lon, 4))  # 11 metres
+    ola = bool(engine.settings.ola_maps_key) and not chat
+    spot = (ola, round(lat, 4), round(lon, 4))  # 11 metres
     with _guard:
         if spot in _known:
             _known.move_to_end(spot)
             return dict(_known[spot])
-    found = (engine.settings.ola_maps_key and _ola(engine, tenant_id, lat, lon, demo)) or _openstreetmap(engine, tenant_id, lat, lon, demo)
+    found = (_ola(engine, tenant_id, lat, lon, demo) if ola else None) or _openstreetmap(engine, tenant_id, lat, lon, demo)
     if not found:
         return None
     with _guard:

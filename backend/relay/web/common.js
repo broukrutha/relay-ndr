@@ -512,10 +512,9 @@ async function fillFromHere(form, url, more) {
   askHouse(form, !!found.address);
   return found;
 }
-/* The map that the address came from is named beside it. */
+/* The map that the address came from is named beside it. Ola's terms ask for the same link. */
 function nameMap(link, map) {
-  const named = { osm: ["© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"], ola: ["Address from Ola Maps", "https://maps.olakrutrim.com/"] }[map];
-  if (named) [link.textContent, link.href] = named;
+  link.textContent = { osm: "© OpenStreetMap contributors", ola: "Ola Maps" }[map] || link.textContent;
 }
 function askHouse(form, apart) {
   const house = form.elements.house.closest("label"), street = form.elements.line1.previousElementSibling;

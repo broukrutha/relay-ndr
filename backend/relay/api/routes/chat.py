@@ -69,7 +69,7 @@ async def updates(
 @router.post("/where")
 def where(body: Where, cid: str = Depends(require_chat), engine: Engine = Depends(get_engine)) -> dict:
     """"Use my current location": the address around the customer's position."""
-    return around(engine, cid, body.lat, body.lon)
+    return around(engine, cid, body.lat, body.lon, chat=True)
 
 
 @router.post("")
