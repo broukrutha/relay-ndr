@@ -18,6 +18,7 @@ of envelope differences until verified against the live sandbox docs.
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
@@ -227,24 +228,31 @@ class TmsClient:
     def get_shipment(self, awb: str) -> dict[str, Any]:
         return self._object(f"/v1/shipments/{_seg(awb)}")
 
+    def shipment_now(self, awb: str) -> dict[str, Any]:
+        return self._while_someone_waits(lambda: self.get_shipment(awb))
+
     def check_pincode(self, pincode: str) -> dict[str, Any]:
-        # A customer is waiting on this read, and the live sandbox injects
-        # transient 500s: retry twice, briefly, before asking them again.
+        return self._while_someone_waits(lambda: self._object(f"/v1/pincodes/{_seg(pincode)}"))
+
+    @staticmethod
+    def _while_someone_waits(read: Callable[[], dict[str, Any]]) -> dict[str, Any]:
+        """A customer or an operator waits for this read, and the live sandbox
+        injects transient 500s: retry twice, briefly, before telling them."""
         for attempt in range(3):
             try:
-                return self._object(f"/v1/pincodes/{_seg(pincode)}")
+                return read()
             except (TmsUnavailable, TmsNotSent):
                 if attempt == 2:
                     raise
                 time.sleep(0.2 * 2**attempt)
         raise AssertionError("unreachable")
 
-    def _object(self,path: str) -> dict[str,Any]:
+    def _object(self, path: str) -> dict[str, Any]:
         try:
-            body=self._send("GET",path).json()
+            body = self._send("GET", path).json()
         except ValueError:
             raise TmsUnavailable("Invalid TMS response") from None
-        if not isinstance(body,dict):
+        if not isinstance(body, dict):
             raise TmsUnavailable("Expected a TMS object")
         return body
 

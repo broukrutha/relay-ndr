@@ -273,7 +273,7 @@ class Calls:
         audit.record(session, self.clock, kind="call.answered", actor="customer", by=call.by, **self._ctx(conv))
         policy = self.engine.brand_policy(session, conv.tenant_id, ndr.brand)
         brand = (policy.display_name if policy else None) or ndr.brand or "Dellivery"
-        lines = [spoken.line("hello", conv.language, brand=brand)]
+        lines = [spoken.line("opens", conv.language, brand=brand)]
         if conv.state in ASKING:
             if call.by in OUTREACH:
                 lines.append(spoken.line("missed", conv.language))

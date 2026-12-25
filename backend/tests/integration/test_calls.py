@@ -769,6 +769,29 @@ def test_every_language_can_hold_a_call():
             assert {"{brand}", "{date}", "{slot}"} & set(_fields(text)) == {"{brand}", "{date}", "{slot}"} & set(_fields(english[key])), (language, key)
 
 
+def test_a_spoken_sentence_needs_nothing_the_written_one_lacks():
+    """"Hello" in a call once took the opening line, which names the brand, and failed."""
+    from relay.conversation import templates
+
+    for language in supported():
+        for key, text in spoken._wording()[spoken.voice_language(language)].items():
+            if key in templates._T:
+                assert set(_fields(text)) <= set(_fields(templates._T[key]["en"])), (language, key)
+
+
+@pytest.mark.parametrize("language", supported())
+def test_hello_is_answered_in_a_call(chat, language):
+    hello = {
+        "en": "hello?", "hinglish": "haan hello", "hi": "हेलो", "ta": "ஹலோ", "te": "హలో", "kn": "ಹಲೋ", "ml": "ഹലോ", "mr": "हॅलो",
+        "gu": "હેલો", "bn": "হ্যালো", "as": "হেল্লো", "or": "ହେଲୋ", "pa": "ਹੈਲੋ", "ur": "ہیلو",
+    }
+    phone = chat(language=language)
+    phone.dial()
+    question = phone.said[-1]
+    assert phone.say(hello[language]) == "listen"
+    assert phone.said and question in " ".join(phone.said), phone.said  # and the open question again
+
+
 def _fields(text: str) -> list[str]:
     import re
 
