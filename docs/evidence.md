@@ -4,7 +4,7 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 
 ## The brief, item by item (25 December 2026)
 
-"Live" is https://relay-ndr.vercel.app on 25 December, with new browsers and new TMS sandbox accounts, at `e6dae9d`, 14:04 to 14:08 UTC. The import of the feed was last checked live on 24 December.
+"Live" is https://relay-ndr.vercel.app on 25 December, with new browsers and new TMS sandbox accounts, at `e6dae9d`, 14:04 to 14:08 UTC. The import of the feed was checked at 14:10 UTC: 2,000 failed deliveries in 118 seconds, 6 pages asked for again, 15 / 15.
 
 | Item | Result | Evidence |
 | --- | --- | --- |
