@@ -202,12 +202,11 @@ BACK = (
 WITHIN_S = 14.0  # for both requests
 
 
-def _hidden_places(n: int) -> str:
-    """The model hears only of places that exist: told of [1] in a sentence without one, it writes one."""
-    if not n:
-        return ""
-    names = " and ".join(f"[{i}]" for i in range(1, n + 1))
-    return names + (" are hidden words or numbers: keep each" if n > 1 else " is a hidden word or number: keep it") + " exactly once, where it belongs. "
+def _hidden_places(hidden: list[str]) -> str:
+    """The model hears only of places that exist: told of [1] in a sentence without one, it writes one.
+    It hears whether a name or a number stands there, never which."""
+    kinds = [f"[{i}] is a hidden {'number' if any(c.isdigit() for c in word) else 'name or word'}" for i, word in enumerate(hidden, 1)]
+    return f"{', '.join(kinds)}: keep each exactly once, where it belongs. " if kinds else ""
 
 
 def for_the_customer(desk, cid: str, text: str) -> dict[str, str | None]:
@@ -231,7 +230,7 @@ def for_the_customer(desk, cid: str, text: str) -> dict[str, str | None]:
 
     def ask(prompt: str, message: str, script: str, order: list[str]) -> tuple[str, str] | None:
         """What a model wrote in `script`, and which model."""
-        system = prompt.replace("{language}", language.name).replace("{hidden}", _hidden_places(len(hidden)))
+        system = prompt.replace("{language}", language.name).replace("{hidden}", _hidden_places(hidden))
         for name in order:
             left = ends - time.monotonic()
             if left < 1:

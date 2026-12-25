@@ -26,14 +26,17 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | --- | --- | --- |
 | Corrections, a day and a time in two messages, a question before the yes, all 14 languages, order page, operator, changed in the TMS by somebody else, a fault in Relay put in by hand, lost answer, TMS down, another account | `pytest tests/integration/test_proof.py`, simulated TMS | Pass, 31 in the file |
 | The dialog on laptop and phone, the copied text, the rarer results, a server error | Chromium, local server | **14 / 14** and **14 / 14** |
+| The dialog on the live site, release `a2a8780` | Chromium, live site, a booking in the TMS sandbox | **14 / 14** |
 | Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **5,873 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
 
 ## Write English, the customer reads their own language (run on 2026-12-25)
 
 | Check | Command | Observed |
 | --- | --- | --- |
-| What is hidden from the model, a lost, doubled or invented placeholder, limits, a model that is down, what the customer's page receives | `pytest tests/integration/test_reply_in_english.py`, against a stand-in | Pass, 40 in the file |
+| What is hidden from the model, a lost, doubled or invented placeholder, limits, a model that is down, what the customer's page receives | `pytest tests/integration/test_reply_in_english.py`, against a stand-in | Pass, 47 in the file |
 | Translate, read the line back, change the text, change the case, send, send as it is | Chromium, laptop and phone, local server, stand-in for the model | **25 / 25** and **25 / 25** |
+| The same sentences with the real models, first live run, release `54f0869` | Own script, live site, sentences written for this run | **Failed:** refused after about twelve translations in a minute, half of them needed the second model, one line came back in Telugu |
+| The same after the corrections, release `a2a8780` | Own script, live site | **20 / 20** in Telugu, Hindi, Tamil and Kannada. 1.4 s in the middle, 1.5 s at most |
 | Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **5,836 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
 
 ## Use my current location fills in the address (run on 2026-12-25)

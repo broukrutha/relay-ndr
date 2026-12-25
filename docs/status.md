@@ -13,6 +13,8 @@ Updated 25 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Oper
 
 Checked against a local server: **5,873** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser 14 / 14 on a laptop and 14 / 14 on a phone, and again the English replies 25 / 25 and 25 / 25, a person's call 29 / 29, desk buttons 37 / 37 and 40 / 40, English lines 14 / 14, Copilot 11 / 11, finished cases 15 / 15, nothing wider than the screen, no contrast or naming faults.
 
+**Live since 25 December, 17:48 UTC** (`a2a8780`): **14 / 14** with a booking in the TMS sandbox.
+
 **Not shown by these checks:** a booking that a real courier partner changed. The change was made in the simulated TMS.
 
 ## Write English, the customer reads their own language, 25 December
@@ -27,6 +29,8 @@ An operator who does not speak Telugu could read a Telugu chat since this aftern
 - **A person's phone call is not translated.** Relay does not listen to it. Turning it into text would send a private conversation to a model.
 
 Checked against a local server together with the next section: **5,836** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser with a stand-in for the model: 25 / 25 on a laptop and 25 / 25 on a phone. With the preview open the conversation keeps 196 pixels at 1279 × 676 and 251 on the phone.
+
+**Live since 25 December, 17:48 UTC** (`a2a8780`), with the real models: **20 / 20** in Telugu, Hindi, Tamil and Kannada, 1.4 s in the middle and 1.5 s at most. Before the corrections it was 2.5 s at most. The second model shows weak places: a Tamil sentence about a landmark came back as "What is the identifier near your house?". Nobody who speaks these languages has judged the sentences. A name at the start of a sentence sounded clumsy, so the model is now told whether a name or a number is hidden, never which.
 
 ## Use my current location fills in the address, 25 December
 

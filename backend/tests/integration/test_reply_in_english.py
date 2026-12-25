@@ -141,12 +141,15 @@ def test_no_model_no_translation(practice, case, models):
     assert answer.status_code == 409 and answer.json()["detail"].startswith("No translation right now")
 
 
-@pytest.mark.parametrize("text, places", [("We will come.", ""), ("We will come at 5.", "[1]"), ("Between 5 and 7.", "[1] and [2]")])
+@pytest.mark.parametrize("text, places", [
+    ("We will come.", ""), ("We will come at 5.", "[1] is a hidden number: "), ("Between 5 and 7.", "[1] is a hidden number, [2] is a hidden number: "),
+    ("I am Priya, I will come at 5.", "[1] is a hidden name or word, [2] is a hidden number: "),
+])
 def test_a_model_hears_only_of_places_that_exist(practice, models, case, text, places):
     """Told of [1] and [2] in a sentence without them, the real model wrote them into its answer."""
     ask(practice, case, text)
     told = models.calls[0][1]["messages"][0]["content"]
-    assert (places in told and "[3]" not in told) if places else "[" not in told
+    assert (places in told and "[3]" not in told and "Priya" not in told) if places else "[" not in told
 
 
 @pytest.mark.parametrize("back", ["మేము వస్తాం.", 503])
