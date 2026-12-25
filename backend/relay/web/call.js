@@ -2,8 +2,9 @@
    chat above shows both sides in writing. One side speaks at a time: the
    microphone is off while Relay talks, and whenever an address is given.
 
-   chat.js calls the four functions of `dialer`: look (what the server last
-   said), start, say (typed or tapped during a call) and hangUp. */
+   chat.js calls the functions of `dialer`: look (what the server last said),
+   start, say (typed or tapped during a call), reask (another language was
+   chosen) and hangUp. */
 "use strict";
 const SPOKE_MS = 120; // this much sound is speech and not a click
 const PAUSE_MS = 900; // a pause this long ends an answer
@@ -150,6 +151,7 @@ const dialer = (() => {
         mine.told = true;
         request(home + "/call/" + call.id + "/received", { body: {} }).catch(() => (mine.told = false));
       }
+      if (document.hidden) document.title = t("call_incoming") + " · " + $("title").textContent;
       ringTone();
       navigator.vibrate?.([350, 180, 350]);
       mine.timer = setTimeout(tone, 2800);
@@ -160,18 +162,20 @@ const dialer = (() => {
     if (!ring) return;
     clearTimeout(ring.timer);
     navigator.vibrate?.(0);
+    document.title = $("title").textContent;
     ring = null;
     if ($("ring").open) $("ring").close();
   }
   function ringTone() {
-    if (!soundOn() || speaker?.state !== "running") return;
+    const sound = soundOn() && anySound();
+    if (!sound) return;
     [[587, 0], [784, 0.16], [587, 0.62], [784, 0.78]].forEach(([pitch, at]) => {
-      const start = speaker.currentTime + at, tone = speaker.createOscillator(), volume = speaker.createGain();
+      const start = sound.currentTime + at, tone = sound.createOscillator(), volume = sound.createGain();
       tone.frequency.value = pitch;
       volume.gain.setValueAtTime(0.0001, start);
       volume.gain.exponentialRampToValueAtTime(0.12, start + 0.02);
       volume.gain.exponentialRampToValueAtTime(0.0001, start + 0.42);
-      tone.connect(volume).connect(speaker.destination);
+      tone.connect(volume).connect(sound.destination);
       tone.start(start);
       tone.stop(start + 0.45);
     });
@@ -227,6 +231,10 @@ const dialer = (() => {
   async function step(mine, next) {
     if (next === "end") return null;
     const base = "/call/" + mine.id;
+    if (mine.reask && next !== "wait") {
+      mine.reask = false;
+      return talk(mine, base + "/more", {});
+    }
     if (next === "wait" && !mine.pending) {
       state("waiting");
       await nudged(mine, 4000);
@@ -251,7 +259,7 @@ const dialer = (() => {
 
   /* One answer of the customer: a recording, or { text, typed } from the
      keyboard, a button or the browser's own recognition. Text "" is a silence,
-     ENDED means that somebody else ended the call. */
+     ENDED means that somebody else ended the call or changed its language. */
   const ENDED = {}, SILENCE = { text: "" };
   function answer(mine, mustType) {
     return new Promise((resolve) => {
@@ -488,6 +496,14 @@ const dialer = (() => {
     panel,
     hangUp,
     start: () => begin("/call"),
+    /* The customer chose another language: Relay says its question again in it. */
+    reask() {
+      if (!line) return;
+      line.cut = true;
+      line.stop?.();
+      if (line.typed) line.typed(ENDED);
+      else line.reask = true;
+    },
     /* What the customer types or taps in a call. Relay stops talking and takes it. */
     say(text) {
       caption("“" + text + "”");

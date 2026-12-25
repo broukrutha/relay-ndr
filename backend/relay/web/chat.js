@@ -169,6 +169,7 @@ $("language").innerHTML = languages.map((l) => '<option value="' + l.code + '" l
 $("language").onchange = async () => {
   try {
     show((await request(home + "/language", { body: { language: $("language").value } })).chat);
+    dialer.reask();
   } catch (e) {
     toast(e.message);
     $("language").value = chat.language;
@@ -193,7 +194,8 @@ function thread() {
 }
 function controls() {
   const stopped = chat.opted_out, calling = dialer.live;
-  for (const id of ["hint", "language"]) $(id).hidden = stopped || calling;
+  $("hint").hidden = stopped || calling;
+  $("language").hidden = stopped;
   $("dial").hidden = calling || !chat.can_call || !canCall();
   $("call").hidden = !calling;
   $("bell").hidden = stopped || guest;

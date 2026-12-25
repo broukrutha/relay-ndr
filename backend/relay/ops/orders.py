@@ -79,7 +79,7 @@ def _order(engine: Engine, conv: Conversation, ndr: Ndr, actions: list[Action], 
 
 def explain(why: resolve.Refused, language: str) -> str:
     """Why a change was not possible, for the customer."""
-    if why.code in ("pin", "pin_wait"):
+    if why.code in ("house", "landmark", "city", "pin", "pin_wait"):  # as the chat asks for them
         return templates.texts(language)[why.code]
     return phrase(why.code, language)
 

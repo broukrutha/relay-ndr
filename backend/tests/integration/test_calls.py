@@ -606,6 +606,60 @@ def test_what_nobody_understands_is_asked_again(chat, speech, sf, seconds, asked
     assert conv(sf, phone.cid).state != "awaiting_confirmation"
 
 
+@pytest.mark.parametrize(("seconds", "said", "language"), [(3.0, "రేపు సాయంత్రం", "te"), (1.4, "நாளை மாலை", "ta"), (3.0, "कल शाम को", "hi")])
+def test_words_the_service_misses_in_one_language_are_listened_to_in_any(chat, speech, sf, seconds, said, language):
+    """Telugu spoken in an English chat came back as nothing at all, and Relay took it for silence."""
+    phone = chat(language="en")
+    phone.dial()
+    speech.add_transcript(wav(seconds, 9), "", "en-IN", asked="en-IN")
+    speech.add_transcript(wav(seconds, 9), said, "xx-IN", asked="unknown")
+    phone.play(phone.speak(wav(seconds, 9)))
+    assert phone.rows[0] == {"heard": said} and asked_in(speech) == ["en-IN", "unknown"]
+    assert (conv(sf, phone.cid).language, conv(sf, phone.cid).state) == (language, "awaiting_confirmation")
+
+
+@pytest.mark.parametrize("guess", ["Yes.", "हाँ", "అవును", "ஆமா"])
+def test_a_noise_is_never_taken_for_a_yes(chat, speech, sf, guess):
+    """Nothing was heard in the chat's language, so a bare yes in any other is asked again."""
+    phone = chat(language="en")
+    phone.dial()
+    phone.say("tomorrow evening")
+    speech.add_transcript(wav(3.0, 10), "", "en-IN", asked="en-IN")
+    speech.add_transcript(wav(3.0, 10), guess, "xx-IN", asked="unknown")
+    phone.play(phone.speak(wav(3.0, 10)))
+    assert "heard" not in phone.rows[0] and conv(sf, phone.cid).state == "awaiting_confirmation"
+
+
+def test_a_long_answer_in_another_language_reaches_relay_even_if_the_rules_cannot_read_it(chat, speech, sf):
+    phone = chat(language="en")
+    phone.dial()
+    speech.add_transcript(wav(4.0, 11), "Manow Rilo Warsham", "en-IN", asked="en-IN")
+    speech.add_transcript(wav(4.0, 11), "మన ఊరిలో వర్షం పడింది", "te-IN", asked="unknown")
+    phone.play(phone.speak(wav(4.0, 11)))
+    assert phone.rows[0] == {"heard": "మన ఊరిలో వర్షం పడింది"} and conv(sf, phone.cid).language == "te"
+
+
+@pytest.mark.parametrize(("heard", "language"), [("कॅन यू प्लीज सेंड इट", None), ("मला उद्या संध्याकाळी पाहिजे", "mr")])
+def test_one_odd_word_does_not_change_the_language_of_a_call(chat, speech, sf, heard, language):
+    """Speech is written in the letters of the language Relay listens for, so one word proves nothing."""
+    phone = chat(language="hi")
+    phone.dial()
+    before = conv(sf, phone.cid).language
+    speech.add_transcript(wav(3.0, 12), heard, "hi-IN", asked="hi-IN")
+    phone.play(phone.speak(wav(3.0, 12)))
+    assert conv(sf, phone.cid).language == (language or before)
+
+
+def test_a_customer_who_speaks_is_asked_twice_before_relay_says_goodbye(chat, speech, sf):
+    phone = chat(language="en")
+    phone.dial()
+    for seed in (13, 14):
+        speech.add_transcript(wav(3.0, seed), "", "en-IN")
+        assert phone.play(phone.speak(wav(3.0, seed))) == "listen"
+    speech.add_transcript(wav(3.0, 15), "", "en-IN")
+    assert phone.play(phone.speak(wav(3.0, 15))) == "end"
+
+
 # -- a notification for a ring ---------------------------------------------------------
 def test_a_ring_sends_a_push_and_no_email(chat, engine, sf):
     from relay.db.models import Subscription

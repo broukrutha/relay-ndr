@@ -29,7 +29,7 @@ from typing import TYPE_CHECKING, Any
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from relay.conversation import intents, questions, spoken
+from relay.conversation import intents, languages, questions, spoken
 from relay.conversation.consent import agrees
 from relay.conversation.nlu import parse
 from relay.core import audit
@@ -287,8 +287,10 @@ class Calls:
         said = self._next(session, conv, call)
         return Said(lines + said.lines, said.then)
 
-    def turn(self, conversation_id: str, call_id: str, text: str, *, ref: str | None = None, typed: bool = False) -> Said:
-        """What the customer said, or "" when nothing was heard."""
+    def turn(
+        self, conversation_id: str, call_id: str, text: str, *, ref: str | None = None, typed: bool = False, spoke: bool = False
+    ) -> Said:
+        """What the customer said, or "" when nothing was heard. `spoke`: there was a voice, but no words."""
         with self.engine.sf.begin() as session:
             conv, _ = self._case(session, conversation_id)
             call = self._mine(session, conv, call_id)
@@ -296,7 +298,7 @@ class Calls:
                 raise NoCall("over")
             call.alive_at = self.clock.now()
             if not text.strip():
-                return self._silence(session, conv, call)
+                return self._silence(session, conv, call, spoke)
             call.turns += 1
             call.silent = 0
             if (call.closing and self._nothing_more(conv, text)) or self._says_goodbye(conv, text):
@@ -345,14 +347,14 @@ class Calls:
             call.said_id = rows[-1].id
         return [m.spoken or spoken.line("screen", conv.language) for m in rows]
 
-    def _silence(self, session: Session, conv: Conversation, call: Call) -> Said:
-        """Nothing was heard: ask once more, then say goodbye."""
+    def _silence(self, session: Session, conv: Conversation, call: Call, spoke: bool = False) -> Said:
+        """Nothing was heard: ask once more, or twice when somebody is talking, then say goodbye."""
         lines = self._unsaid(session, conv, call)
         if conv.state not in ASKING and not (conv.draft or {}).get("time_next"):
             self._close(session, conv, call, "ended", "finished")
             return Said([*lines, spoken.line("later" if conv.state == "booking" else "bye", conv.language)], "end")
         call.silent += 1
-        if call.silent > 1:
+        if call.silent > (2 if spoke else 1):
             self._close(session, conv, call, "ended", "silence")
             return Said([spoken.line("later", conv.language)], "end")
         asked = session.scalars(
@@ -386,6 +388,14 @@ class Calls:
         yes = agrees(said, "reattempt")  # a short yes among words nobody knows is no sense yet
         wish = yes or said.no or said.stop or said.refuses or said.changes or said.message.has("thanks")
         return bool(time or wish or intents.intent(said) or questions.topic(said) not in (None, "other"))
+
+    def believes(self, text: str, language: str, *, instead: bool) -> bool:
+        """Whether to go by words that only came when the service listened for any
+        language. `instead`: it also wrote down something in the chat's language."""
+        same = languages.identify(text, language)[0] in (None, language)
+        if not text or ((same or not instead) and agrees(parse(text, ist_now(self.clock), language), "reattempt")):
+            return False  # a noise must never become a yes: Relay asks again
+        return self.makes_sense(text, language) or not (same or (instead and len(text.split()) < 3))
 
     @staticmethod
     def private(conv: Conversation) -> bool:

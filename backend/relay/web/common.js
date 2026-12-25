@@ -298,6 +298,16 @@ addEventListener("pointerdown", () => {
     if (speaker.state === "suspended") speaker.resume();
   } catch {}
 }, { passive: true });
+/* A window that the desk just opened may not make a sound before it is pressed
+   once: until then it borrows the desk's. */
+window.relaySound = () => (speaker?.state === "running" ? speaker : null);
+function anySound() {
+  try {
+    return window.relaySound() || window.opener?.relaySound?.() || null;
+  } catch {
+    return null;
+  }
+}
 const soundOn = () => store.getItem("relay.sound") !== "off";
 function chime() {
   if (!soundOn() || !speaker || speaker.state !== "running") return;

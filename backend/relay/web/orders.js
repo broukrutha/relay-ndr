@@ -203,7 +203,8 @@ function view() {
   if (o) order(o);
   else shown = "";
   list();
-  document.title = (o?.shipment.item || t("my_orders")) + " · Dellivery";
+  const calling = document.hidden && account.orders.some((x) => x.ringing); // seen in the row of tabs
+  document.title = (calling ? t("call_incoming") : o?.shipment.item || t("my_orders")) + " · Dellivery";
 }
 /* A page comes in part by part, from the top. */
 const arrive = (o) => {

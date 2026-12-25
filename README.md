@@ -70,7 +70,7 @@ Everything marked Done runs on the live link. The [evidence page](docs/evidence.
 2. Choose **Add a test order** for another reason, such as an address problem, cash not ready or a refusal.
 3. Choose **Chat with us** and write as a customer would: `kal nahi, parso shaam ko`. A change agreed in the chat shows on the order page behind it.
 4. Open the **Operations desk** in a second window. Take over, reply, or choose **Reschedule**, and watch the customer's side update.
-5. With the chat still open, choose **Call customer** on the desk. The app rings. Answer and say when you will be at home. Allow the microphone, or choose **Type instead**.
+5. Choose **Call customer** on the desk. The customer's side opens in its own window and rings. Answer and say when you will be at home, in any of the 14 languages. Allow the microphone, or choose **Type instead**.
 6. Choose **Import** on the desk. All 2,000 take a little over a minute, because the TMS allows 30 requests a minute. Then choose **View** and contact customers from the list. They are sandbox customers, so nobody gets a message.
 7. Write `STOP` as the customer. Relay sends nothing more.
 

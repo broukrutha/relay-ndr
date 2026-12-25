@@ -10,7 +10,9 @@ audit trail.
 
 from __future__ import annotations
 
+import math
 import re
+import time
 import unicodedata
 import uuid
 from datetime import date
@@ -28,7 +30,7 @@ from relay.core import audit, place
 from relay.core.clock import Clock, ist_now
 from relay.core.tenants import TenantKeyExpired
 from relay.db.models import Action, BrandSetting, Conversation, Ndr, Tenant
-from relay.integrations.tms.client import TmsError
+from relay.integrations.tms.client import TmsError, TmsRateLimited
 from relay.integrations.tms.status import is_terminal
 from relay.writeback.runner import MAX_READ_CHECKS
 
@@ -36,6 +38,7 @@ KINDS = ("reattempt", "address", "prepaid", "rto")
 OPEN = ("pending", "in_flight", "uncertain", "acknowledged")
 LIVE = (*OPEN, "verified")
 FINISHED = ("resolved", "closed", "opted_out")
+PATIENCE_S = 5  # how long somebody waits for the next free request to the TMS
 # Sentences the operator can send in the customer's language, already reviewed as templates.
 REPLIES = {"day": "ask_both", "address": "address", "return": "refusal", "payment": "prepaid"}
 REFUSALS = {
@@ -204,7 +207,30 @@ def _sealed_address(engine: Engine, cid: str, address: dict[str, str] | None) ->
     fields = {name: str((address or {}).get(name) or "").strip() for name in ("line1", "landmark", "city", "pincode")}
     if not all(fields.values()):
         raise Invalid("Fill in the house and street, landmark, city and PIN code.", "fill_in")
-    pin = fields["pincode"]
+    if not any(c.isdigit() for c in fields["line1"]) and _letters(fields["line1"]) < 5:
+        raise Invalid("Write the house number and the street.", "house")
+    if not _is_name(fields["landmark"]):
+        raise Invalid("Write a landmark near the house.", "landmark")
+    if not _is_name(fields["city"]):
+        raise Invalid("Write the name of the city.", "city")
+    if not delivers_to(engine, cid, fields["pincode"]):
+        raise Invalid("The courier does not deliver to this PIN code.", "pin")
+    if spot := place.find(str((address or {}).get("place") or ""))[0]:
+        fields["digipin"] = spot
+    return {"sealed": engine.vault.encrypt_json(fields)}
+
+
+def _letters(text: str) -> int:
+    return sum(unicodedata.category(c)[0] in "LM" for c in text)
+
+
+def _is_name(text: str) -> bool:
+    return _letters(text) >= (3 if text.isascii() else 2)  # KFC and Goa, मऊ
+
+
+def delivers_to(engine: Engine, cid: str, pin: str) -> bool:
+    """Whether the courier serves this PIN code. Somebody waits for the answer,
+    so a short wait for the next free request to the TMS is better than a refusal."""
     if not (pin.isascii() and pin.isdigit() and len(pin) == 6 and pin[0] != "0"):
         raise Invalid("The PIN code needs six digits.", "pin")
     with engine.sf() as session:
@@ -215,14 +241,20 @@ def _sealed_address(engine: Engine, cid: str, address: dict[str, str] | None) ->
         session.expunge(tenant)
     try:
         with engine.tms_for_tenant(tenant) as client:
-            found = client.check_pincode(pin)
+            try:
+                found = client.check_pincode(pin)
+            except TmsRateLimited as limit:
+                if limit.retry_after > PATIENCE_S:
+                    raise
+                time.sleep(limit.retry_after)
+                found = client.check_pincode(pin)
+    except TmsRateLimited as limit:
+        raise Refused(
+            f"The TMS takes no more requests this minute. Try again in {math.ceil(limit.retry_after)} seconds.", "pin_wait"
+        ) from None
     except (TmsError, TenantKeyExpired, ValueError):
         raise Refused("The PIN code could not be checked just now. Try again.", "pin_wait") from None
-    if not isinstance(found, dict) or found.get("valid", True) is not True or found.get("serviceable") is not True:
-        raise Invalid("The courier does not deliver to this PIN code.", "pin")
-    if spot := place.find(str((address or {}).get("place") or ""))[0]:
-        fields["digipin"] = spot
-    return {"sealed": engine.vault.encrypt_json(fields)}
+    return isinstance(found, dict) and found.get("valid", True) is True and found.get("serviceable") is True
 
 
 def solve(

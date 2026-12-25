@@ -475,6 +475,57 @@ function closeChange() {
 }
 const choice = (name, value, label) =>
   '<label class="pick"><input type="radio" name="' + name + '" value="' + value + '" required><span>' + esc(label) + "</span></label>";
+/* An address is checked while it is typed: a field nobody could deliver to says
+   why, and the TMS is asked about each PIN code once. */
+const servedPins = [["560034", "Bengaluru"], ["110017", "Delhi"], ["411014", "Pune"]];
+const pins = new Map(); // PIN code: does the courier serve it
+const letters = (text) => (text.match(/[\p{L}\p{M}]/gu) || []).length;
+const isName = (text) => letters(text) >= (/^[ -~]*$/.test(text) ? 3 : 2);
+const usable = {
+  line1: (text) => /\p{N}/u.test(text) || letters(text) >= 5 || "Write the house number and the street.",
+  landmark: (text) => isName(text) || "Write a landmark near the house.",
+  city: (text) => isName(text) || "Write the name of the city.",
+  pincode: (text) => pins.get(text) !== false || "The courier does not deliver to this PIN code.",
+};
+function checkField(field) {
+  const text = field.value.trim(), fine = !text || usable[field.id]?.(text);
+  field.setCustomValidity(typeof fine === "string" ? fine : "");
+}
+async function checkPin() {
+  const pin = $("pincode").value.trim();
+  const says = (text = "", kind = "") => {
+    $("pinSays").textContent = text;
+    $("pinSays").className = kind;
+  };
+  if (!/^[1-9]\d{5}$/.test(pin)) return says();
+  if (!pins.has(pin)) {
+    says("Checking PIN code " + pin + "…");
+    let problem;
+    try {
+      pins.set(pin, (await request(caseUrl(cid, "pincode"), { body: { pincode: pin } })).delivers);
+    } catch (e) {
+      problem = e.message; // it is checked again when the address is saved
+    }
+    if (changing !== "address" || $("pincode").value.trim() !== pin) return;
+    if (problem) return says(problem);
+  }
+  checkField($("pincode"));
+  if (pins.get(pin)) says("The courier delivers to " + pin + ".", "good");
+  else says("The courier does not deliver to " + pin + ". Ask the customer for another address.", "bad");
+}
+$("changeFields").addEventListener("input", ({ target }) => {
+  if (changing !== "address") return;
+  checkField(target);
+  if (target.id === "pincode") checkPin();
+});
+$("changeFields").addEventListener("click", (e) => {
+  const { pin, city } = e.target.closest("[data-pin]")?.dataset || {};
+  if (!pin) return;
+  $("pincode").value = pin;
+  $("city").value = city;
+  [$("city"), $("pincode")].forEach(checkField);
+  checkPin();
+});
 function openChange(kind) {
   const d = current;
   changing = kind;
@@ -488,7 +539,8 @@ function openChange(kind) {
     address:
       '<div class="address">' + field("line1", "House and street", 'required maxlength="200"') + field("landmark", "Landmark", 'required maxlength="120"') +
       field("city", "City", 'required maxlength="80"') + field("pincode", "PIN code", 'required inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6" title="Six digits"') + "</div>" +
-      (practice ? "<small>The TMS sandbox delivers to some PIN codes only, for example 560034 (Bengaluru), 110017 (Delhi) or 411014 (Pune).</small>" : ""),
+      '<p id="pinSays" role="status"></p>' +
+      (practice ? '<div class="tools" id="served"><small>Served in the TMS sandbox:</small>' + servedPins.map(([pin, city]) => '<button class="chip" type="button" data-pin="' + pin + '" data-city="' + city + '">' + pin + " " + city + "</button>").join("") + "</div>" : ""),
     prepaid: "<p>The TMS sends the customer a payment link.</p>",
     rto: "<p>The parcel goes back to the seller. Relay cannot undo this.</p>",
     courier:
@@ -544,7 +596,7 @@ $("solve").onclick = (e) => {
   const button = e.target.closest("[data-do]"), kind = button?.dataset.do;
   if (!kind) return;
   if (kind === "recheck") act(button, "recheck", {}, ({ status }) => (status === "uncertain" ? null : outcome(status, "The TMS confirmed the change")));
-  else if (kind === "call") act(button, "call", {}, () => "Relay is calling the customer in the app.", true);
+  else if (kind === "call") callCustomer(button);
   else if (kind === "done" && !current.desk.recheck) act(button, "done", {}, () => "Marked as done.");
   else openChange(kind);
 };
@@ -555,6 +607,8 @@ async function act(button, path, body, says, stay) {
   button.disabled = true;
   button.classList.add("working");
   caseError();
+  const label = $("apply").textContent;
+  const slow = button === $("apply") && setTimeout(() => (button.textContent = body.address ? "Saving in the TMS…" : "Saving…"), 300);
   let text;
   try {
     const answer = await request(caseUrl(id, path), { body: { agent: operator(), ...body }, timeout: 45000 });
@@ -569,15 +623,17 @@ async function act(button, path, body, says, stay) {
     busy = false;
     button.disabled = false;
     button.classList.remove("working");
+    if (slow) clearTimeout(slow), (button.textContent = label);
   }
-  if (!text) return;
+  if (!text) return false;
   closeChange();
-  if (stay) return toast(text, { strong: awb });
+  if (stay) return toast(text, { strong: awb }), true;
   drafts.delete(id); // what they meant to write is settled
   if (cid === id) $("input").value = "";
   // On to the next person waiting; with nobody waiting, stay with the result.
   if (tab === "needs" && cid === id && queue.items.some((r) => r.conversation_id !== id)) open_("", { stay: wide.matches });
   toast(text, { strong: awb, action: cid === id ? "" : "Open case", press: () => (showTab("all"), open_(id)) });
+  return true;
 }
 $("take").onclick = () => {
   const { path } = $("take").dataset;
@@ -641,6 +697,38 @@ document.addEventListener("visibilitychange", () => document.hidden && gone());
 addEventListener("pagehide", gone);
 
 /* ---- The customer's side, on another phone or next to the desk ---- */
+/* One window for each case. A browser opens a window only straight from a press,
+   so it opens empty and gets its page as soon as the link is known. */
+const sides = new Map();
+function customerSide(id) {
+  const open = sides.get(id);
+  if (open && !open.closed) return open.focus(), { show: (url) => open.location.href === url || open.location.replace(url), close() {} };
+  const place = ",width=430,height=780,left=" + Math.max(0, screenX + outerWidth - 470) + ",top=" + (screenY + 80);
+  const side = window.open("", "relay-" + id, wide.matches ? "popup" + place : "");
+  if (!side) return null; // the browser does not allow it
+  sides.set(id, side);
+  return { show: (url) => side.location.replace(url), close: () => side.close() };
+}
+/* In the demo one person plays both sides, so a call opens the customer's side
+   in front of the desk and it rings there. A real customer's phone rings. */
+async function callCustomer(button) {
+  if (busy) return;
+  const id = cid, awb = current.shipment.awb;
+  const elsewhere = current.customer.online && !sides.has(id); // on a phone, or in a window beside this one
+  const side = practice && !elsewhere ? customerSide(id) : null;
+  const says = side ? "Relay is calling. Answer in the customer's window." : elsewhere ? "Relay is calling. It rings in the customer's chat." : "Relay is calling the customer in the app.";
+  const ringing = act(button, "call", {}, () => says, true);
+  if (!practice || elsewhere) return;
+  let url;
+  try {
+    url = location.origin + (await request(caseUrl(id, "link"))).link;
+    side?.show(url);
+  } catch {
+    side?.close();
+  }
+  if (!(await ringing)) return side?.close();
+  if (url && !side) toast("Relay is calling the customer.", { strong: awb, action: "Answer as the customer", press: () => customerSide(id)?.show(url) });
+}
 let link = "";
 $("view").onclick = async () => {
   $("view").disabled = true;
@@ -664,7 +752,7 @@ $("view").onclick = async () => {
 };
 $("openChat").onclick = () => {
   $("invite").close();
-  window.open(link, "_blank", wide.matches ? "popup,noopener,width=430,height=780" : "noopener");
+  customerSide(cid)?.show(link);
 };
 $("copy").onclick = async () => {
   try {
