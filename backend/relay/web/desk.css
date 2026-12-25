@@ -820,6 +820,10 @@ main {
 #scroll .agent .bubble b {
   color: #fff;
 }
+#scroll .agent .bubble .english {
+  border-color: rgb(255 255 255 / 22%);
+  color: rgb(255 255 255 / 86%);
+}
 #end {
   height: 10px;
 }
@@ -1295,4 +1299,24 @@ dialog label:not(.switch) {
   header .button { padding-inline: 8px; }
   #status.live { font-size: 0; gap: 0; }
   #status.lost { min-width: 0; overflow-wrap: anywhere; font-size: 11px; }
+}
+/* An operator's message in the customer's language, before it is sent. */
+#ready {
+  margin-bottom: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+#ready p {
+  font-family: "Relay Names", "Relay", system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+#ready small {
+  display: block;
+  margin-top: 2px;
+}
+#hint.warn {
+  color: var(--bad);
+  font-weight: 600;
 }

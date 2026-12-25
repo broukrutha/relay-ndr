@@ -1,6 +1,6 @@
-"""Ordinary words that customers use around a delivery: how somebody behaved, family, feelings, occasions.
+"""Ordinary words around a delivery: how somebody behaved, family, feelings, occasions, and what an operator writes.
 
-Only the English line on the desk (interpreter.py) uses them, beside the words
+Only the translations on the desk (interpreter.py) use them, beside the words
 Relay's rules know. A language model may see a word only when it stands on one
 of these lists, because no rule can tell every Indian name from a word.
 
@@ -74,6 +74,31 @@ WORDS = {
     "ur": """
         وہ اس نے انہوں آدمی غصہ غصے چلایا گالی بولا بولے بہت زیادہ کم بدتمیزی جھوٹ سچ غلط غلطی دکھ خوش خوشی پریشان تھک مشکل آسان جلدی آہستہ دیر ضروری ضرورت شادی سالگرہ تہوار تحفہ امتحان ہسپتال بخار طبیعت بیمار سفر گاؤں شہر باہر اندر دکان دروازہ دروازے پڑوسی بھائی بہن والد ابو ماں امی بیوی شوہر بیٹی بیٹا بیٹے بچہ بچے دوست رشتہ دار دادا دادی گیا گئی گئے آیا آئی آئے
         آکر جا کر دیا دی دیے دے دوں لیا لی لے لوں رکھا رکھیں دیکھا پوچھا کہا بتایا بتائیں کیا کی کریں کروں رہوں تھا تھی تھے ملا ملی ملے بھیجا بھیجیں چاہیے سمجھ بھول پتہ دوبارہ پھر ہمیشہ کبھی ابھی تک پہلے بار دن دنوں ہفتہ پیسے وجہ مسئلہ شکایت نیا پرانا ٹوٹا خراب کیوں کوئی کسی کچھ اس لیے لیکن اور یا ایسے کیسے ایک براہ کرم بارش دھوپ دور پاس دوسرا دوسری بعد سکتا سکتی سکتے""",
+    "en": """
+        he she him her his hers himself herself they them their theirs themselves we our ours ourselves it its itself you your yours yourself somebody someone anybody anyone everybody everyone nobody something anything everything nothing
+        who whom whose which what when where why how that this these those there here then than while until till since because although though unless whether however therefore meanwhile otherwise instead
+        am is are was were be been being have has had having do does did done doing can could may might must shall should will would won't can't couldn't shouldn't wouldn't didn't doesn't don't isn't aren't wasn't weren't haven't hasn't hadn't
+        i'm i've i'll i'd we're we've we'll we'd you're you've you'll you'd he's he'll she's she'll they're they've they'll it's it'll that's there's what's let's
+        answer answers answered answering ask asks asked asking arrive arrives arrived arriving attempt attempts attempted bring brings bringing brought call calls called calling care carry carries carried change changes changed changing charge charged
+        check checks checked checking choose chose chosen come comes coming came complain complained complaint complaints confirm confirms confirmed confirming contact contacted contacting continue correct corrected correcting damage damaged decide decides decided
+        delay delays delayed deliver delivers delivered delivering delivery deliveries drop dropped expect expected expecting explain explained find finds finding found finish finished fix fixed fixing follow followed forget forgot forgotten
+        get gets getting got give gives given giving gave go goes going gone went happen happens happened happening help helps helped helping hear heard hold holding held hope hoping inform informed keep keeps keeping kept know knows knew known
+        leave leaves leaving left let lets listen look looks looked looking lose lost make makes making made manage meet meeting mean means meant miss missed missing move moved moving need needs needed note noted offer offered open opened
+        pack packed pass passed pay pays paid paying pick picks picked picking plan planned prefer prepare problem promise provide put raise raised reach reaches reached reaching read reading receive received refuse refused remind reminded remove removed
+        repeat replace replaced replacing replacement reply replied report reported request requested reschedule rescheduled resolve resolved respond responded return returns returned returning ring rang rude run running say says said saying see sees seen seeing saw
+        send sends sending sent set share shared sharing ship shipped shipping show shows showed shown sign signed solve solved solving speak speaking spoke spoken start started stay staying stop stopped stuck suggest suit suits support
+        take takes taken taking took talk talked talking tell tells telling told think thinks thought train travel travelling travelled tried tries try trying turn turned type typed understand understands understood update updated updates updating use used using
+        verify verified visit visited visiting wait waits waited waiting want wants wanted watch watching wish work works worked working worry write writes writing written wrote
+        able about above absent accept accepted across actual actually again ago ahead all allow allowed almost alone along already also always amount and another apart apologise apologies apology area around as at attention available aware away
+        back bad bag balance be before behaviour bell below best better between big bike bit both box boxes break broke broken bus busy but by car card careful carefully case cash centre certain city clear clearly close closed closing colleague company complete completed
+        condition copy courier customer customers cut daily day days dear details different difficult digit digits directly door doubt down driver during each early earlier easy either electricity email emergency empty end ended enough entrance entry evening ever every exact exactly
+        example extra family far fast fault few final finally fine first five floor following for form forty four fragile free friend from front full further gate general gift good goods great group guard guest half hand hands happy hard hear heavy hello hi high hold holiday holidays home hour hours hub
+        identity if immediately important in inconvenience incorrect information inside into issue issues item items job just kindly large last late later least less letter lift like likely line link little local locality lock locked long longer lot low lunch
+        main manager many matter maybe me message messages minute minutes mistake mistakes mobile moment money month more morning most much my myself near nearby nearest necessary neighbour neighbours never new next night nine no none noon nor normal not now number numbers
+        of off office okay old on once one online only opposite option options or order ordered orders original other others out outside over own package packet page parcel parcels part partner patience payment people per perhaps permission person personally phone photo picture place places please
+        point polite possible present price probably process product proof proper properly quality question questions quick quickly quite rain raining rains rather ready really reason reasons reception refund refunds regarding right road route safe safely same second security seller sellers seven shift shop short shortly
+        side sincerely sir madam situation six size small so some soon sorry special still street strike such sure system team ten thank thanks third three through time times today together tomorrow tonight too total towards traffic transfer trouble twelve twenty twice two
+        unable unavailable under unfortunately up urgent us usual usually van vehicle very via warehouse watchman way week weekend weeks welcome well weather whole with within without wrong year years yes yesterday yet zero proceed regards forward locked unlocked ringing knocked knock""",
     "latin": """
         vaadu vadu vallu valla athanu aayana aame manishi kopam kopanga arich* arus* tittad* matlad* maatlad* chala chaala ekkuva takkuva tappu abaddham nijam badha santosham kashtam tondara tondaraga aalasyam alasyam
         avasaram pelli puttinaroju pandaga bahumathi pariksha hospital jwaram prayanam ooru oorlo bayata lopala talupu pakkinti annayya thammudu tammudu akka chelli nanna bharya bhartha kuthuru koduku pillalu snehithudu

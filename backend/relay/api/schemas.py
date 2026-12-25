@@ -61,6 +61,7 @@ class PickedUp(BaseModel):
 
 class DeskReply(ReplyInput):
     agent: str = Field(default="desk", max_length=80)
+    english: str | None = Field(default=None, max_length=4000)  # what the operator wrote, when `text` is its translation
 
 
 class LanguageInput(BaseModel):

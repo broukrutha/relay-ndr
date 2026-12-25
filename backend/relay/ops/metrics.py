@@ -62,7 +62,7 @@ def _estimate(session: Session, scope, delivered: int, waiting: int) -> dict[str
         select(func.coalesce(func.sum(UsageRecord.cost_inr), 0.0))
         .join(Conversation, UsageRecord.conversation_id == Conversation.id)
         .join(Ndr, Conversation.ndr_pk == Ndr.id)
-        .where(scope, UsageRecord.operation.in_(("stt", "tts", "english")))
+        .where(scope, UsageRecord.operation.in_(("stt", "tts", "english", "reply")))
     )
     spent = messages * MESSAGE_INR + used.tokens * MODEL_INR + speech + used.handovers * HANDOVER_INR
     rescued = delivered + DELIVERED_SHARE * waiting

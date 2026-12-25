@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from relay.api.deps import get_engine, require_ops
 from relay.api.schemas import (
     CourierInput,
+    CustomerMessage,
     DeskReply,
     DoneRequest,
     PhoneCall,
@@ -32,6 +33,7 @@ from relay.api.schemas import (
     TakeoverRequest,
     Where,
 )
+from relay.conversation import languages
 from relay.conversation.calls import OPEN as OPEN_CALL
 from relay.conversation.calls import PERSON, NoCall
 from relay.conversation.calls import view as call_view
@@ -185,6 +187,7 @@ def detail(session: Session, desk: Desk, cid: str) -> dict[str, Any]:
         "call_by": now and now.by,
         "brief": brief.of(session, desk.engine, conv, calls),
         "calls": [call_view(call) for call in calls],
+        "translates": bool(desk.engine.settings.language_models) and conv.language not in languages.READ_AS_IS,
         "can_call": desk.engine.calls.why_not(session, conv, ndr, "desk") is None,
         "can_phone": desk.engine.calls.why_not(session, conv, ndr, PERSON) is None,
         "asks_for_call": desk.engine.calls.still_asked(session, conv.id),
@@ -363,6 +366,14 @@ def desk_routes(prefix: str, access: Callable[..., Desk]) -> APIRouter:
         told = _press(lambda: resolve.name_courier(desk.engine, cid, agent=body.agent, name=body.name, phone=body.phone))
         return with_case(desk, cid, told=told)
 
+    @router.post("/conversations/{cid}/translate")
+    def translate(cid: str, body: CustomerMessage, desk: Desk = Depends(owned)) -> dict:
+        """An operator's English in the customer's language, to look at before it is sent."""
+        try:
+            return interpreter.for_the_customer(desk, cid, body.text)
+        except interpreter.NotTranslated as why:
+            raise HTTPException(status_code=409, detail=str(why)) from None
+
     @router.post("/conversations/{cid}/reply")
     def reply(cid: str, body: DeskReply, desk: Desk = Depends(owned)) -> dict:
         if not body.text.strip():
@@ -378,6 +389,7 @@ def desk_routes(prefix: str, access: Callable[..., Desk]) -> APIRouter:
                     conversation_id=cid,
                     actor="agent",
                     text=body.text,
+                    english=body.english,
                     language=conv.language,
                     channel=conv.channel,
                     created_at=now,
