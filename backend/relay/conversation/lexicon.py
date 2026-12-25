@@ -797,8 +797,15 @@ CORE: dict = {
         ["nov", "november", "नवंबर", "नवम्बर", "நவம்பர்*"],
         ["dec", "december", "दिसंबर", "दिसम्बर", "டிசம்பர்*"],
     ],
-    "day_words": ["tarikh", "date", "dated", "तारीख", "தேதி*", "thethi", "thedhi"],
+    "day_words": [
+        "tarikh", "date", "dated", "तारीख", "தேதி*",
+        # typed in English letters: Telugu, Tamil, Malayalam, Kannada, then the northern languages
+        "tedi", "tedhi", "tedina", "tedeena", "tariku", "tareeku", "taariku", "thethi", "thedhi", "thedi", "theethi",
+        "theeyathi", "thiyathi", "theeyathy", "thiyyathi", "teeyathi", "tarikhu", "tareekhu", "tarikhina",
+        "taarikh", "tharikh", "tarikhe", "tareekhe", "tarikhla", "tarkhela", "tarikha",
+    ],
     "ordinals": ["st", "nd", "rd", "th", "ஆம்", "ம்", "வது", "ஆந்", "ந்"],
+    "ordinals_typed": ["am", "aam", "va", "vva", "ne", "nay"],  # only before a day word: "11 am thethi" is no hour
     # "#" stands for a digit or a number word
     "days_later": [
         "# days later", "# day later", "# days after", "after # days", "after # day", "in # days", "in # day",

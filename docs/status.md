@@ -1,6 +1,17 @@
 # Relay status
 
-Updated 25 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
+Updated 26 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
+
+## An address holds only the address, 26 December
+
+A scan of whole chats with random answers in 12 languages found it: while Relay collected an address, "I was at home, nobody came" was taken as the street or the landmark in 10 of 14 languages, and "Mon, 11 Jan" replaced a house number that had been given. Relay always asked for a yes before it wrote anything, so no wrong address was written without one.
+
+- A day or a time in words, and nothing else, now leaves the address as it is. "9", "11/1" and "12 Morning Star Apartments" are still house numbers.
+- "Nobody came" is now heard in this step too: Relay answers it, asks for the missing part again, and the desk sees that the customer contradicts the courier's note.
+- A day named while the address is open now gets "Thanks for letting me know." before the question. Before, Relay repeated the bare question without end. The fourth time in a row a person takes over.
+- "11 tariku", "11am thethi", "11ne tareekhu" and other ways to type "on the 11th" in English letters are now read as a date. The first look found 20 such spellings that were missed. "11 am" is still an hour.
+
+Checked: **6,063** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). The same scan with new random answers: about 6,200 messages by Relay, none with two languages mixed, no remark or day in an address.
 
 ## The AI call always comes first, 25 December
 

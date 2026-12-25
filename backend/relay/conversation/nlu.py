@@ -340,7 +340,9 @@ class Message:
         if not _DAY.fullmatch(self.word(index)) or not 1 <= int(self.word(index)) <= 31:
             return None
         after = index + 1
-        ordinal = after < len(self) and self.is_(after, "ordinals")
+        ordinal = after < len(self) and (
+            self.is_(after, "ordinals") or (self.is_(after, "ordinals_typed") and self.is_(after + 1, "day_words"))
+        )
         after += ordinal
         if self.word(after) == "of":
             after += 1
