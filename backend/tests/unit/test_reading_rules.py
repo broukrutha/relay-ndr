@@ -25,6 +25,19 @@ def rule(name: str, messages: dict[str, list[str]], **expected) -> None:
         CASES.extend(pytest.param(lang, text, expected, id=f"{name}-{lang}-{text}") for text in texts)
 
 
+# "On the 11th", typed in English letters the way each language says it.
+rule("typed_date", {
+    "te": ["11 tariku", "11 tedi", "11va tedi", "11 va tareeku", "11 tarikhu", "11 tedina"],
+    "ta": ["11 thethi", "11am thethi", "11 aam thedhi", "11 am thedi"],
+    "kn": ["11 tarikhu", "11ne tareekhu", "11 taariku"],
+    "ml": ["11 theeyathi", "11am thiyathi", "11 tharikh"],
+    "mr": ["11 tarkhela", "11 tarikhla"], "gu": ["11 tarikhe"], "bn": ["11 tarikhe"], "as": ["11 tarikhe"], "or": ["11 tarikha"],
+    "hinglish": ["11 taarikh", "11 tarikh ko"],
+}, date=MON, slot=None)
+rule("typed_date_and_part", {
+    "te": ["11 tariku udayam pampandi"], "ta": ["11am thethi kaalai"], "kn": ["11ne tareekhu beligge"],
+}, date=MON, slot="morning")
+rule("an_hour_stays_an_hour", {"en": ["11 am"], "ta": ["11 am"], "te": ["11 am"]}, date=None, slot="morning")
 # Told not to book or confirm: never a yes.
 rule("told_not_to_book", {
     "en": ["don't book it yet", "please do not confirm now", "ok but don't book", "book? not yet"],

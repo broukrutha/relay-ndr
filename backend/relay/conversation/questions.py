@@ -152,7 +152,7 @@ def only_a_time(parsed: Parsed) -> bool:
     said = {i for i, word in enumerate(m.words) if word != ","}
     time = {i for mention in m.mentions for i in range(mention.start, mention.end)} | m.used
     in_words = any(word.isalpha() or not word.isascii() for word in (m.words[i] for i in time & said) if not word.isdigit())
-    beside = {i for name in ("hour_words", "hour_at", "day_marks", "filler", "vocatives", "deliver_verbs", "home", "beside_booking") for i in m.at(name)}
+    beside = {i for name in ("hour_words", "hour_at", "day_marks", "filler", "vocatives", "deliver_verbs", "aux", "home", "beside_booking") for i in m.at(name)}
     return in_words and said <= time | beside
 
 

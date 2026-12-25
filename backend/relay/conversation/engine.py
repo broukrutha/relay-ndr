@@ -705,7 +705,7 @@ class Engine:
             and ((parsed.has_fields and not any(x.isdigit() for x in text)) or questions.only_a_time(parsed))
         ):
             if WORKFLOWS.get(ndr.reason_code) == "address" or self._address_begun(conv):
-                return self._open_question(session, conv)  # a time, while the address is still open
+                return self._address_first(session, conv)
             flow = "reattempt"  # "to my office", then "tomorrow afternoon at home then"
             conv.workflow, conv.state, conv.draft = flow, "collecting", {}
         if flow == "address" and intent != "rto":
@@ -1183,6 +1183,16 @@ class Engine:
         sealed = (conv.draft or {}).get("sealed") if flow == "address" else None
         missing = address_fields("", self.vault.decrypt_json(sealed), None)[1] if sealed else None
         return missing or FLOW_QUESTIONS[flow][0], {}, None
+
+    def _address_first(self, session: Session, conv: Conversation) -> tuple[str, dict[str, Any], None]:
+        """A day or a time while the address is still open: heard, and the address is asked
+        for again. Never twice in the same words, and not without end."""
+        conv.unclear_count += 1
+        if conv.unclear_count > MAX_UNCLEAR:
+            self._escalate(session, conv, "not_understood")
+            return "handoff", {}, None
+        key, values, _ = self._open_question(session, conv)
+        return key, {**values, "lead": [("heard", {})]} if conv.unclear_count % 2 else values, None
 
     def _question(self, session: Session, conv: Conversation, kind: str) -> tuple[str, dict[str, Any], None]:
         """The yes-or-no question for a return or for prepaid. A return names the booking it ends."""

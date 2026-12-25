@@ -16,7 +16,11 @@ from tests.integration.test_open_slots import NOBODY_CAME
 from tests.support.factories import seed_ndr
 
 ADDRESS = "Flat 12, Rose Apartments, MG Road 560001"
-DAY = date(2027, 1, 11)
+
+
+def on_monday(language: str) -> str:
+    """The day as Relay writes it. In Hinglish that is English, which would change the language."""
+    return "somvar 11 tarikh ko" if language == "hinglish" else templates.format_date(date(2027, 1, 11), language, date(2027, 1, 8))
 
 
 @pytest.fixture
@@ -56,15 +60,26 @@ def test_a_day_is_no_house_number(chat, language):
     say = chat(language)
     _, _, before, _ = say(ADDRESS)
     assert before["line1"].startswith("Flat 12")
-    _, asks, fields, reply = say(templates.format_date(DAY, language, date(2027, 1, 8)))
+    _, asks, fields, reply = say(on_monday(language))
     assert fields == before and asks == "landmark", reply
 
 
-@pytest.mark.parametrize("text", ["Monday 11 January", "tomorrow 5 pm", "11 Jan evening", "kal shaam 6 baje", "after 6 pm tomorrow"])
+@pytest.mark.parametrize("text", ["Monday 11 January", "tomorrow 5 pm", "11 Jan evening", "kal shaam 6 baje", "after 6 pm tomorrow", "send it on tuesday the 12th morning", "can you come on monday 11 jan", "11 tariku udayam"])
 def test_a_time_leaves_the_address_as_it_is(chat, text):
     say = chat()
     _, _, before, _ = say(ADDRESS)
     assert say(text)[2] == before
+
+
+@pytest.mark.parametrize("language", languages.supported())
+def test_a_day_is_heard_and_the_question_is_never_repeated_word_for_word(chat, language):
+    """Named again and again, it goes to a person instead of round in circles."""
+    say, day = chat(language), on_monday(language)
+    say(ADDRESS)
+    replies = [say(day)[3] for _ in range(4)]
+    assert replies[0].startswith(templates.texts(language)["heard"])
+    assert len(set(replies[:2])) == 2 and replies[1] != replies[2]
+    assert replies[3] == templates.texts(language)["handoff"]
 
 
 @pytest.mark.parametrize("text", ["11/1", "9", "12 Morning Star Apartments", "26 January Road", "2nd floor, 14 Monday Market Street", "7 PM Colony", "Flat 3, deliver tomorrow evening"])

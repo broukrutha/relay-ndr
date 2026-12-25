@@ -20,6 +20,15 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
 | Bonus: voice call to people who do not reply | **PASS** | Rings in the customer's open app, not over a phone line. Live with real Sarvam speech: bookings in English and Hindi on 25 December, in Tamil and STOP on 24 December. Broken for customers who began with "Hello" until 25 December, 12:00 UTC. See the next table |
 
+## An address holds only the address (run on 2026-12-26)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| "I was at home, nobody came" and a day while Relay collects an address, in 14 languages, and house numbers that look like a time | `pytest tests/integration/test_address_words.py` | 73 passed. Both faults were seen first: the sentence in 10 languages, the day in all 14 |
+| "On the 11th" typed in English letters, in 10 languages | `pytest tests/unit/test_reading_rules.py -k typed_date` | 27 passed. 20 spellings were seen to be missed first |
+| Whole chats with random answers in 12 languages: one language in each message, English in the desk's line, no remark in an address | Local script, 48 chats in each language | About 6,200 messages by Relay, no fault |
+| The same on the live site | @@ROW@@ |
+
 ## The AI call always comes first (run on 2026-12-25)
 
 | Check | Command | Observed |
