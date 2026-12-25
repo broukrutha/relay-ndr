@@ -45,7 +45,8 @@ def shown(models, n=-1):
 
 
 def test_the_operator_sees_the_translation_and_what_it_says(practice, models, case, sf):
-    models.queue["sarvam"] += [{"text": "మా రైడర్ [1] నిమిషాల ముందు మీకు ఫోన్ చేస్తారు."}, {"text": "Our rider will phone you [1] minutes before."}]
+    models.queue["sarvam"].append({"text": "మా రైడర్ [1] నిమిషాల ముందు మీకు ఫోన్ చేస్తారు."})
+    models.queue["groq"].append({"text": "Our rider will phone you [1] minutes before."})
     answer = ask(practice, case, "Our rider will call you 10 minutes before.")
     assert answer.json() == {"text": "మా రైడర్ 10 నిమిషాల ముందు మీకు ఫోన్ చేస్తారు.", "back": "Our rider will phone you 10 minutes before."}
     assert shown(models, 0) == "Our rider will call you [1] minutes before."
@@ -122,7 +123,7 @@ def test_what_may_hold_personal_details_is_not_translated(practice, models, case
     ],
 )
 def test_a_poor_translation_is_asked_of_the_other_model(practice, models, case, said):
-    models.queue["sarvam"] += [said, {"text": "We will come at [1] o'clock."}]
+    models.queue["sarvam"] += [said, {"text": "We will come at [1] o'clock."}]  # and the read-back, by the one that did not write it
     models.queue["groq"].append({"text": "మేము [1] గంటలకు వస్తాం."})
     assert ask(practice, case, "We will come at 5 o'clock.").json() == {"text": "మేము 5 గంటలకు వస్తాం.", "back": "We will come at 5 o'clock."}
 
@@ -140,11 +141,35 @@ def test_no_model_no_translation(practice, case, models):
     assert answer.status_code == 409 and answer.json()["detail"].startswith("No translation right now")
 
 
+@pytest.mark.parametrize("text, places", [("We will come.", ""), ("We will come at 5.", "[1]"), ("Between 5 and 7.", "[1] and [2]")])
+def test_a_model_hears_only_of_places_that_exist(practice, models, case, text, places):
+    """Told of [1] and [2] in a sentence without them, the real model wrote them into its answer."""
+    ask(practice, case, text)
+    told = models.calls[0][1]["messages"][0]["content"]
+    assert (places in told and "[3]" not in told) if places else "[" not in told
+
+
+@pytest.mark.parametrize("back", ["మేము వస్తాం.", 503])
+def test_a_line_that_is_not_english_is_no_check(practice, models, case, back):
+    models.queue["sarvam"] += [{"text": "మేము వస్తాం."}, {"text": "We will come."}]
+    models.queue["groq"].append(back if back == 503 else {"text": back})
+    assert ask(practice, case, "We will come.").json()["back"] == "We will come."
+    assert models.asked == ["sarvam", "groq", "sarvam"], "first the one that did not write it"
+
+
+def test_the_limits_count_translations_not_answers(practice, case, models):
+    for _ in range(20):
+        models.queue["sarvam"].append({"text": "మేము వస్తాం."})
+        models.queue["groq"].append({"text": "We will come."})
+    assert [ask(practice, case, "We will come.").status_code for _ in range(21)] == [200] * 20 + [409]
+
+
 def test_a_demo_account_has_a_daily_limit(practice, case, models):
     codes = []
     for _ in range(31):
         practice.app.state.engine.clock.advance(minutes=1)
-        models.queue["sarvam"] += [{"text": "మేము వస్తాం."}, {"text": "We will come."}]
+        models.queue["sarvam"].append({"text": "మేము వస్తాం."})
+        models.queue["groq"].append({"text": "We will come."})
         codes.append(ask(practice, case, "We will come.").status_code)
     assert codes[0] == 200 and codes[-1] == 409
 
