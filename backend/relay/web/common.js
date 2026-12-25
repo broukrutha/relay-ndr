@@ -519,7 +519,7 @@ function lines(messages, { mine, read, name, lang, more = () => "" }) {
       '<div class="line ' + m.actor + (own ? " mine" : "") + (follows ? " follows" : "") + '"><div class="bubble">' +
         (from ? "<b>" + esc(from) + "</b>" : "") +
         (placeCard(m.text) || '<p dir="auto"' + (m.actor === "bot" ? ' lang="' + esc(lang) + '"' : "") + ">" + esc(m.text) + "</p>") +
-        '<span class="meta">' + (m.voice || m.channel === "voice" ? icon("i-mic") + '<span class="hide">' + t("by_voice") + "</span>" : "") + clock(m.at) +
+        '<span class="meta">' + (m.voice || m.channel === "voice" ? icon("i-mic") + '<span class="hide">' + t("by_voice") + "</span>" : m.email || m.channel === "email" ? icon("i-mail") + '<span class="hide">' + t("by_email") + "</span>" : "") + clock(m.at) +
         (mark ? '<span title="' + esc(word) + '">' + icon(mark) + '<span class="hide">' + word + "</span></span>" : "") + "</span></div>" +
         (m.state === "failed" ? '<button class="again" type="button" data-again="' + m.ref + '">' + esc(m.why || t("not_sent")) + " <u>" + t("again") + "</u></button>" : "") +
         more(m) +

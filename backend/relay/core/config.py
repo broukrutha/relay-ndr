@@ -121,6 +121,7 @@ class Settings:
     smtp_user: str | None = None
     smtp_password: str | None = field(default=None, repr=False)
     mail_from: str | None = None
+    imap_host: str | None = None  # where answers to those emails arrive; without it they are not read
     mail_daily_limit: int = 200
 
     @property
@@ -276,6 +277,7 @@ def load_settings() -> Settings:
         smtp_user=_first_env("SMTP_USER"),
         smtp_password=smtp_password,
         mail_from=_first_env("SMTP_FROM"),
+        imap_host=_first_env("IMAP_HOST") or ("imap.gmail.com" if smtp_host == "smtp.gmail.com" else None),
         mail_daily_limit=mail_daily_limit,
         model_daily_limit=model_daily_limit,
     )

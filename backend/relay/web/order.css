@@ -68,6 +68,9 @@
   padding-block-end: 18px;
   padding-inline-start: 30px;
 }
+.steps .keep {
+  margin: 4px 0 0 -6px;
+}
 .steps li:last-child {
   padding-bottom: 0;
 }

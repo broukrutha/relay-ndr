@@ -183,5 +183,8 @@
   "place_rough": "Is device ko aapki jagah sirf mota-moti pata hai. Landmark likh dijiye.",
   "place_off": "Is page ke liye location band hai. Landmark likh dijiye.",
   "place_shared": "Exact location",
-  "open_map": "Map kholein"
+  "open_map": "Map kholein",
+  "mail_reply": "Aap is email ka jawab apne shabdon mein de sakte hain.",
+  "by_email": "Email se,",
+  "add_calendar": "Calendar mein jodein"
 }
