@@ -81,6 +81,7 @@ def test_a_page_is_sent_once_per_release(public, path):
     assert again.status_code == 304 and not again.content
     assert public.get(path, headers={"If-None-Match": '"older"'}).status_code == 200
     policy = first.headers["content-security-policy"]
+    assert first.headers["permissions-policy"] == "camera=(), geolocation=(self), microphone=(self)"  # asked by a button only
     assert "default-src 'self'" in policy and "unsafe-eval" not in policy
     assert policy.endswith("frame-ancestors " + ("'self'" if path == "/chat" else "'none'"))
 

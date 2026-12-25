@@ -68,6 +68,7 @@ const events = {
   "customer.note": "Note for the delivery person",
   "customer.silent": "No reply from the customer",
   "language.switched": "Customer changed language",
+  "address.place_shared": "Customer shared the exact location",
   "attempt.disputed": "Customer says nobody came",
   "model.asked": "Sent to the language model with names and numbers hidden",
   "model.read": "How the language model read it",

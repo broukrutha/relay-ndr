@@ -477,6 +477,22 @@ function withCalls(messages, calls, say) {
   }
   return all;
 }
+/* The device's own position as one message, "📍 12.971600, 77.594600". It is read only
+   when the customer asks for it, and refused when it is too vague to help a courier. */
+const ROUGH_M = 150;
+const canPlace = "geolocation" in navigator && isSecureContext;
+const whereIAm = () =>
+  new Promise((done, failed) =>
+    navigator.geolocation.getCurrentPosition(
+      ({ coords: c }) => (c.accuracy > ROUGH_M ? failed(new Error(t("place_rough"))) : done("📍 " + c.latitude.toFixed(6) + ", " + c.longitude.toFixed(6))),
+      () => failed(new Error(t("place_off"))),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+    ),
+  );
+function placeCard(text) {
+  const at = /^📍 (-?\d+\.\d+), (-?\d+\.\d+)$/.exec(text);
+  return at && '<p class="spot">' + icon("i-pin") + "<span>" + t("place_shared") + '<a href="https://www.google.com/maps?q=' + at[1] + "," + at[2] + '" target="_blank" rel="noopener noreferrer">' + t("open_map") + "</a></span></p>";
+}
 const lasted = (seconds) => Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 function lines(messages, { mine, read, name, lang, more = () => "" }) {
   const rows = [];
@@ -502,7 +518,7 @@ function lines(messages, { mine, read, name, lang, more = () => "" }) {
       m.ref || m.id,
       '<div class="line ' + m.actor + (own ? " mine" : "") + (follows ? " follows" : "") + '"><div class="bubble">' +
         (from ? "<b>" + esc(from) + "</b>" : "") +
-        '<p dir="auto"' + (m.actor === "bot" ? ' lang="' + esc(lang) + '"' : "") + ">" + esc(m.text) + "</p>" +
+        (placeCard(m.text) || '<p dir="auto"' + (m.actor === "bot" ? ' lang="' + esc(lang) + '"' : "") + ">" + esc(m.text) + "</p>") +
         '<span class="meta">' + (m.voice || m.channel === "voice" ? icon("i-mic") + '<span class="hide">' + t("by_voice") + "</span>" : "") + clock(m.at) +
         (mark ? '<span title="' + esc(word) + '">' + icon(mark) + '<span class="hide">' + word + "</span></span>" : "") + "</span></div>" +
         (m.state === "failed" ? '<button class="again" type="button" data-again="' + m.ref + '">' + esc(m.why || t("not_sent")) + " <u>" + t("again") + "</u></button>" : "") +

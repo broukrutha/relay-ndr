@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from relay.conversation.calls import view as call_view
 from relay.conversation.calls import waits_for_team
 from relay.conversation.choices import choices
-from relay.conversation.engine import last_said
+from relay.conversation.engine import ACTIVE_STATES, last_said
 from relay.conversation.policy import has_passed
 from relay.core.clock import ist_now
 from relay.core.crypto import Vault
@@ -95,6 +95,7 @@ def chat_view(session: Session, engine: Engine, conv: Conversation) -> dict[str,
         "waiting_for_team": waits_for_team(conv) and not conv.human_takeover,
         "agent": {"online": desk["online"], "typing": desk["typing"]} if with_team else None,
         "read": read,
+        "asks_place": conv.workflow == "address" and conv.state in ACTIVE_STATES and not (conv.human_takeover or conv.opted_out),
         "choices": choices(conv, last_said(session, conv.id), ist_now(clock)),
         "can_call": engine.calls.why_not(session, conv, ndr, "customer") is None,
         "calls": [call_view(call) for call in calls],

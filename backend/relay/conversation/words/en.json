@@ -177,5 +177,11 @@
   "call_moment": "One moment…",
   "call_muted": "Microphone off",
   "call_missed": "Missed call",
-  "call_done": "Voice call, {time}"
+  "call_done": "Voice call, {time}",
+  "share_place": "Share my location",
+  "place_added": "Exact location added",
+  "place_rough": "This device only knows roughly where you are. Add a landmark instead.",
+  "place_off": "Location is off for this page. Add a landmark instead.",
+  "place_shared": "Exact location",
+  "open_map": "Open map"
 }

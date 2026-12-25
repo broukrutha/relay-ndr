@@ -83,6 +83,7 @@ class DeskAddress(BaseModel):
     landmark: str = Field(default="", max_length=120, repr=False)
     city: str = Field(default="", max_length=80, repr=False)
     pincode: str = Field(default="", max_length=12, repr=False)
+    place: str = Field(default="", max_length=60, repr=False)  # the device's own position, or a DIGIPIN
 
 
 class OrderChange(BaseModel):

@@ -13,6 +13,8 @@ import re
 from relay.core.text import canonical
 
 _PATTERNS = [
+    (re.compile(r"(?<![\d.])-?\d{1,3}\.\d{3,}\s*[,;]\s*-?\d{1,3}\.\d{3,}"), "<location>"),
+    (re.compile(r"(?i)\bdigi\s?pin\b\W{0,4}[2-9CFJKLMPT][2-9CFJKLMPT\s-]{8,12}"), "<location>"),
     (re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"), "<email>"),
     (re.compile(r"(?:\+?91[\s-]?)?(?<!\d)[6-9]\d{4}[\s-]?\d{5}(?!\d)"), "<phone>"),
     (re.compile(r"(?<!\d)\d{6}(?!\d)"), "<pincode>"),

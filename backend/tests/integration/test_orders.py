@@ -13,6 +13,7 @@ from sqlalchemy import select
 from relay.api.app import create_app
 from relay.conversation import languages
 from relay.conversation.phrases import phrase
+from relay.core.place import digipin
 from relay.db.models import BrandSetting, Event, Message
 from relay.simulators.faketms.transport import Fault, FaultRule
 from tests.support.factories import ADDRESS_LINE, CUSTOMER_PHONE, say, seed_ndr, start
@@ -141,6 +142,16 @@ def test_a_pin_code_the_courier_does_not_serve(order, fake):
     answer = order().change(422, change="address", address={**ADDRESS, "pincode": "000000"}, language="hi")
     assert "पिन" in answer["detail"]
     assert not fake.writes("/address")
+
+
+def test_the_exact_place_goes_with_the_landmark(order, fake):
+    """The device's own position, sent by the address form. Anything else in that field is left out."""
+    parcel = order(reason="ADDRESS_ISSUE")
+    parcel.change(change="address", address={**ADDRESS, "place": "📍 17.412600, 78.448100"})
+    [write] = fake.writes("/address")
+    assert write.payload == {**ADDRESS, "landmark": f"near the lake, DIGIPIN {digipin(17.4126, 78.4481)}"}
+    order(reason="ADDRESS_ISSUE").change(change="address", address={**ADDRESS, "place": "<b>somewhere</b>"})
+    assert fake.writes("/address")[-1].payload == ADDRESS
 
 
 def test_nothing_is_changed_by_an_unknown_request(host, order, fake):

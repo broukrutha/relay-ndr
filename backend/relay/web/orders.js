@@ -45,6 +45,7 @@ function order(o) {
   if (!same) {
     choice = {};
     for (const form of document.querySelectorAll("#changes form")) form.reset();
+    placed();
     document.querySelector('[name="city"]').value = (s.place || "").replace(/\s*\d+$/, "");
   }
   if (!o.changes.includes("reattempt")) choice = {};
@@ -131,7 +132,7 @@ $("changes").addEventListener("submit", async (e) => {
   if (kind === "reattempt") Object.assign(body, { date: choice.day, slot: choice.slot });
   if (kind === "address") {
     body.address = Object.fromEntries([...new FormData(form)].map(([name, value]) => [name, value.trim()]));
-    const empty = Object.keys(body.address).find((name) => !body.address[name]);
+    const empty = Object.keys(body.address).find((name) => name !== "place" && !body.address[name]);
     if (empty) return say(form, t("fill_in")), form.elements[empty].focus();
   }
   say(form);
@@ -157,6 +158,21 @@ function keep(order) {
   else account.orders[at] = order;
   live.look();
 }
+/* The exact place goes with the landmark. A second press takes it out again. */
+function placed(text = "") {
+  $("addPlace").form.elements.place.value = text;
+  $("addPlace").setAttribute("aria-pressed", !!text);
+  const words = $("addPlace").querySelector("span");
+  words.textContent = t((words.dataset.t = text ? "place_added" : "share_place"));
+}
+$("addPlace").hidden = !canPlace;
+$("addPlace").onclick = () => {
+  const form = $("addPlace").form;
+  say(form);
+  if (form.elements.place.value) return placed();
+  $("addPlace").disabled = true;
+  whereIAm().then(placed, (problem) => say(form, problem.message)).finally(() => ($("addPlace").disabled = false));
+};
 document.querySelector("[data-keep]").onclick = (e) => unfold(e.target.closest("details"));
 /* One part opens and the others close. What stands below glides to its new place. */
 function unfold(box) {
