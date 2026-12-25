@@ -78,6 +78,11 @@ def test_the_desk_never_asks_a_visitor_for_a_key(public):
     assert "/desk?account" in public.get("/guide").text
 
 
+def test_nobody_can_contact_a_list_that_is_not_there_yet(public):
+    """The button stands for the deliveries on the page. Pressed before they had come, it sent none and answered "invalid request"."""
+    assert re.search(r'<button[^>]*id="contactGo" hidden></button>', public.get("/desk").text)
+
+
 def test_pages_list_every_language(public):
     for path in ("/", "/chat"):
         page = public.get(path).text
