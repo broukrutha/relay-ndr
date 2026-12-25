@@ -21,21 +21,20 @@ header {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 64px;
-  padding: calc(8px + env(safe-area-inset-top)) 16px 8px;
-  border-bottom: 1px solid var(--line);
-  background: var(--paper);
+  min-height: 70px;
+  padding: calc(10px + env(safe-area-inset-top)) 18px 10px;
+  border-bottom: 1px solid var(--gold);
 }
 .avatar {
   display: grid;
   place-items: center;
   flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--brand);
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--brand-deep);
   color: #fff;
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 600;
 }
 .who {
@@ -44,8 +43,9 @@ header {
 }
 h1 {
   overflow: hidden;
-  font-size: 16.5px;
-  letter-spacing: -0.012em;
+  color: var(--brand-deep);
+  font-size: 17.5px;
+  letter-spacing: calc(var(--tight) / 2);
   line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -63,21 +63,20 @@ h1 {
   height: 8px;
   margin-inline-end: 6px;
   border-radius: 50%;
-  background: #1f9d61;
+  background: #2f9e67;
 }
 #bell.on {
   border-color: var(--brand);
   color: var(--brand);
 }
 #parcel {
-  padding: 12px 16px;
+  padding: 14px 18px;
   border-bottom: 1px solid var(--line);
-  background: var(--paper);
 }
 #more {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   width: 100%;
   padding: 0;
   border: 0;
@@ -156,12 +155,12 @@ h1 {
   position: absolute;
   inset: 0 0 auto;
   max-height: calc(var(--room, 100dvh) * 0.62);
-  padding: 14px 16px 18px;
+  padding: 18px 18px 22px;
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--paper);
   border-radius: 0 0 var(--card) var(--card);
-  box-shadow: 0 18px 32px -14px rgb(23 26 31 / 0.24);
+  box-shadow: 0 24px 40px -18px rgb(33 28 16 / 0.3);
 }
 #last {
   display: flex;
@@ -190,7 +189,7 @@ h1 {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 16px 14px 4px;
+  padding: 18px 16px 4px;
   background: var(--bench);
   overscroll-behavior: contain;
   contain: strict;
@@ -217,15 +216,15 @@ h1 {
   min-height: 38px;
   padding: 0 14px 0 10px;
   border: 0;
-  border-radius: 19px;
-  background: var(--ink);
+  border-radius: 12px;
+  background: var(--brand-deep);
   color: #fff;
   cursor: pointer;
 }
 footer {
   position: relative;
-  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
-  background: var(--paper);
+  padding: 10px 14px calc(8px + env(safe-area-inset-bottom));
+  background: var(--bench);
   border-top: 1px solid var(--line);
 }
 #nudge {
@@ -250,18 +249,28 @@ footer {
   margin-bottom: 8px;
 }
 .choice {
-  min-height: 42px;
-  padding: 0 15px;
+  min-height: 44px;
+  padding: 0 17px;
   border: 1px solid var(--brand);
-  border-radius: 21px;
+  border-radius: var(--radius);
   background: var(--paper);
   color: var(--brand-deep);
   font-family: "Relay Names", "Relay", system-ui, sans-serif;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    scale 0.3s var(--settle);
 }
-.choice:hover {
-  background: var(--brand-wash);
+.choice:active {
+  scale: 0.96;
+}
+@media (hover: hover) {
+  .choice:hover {
+    background: var(--brand);
+    color: #fff;
+  }
 }
 #composer {
   display: flex;
@@ -271,13 +280,17 @@ footer {
 #input {
   flex: 1;
   min-width: 0;
-  min-height: 44px;
+  min-height: 46px;
   max-height: 140px;
-  padding: 9px 14px;
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  background: var(--bench);
+  padding: 10px 15px;
+  border: 1px solid var(--field);
+  border-radius: 12px;
+  background: var(--paper);
   resize: none;
+  transition: border-color 0.2s;
+}
+#input:focus {
+  border-color: var(--brand);
 }
 #input::placeholder {
   color: var(--ink-soft);
@@ -286,17 +299,23 @@ footer {
   display: grid;
   place-items: center;
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: 12px;
   background: none;
-  color: var(--ink-soft);
+  color: var(--brand);
   cursor: pointer;
+  transition:
+    background-color 0.2s,
+    scale 0.3s var(--settle);
+}
+.round:active {
+  scale: 0.92;
 }
 .round:hover {
-  color: var(--ink);
+  color: var(--brand-deep);
 }
 .round.primary {
   background: var(--brand);
@@ -350,11 +369,11 @@ footer {
 @media (max-width: 699px) {
   #choices {
     flex-wrap: nowrap;
-    margin: -4px -12px 4px;
-    padding: 4px 12px;
+    margin: -4px -14px 5px;
+    padding: 4px 14px;
     overflow-x: auto;
     overscroll-behavior-x: contain;
-    scroll-padding-inline: 12px;
+    scroll-padding-inline: 14px;
     scrollbar-width: none;
   }
   .choice {
@@ -362,23 +381,29 @@ footer {
     white-space: nowrap;
   }
   #parcel {
-    padding-block: 10px;
+    padding-block: 12px;
   }
   #more .photo {
-    width: 56px;
-    height: 56px;
+    width: 60px;
+    height: 60px;
   }
   #parcel .courier {
-    margin-top: 8px;
-    padding-top: 8px;
+    margin-top: 11px;
+    padding-top: 11px;
   }
 }
-@media (max-width: 420px) {
+@media (max-width: 480px) {
   .long {
     display: none;
   }
   #bell .icon {
     margin: 0;
+  }
+  #bell {
+    padding: 0 9px;
+    border-color: transparent;
+    background: none;
+    color: var(--brand);
   }
 }
 #hint {
@@ -399,9 +424,9 @@ footer {
   padding: 0 24px;
 }
 #nothing h1 {
-  margin-bottom: 8px;
-  font-size: 24px;
-  line-height: 1.3;
+  margin-bottom: 10px;
+  font-size: 32px;
+  line-height: 1.2;
   white-space: normal;
 }
 #nothing p {
@@ -415,8 +440,8 @@ footer {
     overflow: hidden;
     border: 1px solid var(--line);
     border-radius: 20px;
-    background: var(--paper);
-    box-shadow: 0 16px 48px -20px rgb(23 26 31 / 0.22);
+    background: var(--bench);
+    box-shadow: 0 30px 70px -36px rgb(33 28 16 / 0.35);
   }
 }
 /* With the keyboard open on a small phone, the conversation gets the space. */
@@ -449,7 +474,7 @@ footer {
   border-radius: 50%;
 }
 .orb i {
-  background: rgb(11 107 93 / 0.2);
+  background: rgb(13 86 71 / 0.18);
   transform: scale(1);
   will-change: transform;
 }
@@ -480,8 +505,10 @@ footer {
 }
 #callState {
   display: block;
-  font-size: 16px;
+  color: var(--brand-deep);
+  font-size: 18px;
   font-weight: 600;
+  letter-spacing: calc(var(--tight) / 2);
 }
 #callSaid {
   display: -webkit-box;
@@ -523,7 +550,7 @@ footer {
   transform: translateY(-100%);
   min-height: 38px;
   padding: 0 14px;
-  border-radius: 19px 19px 0 0;
+  border-radius: 12px 12px 0 0;
   background: var(--paper);
 }
 .keys {
@@ -552,9 +579,14 @@ footer {
   width: 54px;
   height: 54px;
   border-radius: 50%;
-  background: #eceef1;
-  color: var(--ink);
-  transition: background-color 0.16s;
+  background: var(--sand);
+  color: var(--brand-deep);
+  transition:
+    background-color 0.2s,
+    scale 0.3s var(--settle);
+}
+.keys button:active i {
+  scale: 0.93;
 }
 .keys button:focus-visible {
   outline: none;
@@ -568,10 +600,10 @@ footer {
   cursor: default;
 }
 .keys button:hover i {
-  background: #e0e4e8;
+  background: #e7dece;
 }
 .keys [aria-pressed="true"] i {
-  background: var(--ink);
+  background: var(--brand-deep);
   color: #fff;
 }
 .keys .icon {
@@ -580,7 +612,7 @@ footer {
 }
 :is(#callEnd, #ringNo) i,
 :is(#callEnd, #ringNo):hover i {
-  background: #c43228;
+  background: #b53a2b;
   color: #fff;
 }
 :is(#callEnd, #ringNo) .icon {

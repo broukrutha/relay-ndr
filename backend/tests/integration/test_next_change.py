@@ -26,6 +26,7 @@ def chat(engine, fake, tenant_key, sf, clock):
 
         def say(self, *texts):
             for text in texts:
+                clock.advance(seconds=1)  # as in a real chat: `written` sorts by time
                 replies = engine.handle_customer_message(self.id, text)
             return " ".join(replies)
 

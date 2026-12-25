@@ -1,11 +1,11 @@
-/* One voice. Everything is set in Inter; Indian scripts are Anek, drawn as one
+/* One voice. Everything is set in Manrope; Indian scripts are Anek, drawn as one
    family, so a chat in Odia and the desk around it look like one product. A
    browser downloads a script only when it is on the page. The "Relay" faces
    declare the same ranges, even where a file has fewer, or browsers would treat
    them as separate fonts. */
 @font-face {
   font-family: "Relay";
-  src: url("fonts/inter.woff2") format("woff2");
+  src: url("fonts/manrope.woff2") format("woff2");
   font-weight: 100 800;
   font-stretch: 75% 125%;
   font-display: swap;

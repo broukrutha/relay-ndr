@@ -2,6 +2,19 @@
 
 Updated 25 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## A fresh look, 25 December
+
+The pages worked but looked dull: cold grey, everything in boxes of the same size, small headings, a black bar on top. Every page has a new look now. What the pages do, and every word on them, stayed the same.
+
+- **Warm and light.** Ivory instead of grey, one deep green for what can be pressed, and one fine gold line under the header. Parts of a page are set apart by space and fine lines. Only what a customer can change stands on a raised card.
+- **Headings you see at once.** "My orders" and "We could not deliver on Fri, 25 Dec" are up to twice as large. The first order that waits for an answer has a large photo and its own button.
+- **The time picker stays on the first screen of an order**, although the headings are larger. For that, the delivery person moved next to the delivery steps.
+- **One clean typeface**, Manrope, with Anek for the Indian scripts and Noto Nastaliq for Urdu. The Latin file is half as large as before (25 KB instead of 48 KB).
+- **Calmer motion.** A page comes in part by part, photos fade in, buttons give a little when pressed. What moves is position, size and opacity, and the colour of a button. It all stops for people who ask their device for less motion.
+- The chat, the call, the desk, the Copilot and the emails share the look.
+
+Checked on this branch, against a local server: **4,693** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser: no contrast or naming faults on twelve pages, nothing wider than the screen at eight widths from 320 to 1920 px, the chat page in 14 languages 92 / 92, desk buttons 37 / 37 and 40 / 40 on a phone, calls 63 / 63, two chats 28 / 28, late orders 36 / 36, finished cases 15 / 15, alerts 15 / 15, no answer 6 / 6, Copilot 11 / 11. A frame needs at most 2.0 ms of work, and 120 frames per second allow 8.3 ms. That was measured in a container, **not on a 120 Hz phone**.
+
 ## "Call me", and "I got the parcel", 25 December
 
 Two faults on the live site. A customer had asked for a person and then wrote "Call". Relay only passed the word on, and the desk had no call button for that case. The other: "I got the parcel" got "You're welcome" while the team had the case, and a new delivery day was asked for in a new chat.
@@ -147,7 +160,7 @@ Not yet tried: a call with a real customer's voice.
 
 The painted front door on the order page looked made up, and the type was heavy. Both are gone.
 
-- **The app looks like a shopping app.** White cards, one typeface (Inter, with Anek for the Indian scripts) and real product photos. The demo orders use catalogue photos from the Amazon Berkeley Objects collection (CC BY 4.0), marked as sample photos and [credited](../backend/relay/web/goods/CREDITS.txt). A brand's own pictures replace them.
+- **The app looks like a shopping app.** One typeface and real product photos. The colours and the typeface changed on 25 December, see the first section. The demo orders use catalogue photos from the Amazon Berkeley Objects collection (CC BY 4.0), marked as sample photos and [credited](../backend/relay/web/goods/CREDITS.txt). A brand's own pictures replace them.
 - **The chat, the desk and the Copilot share it.** A colour has one meaning everywhere: green for actions and finished work, amber for a case that needs a person, red for a missed delivery.
 - **Every word on the pages was read again.** "We could not deliver on Thu, 24 Dec" instead of a slogan, "Scheduled" instead of "Booked", and buttons that name what they do.
 - **A phone set to Hindi now gets the whole chat in Hindi**, from the first message. It was in Hinglish before.

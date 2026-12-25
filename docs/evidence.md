@@ -20,6 +20,24 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
 | Bonus: voice call to people who do not reply | **PASS** | Rings in the customer's open app, not over a phone line. Live with real Sarvam speech: bookings in English, Hindi and Tamil, and STOP. See the next two tables |
 
+## A fresh look for every page (run on 2026-12-25)
+
+Colours, type, spacing and motion changed. Page texts and server code did not, apart from the colours of the emails.
+
+| Check | How | Observed |
+| --- | --- | --- |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **4,693** tests passed and 1 skipped (the private replay, run separately, **300 / 300**) |
+| Contrast, names and roles | axe-core, twelve pages: list, order, address form, booked order, chat and desk, on a phone and a computer | **No violations** |
+| Nothing wider than the screen | Chromium, list, order, chat and desk at 320, 360, 412, 600, 768, 900, 1100 and 1920 px | **32 / 32** |
+| 14 languages, before and after a booked time has passed | Chromium, chat page and order details | **92 / 92** and **92 / 92** |
+| Every desk button | Chromium | **37 / 37**, on a phone **40 / 40** |
+| Calls, two chats, late and finished orders, alerts, no answer, Copilot | Chromium, speech was a stand-in | **63 / 63**, 28 / 28, 36 / 36, 15 / 15, 15 / 15, 6 / 6, 11 / 11 |
+| The chat inside a page on another address | Chromium, phone and computer | **8 / 8**: it opens, answers and closes |
+| Work per frame | Chromium metrics, phone and computer size: scrolling, opening an order, going back, choosing a time, opening the chat | At most 2.0 ms of main-thread work per frame, 8.3 ms available at 120 frames per second. One frame is late (29 to 34 ms) when an order opens. **Not measured on a real 120 Hz screen** |
+| Font for Latin letters | File size | 25 KB, it was 48 KB |
+
+The first run of the suite had one failure in 4,693. That test sorted changes by time while its clock stood still, so their order was left to the database. Its clock moves now.
+
 ## "Call me", and "I got the parcel" (run on 2026-12-25)
 
 | Check | Command | Observed |

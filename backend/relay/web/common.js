@@ -54,7 +54,7 @@ const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
 function enter(el, from, options) {
   if (calm.matches || document.hidden || !el.animate) return;
   el.animate([{ opacity: 0, transform: "translateY(12px)", ...from }, { opacity: 1, transform: "none" }], {
-    duration: 340,
+    duration: 420,
     easing: EASE,
     fill: "backwards",
     ...options,
@@ -115,24 +115,30 @@ function patch(list, rows, { animate = true, moves = false } = {}) {
   for (const [key, row] of old) if (!next.has(key)) row.el.remove();
   list.rows = next;
   if (!animate || first) return added;
-  added.slice(-8).forEach((el, i) => enter(el, {}, { delay: i * 45 }));
+  added.slice(-8).forEach((el, i) => enter(el, {}, { delay: i * 50 }));
   for (const [key, top] of tops) {
     const row = next.get(key);
     const by = row ? top - row.el.offsetTop : 0;
     if (by && Math.abs(by) < 1500)
-      row.el.animate([{ transform: "translateY(" + by + "px)" }, { transform: "none" }], { duration: 420, easing: EASE });
+      row.el.animate([{ transform: "translateY(" + by + "px)" }, { transform: "none" }], { duration: 520, easing: EASE });
   }
   return added;
 }
-/* A product's photo, over a plain parcel for when there is none. */
+/* A product's photo, or a plain parcel where there is none. */
 const noPhoto = new Set(); // addresses that gave no picture
 const picture = (item) =>
-  '<span class="photo">' + icon("i-box") +
-  (item?.photo && !noPhoto.has(item.photo) ? '<img src="' + esc(item.photo) + '" alt="' + esc(item.name) + '" decoding="async">' : "") + "</span>";
+  '<span class="photo">' + (item?.photo && !noPhoto.has(item.photo) ? '<img src="' + esc(item.photo) + '" alt="' + esc(item.name) + '" decoding="async">' : icon("i-box")) + "</span>";
 addEventListener("error", (e) => {
   if (!e.target.matches?.(".photo img")) return;
   noPhoto.add(e.target.getAttribute("src"));
-  e.target.remove();
+  e.target.outerHTML = icon("i-box");
+}, true);
+/* The first time a photo arrives, it fades into its panel. */
+const shownPhoto = new Set();
+addEventListener("load", (e) => {
+  if (!e.target.matches?.(".photo img") || shownPhoto.has(e.target.src)) return;
+  shownPhoto.add(e.target.src);
+  enter(e.target, { transform: "scale(1.05)" }, { duration: 700 });
 }, true);
 const phone = (number) => number.replace(/^(\+91)(\d{5})(\d{5})$/, "$1 $2 $3");
 
