@@ -19,10 +19,10 @@ const waits = (o) => o.delivery.state === "missed" && o.changes.length > 0;
 const capital = (x) => x.charAt(0).toLocaleUpperCase() + x.slice(1);
 
 /* ---- The list ---- */
-function row(o) {
+function row(o, lead) {
   const act = waits(o);
   return (
-    '<li class="' + (act ? "act" : "") + '"><a href="#' + esc(o.awb) + '">' + picture(o.shipment.items[0]) + '<span class="words">' + stateLabel(o.delivery) +
+    '<li class="' + (act ? (lead ? "act lead" : "act") : "") + '"><a href="#' + esc(o.awb) + '">' + picture(o.shipment.items[0]) + '<span class="words">' + stateLabel(o.delivery) +
     '<strong><bdi>' + esc(o.shipment.item || t("parcel")) + "</bdi></strong><span class=\"line\">" + esc(stateLine(o)) + (o.unread ? "<b>" + o.unread + '<span class="hide"> ' + esc(t("new_message")) + "</span></b>" : "") + "</span><small>" +
     [o.shipment.brand, ...facts(o)].filter(Boolean).map(esc).join(" · ") + "</small></span>" +
     (act ? '<span class="button primary">' + esc(t("choose_time")) + "</span>" : icon("i-more")) + "</a></li>"
@@ -30,7 +30,7 @@ function row(o) {
 }
 function list() {
   const orders = all();
-  const rows = [...orders.filter(waits), ...orders.filter((o) => !waits(o))].map((o) => [o.awb, row(o)]);
+  const rows = [...orders.filter(waits), ...orders.filter((o) => !waits(o))].map((o, i) => [o.awb, row(o, !i)]);
   if (making || !account) rows.unshift(...["a", "b", "c"].slice(account ? 2 : 0).map((k) => ["ghost " + k, '<li class="ghost"><i></i></li>']));
   $("orders").setAttribute("aria-busy", making || !account);
   patch($("orders"), rows, { moves: true });
@@ -59,11 +59,11 @@ function order(o) {
   }
   draw(
     $("product"),
-    '<div class="thing">' + picture(s.items[0]) + '<div><h2><bdi>' + esc(s.item || t("parcel")) + "</bdi></h2><p>" + [s.brand, ...facts(o)].filter(Boolean).map(esc).join(" · ") + "</p></div></div>" + courierRow(o),
+    '<div class="thing">' + picture(s.items[0]) + '<div><h2><bdi>' + esc(s.item || t("parcel")) + "</bdi></h2><p>" + [s.brand, ...facts(o)].filter(Boolean).map(esc).join(" · ") + "</p></div></div>",
   );
   $("note").textContent = o.opted_out ? t("closed") : t("with_team");
   $("note").hidden = !(o.opted_out || o.with_team);
-  draw($("progress"), stepList(o, ""));
+  draw($("progress"), stepList(o, "") + courierRow(o));
   draw($("about"), (s.items.length > 1 ? goodsList(o) : "") + factRows(o));
   $("talk").hidden = !o.chat;
   if (o.chat) $("talk").href = chatLink(o);
@@ -168,7 +168,7 @@ function unfold(box) {
   if (calm.matches) return;
   parts.forEach((el, i) => {
     const by = tops[i] - el.getBoundingClientRect().top;
-    if (by && Math.abs(by) < 1200) el.animate([{ transform: "translateY(" + by + "px)" }, { transform: "none" }], { duration: 420, easing: EASE });
+    if (by && Math.abs(by) < 1200) el.animate([{ transform: "translateY(" + by + "px)" }, { transform: "none" }], { duration: 520, easing: EASE });
   });
 }
 $("changes").addEventListener("click", (e) => {
@@ -189,6 +189,11 @@ function view() {
   list();
   document.title = (o?.shipment.item || t("my_orders")) + " · Dellivery";
 }
+/* A page comes in part by part, from the top. */
+const arrive = (o) => {
+  const parts = o ? [$("back"), ...document.querySelectorAll("#product, .news, #note, #changes, .side > *")] : [$("listTitle"), ...$("orders").children];
+  parts.filter((el) => el.offsetParent).slice(0, 9).forEach((el, i) => enter(el, { transform: "translateY(22px)" }, { delay: i * 45, duration: 640 }));
+};
 const photoOf = (awb) => document.querySelector('#orders a[href="#' + CSS.escape(awb) + '"] .photo');
 let before = asked();
 addEventListener("hashchange", () => {
@@ -197,7 +202,7 @@ addEventListener("hashchange", () => {
   const go = () => {
     view();
     scrollTo(0, find(to) ? 0 : listAt);
-    enter($(find(to) ? "order" : "list"), { transform: "none" });
+    arrive(find(to));
     if (find(to)) $("order").focus({ preventScroll: true });
     else (photoOf(from)?.parentElement || $("listTitle")).focus({ preventScroll: true });
   };

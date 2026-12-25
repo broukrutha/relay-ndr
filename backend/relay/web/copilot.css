@@ -1,25 +1,30 @@
 #askRelay {
   position: fixed; bottom: max(18px, env(safe-area-inset-bottom)); right: 18px; z-index: 4;
-  display: flex; align-items: center; gap: 8px; min-height: 44px;
-  border: 0; border-radius: 22px; padding: 0 18px 0 14px;
-  background: var(--ink); color: #fff; font-weight: 600; cursor: pointer;
-  box-shadow: 0 6px 20px rgb(23 26 31 / 0.24);
+  display: flex; align-items: center; gap: 8px; min-height: 50px;
+  border: 0; border-radius: 12px; padding: 0 20px 0 16px;
+  background: var(--brand-deep); color: #fff; font-weight: 600; cursor: pointer;
+  box-shadow: 0 14px 30px -12px rgb(33 28 16 / 0.5);
+  transition: background-color .2s, scale .3s var(--settle);
 }
-#askRelay:hover { background: #2b3038; }
+@media (hover: hover) {
+  #askRelay:hover { background: var(--brand); }
+}
+#askRelay:active { scale: .97; }
+#askRelay .icon { color: var(--gold); }
 #askInline { display: none; }
 #activity { padding-bottom: 82px; }
 #copilot {
   margin: auto 16px 16px auto; padding: 0; border-radius: 18px;
   width: min(424px, 100vw - 32px); height: min(634px, 100dvh - 32px);
   max-height: calc(100dvh - 32px); overflow: hidden;
-  box-shadow: 0 20px 60px rgb(23 26 31 / 0.28);
+  box-shadow: 0 20px 60px rgb(33 28 16 / 0.28);
   transform-origin: 94% 96%;
 }
 #copilot[open] { display: flex; flex-direction: column; }
-#copilot::backdrop { background: rgb(23 26 31 / 0.24); }
+#copilot::backdrop { background: rgb(33 28 16 / 0.24); }
 .coHead, .coOptions, #coForm { display: flex; align-items: center; gap: 10px; }
-.coHead { padding: 17px 16px 12px; }
-.coHead h2 { font-size: 18px; line-height: 1.3; }
+.coHead { padding: 20px 18px 12px; }
+.coHead h2 { color: var(--brand-deep); font-size: 22px; line-height: 1.25; }
 #copilot button { cursor: pointer; }
 .coHead button { border: 0; background: transparent; font-size: 26px; padding: 4px; min-width: 32px; }
 #coClear { margin-left: auto; color: var(--ink-soft); font-size: 13px; }
@@ -27,13 +32,13 @@
 .coOptions span { color: var(--ink-soft); font-size: 13px; }
 #coLang { font-size: 14px; min-height: 32px; width: auto; }
 #coLog { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 15px; background: var(--bench); }
-#coLog article { white-space: pre-line; padding: 12px 14px; margin-bottom: 10px; width: fit-content; max-width: 96%; overflow-wrap: anywhere; line-height: 1.45; border-radius: 4px 14px 14px; background: white; }
-#coLog .coMe { margin-left: auto; background: var(--brand); color: white; border-radius: 14px 4px 14px 14px; }
+#coLog article { white-space: pre-line; padding: 12px 14px; margin-bottom: 10px; width: fit-content; max-width: 96%; overflow-wrap: anywhere; line-height: 1.5; border: 1px solid var(--line); border-radius: 4px 14px 14px; background: var(--paper); }
+#coLog .coMe { margin-left: auto; border-color: transparent; background: var(--brand); color: white; border-radius: 14px 4px 14px 14px; }
 #coLog small { margin-top: 9px; font-size: 12px; }
 #coLog button { display: block; width: 100%; text-align: left; background: var(--brand-wash); border: 0; padding: 10px; color: var(--brand-deep); margin-top: 7px; border-radius: 9px; }
-#coLog button:hover { background: #d3e9e4; }
+#coLog button:hover { background: #d6e6dd; }
 #coPicks { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 14px 0; max-height: 26%; overflow: auto; }
-#coPicks button { font-size: 14px; border: 1px solid var(--line); border-radius: 18px; padding: 6px 11px; background: white; color: var(--brand-deep); }
+#coPicks button { font-size: 14px; border: 1px solid var(--field); border-radius: var(--radius); padding: 7px 12px; background: var(--paper); color: var(--brand-deep); }
 #coPicks button:hover { background: var(--brand-wash); }
 #coPicks button:disabled { opacity: .5; }
 #coForm { padding: 12px 14px 8px; }
@@ -41,7 +46,7 @@
 #coInput { font-size: 16px; min-width: 0; }
 #coSend { font-size: 24px; width: 44px; flex: none; }
 #copilot .coNote { font-size: 12px; text-align: center; padding: 0 16px 13px; }
-#coLog .coTile { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: white; border: 1px solid var(--line); color: var(--ink); font-size: 15px; }
+#coLog .coTile { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--paper); border: 1px solid var(--line); color: var(--ink); font-size: 15px; }
 .coTile .icon { flex: none; color: var(--ink-soft); transform: rotate(-90deg); }
 @media (max-width: 1080px) {
   #askInline { display: inline-flex; }
@@ -59,7 +64,7 @@
   .coHead { padding-block: 5px; }
 }
 #copilot:has(.coHello) .coRepeat { display: none; }
-#coLog .coHello { margin: 4px 2px 14px; font-weight: 600; font-size: 17px; line-height: 1.35; letter-spacing: -.012em; text-wrap: balance; }
+#coLog .coHello { margin: 4px 2px 14px; border: 0; background: none; padding: 0; color: var(--brand-deep); font-weight: 600; font-size: 23px; line-height: 1.22; letter-spacing: var(--tight); text-wrap: balance; }
 #coLog .coTile { padding: 12px 14px; border-radius: 12px; margin-top: 8px; font-weight: 500; }
-#coLog .coTile:hover { border-color: var(--field); background: white; }
+#coLog .coTile:hover { border-color: var(--field); background: var(--paper); }
 #copilot.coTyping :is(.coNote,#coPicks) { display:none; }

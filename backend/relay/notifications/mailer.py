@@ -11,14 +11,14 @@ from email.utils import formataddr, formatdate
 from relay.notifications.delivery import Gone, Rejected, TryLater
 
 SENDER_NAME = "Dellivery Relay"
-PAGE = """<!doctype html><html><body style="margin:0;padding:24px;background:#f4f5f7;font:16px/1.55 system-ui,sans-serif;color:#171a1f">
-<div style="max-width:520px;margin:0 auto;padding:26px 28px;background:#fff;border-radius:10px">
-<p dir="auto" style="margin:0 0 4px;font-size:14px;color:#5a626e">{heading}</p>
+PAGE = """<!doctype html><html><body style="margin:0;padding:24px;background:#faf7f1;font:16px/1.55 system-ui,sans-serif;color:#1e2a26">
+<div style="max-width:520px;margin:0 auto;padding:26px 28px;background:#fffefb;border-radius:10px">
+<p dir="auto" style="margin:0 0 4px;font-size:14px;color:#5c6560">{heading}</p>
 <p dir="auto" style="margin:0 0 20px;font-size:18px;white-space:pre-wrap">{text}</p>{button}
-<p dir="auto" style="margin:22px 0 0;padding-top:14px;border-top:1px solid #e3e6ea;font-size:13px;color:#5a626e">{footer}</p>
+<p dir="auto" style="margin:22px 0 0;padding-top:14px;border-top:1px solid #e8e1d3;font-size:13px;color:#5c6560">{footer}</p>
 </div></body></html>"""
 BUTTON = (
-    '<a href="{url}" style="display:inline-block;padding:11px 20px;border-radius:6px;background:#0b6b5d;'
+    '<a href="{url}" style="display:inline-block;padding:11px 20px;border-radius:6px;background:#0d5647;'
     'color:#fff;font-weight:600;text-decoration:none">{label}</a>'
 )
 
@@ -70,7 +70,7 @@ class Mailer:
         if unsubscribe:
             lines.append(f"{unsubscribe_label}: {unsubscribe}")
         mail.set_content("\n".join(lines))
-        stop = f' <a href="{html.escape(unsubscribe)}" style="color:#5a626e">{html.escape(unsubscribe_label)}</a>' if unsubscribe else ""
+        stop = f' <a href="{html.escape(unsubscribe)}" style="color:#5c6560">{html.escape(unsubscribe_label)}</a>' if unsubscribe else ""
         mail.add_alternative(
             PAGE.format(
                 heading=html.escape(heading),

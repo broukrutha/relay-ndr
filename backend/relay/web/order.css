@@ -3,8 +3,8 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: 12px;
-  padding-top: 12px;
+  margin-top: 14px;
+  padding-top: 14px;
   border-top: 1px solid var(--line);
 }
 .courier > span:nth-child(2) {
@@ -25,7 +25,7 @@
 .goods small,
 .steps small {
   color: var(--ink-soft);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 400;
 }
 .courier strong {
@@ -37,11 +37,11 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  background: #eceef1;
-  color: #464e59;
+  background: var(--sand);
+  color: var(--brand-deep);
   font-size: 14px;
   font-weight: 600;
 }
@@ -57,16 +57,16 @@
   margin-top: 10px;
 }
 .goods .photo {
-  width: 84px;
-  height: 84px;
+  width: 88px;
+  height: 88px;
 }
 .steps {
   margin: 16px 0;
 }
 .steps li {
   position: relative;
-  padding-block-end: 12px;
-  padding-inline-start: 26px;
+  padding-block-end: 18px;
+  padding-inline-start: 30px;
 }
 .steps li:last-child {
   padding-bottom: 0;
@@ -79,14 +79,14 @@
   top: 4px;
   width: 12px;
   height: 12px;
-  border: 2px solid var(--line);
+  border: 2px solid var(--field);
   border-radius: 50%;
   background: var(--paper);
 }
 .steps li:not(:last-child)::after {
   content: "";
   position: absolute;
-  inset-inline-start: 8px;
+  inset-inline-start: 10px;
   top: 12px;
   bottom: -6px;
   width: 2px;
@@ -110,7 +110,7 @@ dl.rows > div {
   display: flex;
   justify-content: space-between;
   gap: 18px;
-  padding: 7px 0;
+  padding: 11px 0;
   border-top: 1px solid var(--line);
   font-size: 15px;
 }
