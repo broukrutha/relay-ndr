@@ -19,6 +19,8 @@ let follows = false; // the list changed on purpose: show its first case
 let busy = false; // a button is working
 let changing = ""; // the change whose form is open
 const seen = new Map(); // the last known state of each case, to show it at once
+const SHOWN = 3; // ways to solve a case that stand outside the More menu
+const menus = "popover" in HTMLElement.prototype;
 const drafts = new Map(); // unsent text, kept per case
 const checks = new Map(); // what the TMS said when an operator asked
 const operator = () => (practice ? "desk" : store.getItem("relay.operator") || "desk");
@@ -298,12 +300,16 @@ function showCase(d) {
   seen.set(cid, d);
   if (seen.size > 40) seen.delete(seen.keys().next().value);
   out.stored(new Set(d.messages.map((m) => m.ref)));
+  // A ready reply that was not sent yet follows the customer into another language.
+  const ready = before && Object.keys(before.desk.replies).find((k) => before.desk.replies[k] === $("input").value);
+  if (ready) $("input").value = d.desk.replies[ready];
   $("title").textContent = d.shipment.awb;
   $("case").hidden = $("controls").hidden = $("foot").hidden = false;
   renderCustomer();
   renderWhy();
   renderThread();
   renderRecord();
+  translate();
   if (before && lastId(d) > lastId(before) && d.messages.at(-1).actor === "customer" && (d.human_takeover || document.hidden)) chime();
 }
 let quiet = 0;
@@ -338,14 +344,22 @@ function renderWhy() {
   const order = [...d.desk.actions].sort((a, b) => (b === first) - (a === first));
   const button = (kind, label, strong) =>
     '<button class="button' + (strong ? " primary" : "") + '" type="button" data-do="' + kind + '">' + label + "</button>";
+  const ways = [
+    d.desk.recheck && button("recheck", "Check the TMS again", true),
+    d.can_call && button("call", icon("i-call") + "Call customer", view === "needs"),
+    ...order.map((kind) => button(kind, solutions[kind][0], view === "needs" && kind === first)),
+    d.desk.courier && button("courier", d.courier && !d.courier.example ? "Change delivery person" : "Assign delivery person"),
+    button("check", "Check in TMS"),
+  ].filter(Boolean);
+  // One row, so that the chat keeps its space: the likely ways first, the rest behind More.
+  const shown = !menus || ways.length <= SHOWN + 1 ? ways.length : SHOWN;
   draw(
     $("solve"),
-    (d.desk.recheck ? button("recheck", "Check the TMS again", true) : "") +
-      (d.can_call ? button("call", icon("i-call") + "Call customer", view === "needs") : "") +
-      order.map((kind) => button(kind, solutions[kind][0], view === "needs" && kind === first)).join("") +
-      (d.desk.courier ? button("courier", d.courier && !d.courier.example ? "Change delivery person" : "Assign delivery person") : "") +
-      (view !== "done" ? button("done", "Mark as done") : ""),
+    ways.slice(0, shown).join("") +
+      (view !== "done" ? button("done", "Mark as done") : "") +
+      (shown < ways.length ? '<button class="button" type="button" id="more" popovertarget="menu">More' + icon("i-more") + "</button>" : ""),
   );
+  draw($("menu"), ways.slice(shown).join(""));
   if (changing && changing !== "done" && !(changing === "courier" ? d.desk.courier : d.desk.actions.includes(changing))) closeChange();
   $("solve").hidden = !!changing || !$("solve").childElementCount;
   const silent = d.human_takeover || d.state === "escalated";
@@ -369,6 +383,28 @@ function renderWhy() {
         .join(""),
   );
 }
+/* The same in English, for an operator who does not read the customer's language.
+   Relay's own words come with it. What the customer wrote is asked for once, while the case is open. */
+const englishOf = new Map(); // message: what it says
+const askedFor = new Set(); // the last message for which it was asked
+const foreign = (m) => m.actor === "customer" && !["en", "hinglish"].includes(m.language || current.language);
+function inEnglish(m) {
+  if (m.english) englishOf.set(m.id, m.english);
+  const says = englishOf.get(m.id);
+  if (says) return '<span class="english" lang="en"><span class="hide">In English: </span>' + esc(says) + "</span>";
+  return m.english === "" && foreign(m) && !m.text.startsWith("📍") ? '<span class="english" lang="en">Not translated, because it may hold personal details.</span>' : "";
+}
+async function translate() {
+  const id = cid, open = current?.messages.filter((m) => foreign(m) && m.english === null && !englishOf.has(m.id));
+  if (!open?.length || !reading() || askedFor.has(open.at(-1).id)) return;
+  askedFor.add(open.at(-1).id);
+  try {
+    const { case: d } = await request(caseUrl(id, "english"), { body: {}, timeout: 20000 });
+    showCase(d);
+  } catch {
+    // the chat stands as it was written
+  }
+}
 function renderThread() {
   if (!current) return;
   const written = out.of(cid).map((m) => ({ ...m, actor: "agent" }));
@@ -379,6 +415,7 @@ function renderThread() {
     read: current.customer.seen,
     name: (m) => ({ bot: "Relay", agent: "Team" })[m.actor],
     lang: byCode[current.language]?.locale || "en-IN",
+    below: inEnglish,
   });
   end.after(patch($("stream"), rows), "agent");
 }
@@ -592,10 +629,12 @@ const outcome = (status, said) =>
     : ["verified", "acknowledged"].includes(status)
       ? said + ". The customer has been told."
       : "Sent. Relay is still confirming it with the TMS.";
-$("solve").onclick = (e) => {
+$("solve").onclick = $("menu").onclick = (e) => {
   const button = e.target.closest("[data-do]"), kind = button?.dataset.do;
   if (!kind) return;
-  if (kind === "recheck") act(button, "recheck", {}, ({ status }) => (status === "uncertain" ? null : outcome(status, "The TMS confirmed the change")));
+  if (menus) $("menu").hidePopover();
+  if (kind === "check") checkInTms(button);
+  else if (kind === "recheck") act(button, "recheck", {}, ({ status }) => (status === "uncertain" ? null : outcome(status, "The TMS confirmed the change")));
   else if (kind === "call") callCustomer(button);
   else if (kind === "done" && !current.desk.recheck) act(button, "done", {}, () => "Marked as done.");
   else openChange(kind);
@@ -640,9 +679,17 @@ $("take").onclick = () => {
   if (path === "takeover") return act($("take"), path, {}, () => "You have this chat. Relay is silent until you hand it back.", true);
   act($("take"), path, {}, () => "Handed back. Relay answers the customer's next message.");
 };
-$("check").onclick = async () => {
+/* The menu opens below its button, inside the window. */
+$("menu").addEventListener("toggle", ({ newState }) => {
+  if (newState !== "open" || !$("more")) return;
+  const from = $("more").getBoundingClientRect(), menu = $("menu");
+  menu.style.top = Math.min(from.bottom + 6, innerHeight - menu.offsetHeight - 8) + "px";
+  menu.style.left = Math.max(8, Math.min(from.right, innerWidth - 8) - menu.offsetWidth) + "px";
+  menu.querySelector("button")?.focus();
+});
+async function checkInTms(button) {
   const id = cid, awb = current.shipment.awb;
-  $("check").disabled = true;
+  button.disabled = true;
   caseError();
   try {
     const answer = await request(caseUrl(id, "refresh"), { body: {} });
@@ -654,9 +701,9 @@ $("check").onclick = async () => {
   } catch (e) {
     if (cid === id) caseError(e.message);
   } finally {
-    $("check").disabled = false;
+    button.disabled = false;
   }
-};
+}
 
 /* ---- Writing to the customer ---- */
 const out = outbox({

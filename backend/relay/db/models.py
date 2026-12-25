@@ -147,6 +147,9 @@ class Message(Base):
     client_ref: Mapped[str | None] = mapped_column(String(64))
     # How the message is said aloud, for messages sent during a call. No personal data.
     spoken: Mapped[str | None] = mapped_column(Text)
+    # The same in English, for the desk (ops/interpreter.py). Null: not looked at yet, or
+    # already English. Empty: it stays untranslated.
+    english: Mapped[str | None] = mapped_column(Text)
 
 
 class Action(Base):

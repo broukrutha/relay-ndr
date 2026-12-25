@@ -476,7 +476,7 @@ const fitRoom = () => document.documentElement.style.setProperty("--room", Math.
 
 /* ---- Messages, the same on both sides ---- */
 /* Rows for patch(). `mine` says which side wrote a message, `read` up to where
-   the other side has read, `more` adds to a row. */
+   the other side has read, `more` adds to a row, `below` to a message. */
 /* A call stands after what was said in it. */
 function withCalls(messages, calls, say) {
   const all = [...messages];
@@ -504,7 +504,7 @@ function placeCard(text) {
   return at && '<p class="spot">' + icon("i-pin") + "<span>" + t("place_shared") + '<a href="https://www.google.com/maps?q=' + at[1] + "," + at[2] + '" target="_blank" rel="noopener noreferrer">' + t("open_map") + "</a></span></p>";
 }
 const lasted = (seconds) => Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
-function lines(messages, { mine, read, name, lang, more = () => "" }) {
+function lines(messages, { mine, read, name, lang, more = () => "", below = () => "" }) {
   const rows = [];
   let day = "", last = null;
   for (const m of messages) {
@@ -528,7 +528,7 @@ function lines(messages, { mine, read, name, lang, more = () => "" }) {
       m.ref || m.id,
       '<div class="line ' + m.actor + (own ? " mine" : "") + (follows ? " follows" : "") + '"><div class="bubble">' +
         (from ? "<b>" + esc(from) + "</b>" : "") +
-        (placeCard(m.text) || '<p dir="auto"' + (m.actor === "bot" ? ' lang="' + esc(lang) + '"' : "") + ">" + esc(m.text) + "</p>") +
+        (placeCard(m.text) || '<p dir="auto"' + (m.actor === "bot" ? ' lang="' + esc(lang) + '"' : "") + ">" + esc(m.text) + below(m) + "</p>") +
         '<span class="meta">' + (m.voice || m.channel === "voice" ? icon("i-mic") + '<span class="hide">' + t("by_voice") + "</span>" : m.email || m.channel === "email" ? icon("i-mail") + '<span class="hide">' + t("by_email") + "</span>" : "") + clock(m.at) +
         (mark ? '<span title="' + esc(word) + '">' + icon(mark) + '<span class="hide">' + word + "</span></span>" : "") + "</span></div>" +
         (m.state === "failed" ? '<button class="again" type="button" data-again="' + m.ref + '">' + esc(m.why || t("not_sent")) + " <u>" + t("again") + "</u></button>" : "") +

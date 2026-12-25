@@ -87,6 +87,7 @@ def conversation_view(session: Session, conv: Conversation, clock: Clock, *, wit
             "actor": m.actor,
             "channel": m.channel,
             "text": m.text,
+            "english": m.english,
             "template": m.template,
             "language": m.language,
             "at": _ts(m.created_at),

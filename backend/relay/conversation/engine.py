@@ -948,12 +948,16 @@ class Engine:
             return self._open_question(session, conv)
         return (*self._booking_line(booked), None) if booked else ("anything_else", {}, None)
 
+    def private_values(self, ndr: Ndr) -> tuple[str, ...]:
+        """The name, phone and address on record, to be kept from any model."""
+        return tuple(_values(self.vault.decrypt_json(ndr.pii_enc))) if ndr.pii_enc else ()
+
     def _let_model_read(self, session: Session, conv: Conversation, ndr: Ndr, text: str, *, aside: bool = False) -> None:
         """Stops this turn to ask the model, when it may see the message. `aside`: the
         rules have read it, and the model may only add a kind sentence."""
         if not self.settings.language_models:
             return
-        private = tuple(_values(self.vault.decrypt_json(ndr.pii_enc))) if ndr.pii_enc else ()
+        private = self.private_values(ndr)
         if model.shareable(text, private) is None:
             return
         earlier = session.scalars(
@@ -2305,13 +2309,16 @@ class Engine:
         model's `opening` comes before all of it.
         During a call it is also read aloud; `in_call` when that call has just ended."""
         now = self.clock.now()
-        aloud = None
+        aloud = english = None
         if text is None:
             not_on = (conv.draft or {}).get("not_on", ())
 
+            def render(said: list[tuple[str, dict[str, Any]]], language: str | None) -> str:
+                return " ".join(templates.render(k, language, ist_now(self.clock), **values) for k, values in said)
+
             def worded(name: str) -> tuple[list[tuple[str, dict[str, Any]]], str]:
                 said = [(k, {"not_on": not_on, **values}) for k, values in (*lead, (name, kwargs), *then)]
-                return said, " ".join(templates.render(k, conv.language, ist_now(self.clock), **values) for k, values in said)
+                return said, render(said, conv.language)
 
             parts, text = worded(key)
             last = select(Message.text).where(Message.conversation_id == conv.id, Message.actor == "bot")
@@ -2320,6 +2327,8 @@ class Engine:
                 key = IN_OTHER_WORDS[key]
                 parts, text = worded(key)
             text = f"{opening} {text}" if opening else text
+            if conv.language not in languages.READ_AS_IS:  # for the desk
+                english = ("… " if opening else "") + render(parts, "en")
             call = self.calls.open(session, conv.id)
             if in_call or (call and call.status == "live"):
                 aloud = spoken.reply(parts, conv.language, ist_now(self.clock), opening)
@@ -2333,6 +2342,7 @@ class Engine:
             channel=conv.channel,
             created_at=now,
             spoken=aloud,
+            english=english,
         )
         session.add(message)
         self.alerts.message_sent(session, conv, message)

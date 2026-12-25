@@ -2,6 +2,18 @@
 
 Updated 25 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## A chat every operator can read, 25 December
+
+On a laptop set to 150% the case "The customer asked for a person" had seven buttons in two rows, and the chat below them kept 209 pixels. An operator who does not read Telugu could not tell what the chat said.
+
+- **One row of actions.** The three likely ways to solve the case stand in the row, the others under **More**. The conversation now has 291 pixels at 1279 × 676, a third more than before.
+- **English below every message in another language**, for the operator only. Relay's own messages come with it. What the customer wrote is translated by a language model that never sees a name, a number or an unknown word. A message that may hold an address is not translated, and the desk says why.
+- **A ready reply follows the customer.** A reply that was chosen but not sent changes its language when the customer does.
+
+Checked against a local server: **5,723** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser: the English lines and the one row of actions 14 / 14, both sides at 1279 × 676 14 / 14, calls 63 / 63 with stand-in speech, desk buttons 37 / 37 and 40 / 40 on a phone, the chat page in 14 languages 92 / 92, two chats 28 / 28, finished cases 15 / 15, alerts 15 / 15, no answer 6 / 6, Copilot 11 / 11, nothing wider than the screen, no contrast or naming faults.
+
+**Not shown by these checks:** how good the English is. A stand-in answered for the language model, so the translation itself is checked on the live site after the release.
+
 ## Every language heard in a call, and a desk that fits a laptop, 25 December
 
 Three faults on the live site, found by using it on a laptop set to 150%. On a screen of 1279 × 676 points the conversation on the desk was **16 pixels** high, and the case buttons lay under the panel below them. A change of address was refused only after **Save address**, and "h" passed as a house and street. In a call, Telugu in an English chat came back from the speech service as nothing at all, and Relay took it for silence.
