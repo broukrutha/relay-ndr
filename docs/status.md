@@ -2,6 +2,20 @@
 
 Updated 25 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## Exact places, answers by email, and the courier's note, 25 December
+
+Other companies' answers to a failed delivery were compared with Relay ([market.md](market.md)). Playing all five failure reasons in 14 languages on the live site showed what to fix first: **80 of 94** customers ended right. All 14 misses were addresses whose landmark Relay did not read.
+
+- **Landmarks and cities in every script.** "సిటీ హాస్పిటల్ ఎదురుగా, పుణె 411014" now gives a landmark and a city. Before, 60 of 188 ways to write a landmark were read, now 186. The names of 53 large cities are known in the scripts of all languages, and a PIN code that belongs to another large city alone corrects a city nobody named. The customer still confirms the whole address.
+- **The exact place.** With an address problem the customer can share their location in the chat or on the order page, or send a map link or a DIGIPIN. It goes to the TMS with the landmark. Relay calculates the code itself and asks no map service. A position that is off by more than 150 metres is refused. Short map links (`maps.app.goo.gl`) cannot be read, and Relay says so.
+- **Answers by email.** Whoever switched on email updates can answer from their own mailbox: "Monday evening please", then "Yes". The chat and the desk show it at once with a small envelope. The same rules hold as in the chat. **It is off on the live site** until the owner adds a mailbox ([steps](deploy-vercel.md#notifications)).
+- **The booked time in the calendar**, from the order page and the chat. The file is made on the device.
+- **"Nobody came."** When a customer contradicts the courier's note, the shipment record says so, the desk counts it, and **Ask Relay** lists these shipments. Relay has no location of the courier, so it does not say who is right.
+
+Checked on this branch, against a local server: **5,624** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). 676 of the new tests are the city names, each checked to be hidden from language models. In the browser: location 12 / 12 and 3 / 3, answers by email 5 / 5, "nobody came" 4 / 4, desk buttons 37 / 37 and 40 / 40 on a phone, calls 63 / 63, the chat page in 14 languages 92 / 92, two chats 28 / 28, late orders 36 / 36, finished cases 15 / 15, alerts 15 / 15, no answer 6 / 6, Copilot 11 / 11, nothing wider than the screen, no contrast or naming faults.
+
+**Not shown by these checks:** email through real Gmail. The tests use their own mail server with encryption and a real mailbox protocol, and the browser runs a stand-in for it. The new wording in 13 languages was not reviewed by native speakers.
+
 ## A fresh look, 25 December
 
 The pages worked but looked dull: cold grey, everything in boxes of the same size, small headings, a black bar on top. Every page has a new look now. What the pages do, and every word on them, stayed the same.
