@@ -11,9 +11,7 @@ A scan of whole chats with random answers in 12 languages found it: while Relay 
 - A day named while the address is open now gets "Thanks for letting me know." before the question. Before, Relay repeated the bare question without end. The fourth time in a row a person takes over.
 - "11 tariku", "11am thethi", "11ne tareekhu" and other ways to type "on the 11th" in English letters are now read as a date. The first look found 20 such spellings that were missed. "11 am" is still an hour.
 
-Checked: **@@N@@** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). The same scan with new random answers: about 6,200 messages by Relay, none with two languages mixed, no remark or day in an address.
-
-@@LIVE@@
+Checked: **6,063** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). The same scan with new random answers: about 6,200 messages by Relay, none with two languages mixed, no remark or day in an address.
 
 ## The AI call always comes first, 25 December
 
