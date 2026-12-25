@@ -77,6 +77,22 @@ def wants_courier_number(parsed: Parsed) -> bool:
     return m.has("courier_person") and all(not numbers.isdisjoint(range(*span)) for span in m.spans("handoff"))
 
 
+def wants_call(parsed: Parsed) -> bool:
+    """"Call", "call me please", "naaku call cheyandi": a call, now. Not a call from
+    the delivery person, not one at a later time, and not a person by name."""
+    m = parsed.message
+    another = any(m.has(name) for name in ("dont_call", "call_ahead", "another_call", "courier_person", "questions"))
+    if another or parsed.no or parsed.has_fields or parsed.other_time:
+        return False
+    said = {i for i, word in enumerate(m.words) if word != "," and not m.is_(i, "vocatives", "filler")}
+    if m.has("calls") and said <= m.at("calls") | m.at("just_a_call"):
+        return True
+    asked = m.spans("handoff")
+    return bool(asked) and intent(parsed) == "handoff" and not m.has("complaint") and all(
+        any(m.is_(i, "calls", "call_me") for i in range(*span)) for span in asked
+    )
+
+
 def _pays_by_phone(m: Message) -> bool:
     """"can I scan and pay", "phone se paise bhej du", "send me the scanner".
     The delivery person's own QR code or machine is for the team to answer."""

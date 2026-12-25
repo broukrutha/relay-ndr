@@ -828,11 +828,21 @@ CORE: dict = {
     # Asked only after the booked day: "I got the parcel", "mil gaya".
     "got_it": [
         "got it", "got the parcel", "got my parcel", "got the order", "got my order", "received it", "i received", "received the parcel",
-        "received my order", "it came", "parcel came", "it arrived", "parcel arrived", "it was delivered", "got delivered",
+        "received my order", "already received", "received already", "already delivered", "delivered already", "already got", "have received", "has arrived",
+        "has come", "have the parcel", "have my parcel", "have my order", "parcel is with me", "order is with me", "is delivered", "they delivered it",
+        "have it already", "already have it", "le liya", "le li", "ले लिया", "ले ली", "it came", "parcel came", "it arrived", "parcel arrived", "it was delivered", "got delivered",
         "mil gaya", "mil gayi", "mil gya", "mil gyi", "aa gaya", "aa gya", "मिल गया", "मिल गई", "मिल गयी", "आ गया", "आ गई",
         "கிடைத்தது", "கிடைச்சது", "கிடைத்துவிட்டது", "கிடைச்சிடுச்சு", "வந்துவிட்டது", "வந்துடுச்சு", "kidaichathu", "kidachathu", "kidaichiduchu",
         "vandhuduchu", "vanthuduchu", "vandhuruchu",
     ],
+    # Beside the words above, these change nothing: "maine kal hi le liya tha".
+    "beside_came": [
+        "i", "we", "it", "the", "me", "us", "a", "one", "already", "just", "now", "just now", "safely", "has", "have", "hv", "had", "is", "was", "been", "by",
+        "to", "from", "and", "that", "this", "mujhe", "humein", "hume", "humko", "mujhko", "maine", "humne", "pehle", "hi", "toh", "to", "tha", "hai", "h", "hain",
+        "ne", "ko", "abhi", "मुझे", "हमें", "हमको", "मैंने", "हमने", "पहले", "ही", "तो", "था", "है", "ने", "को", "अभी", "எனக்கு", "எங்களுக்கு", "ஏற்கனவே",
+        "இப்போ*", "இப்ப", "enakku", "enaku", "engalukku", "erkanave", "ippo", "ippa",
+    ],
+    "already": ["already", "pehle hi", "पहले ही", "ஏற்கனவே"],
     "whole_day": [
         "whole day", "all day", "full day", "entire day", "din bhar", "pura din", "poora din", "pure din", "subah se shaam",
         "morning to evening", "morning till evening", "पूरे दिन", "पूरा दिन", "दिन भर", "सुबह से शाम", "நாள் முழுக்க",
@@ -1273,6 +1283,17 @@ CORE: dict = {
     # a STOP only when the message says nothing else
     "stop_if_alone": ["quit", "end", "no messages", "no message", "no sms", "no spam", "no contact", "bas bas"],
     "calls": ["call", "calls", "calling", "phone", "phones", "ring", "कॉल", "फोन", "கால்*", "போன்*", "ஃபோன்*"],
+    # Beside "call", these add nothing: "i want a quick call please".
+    "just_a_call": [
+        "call back", "callback", "voice", "audio", "a", "one", "quick", "once", "i", "me", "us", "want", "need", "would like", "give", "make",
+        "now", "right now", "please", "just", "yes", "ok", "okay", "hello", "hi", "mujhe", "ek", "ek baar", "chahiye", "abhi", "haan", "मुझे", "एक",
+        "एक बार", "चाहिए", "अभी", "हाँ", "எனக்கு", "ஒரு", "வேண்டும்*", "வேணும்*", "இப்போ*", "enakku", "oru", "venum", "ippo",
+    ],
+    "call_me": ["callback", "ring me", "give me a ring"],  # asks for a call without a word of "calls"
+    "another_call": [
+        "on call", "on a call", "on the call", "on another call", "in a call", "on phone", "on the phone", "number*", "transfer", "missed call*",
+        "missed your call", "missed ~ call", "call centre", "call center",
+    ],
     "dont_call": [
         "don't call", "never call", "stop calling", "don't phone", "don't ring", "no calls", "no more calls", "call mat karo",
         "call mat karna", "call mat kijiye", "call na karo", "call na kijiye", "call karna band karo", "phone mat karo",
@@ -1385,7 +1406,7 @@ CORE |= {
         "அட்ரஸ் ~ ஓகே", "அட்ரஸ் ~ அதே*", "முகவரி ~ அதே*",
     ],
     "handoff": [
-        "transfer me to", "transfer the call",
+        "transfer me to", "transfer the call", "call centre*", "call center*", "helpline*", "toll free",
         "wrong number", "wrong person", "galat number", "गलत नंबर*", "ராங் நம்பர்*", "తప్పు నంబర్*", "రాంగ్ నంబర్*", "ತಪ್ಪು ನಂಬರ್*", "রং নম্বর*",
         "human", "human being", "real person", "representative", "executive", "manager", "supervisor", "customer care",
         "customer support", "customer service", "live agent", "speak to ~ agent", "speak to ~ person", "speak to someone",

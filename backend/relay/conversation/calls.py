@@ -10,8 +10,13 @@ A ring takes the place of the one reminder, it never comes on top of it:
 - not answered: the case goes to the desk after the usual wait;
 - never shown, because the app was not open: the reminder message is sent instead.
 
-Nobody is rung after STOP, while a person has the case, at night or in the
-brand's quiet hours, or more than twice in a day.
+Relay also rings when the customer writes "call me", and when an operator lets
+it call. A case that waits for the team stays there until somebody picks up, and
+goes back to it after a call that settled nothing.
+
+Nobody is rung after STOP, at night or in the brand's quiet hours, more than
+twice in a day without having asked, or while a person has the chat, unless
+that person lets Relay call.
 """
 
 from __future__ import annotations
@@ -29,7 +34,7 @@ from relay.conversation.consent import agrees
 from relay.conversation.nlu import parse
 from relay.core import audit
 from relay.core.clock import IST, ist_now
-from relay.db.models import BrandSetting, Call, Conversation, Message, Ndr
+from relay.db.models import BrandSetting, Call, Conversation, Event, Message, Ndr
 from relay.integrations.tms.status import is_terminal
 
 if TYPE_CHECKING:
@@ -40,12 +45,12 @@ LOST = timedelta(seconds=75)  # an open page gives a sign of life every 25 s
 LONGEST = timedelta(minutes=6)
 MAX_TURNS = 16
 RINGS_A_DAY = 2
+ASKED_A_DAY = 5  # rings a customer can ask for in 24 hours
 CALLING_HOURS = (9, 21)  # IST
 VOICED_FOR_A_DEMO = 10  # calls in 24 hours for one demo account
 OPEN = ("ringing", "live")
 ASKING = ("opened", "collecting", "awaiting_confirmation")
-# With the team, though nobody asked for a person: Relay may still settle these with the customer.
-NOBODY_ASKED = ("no_reply", "not_understood", "asked_again")
+OUTREACH = ("relay", "desk")  # calls that nobody asked for. The others are by the "customer", or "asked" for in the chat.
 
 
 def waits_for_team(conv: Conversation) -> bool:
@@ -57,7 +62,7 @@ def waits_for_team(conv: Conversation) -> bool:
 WHY_NOT = {
     "stop": "The customer wrote STOP, so Relay will not call.",
     "finished": "Nothing is open on this delivery, so there is no reason to call.",
-    "person": "This customer needs a person. Relay does not call them.",
+    "person": "Only a person can settle this case, so Relay does not call.",
     "language": "The brand's settings leave this language to your team.",
     "busy": "A call is already going on.",
     "enough": "Relay has already called this customer twice today.",
@@ -110,17 +115,17 @@ class Calls:
         return list(session.scalars(select(Call).where(Call.conversation_id == conversation_id).order_by(Call.rang_at, Call.id)))
 
     def why_not(self, session: Session, conv: Conversation, ndr: Ndr, by: str) -> str | None:
-        """What stands against a call now, or None. `by`: customer, relay or desk."""
+        """What stands against a call now, or None. `by`: customer, asked, relay or desk."""
         if conv.opted_out or conv.channel == "eval":
             return "stop"
         if is_terminal(ndr.tms_status) or conv.state == "closed":
             return "finished"
-        again = by != "relay" and conv.state == "escalated" and conv.escalation_reason in NOBODY_ASKED
-        if (conv.human_takeover and by != "desk") or (conv.state == "escalated" and not again):
+        with_team = conv.state == "escalated"
+        if (conv.human_takeover and by != "desk") or (with_team and (by == "relay" or not self.engine.can_go_on(session, conv))):
             return "person"
         if by == "customer":
             return None
-        if conv.state not in ASKING and not again:
+        if by in OUTREACH and conv.state not in ASKING and not with_team and not (by == "desk" and self.still_asked(session, conv.id)):
             return "finished"
         policy = self.engine.brand_policy(session, conv.tenant_id, ndr.brand)
         if policy and policy.languages and conv.language not in policy.languages:
@@ -129,11 +134,11 @@ class Calls:
             return "busy"
         now = self.clock.now()
         rings = select(func.count()).where(
-            Call.conversation_id == conv.id, Call.by != "customer", Call.rang_at > now - timedelta(days=1)
+            Call.conversation_id == conv.id, Call.by.in_(("asked",) if by == "asked" else OUTREACH), Call.rang_at > now - timedelta(days=1)
         )
-        if session.scalar(rings) >= RINGS_A_DAY:
+        if session.scalar(rings) >= (ASKED_A_DAY if by == "asked" else RINGS_A_DAY):
             return "enough"
-        if conv.channel != "demo" and not CALLING_HOURS[0] <= now.astimezone(IST).hour < CALLING_HOURS[1]:
+        if by != "asked" and conv.channel != "demo" and not CALLING_HOURS[0] <= now.astimezone(IST).hour < CALLING_HOURS[1]:
             return "hours"
         return None
 
@@ -149,20 +154,43 @@ class Calls:
         self._ring(session, conv, "relay")
         return True
 
+    def as_asked(self, session: Session, conv: Conversation, ndr: Ndr) -> bool:
+        """"Call me": whether Relay rings now. When it cannot, the desk sees what they asked for."""
+        if conv.channel == "eval":
+            return False
+        audit.record(session, self.clock, kind="customer.asked_for_call", actor="customer", **self._ctx(conv))
+        if self.why_not(session, conv, ndr, "asked"):
+            return False
+        self._ring(session, conv, "asked")
+        return True
+
+    def still_asked(self, session: Session, conversation_id: str) -> bool:
+        """The customer asked for a call and nobody has called since."""
+        last = select(Event.kind).where(
+            Event.conversation_id == conversation_id, Event.kind.in_(("customer.asked_for_call", "call.ringing", "call.answered"))
+        )
+        return session.scalar(last.order_by(Event.id.desc()).limit(1)) == "customer.asked_for_call"
+
     def ring(self, conversation_id: str, agent: str) -> None:
-        """An operator lets Relay call. A case that is with the team goes back to Relay first."""
+        """An operator lets Relay call. The case stays where it is until the customer answers."""
         with self.engine.sf.begin() as session:
             conv, ndr = self._case(session, conversation_id)
             why = self.why_not(session, conv, ndr, "desk")
             if why:
                 raise NoCall(why)
-            if conv.human_takeover or conv.state == "escalated":
-                conv.human_takeover = False
-                self.engine._resume(session, conv)
-                audit.record(session, self.clock, kind="conversation.released", actor="agent", agent=agent, **self._ctx(conv))
-            if conv.state not in ASKING:  # a change is still waiting for a person to check it
-                raise NoCall("finished")
             self._ring(session, conv, "desk", agent=agent)
+
+    def _to_relay(self, session: Session, conv: Conversation) -> None:
+        """The customer is on the line: Relay has the case until the call ends."""
+        if conv.human_takeover:
+            conv.human_takeover = False
+            if conv.state != "escalated":
+                self.engine._resume(session, conv)
+            audit.record(session, self.clock, kind="conversation.released", **self._ctx(conv))
+        if conv.state == "escalated":
+            self.engine._take_back(session, conv)
+            if conv.state == "escalated":  # a person has to check a change first
+                raise NoCall("person")
 
     def _ring(self, session: Session, conv: Conversation, by: str, **detail: Any) -> None:
         now = self.clock.now()
@@ -213,10 +241,7 @@ class Calls:
             why = self.why_not(session, conv, ndr, "customer")
             if why:
                 raise NoCall(why)
-            if conv.state == "escalated":
-                self.engine._take_back(session, conv)
-                if conv.state == "escalated":  # a person has to check a change first
-                    raise NoCall("person")
+            self._to_relay(session, conv)
             call = self.open(session, conv.id)
             if call and call.status == "live":  # left open by a page that is gone
                 self._close(session, conv, call, "ended", "lost")
@@ -232,8 +257,9 @@ class Calls:
         with self.engine.sf.begin() as session:
             conv, ndr = self._case(session, conversation_id)
             call = self._mine(session, conv, call_id)
-            if call.status != "ringing" or not self.engine._can_message(conv):
+            if call.status != "ringing" or conv.opted_out:
                 raise NoCall("over")
+            self._to_relay(session, conv)
             return self._begin(session, conv, ndr, call, speech)
 
     def _begin(self, session: Session, conv: Conversation, ndr: Ndr, call: Call, speech: bool) -> Said:
@@ -241,7 +267,7 @@ class Calls:
         call.status, call.answered_at, call.alive_at = "live", now, now
         call.voiced = speech and self.speech_left(session, conv)
         call.said_id = session.scalar(select(func.max(Message.id)).where(Message.conversation_id == conv.id)) or 0
-        if call.by != "customer":
+        if call.by in OUTREACH:
             conv.reminder_count = 1
         session.flush()  # from here on, messages also get their spoken form
         audit.record(session, self.clock, kind="call.answered", actor="customer", by=call.by, **self._ctx(conv))
@@ -249,7 +275,7 @@ class Calls:
         brand = (policy.display_name if policy else None) or ndr.brand or "Dellivery"
         lines = [spoken.line("hello", conv.language, brand=brand)]
         if conv.state in ASKING:
-            if call.by != "customer":
+            if call.by in OUTREACH:
                 lines.append(spoken.line("missed", conv.language))
             self.engine._drop_passed(session, conv)
             key, values, _ = self.engine._open_question(session, conv)
@@ -387,7 +413,7 @@ class Calls:
         call = self.open(session, conv.id)
         if call is None:
             return
-        if reason == "wrote" and call.by != "customer":
+        if reason == "wrote" and call.by in OUTREACH:
             conv.reminder_count = 1  # the ring did its work
         self._close(session, conv, call, "cancelled" if call.status == "ringing" else "ended", reason)
 
@@ -399,6 +425,8 @@ class Calls:
         if call.answered_at:
             detail |= {"seconds": round((now - call.answered_at).total_seconds()), "turns": call.turns}
         audit.record(session, self.clock, kind=f"call.{status}", actor="customer" if status == "declined" else "system", **detail, **self._ctx(conv))
+        if status == "ended" and reason not in ("stop", "takeover") and conv.state in (*ASKING, "resolved"):
+            self.engine.back_to_team(session, conv)
 
     def expire(self, limit: int = 20) -> int:
         """Rings nobody answered, and calls whose page is gone."""
@@ -426,6 +454,8 @@ class Calls:
                 self._close(session, conv, call, "missed", None if shown else "not_shown")
                 if shown:
                     self._unanswered(session, conv)
+                elif call.by == "asked":
+                    self.engine.call_not_made(session, conv)
                 else:  # no device rang: that was no reminder
                     self.engine._handle_silence(session, conv, now)
         return len(due)

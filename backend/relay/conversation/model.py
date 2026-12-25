@@ -45,6 +45,7 @@ SAYS = {
     "ask_delivery_person": "who is the delivery person?",
     "note_for_delivery_person": "note for the delivery person",
     "ask_who_is_writing": "who are you?",
+    "has_it": "i got the parcel",
     "greeting": "hello",
     "thanks": "thank you",
     "wants_a_person": "i want to talk to a person",
@@ -86,6 +87,7 @@ MEANS = {
     "wants_refund_or_discount": "money back or a lower price",
     "wants_a_person": "a human should call or help",
     "stop_messages": "no more messages",
+    "has_it": "they already have the parcel: received, handed over or collected, by them or someone for them. Not \"got it\" for \"I understand\"",
     "greeting": "only a greeting",
     "thanks": "only thanks",
     "unclear": "anything else, or two different readings are possible",
@@ -102,6 +104,7 @@ EXAMPLES = (  # reply language, message, meaning, day, slot, opening
     ("Hinglish", "[x] gaadi nikli kya udhar se", "ask_where", "none", "none", ""),
     ("Telugu", "idhi naaku nachaledu [x]", "return_it", "none", "none", "పర్వాలేదు, అర్థమైంది."),
     ("Telugu", "naaku idhi kavali", "deliver_again", "none", "none", ""),
+    ("Hinglish", "saaman to parso hi le liya humne", "has_it", "none", "none", ""),
     ("English", "give it to [x] only", "note_for_delivery_person", "none", "none", ""),
     ("English", "how many times should i tell you people", "unclear", "none", "none", "You're right, you should not have to repeat yourself."),
 )

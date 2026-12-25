@@ -17,7 +17,7 @@ from sqlalchemy import select
 
 from relay.api.routes import calls as routes
 from relay.conversation import spoken
-from relay.conversation.calls import MAX_TURNS, VOICED_FOR_A_DEMO, NoCall
+from relay.conversation.calls import ASKED_A_DAY, MAX_TURNS, VOICED_FOR_A_DEMO, NoCall
 from relay.conversation.languages import supported
 from relay.core.capability import chat_key
 from relay.core.clock import IST
@@ -25,7 +25,7 @@ from relay.db.models import BrandSetting, Call, Conversation, Event, Message, No
 from relay.ops.orders import orders
 from relay.simulators.fakesarvam import FakeSarvam
 from relay.simulators.faketms.transport import Fault, FaultRule
-from tests.support.factories import ADDRESS_LINE, seed_ndr
+from tests.support.factories import ADDRESS_LINE, say, seed_ndr, start
 
 BRAND = "Acme Test"
 
@@ -439,8 +439,8 @@ def test_a_missed_desk_call_goes_back_to_the_desk(chat, engine, sf, clock):
     assert (conv(sf, phone.cid).state, conv(sf, phone.cid).escalation_reason) == ("escalated", "no_reply")
 
 
-def test_the_desk_cannot_call_too_often_or_someone_who_asked_for_a_person(chat, engine, clock):
-    phone, asked = chat(), chat()
+def test_the_desk_cannot_call_too_often(chat, engine, clock):
+    phone = chat()
     for _ in range(2):
         engine.calls.ring(phone.cid, "desk")
         phone.ring()
@@ -451,9 +451,6 @@ def test_the_desk_cannot_call_too_often_or_someone_who_asked_for_a_person(chat, 
         engine.set_takeover(phone.cid, "desk", False)
     with pytest.raises(NoCall, match="twice"):
         engine.calls.ring(phone.cid, "desk")
-    engine.handle_customer_message(asked.cid, "I want to talk to a person", channel="chat")
-    with pytest.raises(NoCall, match="needs a person"):
-        engine.calls.ring(asked.cid, "desk")
 
 
 def test_the_desk_does_not_call_about_a_finished_delivery(chat, engine):
@@ -653,7 +650,7 @@ def test_calls_keep_their_rules_in_any_order(seed, chat, calls_first, engine, sf
 
     def write():
         nonlocal yes_heard
-        text = dice.choice(answers[:3])
+        text = dice.choice([*answers[:3], "call me", "i want to talk to a person"])
         yes_heard += text == "yes"
         engine.handle_customer_message(phone.cid, text, channel="chat")
 
@@ -677,7 +674,8 @@ def test_calls_keep_their_rules_in_any_order(seed, chat, calls_first, engine, sf
         now, rows = conv(sf, phone.cid), the_calls(sf, phone.cid)
         still_open = [row for row in rows if row[1] in ("ringing", "live")]
         assert len(still_open) <= 1
-        assert not (now.human_takeover or now.opted_out) or not still_open
+        assert not now.opted_out or not still_open
+        assert not now.human_takeover or all(row[:2] == ("desk", "ringing") for row in still_open)  # let by the operator who has the chat
         assert len(fake.bookings(tenant_key)) <= yes_heard
         sent = templates_sent(sf, phone.cid)
         reminders = sum(name.startswith("reminder") for name in sent)
@@ -714,7 +712,7 @@ def test_an_operator_presses_call_and_follows_it(chat, client, ops_headers, sf):
     ("before", "why"),
     [
         (lambda engine, cid: engine.handle_customer_message(cid, "STOP"), "The customer wrote STOP, so Relay will not call."),
-        (lambda engine, cid: engine.handle_customer_message(cid, "I want to talk to a person"), "This customer needs a person. Relay does not call them."),
+        (lambda engine, cid: engine.handle_customer_message(cid, "म भोलि घरमा छैन, पर्सि पठाउनुहोस्"), "Only a person can settle this case, so Relay does not call."),
     ],
 )
 def test_the_desk_cannot_ring_everyone(chat, client, engine, ops_headers, sf, before, why):
@@ -814,3 +812,112 @@ def test_a_test_account_has_a_smaller_share_of_the_paid_speech(sf, engine, clock
         assert not engine.calls.speech_left(session, conv)
         conv.channel = "chat"  # a real customer is not cut short by it
         assert engine.calls.speech_left(session, conv)
+
+
+# -- the customer asks for a call ------------------------------------------------------------
+ASKS_FOR_A_CALL = [
+    ("en", "Call"), ("en", "call me"), ("en", "please call me now"), ("en", "i want a call"), ("en", "can you call me"), ("en", "voice call please"),
+    ("hinglish", "mujhe call karo"), ("hi", "मुझे कॉल करो"), ("hi", "फोन कीजिए"), ("ta", "கால் பண்ணுங்க"), ("te", "Call"), ("te", "కాల్ చేయండి"),
+    ("te", "naaku call cheyandi"), ("kn", "ಕಾಲ್ ಮಾಡಿ"), ("ml", "എന്നെ വിളിക്കൂ"), ("mr", "मला कॉल करा"), ("gu", "મને કૉલ કરો"), ("bn", "আমাকে কল করুন"),
+    ("pa", "ਮੈਨੂੰ ਕਾਲ ਕਰੋ"), ("or", "ମୋତେ କଲ କରନ୍ତୁ"), ("as", "মোক কল কৰক"), ("ur", "مجھے کال کریں"),
+]
+ANOTHER_WISH = [
+    "don't call me", "call before coming", "ask the delivery boy to call me", "nobody called me", "i am on a call", "call me tomorrow",
+    "call me at 6 pm", "i want to talk to a person", "ask your manager to call me", "customer care number", "delivery boy number to call",
+]
+
+
+@pytest.mark.parametrize(("language", "text"), ASKS_FOR_A_CALL)
+def test_a_customer_who_asks_for_a_call_is_rung_at_once(chat, engine, sf, language, text):
+    phone = chat(language=language)
+    [reply] = engine.handle_customer_message(phone.cid, text, channel="chat")
+    with sf() as session:
+        said = session.scalars(select(Message.template).where(Message.conversation_id == phone.cid).order_by(Message.id.desc()).limit(1)).one()
+    assert said == "calling" and reply
+    assert the_calls(sf, phone.cid) == [("asked", "ringing", None)]
+    assert conv(sf, phone.cid).state != "escalated"
+    assert phone.answer() == "listen"
+
+
+@pytest.mark.parametrize("text", ANOTHER_WISH)
+def test_other_words_about_calls_ring_nobody(chat, engine, sf, text):
+    phone = chat()
+    engine.handle_customer_message(phone.cid, text, channel="chat")
+    assert the_calls(sf, phone.cid) == []
+
+
+def test_a_call_that_was_asked_for_books_like_any_other(chat, engine, fake, tenant_key, sf):
+    phone = chat()
+    engine.handle_customer_message(phone.cid, "call", channel="chat")
+    phone.answer()
+    assert "We could not deliver your order." not in phone.said  # they know: they asked
+    phone.say("tomorrow evening")
+    phone.say("yes")
+    assert len(fake.bookings(tenant_key)) == 1 and conv(sf, phone.cid).state == "resolved"
+
+
+def test_who_waits_for_a_person_can_still_have_a_call_and_keeps_the_place(chat, engine, sf):
+    phone = chat()
+    engine.handle_customer_message(phone.cid, "I want to talk to a person", channel="chat")
+    engine.handle_customer_message(phone.cid, "Call", channel="chat")
+    assert conv(sf, phone.cid).state == "escalated"  # until they answer, the team has the case
+    assert phone.answer() == "listen"
+    phone.note("end")
+    now = conv(sf, phone.cid)
+    assert (now.state, now.escalation_reason) == ("escalated", "requested_agent")
+
+
+def test_a_call_that_was_asked_for_and_reached_no_device_goes_to_the_team(chat, engine, sf, clock):
+    phone = chat()
+    engine.handle_customer_message(phone.cid, "call me", channel="chat")
+    clock.advance(seconds=46)
+    engine.maintain()
+    assert (conv(sf, phone.cid).state, conv(sf, phone.cid).escalation_reason) == ("escalated", "requested_agent")
+    assert templates_sent(sf, phone.cid)[-1] == "handoff"
+
+
+def test_asking_again_and_again_has_a_limit(chat, engine, sf):
+    phone = chat()
+    for _ in range(8):
+        engine.handle_customer_message(phone.cid, "call me", channel="chat")
+    assert len(the_calls(sf, phone.cid)) == ASKED_A_DAY
+    assert conv(sf, phone.cid).escalation_reason == "requested_agent"
+
+
+def test_relay_does_not_ring_while_an_operator_has_the_chat(chat, engine, client, ops_headers, sf):
+    phone = chat()
+    engine.set_takeover(phone.cid, "Asha", True)
+    assert engine.handle_customer_message(phone.cid, "Call me", channel="chat") == []
+    assert the_calls(sf, phone.cid) == []
+    case = client.get(f"/api/ops/conversations/{phone.cid}", headers=ops_headers).json()
+    assert (case["asks_for_call"], case["can_call"]) == (True, True)
+    engine.calls.ring(phone.cid, "Asha")
+    case = client.get(f"/api/ops/conversations/{phone.cid}", headers=ops_headers).json()
+    assert (case["asks_for_call"], case["human_takeover"]) == (False, True)  # hers until the customer answers
+    assert phone.answer() == "listen"
+    assert conv(sf, phone.cid).human_takeover is False
+
+
+def test_an_evaluator_who_writes_call_me_gets_the_team(client, fake, tenant_key, sf):
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
+    assert say(client, cid, "call me") == ["I've passed this to our delivery team. They will reply to you here."]
+    assert the_calls(sf, cid) == []
+
+
+@pytest.mark.parametrize("asked", ["I want to talk to a person", "your delivery boy was rude"])
+def test_the_desk_can_ring_someone_who_asked_for_a_person(chat, engine, client, ops_headers, sf, clock, asked):
+    phone = chat()
+    engine.handle_customer_message(phone.cid, asked, channel="chat")
+    reason = conv(sf, phone.cid).escalation_reason
+    case = client.get(f"/api/ops/conversations/{phone.cid}", headers=ops_headers).json()
+    assert case["can_call"] is True
+    engine.calls.ring(phone.cid, "Asha")
+    phone.ring()
+    phone.note("received")
+    clock.advance(seconds=46)
+    engine.maintain()
+    assert (conv(sf, phone.cid).state, conv(sf, phone.cid).escalation_reason) == ("escalated", reason)
+    engine.calls.ring(phone.cid, "Asha")
+    phone.answer()
+    phone.note("end")
+    assert (conv(sf, phone.cid).state, conv(sf, phone.cid).escalation_reason) == ("escalated", reason)

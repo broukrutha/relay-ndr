@@ -71,6 +71,7 @@
     "change_after_booking": "మీ డెలివరీ బుక్ అయి ఉంది: {date}, {slot}. మార్పు కోసం మా డెలివరీ బృందానికి తెలియజేశాం; వారు ఇక్కడే సమాధానం ఇస్తారు.",
     "reconfirm": "ఈ సమయానికి డెలివరీ బుక్ చేయమంటారా: {date}, {slot}? 'అవును' లేదా 'కాదు' అని పంపండి.",
     "handoff": "మా డెలివరీ బృందానికి తెలియజేశాం. వారు ఇక్కడే మీకు సమాధానం ఇస్తారు.",
+    "calling": "ఈ యాప్‌లోనే మీకు ఇప్పుడు కాల్ వస్తోంది. మా బృందంలో ఒకరితో మాట్లాడాలంటే చెప్పండి.",
     "with_team": "మీ సందేశం మా డెలివరీ బృందానికి అందింది. వారు ఇక్కడే సమాధానం ఇస్తారు.",
     "with_team_day": "కొత్త డెలివరీ ఇంకా బుక్ కాలేదు. ఏ రోజు కావాలో చెబితే ఇప్పుడే బుక్ చేయవచ్చు, లేదంటే మా బృందం ఇక్కడే సమాధానం ఇస్తుంది.",
     "with_team_again": "ఇది కూడా మా బృందానికి తెలియజేశాం. సమాధానం ఇక్కడే వస్తుంది.",
@@ -114,6 +115,7 @@
     "refused_other": "డెలివరీ సమయంలో తిరస్కరించబడింది"
   },
   "understand": {
+    "beside_came": ["నాకు", "మాకు", "నేను", "ఇప్పుడే", "ఇప్పటికే", "ఇప్పుడు"],
     "before_day": ["ముందు"],
     "before_that": ["అంతకు ముందు*", "అంతకుముందు*", "దానికి ముందు*", "ఆ లోపు*", "ఆలోపు*"],
     "send_back": ["పంపేయండి", "పంపించేయండి", "నాకు"],
@@ -631,6 +633,7 @@
     "delivery_talk": ["డబ్బు*", "క్యాష్*", "పేమెంట్*", "చార్జ్*", "ఛార్జ్*", "సమయ*", "టైమ్*", "టైం*", "కొరియర్*"]
   },
   "roman": {
+    "beside_came": ["naaku", "naku", "maaku", "maku", "nenu", "ippude", "ippatike"],
     "before_day": ["mundu"],
     "before_that": ["anthaku mundu*", "antaku mundu*", "daniki mundu*", "aa lopu*", "aalopu*"],
     "send_back": ["pampeyandi"],
@@ -870,7 +873,7 @@
     ],
     "address": ["chirunama*", "illu mar*", "illu maar*", "kotha illu*", "kottha illu*", "kotha intiki*", "kotha intlo*", "office ki pamp*", "officeki pamp*", "vere address*"],
     "handoff": [
-      "call cheyandi", "phone cheyandi", "call cheyyandi", "phone cheyyandi", "matladali*", "maatladali*",
+      "call cheyandi", "phone cheyandi", "call chey", "phone chey", "call cheyi", "naaku call*", "naaku phone*", "call cheyyandi", "phone cheyyandi", "matladali*", "maatladali*",
       "manishi tho", "manishitho", "matladalani"
     ],
     "questions": ["enti", "eppudu", "ekkada", "enduku", "evaru", "entha", "ela"],

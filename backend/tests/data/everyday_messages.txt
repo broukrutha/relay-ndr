@@ -4,7 +4,7 @@
 # Readings: "tomorrow evening" is offered for a yes; "tomorrow ?" and "? evening"
 # ask for the missing half; "ask" asks for both. greeting, thanks, about, time,
 # amount, why, where, what, courier, noted, sorry and other are answered; "heard" thanks
-# the customer for telling. team, stop, return,
+# the customer for telling. call: the chat rings. team, stop, return,
 # prepaid, address, no-refund and unclear are the other replies.
 # "today" is Wednesday 23 December 2026, 07:30 in the morning.
 
@@ -96,7 +96,7 @@ en | do you deliver on diwali? | other | =
 en | can i open the box before paying? | other | =
 en | talk to a human | team | =
 en | customer care number pls | team | =
-en | call me | team | =
+en | call me | call | =
 en | i want to speak to manager | team | =
 en | delivery boy number? | team | =
 en | give me rider phone number | team | =
@@ -204,7 +204,7 @@ en | dhanyavadalu | thanks | te
 en | nuvvu evaru | about | te
 en | meeru evaru | about | te
 en | naku manishi tho matladali | team | te
-en | naaku call cheyandi | team | te
+en | naaku call cheyandi | call | te
 en | naaku vaddu, return chesukondi | return | te
 en | messages pampakandi | stop | te
 en | address tappu | address | =
@@ -396,7 +396,7 @@ en | r u human | about | =
 en | may i know who is texting | about | =
 en | connect to agent | team | =
 en | need to talk to someone | team | =
-en | please call me | team | =
+en | please call me | call | =
 en | give me your phone number | team | =
 en | this is urgent help me | team | =
 en | not interested | return | =
@@ -432,7 +432,7 @@ hinglish | ye kya hai | what | =
 hinglish | tum robot ho kya | about | =
 hinglish | hello bhai | greeting | =
 hinglish | bahut dhanyawad | thanks | =
-hinglish | mujhe call karo | team | =
+hinglish | mujhe call karo | call | =
 hinglish | customer care se baat karni hai | team | =
 hinglish | maine ye order nahi kiya | return | =
 hinglish | cash nahi hai online ho jayega | prepaid | =
@@ -445,7 +445,7 @@ hi | डिलीवरी क्यों नहीं हुई | why | hi
 hi | पार्सल में क्या है | what | hi
 hi | डिलीवरी बॉय कौन है | courier | hi
 hi | शुक्रिया | thanks | hi
-hi | मुझे फोन करो | team | hi
+hi | मुझे फोन करो | call | hi
 en | repu madhyanam 2 ki | tomorrow afternoon | te
 en | repu sayantram 5 taruvata | tomorrow evening | te
 en | elundi madhyanam ravachu | friday afternoon | te
@@ -465,7 +465,7 @@ en | delivery enduku avvaledu | why | te
 en | evaru raledu | why | te
 en | idi emi parcel | what | te
 en | mee peru enti | about | te
-en | naaku phone cheyandi | team | te
+en | naaku phone cheyandi | call | te
 en | naku ee order vaddu | return | te
 en | nenu order cheyaledu | return | te
 en | cash ledu, online pay chesta | prepaid | te
@@ -476,7 +476,7 @@ te | నా పార్సిల్ ఎప్పుడు వస్తుంద
 te | డెలివరీ బాయ్ ఎవరు | courier | te
 te | మొత్తం ఎంత | amount | te
 te | పార్సిల్‌లో ఏముంది | what | te
-te | నాకు ఫోన్ చేయండి | team | te
+te | నాకు ఫోన్ చేయండి | call | te
 te | నాకు వద్దు | return | te
 en | nalaikku saayandharam vaanga | tomorrow evening | ta
 en | naalai madhiyam | tomorrow afternoon | ta
@@ -484,7 +484,7 @@ en | sanikizhamai kaalai | saturday morning | ta
 en | parcel eppo varum | time | ta
 en | yen deliver pannala | why | ta
 en | evlo panam tharanum | amount | ta
-en | enaku call pannunga | team | ta
+en | enaku call pannunga | call | ta
 en | enaku vendam | return | ta
 ta | நாளைக்கு காலையில வாங்க | tomorrow morning | ta
 ta | பார்சல் எங்க இருக்கு | where | ta
@@ -1426,3 +1426,32 @@ hinglish | delivery boy apne number pe paise maang raha tha | team | =
 hi | वो अपने नंबर पर पैसे मांग रहा था | team | =
 en | he asked for money but i had no cash | prepaid | =
 en | can you transfer me to someone | team | =
+
+# Asking for a call, in one word or many
+en | Call | call | =
+en | call | call | =
+en | Call me pls | call | =
+en | i want call | call | =
+en | can u call me | call | =
+en | voice call | call | =
+en | phone me now | call | =
+hinglish | call | call | =
+hinglish | call chahiye | call | =
+hi | कॉल | call | =
+hi | मुझे कॉल चाहिए | call | =
+te | Call | call | =
+te | కాల్ | call | =
+te | naaku call chey | call | te
+ta | call | call | =
+ta | எனக்கு கால் வேணும் | call | =
+kn | ಕಾಲ್ ಮಾಡಿ | call | =
+ml | വിളിക്കൂ | call | =
+mr | कॉल करा | call | =
+gu | ફોન કરો | call | =
+bn | ফোন করুন | call | =
+pa | ਫੋਨ ਕਰੋ | call | =
+or | ଫୋନ କରନ୍ତୁ | call | =
+as | ফোন কৰক | call | =
+ur | فون کریں | call | =
+en | call centre number | team | =
+en | i am on a call now | heard | =

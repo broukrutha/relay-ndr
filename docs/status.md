@@ -2,6 +2,22 @@
 
 Updated 25 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## "Call me", and "I got the parcel", 25 December
+
+Two faults on the live site. A customer had asked for a person and then wrote "Call". Relay only passed the word on, and the desk had no call button for that case. The other: "I got the parcel" got "You're welcome" while the team had the case, and a new delivery day was asked for in a new chat.
+
+- **"Call" rings the customer at once**, in the app, in 14 languages: "call", "call me please", "naaku call cheyandi". Not for "call before you come", "call me tomorrow", "I am on a call", or a wish for a person. Five rings a day at most. If no device shows the ring, the case goes to the team.
+- **The desk can call every customer Relay can talk with**, also one who asked for a person or complained. **Call customer** is the first button. It is missing after STOP, in a finished case, and while a change is in doubt.
+- **A case keeps its place with the team.** It stays there until the customer picks up, and returns after a call that settled nothing. Before, the desk's ring gave the case back to Relay at once.
+- **While an operator has the chat, Relay does not ring by itself.** The desk shows "The customer is asking for a call", and the operator decides.
+- **"I got the parcel" is thanked and checked by a person.** No new delivery is offered for a parcel the customer already has. Every word must belong to that: "message mil gaya", "OK, got it" and "it came damaged" mean something else.
+
+Relay speaks in these calls, not the operator. An operator who wants to talk in person still needs a phone. The evaluator routes never ring: "call me" gets the team there, as before.
+
+Checked on this branch, against a local server: **4,663** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). Random conversations **480 / 480**, random call histories 185 / 185. In the browser: the case above on two phones 12 / 12, calls 51 / 51, desk buttons on a phone 40 / 40, the chat page in 14 languages 92 / 92, two chats 28 / 28, finished cases 15 / 15, alerts 15 / 15, no answer 6 / 6, Copilot 11 / 11. Speech was a stand-in in these runs. The new replies were not reviewed by native speakers.
+
+**Not shown by these checks:** the new replies and rings on the live site.
+
 ## A booked time ends with its part of the day, 25 December
 
 Two chats with a time on the morning of 25 December were opened again on the live site at 12:44. The offer behaved well: Relay said that only the evening is still open and booked it after a yes. The booking did not: "Where is my order?" still got "is booked for today, morning".
@@ -12,7 +28,7 @@ Two chats with a time on the morning of 25 December were opened again on the liv
 
 Checked on this branch, against a local server: **4,544** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). Random conversations **480 / 480**, now with the stricter rule. In the browser: the order page after the booked time 36 / 36, the chat page in 14 languages 92 / 92 before and 92 / 92 after that time, finished cases 15 / 15, desk buttons on a phone 40 / 40, two chats 28 / 28, calls 12 / 12 and 7 / 7.
 
-**Not shown by these checks:** these replies on the live site.
+**Live since 25 December, 07:51 UTC** (`77ba492`). The chat that showed the fault now says that its time has passed. 44 of 44 quick messages were answered, half of them within 0.39 s, the slowest in 4.3 s. 32 of 32 graded customers, desk buttons 37 / 37 and 40 / 40 on a phone, two windows 19 / 19, Copilot 11 / 11, no runtime errors. The new text on the order page appears only after a booked time has passed, and was not seen live.
 
 ## Customers who come back later, 24 December
 

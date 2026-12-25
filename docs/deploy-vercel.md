@@ -109,7 +109,7 @@ In a private chat the microphone records a voice note (up to 30 seconds, 1 MB), 
 
 ### Voice calls in the app
 
-Relay can ring the customer's open chat or order page. It does so when an operator chooses **Call customer**, or in place of the one reminder when the brand's settings say **Remind by: Voice call**. The customer can also start a call from the chat. No phone number is dialled and no phone line is needed.
+Relay can ring the customer's open chat or order page. It does so when the customer writes "call me", when an operator chooses **Call customer**, or in place of the one reminder when the brand's settings say **Remind by: Voice call**. The customer can also start a call from the chat. No phone number is dialled and no phone line is needed.
 
 | Setting | What it does |
 | --- | --- |

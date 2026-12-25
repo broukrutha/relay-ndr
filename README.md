@@ -50,7 +50,7 @@ Everything marked Done runs on the live link. The [evidence page](docs/evidence.
 | G2 Brand settings | Done | Tone, allowed actions, languages and reminder timing under **Brand settings** |
 | Bonus: PIN code check | Done | Before an address is offered back to the customer |
 | Bonus: Tamil and Hindi script | Done | And ten more Indian languages. Not yet reviewed by native speakers |
-| Bonus: outbound voice call | Done, inside the app | Relay rings the customer's open app in place of the reminder, or when the desk chooses **Call customer**. The customer speaks or types, and the same rules apply as in the chat. No phone line is connected |
+| Bonus: outbound voice call | Done, inside the app | Relay rings the customer's open app in place of the reminder, when the customer writes "call me", or when the desk chooses **Call customer**. The customer speaks or types, and the same rules apply as in the chat. No phone line is connected |
 
 ## Test logins
 

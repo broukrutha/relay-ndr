@@ -185,6 +185,13 @@ _T: dict[str, dict[str, str]] = {
         "hi": "हमारी डिलीवरी टीम को बता दिया गया है। वे आपको यहीं जवाब देंगे।",
         "ta": "எங்கள் டெலிவரி குழுவிடம் தெரிவித்துள்ளோம். அவர்கள் இங்கே உங்களுக்குப் பதில் அளிப்பார்கள்.",
     },
+    # They wrote "call me", and the chat rings now.
+    "calling": {
+        "en": "I'm calling you now, here in the app. If you want to talk to a person, just tell me.",
+        "hinglish": "Aapko abhi isi app mein call aa rahi hai. Kisi vyakti se baat karni ho toh bata dein.",
+        "hi": "आपको अभी इसी ऐप में कॉल आ रही है। किसी व्यक्ति से बात करनी हो तो बता दें।",
+        "ta": "இந்த ஆப்பிலேயே உங்களுக்கு இப்போது அழைப்பு வருகிறது. எங்கள் குழுவில் ஒருவரிடம் பேச வேண்டுமென்றால் சொல்லுங்கள்.",
+    },
     "with_team": {
         "en": "Our delivery team has your message and will reply here.",
         "hinglish": "Aapka message hamari delivery team ko mil gaya hai. Woh yahin jawab denge.",

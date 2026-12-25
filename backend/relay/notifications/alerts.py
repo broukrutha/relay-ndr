@@ -64,6 +64,7 @@ NEEDS = {
     "brand_policy": "Brand settings send this change to your team.",
     "change_after_booking": "The customer wants to change a booked delivery.",
     "booked_day_passed": "The booked time has passed and the customer is asking.",
+    "says_arrived": "The customer says the parcel has arrived.",
     "duplicate_write_blocked": "A change is already recorded for this shipment.",
     "reason_not_automated_yet": "This delivery issue always goes to your team.",
     "asked_again": "The customer asked the same question twice.",

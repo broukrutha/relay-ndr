@@ -175,6 +175,7 @@ def detail(session: Session, desk: Desk, cid: str) -> dict[str, Any]:
         "call": next((call.status for call in calls if call.status in OPEN_CALL), None),
         "calls": [call_view(call) for call in calls],
         "can_call": desk.engine.calls.why_not(session, conv, ndr, "desk") is None,
+        "asks_for_call": desk.engine.calls.still_asked(session, conv.id),
         "customer": presence.view(session, clock, conv.id, "customer"),
         "items": parcel.items(ndr, brand.photos if brand else None, demo=conv.channel == "demo"),
         "courier": parcel.courier(desk.engine.vault, ndr),

@@ -126,7 +126,7 @@ def test_the_chat_does_not_say_the_team_is_awaited_when_nobody_asked(chat, engin
         views = [chat_view(session, engine, session.get(Conversation, c.id)) for c in (late, asked)]
     assert [view["waiting_for_team"] for view in views] == [False, True]
     assert len(views[0]["choices"]) > 2 and views[1]["choices"] == []  # the days can still be tapped
-    assert [view["can_call"] for view in views] == [True, False]
+    assert [view["can_call"] for view in views] == [True, True]  # who waits for a person may still call Relay
 
 
 def test_a_customer_who_did_not_reply_can_still_change_the_order(chat, engine, sf):
