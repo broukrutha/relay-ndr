@@ -158,6 +158,17 @@ def test_final_status_must_come_from_tms(client, fake, tenant_key, ops_headers, 
     assert stats["rescued_pct"] == 100
 
 
+def test_an_operator_does_not_see_one_failed_answer_of_the_tms(client, fake, transport, tenant_key, ops_headers):
+    """Seen live: "Check in TMS" asked once and showed an error for one injected 500."""
+    item = seed_ndr(fake, tenant_key)
+    cid, _ = start(client, tenant_key, item["awb"])
+    check = f"/api/ops/conversations/{cid}/refresh"
+    transport.add(FaultRule("GET", f"/v1/shipments/{item['awb']}", Fault.ERROR_500_BEFORE, times=2))
+    assert client.post(check, headers=ops_headers).status_code == 200
+    transport.add(FaultRule("GET", f"/v1/shipments/{item['awb']}", Fault.ERROR_500_BEFORE, times=3))
+    assert client.post(check, headers=ops_headers).status_code == 503
+
+
 def test_returned_shipments_stay_in_the_rescue_denominator(client, fake, tenant_key, ops_headers, monkeypatch):
     """Live returns read RTO_CONFIRMED. Dropping them from the checked cohort
     would report 100% rescued when half the shipments went back."""

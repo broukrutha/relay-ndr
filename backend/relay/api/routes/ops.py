@@ -357,7 +357,7 @@ def desk_routes(prefix: str, access: Callable[..., Desk]) -> APIRouter:
             session.expunge(tenant)
         try:
             with engine.tms_for_tenant(tenant) as client:
-                record = client.get_shipment(awb)
+                record = client.shipment_now(awb)
         except (TmsError, ValueError, TenantKeyExpired, httpx.HTTPError):
             raise HTTPException(503, detail="The TMS did not answer. Try again.") from None
         if record.get("awb") != awb:
