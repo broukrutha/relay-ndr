@@ -2,6 +2,24 @@
 
 Updated 25 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## Every language heard in a call, and a desk that fits a laptop, 25 December
+
+Three faults on the live site, found by using it on a laptop set to 150%. On a screen of 1279 × 676 points the conversation on the desk was **16 pixels** high, and the case buttons lay under the panel below them. A change of address was refused only after **Save address**, and "h" passed as a house and street. In a call, Telugu in an English chat came back from the speech service as nothing at all, and Relay took it for silence.
+
+- **Relay listens twice.** When the speech service hears nothing in the chat's language, it is asked again for any language. Somebody who is talking is asked twice before the call ends, not once. A bare "yes" that only the second listen heard is not taken, so a noise cannot book anything.
+- **The language stays, unless the customer changes it.** One odd word no longer moves a call from Hindi to Marathi. The customer can choose the language during the call, and Relay says its question again in it.
+- **The address is checked while it is typed.** The desk asks the TMS as soon as the PIN code has six digits. A house, landmark or city that nobody could find is refused at that field, also on the customer's order page. When the TMS takes no more requests for a moment, Relay waits up to five seconds and then says how long to wait.
+- **A call opens the customer's side.** In the demo one person plays both sides, so **Call customer** opens the customer's window, which rings. It is the same window every time. Outside the demo only the customer's own device rings.
+- **The desk fits a laptop.** The conversation keeps 212 pixels at 1279 × 676, and 170 with the address form open. At 1100 × 560, the smallest window measured, it is 100.
+
+The first browser run stopped in three call scripts. The local test database had used up its 60 voiced calls a day, the limit that protects the speech budget; with the limit raised for the test server all of them pass. The live site had used 35 of its 60 at 14:01 UTC. Past the limit a call goes on with the browser's own voice, and with captions only where the browser has none for the language.
+
+Checked against a local server: **5,706** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser: both sides at 1279 × 676 14 / 14, calls 63 / 63 with stand-in speech, desk buttons 37 / 37 and 40 / 40 on a phone, the chat page in 14 languages 92 / 92, two chats 28 / 28, finished cases 15 / 15, alerts 15 / 15, no answer 6 / 6, Copilot 11 / 11, nothing wider than the screen, no contrast or naming faults.
+
+**Live since 25 December, 14:04 UTC** (`e6dae9d`): both sides at 1279 × 676 14 / 14, with the TMS's own refusal of PIN 509203; the call rang 1.9 s after the press; 94 / 94 customers in 14 languages; 32 / 32 graded customers, slowest reply 3.4 s, one of the first after the release; 44 / 44 quick messages; location 5 / 5; desk buttons 37 / 37 and 40 / 40 on a phone; two windows 19 / 19; Copilot 11 / 11; brand settings. No runtime errors from 12:08 to 14:08 UTC. Telugu speech in an English chat was understood, and Relay went on in Telugu. In a Tamil chat the service wrote the same Telugu sentence down in Tamil: day and time were right, and Relay stayed with Tamil.
+
+**Not shown by these checks:** a call with a human voice. The Telugu came from Relay's own speech service. The empty first answer was seen in a real call before the release, but it did not occur again in the live check, so the second listen itself is proven only by tests with a stand-in.
+
 ## Picking up a call, and quicker first answers, 25 December
 
 A real call on the live site broke when the customer began with "Hello?". The error log showed it three times between 11:11 and 11:12 UTC: the written greeting was spoken with a sentence that needs the brand's name, and nobody had passed it on. "Hello" failed this way in calls in all 14 languages, and no test had begun a call like that. **Live and fixed since 12:00 UTC** (`9adc08f`).
