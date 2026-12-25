@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Mapping
+from functools import cache
 
 from relay.conversation.scripts import normalise
 
@@ -26,6 +27,7 @@ _BACK = str.maketrans("\ue000\ue002", "*~")
 NEVER = re.compile(r"(?!)")
 
 
+@cache  # the lists share many words
 def entry(text: str) -> str:
     """A word-list entry in matching form, wildcards kept."""
     return normalise(text.translate(_CARRY)).translate(_BACK)
@@ -49,6 +51,7 @@ def _word(word: str) -> str:
     return rf"{_word(stem)}(?:{last}\S*|{spoken})"
 
 
+@cache
 def fragment(text: str) -> str:
     """Regex source for one entry, without boundaries."""
     return _GAP.join(

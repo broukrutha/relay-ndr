@@ -14,6 +14,8 @@ from sqlalchemy import create_engine, inspect, make_url, text
 
 from relay.api.serverless import LazyApp
 from relay.bootstrap import build_engine
+from relay.conversation.languages import supported
+from relay.conversation.nlu import _reader, reader_for
 from relay.core.capability import chat_key
 from relay.core.config import SANDBOX_TMS_URL
 from relay.db.migrate import alembic_config, head_revision, upgrade_to_head
@@ -188,6 +190,21 @@ def test_lazy_app_hides_database_errors(vercel_env):
         response = c.get("/healthz")
     assert response.status_code == 503 and response.json()["error"] == "database unavailable"
     assert "hunter2" not in response.text and "nowhere_test" not in response.text
+
+
+def test_a_new_process_gets_every_language_ready_before_anyone_writes(vercel_env, database_url):
+    vercel_env.setenv("DATABASE_URL", database_url)
+    vercel_env.setenv("RELAY_SECRET_KEY", SECRET)
+    reader_for.cache_clear()
+    with TestClient(LazyApp()) as c:
+        assert c.get("/healthz").status_code == 200
+        for thread in threading.enumerate():
+            if thread.name == "warm-up":
+                thread.join(60)
+    built = reader_for.cache_info().misses
+    for language in supported():
+        assert {"greeting", "yes", "tomorrow", "place_near"} <= set(_reader(language, None)._patterns), language
+    assert reader_for.cache_info().misses == built  # nothing was left for the first customer
 
 
 def test_lazy_app_serves_health_when_configured(vercel_env, database_url):

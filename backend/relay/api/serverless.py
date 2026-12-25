@@ -36,6 +36,7 @@ class LazyApp:
 
     def _initialise(self) -> None:
         from relay.api.app import create_app
+        from relay.conversation.warmup import warm_up
         from relay.db.migrate import upgrade_to_head
 
         configure_logging()
@@ -61,6 +62,7 @@ class LazyApp:
             self._problem = {"error": "database unavailable", "problems": [type(exc).__name__]}
             raise
         self._problem = None
+        threading.Thread(target=warm_up, name="warm-up", daemon=True).start()
 
     def _ensure(self) -> Any:
         if self._app is not None:
