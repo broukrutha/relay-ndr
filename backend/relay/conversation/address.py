@@ -14,9 +14,10 @@ from __future__ import annotations
 import re
 from functools import lru_cache
 
+from relay.conversation.cities import CITIES, DISTRICTS, city_for
 from relay.conversation.languages import packs
 from relay.conversation.lexicon import CORE
-from relay.conversation.ordinary import CITIES, WORD, ordinary
+from relay.conversation.ordinary import WORD, ordinary
 from relay.core.text import canonical
 
 PIN = re.compile(r"(?<!\d)[1-9][0-9]{5}(?!\d)")
@@ -189,6 +190,21 @@ def _address_only(text: str, city: str | None) -> str:
     return text if len(kept) == len(clauses) else ",".join(kept).strip(" ,")
 
 
+def _city_before_pin(text: str) -> tuple[str, str]:
+    """("... City Hospital 411014", "Pune") for "... City Hospital Pune 411014": the
+    last word before the PIN code is the city when the code belongs to it."""
+    pin = PIN.search(text)
+    before = _patterns().pin_and_word.split(text, maxsplit=1)[0].rstrip(" ,.-:") if pin else ""
+    words = before.split()
+    for n in (2, 1):  # "New Delhi", "Pune"
+        name = " ".join(words[-n:])
+        if len(words) > n and pin[0][:3] in DISTRICTS.get(name.casefold(), ()):
+            if words[-n - 1][-1] in ",;:" or words[-n - 1].casefold() in ("of", "hotel", "bank"):
+                break  # a piece of its own, read with the others; "Bank of Baroda"
+            return f"{' '.join(words[:-n])} {text[pin.start() :]}", name
+    return text, ""
+
+
 def address_fields(text: str, previous: dict, city: str | None) -> tuple[dict, str | None]:
     """Merge a partial correction into `previous`. Returns the fields and the
     template key of what is still missing (None when the address is complete)."""
@@ -201,7 +217,7 @@ def address_fields(text: str, previous: dict, city: str | None) -> tuple[dict, s
         text = re.sub(r"^.*?(?:[।.]\s+(?:it is |it's |its )?|address:\s*)", "", text, count=1, flags=re.I)
     pin = PIN.search(text)
     invalid = False
-    text = _SAYS_SO.sub("", text)
+    text, named = _city_before_pin(_SAYS_SO.sub("", text))
     if pin:
         data["pincode"] = pin.group()
     elif p.pin_number.search(text):
@@ -221,10 +237,10 @@ def address_fields(text: str, previous: dict, city: str | None) -> tuple[dict, s
         # or from street names such as "City Road".
         city_label = re.fullmatch(r"(?:city|शहर|நகரம்|నగరం)\s*[:=]\s*([^\d:;=]{1,70})", part, re.I)
         if city_label and any(c.isalpha() for c in city_label[1]):
-            data["city"] = city_label[1].strip()
+            data["city"] = named = city_label[1].strip()
             continue
         if part.casefold() in CITIES:  # "..., Bengaluru 560034": they may have moved
-            data["city"] = part
+            data["city"] = named = part
             continue
         if p.no_name.fullmatch(part) or (p.none.search(part) and _only_talk(part)):
             continue  # "opposite" and no name; "no landmark"
@@ -239,6 +255,10 @@ def address_fields(text: str, previous: dict, city: str | None) -> tuple[dict, s
         part = p.trailing_is.sub("", part).strip()
         if part and not p.aside.match(part) and part.casefold() != data.get("city", "").casefold():
             parts.append(part)
+    if named:
+        data["city"] = named
+    elif pin and city and data["city"] == city:
+        data["city"] = city_for(pin.group(), city)
     line = ", ".join(parts)
     if _only_talk(line):
         line = ""  # "wrong address", "sure, one minute"

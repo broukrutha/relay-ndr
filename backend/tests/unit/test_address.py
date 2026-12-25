@@ -223,3 +223,54 @@ def test_a_long_message_is_read_quickly(piece):
     began = time.perf_counter()
     address_fields((piece * 4000)[:4000], {}, "Testpur")
     assert time.perf_counter() - began < 0.5
+
+
+@pytest.mark.parametrize(
+    "city, text",
+    [
+        ("पुणे", "फ्लैट 7, रोज़ अपार्टमेंट, सिटी हॉस्पिटल के सामने, पुणे 411014"),
+        ("புனே", "பிளாட் 7, ரோஸ் அபார்ட்மெண்ட்ஸ், சிட்டி மருத்துவமனை எதிரில், புனே 411014"),
+        ("పుణె", "ఫ్లాట్ 7, రోజ్ అపార్ట్‌మెంట్స్, సిటీ హాస్పిటల్ ఎదురుగా, పుణె 411014"),
+        ("ಪುಣೆ", "ಫ್ಲಾಟ್ 7, ರೋಸ್ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ಸ್, ಸಿಟಿ ಆಸ್ಪತ್ರೆ ಎದುರು, ಪುಣೆ 411014"),
+        ("പൂനെ", "ഫ്ലാറ്റ് 7, റോസ് അപ്പാർട്ട്മെന്റ്സ്, സിറ്റി ഹോസ്പിറ്റലിന് എതിർവശം, പൂനെ 411014"),
+        ("পুনে", "ফ্ল্যাট 7, রোজ অ্যাপার্টমেন্ট, সিটি হাসপাতালের উল্টোদিকে, পুনে 411014"),
+        ("પુણે", "ફ્લેટ 7, રોઝ એપાર્ટમેન્ટ, સિટી હોસ્પિટલ સામે, પુણે 411014"),
+        ("ਪੁਣੇ", "ਫਲੈਟ 7, ਰੋਜ਼ ਅਪਾਰਟਮੈਂਟ, ਸਿਟੀ ਹਸਪਤਾਲ ਦੇ ਸਾਹਮਣੇ, ਪੁਣੇ 411014"),
+        ("ପୁଣେ", "ଫ୍ଲାଟ 7, ରୋଜ୍ ଆପାର୍ଟମେଣ୍ଟ, ସିଟି ହସ୍ପିଟାଲ ସାମ୍ନା, ପୁଣେ 411014"),
+        ("پونے", "فلیٹ 7، روز اپارٹمنٹس، سٹی ہسپتال کے سامنے، پونے 411014"),
+        ("Pune", "Flat 7, Rose Apartments, opposite City Hospital Pune 411014"),
+        ("pune", "flat 7 rose apartments opposite city hospital pune - 411014"),
+        ("New Delhi", "House 4, Test Street, near Star Bakery, New Delhi - 110092"),
+    ],
+)
+def test_a_large_city_is_the_city_in_every_script(city, text):
+    """The order says Mumbai. The street keeps no city name, and Mumbai is gone."""
+    fields, missing = address_fields(text, {}, "Mumbai")
+    assert missing is None and fields["city"] == city, fields
+    assert city not in fields["line1"] and not fields["landmark"].endswith(city), fields
+
+
+@pytest.mark.parametrize(
+    "pin, home, city",
+    [
+        ("411014", "Mumbai", "Pune"),  # another large city
+        ("560034", "पुणे", "Bengaluru"),
+        ("400053", "Mumbai", "Mumbai"),
+        ("421301", "Mumbai", "Mumbai"),  # not a PIN code of one city alone
+        ("201301", "Delhi", "Delhi"),
+        ("411014", "Testpur", "Testpur"),  # a place this list does not know
+    ],
+)
+def test_a_new_pin_code_corrects_the_city_nobody_named(pin, home, city):
+    fields, _ = address_fields(f"Flat 7, Rose Lane, near Star Bakery, {pin}", {}, home)
+    assert fields["city"] == city and fields["line1"] == "Flat 7, Rose Lane"
+
+
+def test_a_named_city_is_never_overruled():
+    assert address_fields("Flat 7, Rose Lane, near Star Bakery, Mumbai, 411014", {}, "Mumbai")[0]["city"] == "Mumbai"
+    assert address_fields("Flat 7, Rose Lane, near Star Bakery, city: Testpur, 411014", {}, "Mumbai")[0]["city"] == "Testpur"
+
+
+def test_a_landmark_named_after_a_city_stays_whole():
+    fields, _ = address_fields("Flat 7, Rose Lane, near Bank of Baroda 390001", {}, "Vadodara")
+    assert fields["landmark"] == "Bank of Baroda" and fields["city"] == "Vadodara"
