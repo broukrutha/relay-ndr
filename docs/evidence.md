@@ -4,21 +4,34 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 
 ## The brief, item by item (25 December 2026)
 
-"Live" is https://relay-ndr.vercel.app on 25 December, with new browsers and new TMS sandbox accounts. Customers, languages, location and the desk on a computer were checked at `1eedfd1`, 12:55 to 12:57 UTC. Brand settings, the desk on a phone, two windows and the Copilot were checked at `01aa326`, 12:46 to 12:50 UTC. Only the answer to "one minute" changed in between. The import of the feed was last checked live on 24 December.
+"Live" is https://relay-ndr.vercel.app on 25 December, with new browsers and new TMS sandbox accounts, at `e6dae9d`, 14:04 to 14:08 UTC. The import of the feed was last checked live on 24 December.
 
 | Item | Result | Evidence |
 | --- | --- | --- |
 | M1 Discovery note | **PASS** | [discovery.md](discovery.md), under two pages: users, process, metrics, scope, risks |
 | M2 TMS client | **PASS** | Retries, rate limit, pages and one key per write: `pytest tests/contract tests/integration/test_writeback.py`. Sandbox 13 / 13, one of them with a lost reply. Restarts and crashes in the tests |
-| M3 Conversation agent | **PASS** | Live: 32 customers through the evaluator routes, result read from the TMS, **32 / 32**, slowest reply 1.6 s, and **94 / 94** in 14 languages with all five failure reasons. One reminder, then silence: seen live on an earlier version, not repeated in this run |
+| M3 Conversation agent | **PASS** | Live: 32 customers through the evaluator routes, result read from the TMS, **32 / 32**, slowest reply 3.4 s, and **94 / 94** in 14 languages with all five failure reasons. One reminder, then silence: seen live on an earlier version, not repeated in this run |
 | M4 Write-back and timeline | **PASS** | Each of the 32 ended with at most one write of each kind in the TMS. The desk shows every step |
 | M5 Operations console | **PASS** | Live: 37 / 37 buttons, 40 / 40 on a phone, two windows 19 / 19, Copilot 11 / 11, filters, chat view, takeover, figures. "Rescued" stays empty until the TMS reports a final outcome. No sandbox shipment was reported as delivered in these runs |
 | M6 Safety | **PASS** | Live: STOP silent afterwards, no refund promised, nothing written for abuse or an attack on the instructions. Masking: `pytest tests/integration/test_privacy.py tests/integration/test_model_reading.py` |
 | G1 Evaluation and cost | **PASS**, cost is an **estimate** | 300 / 300 sample conversations, used during development. Shown live on the desk and by the Copilot. Estimated ₹5.93 per rescued shipment on the same set. The real figure needs real spend and real deliveries |
 | G2 Brand settings | **PASS** | Live: **6 / 6**. With prepaid switched off it is not offered, and a request for it goes to a person at once. The version before still offered it. Languages, reminder time and quiet hours: `pytest tests/integration/test_brand_settings.py` |
-| Bonus: PIN code check | **PASS** | Checked with the TMS before an address is offered |
+| Bonus: PIN code check | **PASS** | Checked with the TMS before an address is offered in the chat, and on the desk while it is typed. Live: 509203 refused, 411014 accepted |
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
 | Bonus: voice call to people who do not reply | **PASS** | Rings in the customer's open app, not over a phone line. Live with real Sarvam speech: bookings in English and Hindi on 25 December, in Tamil and STOP on 24 December. Broken for customers who began with "Hello" until 25 December, 12:00 UTC. See the next table |
+
+## Every language heard in a call, and a desk that fits a laptop (run on 2026-12-25)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Nothing heard in the chat's language: Telugu, Tamil and Hindi in an English chat | `pytest tests/integration/test_calls.py -k "misses_in"`, against a stand-in | Failed before the fix, pass now |
+| A noise heard as "yes" in four languages after a silence books nothing | `pytest tests/integration/test_calls.py -k "never_taken_for_a_yes"` | Three of four failed on the first version of the fix, pass now |
+| An address nobody can find names the wrong field; short real addresses pass; the PIN code while typing; the TMS limit | `pytest tests/integration/test_desk_actions.py` | Pass, 38 in the file |
+| Height of the conversation on the desk, in a new Telugu case | Chromium, seven window sizes from 1100 × 560 to 1920 × 950 | 16 px before at 1279 × 676, **212 px** now. The others: 100 px at 1100 × 560, 182 px or more elsewhere |
+| Both sides by one person at 1279 × 676: refused PIN code, corrected address, call, ring, answer, language changed in the call | Chromium, local server, then the live site | **14 / 14** and **14 / 14** |
+| Telugu speech in an English and in a Tamil chat, live | One spoken sentence with a day and a time | Understood in both. Relay went on in Telugu in the first, in Tamil in the second |
+| Loudness of the voices | `ffmpeg` on two sentences in twelve languages | -12.8 to -17.4 LUFS. Telugu is in the middle, so nothing was changed |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **5,706 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
 
 ## Picking up a call, and quicker first answers (run on 2026-12-25)
 
@@ -466,7 +479,7 @@ An earlier full run passed 8 of 9 scenarios. The sandbox injected a 500 on the P
 | | Clean clone | Fresh `git clone` of the pushed branch, new venv, `pip install -e ".[dev]"`, `ruff check .`, `pytest` | PASS on an earlier revision: 480 passed, 1 skipped; no `private/` data in the clone |
 | | Upgrade of the live schema (0004 to 0006) and its rollback keep every row; an older build serves a newer schema | `test_the_production_upgrade_and_its_rollback_keep_every_row`, `test_an_older_build_serves_the_schema_a_newer_build_applied`; the documented downgrade command run on a scratch database | PASS |
 | | Deployment instructions and runbook | `docs/deploy-vercel.md`, `docs/runbook.md`, `docs/local-demo.md` | PASS (written) |
-| | Public Vercel deployment | Anonymous browser, health check, both evaluator POST routes and sandbox shipment GET | PASS on 25 Dec 2026 for `1eedfd1` |
+| | Public Vercel deployment | Anonymous browser, health check, both evaluator POST routes and sandbox shipment GET | PASS on 25 Dec 2026 for `e6dae9d` |
 | | Docker image build | `docker compose build` | UNTESTED here (no Docker daemon in this environment) |
 
 ## Historical live evidence (earlier revision, 2026-12-21)
