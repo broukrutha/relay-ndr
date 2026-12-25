@@ -51,7 +51,7 @@ from sqlalchemy import func, select
 
 from relay.conversation import model
 from relay.conversation.engine import YES_OR_NO, last_said
-from relay.conversation.policy import check_booking
+from relay.conversation.policy import check_booking, has_passed
 from relay.core.clock import IST
 from relay.core.tenants import get_or_create_tenant
 from relay.db.models import Action, BrandSetting, Conversation, Event, Message
@@ -232,7 +232,7 @@ class Run:
             issue = check_booking(date.fromisoformat(day), slot, now)
             self.check(issue is None, f"'{after['asked']}' offers {day} {slot}, which cannot be booked ({issue})")
         if after["asked"] in ("already_booked", "change_after_booking") and day:
-            self.check(date.fromisoformat(day) >= now.date(), f"'{after['asked']}' speaks of {day} as still to come")
+            self.check(not has_passed(date.fromisoformat(day), slot, now), f"'{after['asked']}' speaks of {day} {slot} as still to come")
 
     # -- events between turns ------------------------------------------------
     def perturb(self, awb: str, cid: str) -> None:

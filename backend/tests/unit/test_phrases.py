@@ -68,7 +68,7 @@ def test_every_text_is_used_and_every_used_text_exists():
     asked |= set(re.findall(r'phrase\("(\w+)"', python))
     assert asked - {"status_", "label_"} <= set(ENGLISH), asked - set(ENGLISH)
     words = set(re.findall(r"\w+", web + python))
-    built = re.compile(r"(status|label)_\w+|(missed|confirming|booked|delivered)(_on)?|arriving_on|returning")
+    built = re.compile(r"(status|label)_\w+|(missed|confirming|booked|late|delivered)(_on)?|arriving_on|returning")
     assert [key for key in ENGLISH if key not in words and not built.fullmatch(key)] == []
 
 

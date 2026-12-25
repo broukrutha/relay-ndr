@@ -1,6 +1,18 @@
 # Relay status
 
-Updated 24 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
+Updated 25 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
+
+## A booked time ends with its part of the day, 25 December
+
+Two chats with a time on the morning of 25 December were opened again on the live site at 12:44. The offer behaved well: Relay said that only the evening is still open and booked it after a yes. The booking did not: "Where is my order?" still got "is booked for today, morning".
+
+- **A booked time is over when its part of the day ends**, not at midnight: morning at 12, afternoon at 16, evening at 20. The TMS only names the parts of the day, so these hours are an assumption. They were already used to read "at 5 pm", and now stand in one place (`relay/conversation/policy.py`). After that a customer who asks gets a person.
+- **The order page no longer says "Arriving" for a time that is over.** It says "Was due Fri, 25 Dec, morning", and how to reach the team, in 14 languages. For the company's own app this is a new state, `late` ([your-app.md](your-app.md)).
+- **"I got the parcel" on the booked day is thanked.** It got "your re-delivery is booked".
+
+Checked on this branch, against a local server: **4,544** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). Random conversations **480 / 480**, now with the stricter rule. In the browser: the order page after the booked time 36 / 36, the chat page in 14 languages 92 / 92 before and 92 / 92 after that time, finished cases 15 / 15, desk buttons on a phone 40 / 40, two chats 28 / 28, calls 12 / 12 and 7 / 7.
+
+**Not shown by these checks:** these replies on the live site.
 
 ## Customers who come back later, 24 December
 
@@ -21,7 +33,7 @@ Two browser checks failed at first because of the hour, not because of Relay. Th
 
 **Released and checked live** (commit `351d98f`, 24 December, 19:51 to 19:55 UTC, after midnight in India). 44 quickly typed messages: all answered, half of them within 0.41 s, the slowest in 2.7 s. "Today I am out whole day, tomorrow evening ok" now gets tomorrow evening at that hour. Stories in 14 languages: 36 messages, none without an answer. 11 messages needed a model: Groq answered 8, Sarvam 3, in 0.4 to 0.6 s on average. 32 of 32 played customers, brand settings, desk buttons 37 / 37 and 40 / 40 on a phone, two windows 19 / 19, Copilot 11 / 11. No page asks for a password. No errors in the server log.
 
-**Not yet shown live:** the replies after an offered or booked time has passed. Two test chats with a time on 25 December are waiting on the live site for this.
+**Shown live the next day** (25 December, 07:14 UTC, 12:44 in India): an offer for that morning was not repeated. An unreadable message got "only evening is still open", and the evening was booked after a yes. The crash itself needs a message in the evening of the offered day and was not tried live.
 
 ## The language they type, and days that are taken, 24 December
 

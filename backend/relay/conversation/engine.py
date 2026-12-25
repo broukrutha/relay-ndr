@@ -29,7 +29,7 @@ from relay.conversation.address import address_fields
 from relay.conversation.calls import Calls
 from relay.conversation.nlu import Parsed, parse
 from relay.conversation.opening import checked
-from relay.conversation.policy import SLOTS, check_booking, eligible_dates, open_slots
+from relay.conversation.policy import SLOTS, check_booking, eligible_dates, has_passed, open_slots
 from relay.conversation.scripts import normalise
 from relay.core import audit
 from relay.core.clock import IST, Clock, ist_now
@@ -831,7 +831,7 @@ class Engine:
         return ("was_booked" if self._is_over(booked) else "already_booked"), booked
 
     def _is_over(self, booked: dict[str, Any]) -> bool:
-        return booked["date"] is not None and booked["date"] < ist_now(self.clock).date()
+        return has_passed(booked["date"], booked["slot"], ist_now(self.clock))
 
     def _owed(self, session: Session, conv: Conversation) -> str | None:
         """Why a person still has to answer, when Relay took the case back from the
@@ -1508,7 +1508,7 @@ class Engine:
             said = over or last in ("booked", "already_booked")
             return ("welcome", {}, None) if said else ("already_booked", {**booked, "lead": [("welcome", {})]}, None)
         came = p.message.has("got_it") and not (p.no or p.message.has("not_before") or p.message.has("not_past") or questions.asks(p.message))
-        if over and came:
+        if came and booked["date"] <= ist_now(self.clock).date():
             return "anything_else", {"lead": [("heard", {})]}, None
         knows = p.yes and last in ("booked", "already_booked")  # "ok", to the booking itself
         if over and (other_time or p.has_fields or not (knows or topic in (*questions.SMALL_TALK, "about", "amount", "paid", "what", "courier"))):

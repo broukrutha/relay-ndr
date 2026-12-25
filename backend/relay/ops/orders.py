@@ -71,7 +71,7 @@ def _order(engine: Engine, conv: Conversation, ndr: Ndr, actions: list[Action], 
         "with_team": not conv.opted_out and waits_for_team(conv),
         "shipment": chat.shipment(engine, conv, ndr, actions, brand),
         "courier": parcel.courier(engine.vault, ndr),
-        "delivery": chat.delivery(ndr, actions),
+        "delivery": chat.delivery(ndr, actions, ist_now(engine.clock)),
         "changes": possible,
         "days": resolve.open_days(engine.clock) if "reattempt" in possible else [],
     }

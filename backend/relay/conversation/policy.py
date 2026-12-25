@@ -16,7 +16,9 @@ from collections.abc import Collection
 from datetime import date, datetime, timedelta
 
 SLOTS = ("morning", "afternoon", "evening")
+# Assumed hours; the TMS only names the slots.
 SLOT_START_HOUR = {"morning": 9, "afternoon": 12, "evening": 16}
+SLOT_END_HOUR = {"morning": 12, "afternoon": 16, "evening": 20}
 SAME_DAY_LEAD = timedelta(hours=1)
 MAX_DAYS_AHEAD = 3
 SUNDAY = 6
@@ -31,6 +33,17 @@ def check_date(requested: date, today: date) -> str | None:
     if requested.weekday() == SUNDAY:
         return "sunday"
     return None
+
+
+def has_passed(day: date | None, slot: str | None, now_ist: datetime) -> bool:
+    """A booked time is over when its part of the day has ended."""
+    if day is None or day > now_ist.date():
+        return False
+    return day < now_ist.date() or now_ist.hour >= SLOT_END_HOUR.get(slot, 24)
+
+
+def slot_at(hour: float) -> str | None:
+    return next((s for s in SLOTS if SLOT_START_HOUR[s] <= hour < SLOT_END_HOUR[s]), None)
 
 
 def open_slots(day: date, now_ist: datetime | None) -> tuple[str, ...]:

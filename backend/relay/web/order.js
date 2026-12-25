@@ -2,8 +2,8 @@
    shipment, the delivery and the courier, as the server sends them. */
 "use strict";
 const rupees = (n) => "₹" + n.toLocaleString("en-IN");
-const marks = { moving: "i-truck", missed: "i-missed", confirming: "i-wait", booked: "i-sent", delivered: "i-sent", returning: "i-return" };
-const tones = { moving: "", missed: "stopped", confirming: "person", booked: "done", delivered: "done", returning: "" };
+const marks = { moving: "i-truck", missed: "i-missed", confirming: "i-wait", booked: "i-sent", late: "i-wait", delivered: "i-sent", returning: "i-return" };
+const tones = { moving: "", missed: "stopped", confirming: "person", booked: "done", late: "person", delivered: "done", returning: "" };
 const when = (d) => (d.date ? longDay(d.date) + (d.slot ? words.comma + words.slots[d.slot] : "") : "");
 const stateName = (d) => t(d.state === "moving" ? "on_the_way" : "label_" + d.state);
 const stateLabel = (d) => '<span class="label ' + tones[d.state] + '">' + esc(stateName(d)) + "</span>";
@@ -52,6 +52,7 @@ function stepList({ shipment: s, delivery: d, sample }, todo) {
             missed: ["now", t("step_new"), [todo]],
             confirming: ["now", t("step_new"), [when(d), t("step_wait")]],
             booked: ["done", t("step_booked"), [when(d)]],
+            late: ["now", t("step_new"), [when(d), t("label_late")]],
             delivered: ["done", t("step_out"), [when(d)]],
             returning: ["now", t("returning"), []],
           }[d.state],
