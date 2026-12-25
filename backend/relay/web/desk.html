@@ -150,6 +150,10 @@
           <div class="above"><button id="newest" type="button" hidden>{{i-down}}<span>New message</span></button></div>
           <div class="thread-foot" id="foot" hidden>
             <div id="replies" class="tools" role="group" aria-label="Ready replies"></div>
+            <div id="ready" hidden>
+              <p id="readyText" dir="auto"></p>
+              <small id="readyBack" role="status"></small>
+            </div>
             <form id="composer">
               <textarea id="input" rows="1" placeholder="Write to the customer" aria-label="Message" dir="auto" maxlength="4000" enterkeyhint="send" autocomplete="off"></textarea>
               <button class="button primary" id="send">Send</button>

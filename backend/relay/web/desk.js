@@ -282,6 +282,7 @@ function open_(id, { stay } = {}) {
     end.go();
     draw($("events"), "");
     $("input").value = drafts.get(id) || "";
+    unprepare();
     fit();
     $("case").hidden = $("controls").hidden = $("foot").hidden = true;
     draw($("customer"), "");
@@ -304,6 +305,7 @@ function showCase(d) {
   // A ready reply that was not sent yet follows the customer into another language.
   const ready = before && Object.keys(before.desk.replies).find((k) => before.desk.replies[k] === $("input").value);
   if (ready) $("input").value = d.desk.replies[ready];
+  if (before && before.language !== d.language && prepared) unprepare(); // it was for the old language
   $("title").textContent = d.shipment.awb;
   $("case").hidden = $("controls").hidden = $("foot").hidden = false;
   renderCustomer();
@@ -375,14 +377,11 @@ function renderWhy() {
   $("take").textContent = silent ? "Hand back to Relay" : "Take over";
   $("take").dataset.path = silent ? "release" : "takeover";
   $("view").hidden = d.opted_out;
-  $("replies").hidden = $("composer").hidden = d.opted_out;
-  $("hint").textContent = d.opted_out
-    ? "This customer opted out, so nobody can write to them here."
-    : d.human_takeover
-      ? "Relay is silent while you have this chat."
-      : view === "active"
-        ? "Sending a message takes this chat over from Relay."
-        : "";
+  $("composer").hidden = d.opted_out;
+  $("replies").hidden = d.opted_out || !!prepared;
+  if (d.opted_out || (prepared && !d.translates)) unprepare();
+  $("input").placeholder = d.translates ? "Write in English, the customer reads " + theirs() : "Write to the customer";
+  label();
   draw(
     $("replies"),
     "<small>Ready in " + esc(langs[d.language] || d.language) + ":</small>" +
@@ -390,6 +389,15 @@ function renderWhy() {
         .map(([k, label]) => '<button class="chip" type="button" data-text="' + esc(d.desk.replies[k]) + '">' + label + "</button>")
         .join(""),
   );
+}
+function hintNow() {
+  $("hint").textContent = current.opted_out
+    ? "This customer opted out, so nobody can write to them here."
+    : current.human_takeover
+      ? "Relay is silent while you have this chat."
+      : current.desk.view === "active"
+        ? "Sending a message takes this chat over from Relay."
+        : "";
 }
 /* The same in English, for an operator who does not read the customer's language.
    Relay's own words come with it. What the customer wrote is asked for once, while the case is open. */
@@ -744,11 +752,11 @@ async function checkInTms(button) {
 
 /* ---- Writing to the customer ---- */
 const out = outbox({
-  async deliver({ to, text, ref }) {
+  async deliver({ to, text, english, ref }) {
     // Writing to the customer means taking the chat: Relay stops first.
     const known = to === cid ? current : seen.get(to);
     if (!known?.human_takeover) await request(caseUrl(to, "takeover"), { body: { agent: operator() } });
-    const answer = await request(caseUrl(to, "reply"), { body: { text, ref, agent: operator() } });
+    const answer = await request(caseUrl(to, "reply"), { body: { text, english, ref, agent: operator() } });
     typed.again();
     showCase(answer.case);
   },
@@ -758,11 +766,61 @@ $("composer").onsubmit = (e) => {
   e.preventDefault();
   const text = $("input").value.trim();
   if (!text || !current) return $("input").focus();
+  if (!toTranslate(text)) sendIt(text);
+  else if (prepared?.english !== text) prepare(text);
+  else if (prepared.text) sendIt(prepared.text, prepared.text === text ? undefined : text);
+};
+function sendIt(text, english) {
   $("input").value = "";
   drafts.delete(cid);
+  unprepare();
   fit();
-  out.add(cid, text);
-};
+  out.add(cid, text, { english });
+}
+/* The operator writes English, the customer reads their own language. The first press shows the message
+   and what it says in English, because the operator may not be able to read it. The second sends it. */
+let prepared = null; // what they wrote, and its translation once it is there
+const toTranslate = (text) => current.translates && /[a-z]/i.test(text) && !/[^\u0000-\u02ff\u2000-\u20cf]/.test(text);
+const theirs = () => langs[current.language] || current.language;
+async function prepare(english) {
+  const id = cid, mine = (prepared = { english });
+  const show = (text, back) => {
+    $("replies").hidden = true;
+    $("ready").hidden = false;
+    $("readyText").textContent = text;
+    $("readyText").hidden = !text;
+    $("readyBack").textContent = back;
+  };
+  show("", "Putting it into " + theirs() + "…");
+  try {
+    const { text, back } = await request(caseUrl(id, "translate"), { body: { text: english }, timeout: 30000 });
+    if (prepared !== mine) return;
+    mine.text = text;
+    show(text, back ? "In English this says: " + back : "It could not be read back in English. Send it only if you can read it.");
+  } catch (e) {
+    if (prepared !== mine) return;
+    mine.text = english;
+    show("", e.message);
+  }
+  label();
+  enter($("ready"), { transform: "translateY(6px)" });
+}
+function unprepare() {
+  prepared = null;
+  $("ready").hidden = true;
+  $("replies").hidden = !current || current.opted_out;
+  label();
+}
+function label() {
+  const text = $("input").value.trim();
+  const ready = prepared?.text && (prepared.text === prepared.english ? "Send as it is" : "Send in " + theirs());
+  $("send").textContent = ready || (current && text && toTranslate(text) ? "Translate" : "Send");
+  const promise = /\b(refund|cash ?back|discount|compensation|free (of cost|delivery))/i.test(text);
+  $("hint").classList.toggle("warn", promise);
+  if (promise) $("hint").textContent = "Nobody may promise a refund, a discount or free delivery.";
+  else if (current) hintNow();
+}
+$("input").addEventListener("input", () => (prepared && prepared.english !== $("input").value.trim() ? unprepare() : label()));
 $("stream").onclick = (e) => {
   const again = e.target.closest("[data-again]")?.dataset.again;
   if (again) out.retry(again);
@@ -773,6 +831,7 @@ $("replies").onclick = (e) => {
   const text = e.target.closest("[data-text]")?.dataset.text;
   if (!text) return;
   $("input").value = text;
+  unprepare();
   fit();
   $("input").focus();
 };

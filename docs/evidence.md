@@ -20,6 +20,14 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
 | Bonus: voice call to people who do not reply | **PASS** | Rings in the customer's open app, not over a phone line. Live with real Sarvam speech: bookings in English and Hindi on 25 December, in Tamil and STOP on 24 December. Broken for customers who began with "Hello" until 25 December, 12:00 UTC. See the next table |
 
+## Write English, the customer reads their own language (run on 2026-12-25)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| What is hidden from the model, a lost, doubled or invented placeholder, limits, a model that is down, what the customer's page receives | `pytest tests/integration/test_reply_in_english.py`, against a stand-in | Pass, 40 in the file |
+| Translate, read the line back, change the text, change the case, send, send as it is | Chromium, laptop and phone, local server, stand-in for the model | **25 / 25** and **25 / 25** |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **5,836 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
+
 ## Use my current location fills in the address (run on 2026-12-25)
 
 | Check | Command | Observed |

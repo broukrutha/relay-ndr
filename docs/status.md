@@ -2,6 +2,18 @@
 
 Updated 25 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## Write English, the customer reads their own language, 25 December
+
+An operator who does not speak Telugu could read a Telugu chat since this afternoon, but not answer it.
+
+- **The operator writes English and presses Translate.** They see the sentence in the customer's language and, below it, what it says in English. The second line comes from a separate request that sees only the translation, so a wrong translation shows. Nothing is sent before they press **Send in Telugu**.
+- **Names, numbers and unknown words never reach the model.** They are replaced by numbered places and put back afterwards. If one is missing, doubled or new, there is no translation. The operator can then send the English as it is.
+- **What the customer cannot be promised is pointed out** while the operator types: a refund, a discount, free delivery.
+- **The desk keeps both**: the words the customer read, and the operator's English below them.
+- **A person's phone call is not translated.** Relay does not listen to it. Turning it into text would send a private conversation to a model.
+
+Checked against a local server together with the next section: **5,836** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser with a stand-in for the model: 25 / 25 on a laptop and 25 / 25 on a phone. With the preview open the conversation keeps 196 pixels at 1279 × 676 and 251 on the phone.
+
 ## Use my current location fills in the address, 25 December
 
 The courier could not find the house, and typing a full address on a phone is slow. In the chat, on the order page and on the desk, one press now fills in street, area, landmark, city and PIN code from where the customer stands.
@@ -13,7 +25,7 @@ The courier could not find the house, and typing a full address on a phone is sl
 - **What leaves Relay is only that square**, never the name, phone number or shipment. The map is OpenStreetMap's public service. It allows [one request per second for the whole application](https://operations.osmfoundation.org/policies/nominatim/) and no bulk use, so Relay keeps to 1.1 seconds between requests and remembers answers. For a rollout, `RELAY_MAPS_URL` points to the company's own server. When the map does not answer, the customer types the address and the exact point is still sent.
 - **The desk sees at once that a customer has opened the chat.** Found on the live site: on a customer's first visit in any language but English, the desk showed them as away for up to 27 seconds. It now takes under 2 seconds on the same slow network.
 
-CHECKS
+Checked against a local server: **5,836** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser: filling in, correcting and confirming in the chat, on the order page and on the desk 22 / 22, 12 / 12 and 3 / 3, a customer seen at once 5 / 5, a person's call 29 / 29 and 19 / 19, calls by Relay 63 / 63 with stand-in speech, desk buttons 37 / 37 and 40 / 40 on a phone, the chat page in 14 languages 92 / 92, two chats 28 / 28, late orders 36 / 36, finished cases 15 / 15, alerts 15 / 15, no answer 6 / 6, nothing wider than the screen, no contrast or naming faults.
 
 **Not shown by these checks:** a phone in a real street. The positions were given to the browser. Indoors a phone can be tens of metres off, which is why the customer sees and confirms the address.
 
