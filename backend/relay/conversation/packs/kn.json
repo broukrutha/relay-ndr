@@ -192,6 +192,20 @@
       "ಮನೇಲಿ ಇದ್ದೆ*"
     ],
     "not_received": ["ಇನ್ನೂ ಬಂದಿಲ್ಲ*", "ಇನ್ನೂ ಸಿಕ್ಕಿಲ್ಲ*", "ನನಗೆ ಸಿಕ್ಕಿಲ್ಲ*", "ಇನ್ನು ಬಂದಿಲ್ಲ*"],
+    "say_again": [
+      "ಮತ್ತೆ ಹೇಳ*", "ಮತ್ತೊಮ್ಮೆ ಹೇಳ*", "ಇನ್ನೊಮ್ಮೆ ಹೇಳ*", "ಇನ್ನೊಂದು ಸಲ ಹೇಳ*", "ಮತ್ತೊಂದು ಸಲ ಹೇಳ*", "ರಿಪೀಟ್*", "ಕೇಳಿಸ್ತಿಲ್ಲ*", "ಕೇಳಿಸುತ್ತಿಲ್ಲ*",
+      "ಕೇಳಿಸ್ತಾ ಇಲ್ಲ*", "ಕೇಳಿಸ್ಲಿಲ್ಲ*", "ಕೇಳಿಸಲಿಲ್ಲ*", "ಕೇಳ್ತಿಲ್ಲ*", "ಏನು ಹೇಳಿದ್ರಿ*", "ಏನು ಹೇಳಿದಿರಿ*", "ಏನ್ ಹೇಳಿದ್ರಿ*", "ಏನಂದ್ರಿ*", "ಜೋರಾಗಿ ಮಾತಾಡ*",
+      "ಜೋರಾಗಿ ಹೇಳ*", "ನಿಧಾನವಾಗಿ ಹೇಳ*"
+    ],
+    "go_on": [
+      "ಹೇಳಿ", "ಹೇಳು", "ಹೇಳ್ರಿ", "ಹೇಳಿರಿ", "ಮಾತಾಡಿ", "ಮಾತನಾಡಿ", "ಕೇಳ್ತಿದ್ದೀನಿ*", "ಕೇಳ್ತಾ ಇದ್ದೀನಿ*", "ಮಾತಾಡ್ತಿದ್ದೀನಿ*", "ನಾನೇ"
+    ],
+    "hold_on": [
+      "ಒಂದು ನಿಮಿಷ*", "ಒಂದ್ ನಿಮಿಷ*", "ಎರಡು ನಿಮಿಷ*", "ಒಂದು ಸೆಕೆಂಡ್*", "ಒಂದು ಕ್ಷಣ*", "ಇರಿ", "ಸ್ವಲ್ಪ ಇರಿ*", "ತಡೀರಿ*", "ತಾಳಿ", "ಸ್ವಲ್ಪ ತಾಳಿ*"
+    ],
+    "goodbye": [
+      "ಬೈ", "ಬೈ ಬೈ", "ಆಮೇಲೆ ಮಾತಾಡ*", "ಆಮೇಲೆ ಮಾತನಾಡ*", "ನಂತರ ಮಾತನಾಡ*", "ನಂತರ ಮಾತಾಡ*", "ಆಮೇಲೆ ಕಾಲ್*", "ನಂತರ ಕಾಲ್*", "ಆಮೇಲೆ ಫೋನ್*", "ಈಗ ಮಾತಾಡೋಕೆ ಆಗ*"
+    ],
     "confused": ["ಅರ್ಥ ಆಗ*", "ಅರ್ಥವಾಗ*", "ಗೊತ್ತಾಗ*", "ಏನು ಮಾಡಬೇಕು*", "ಏನ್ ಮಾಡ್ಬೇಕು*"],
     "resend": [
       "ಮತ್ತೆ ಕಳ*", "ಮತ್ತೆ ಬನ್ನಿ*", "ಇನ್ನೊಮ್ಮೆ ಕಳ*", "ಮತ್ತೊಮ್ಮೆ ಕಳ*", "ಮತ್ತೆ ತನ್ನಿ*", "ಮತ್ತೆ ಡೆಲಿವರಿ*",
@@ -660,6 +674,19 @@
       "manelle idde*", "maneli idde*"
     ],
     "not_received": ["innu bandilla", "inna bandilla", "innu sikkilla", "nanage sikkilla", "innoo bandilla"],
+    "say_again": [
+      "matte hel*", "mattomme hel*", "innomme hel*", "innondu sala hel*", "kelistilla*", "kelsta illa*", "kelsthilla*", "kelisuttilla*",
+      "enu helidri*", "en helidri*", "enandri*", "joragi matad*", "joragi hel*"
+    ],
+    "go_on": [
+      "heli", "helu", "helri", "matadi", "matnadi", "keltidini*", "keltiddini*"
+    ],
+    "hold_on": [
+      "ondu nimisha*", "ond nimisha*", "ondu second*", "ondu minute*", "eradu nimisha*", "iri", "swalpa iri*", "thadiri*", "taali", "swalpa taali*"
+    ],
+    "goodbye": [
+      "amele matad*", "aamele matad*", "amele call*", "aamele call*", "amele phone*", "aamele phone*", "nantara matad*"
+    ],
     "confused": ["artha aag*", "arta aag*", "arthavag*", "gottag*", "enu madabeku*", "enu madbeku*", "en madbeku*"],
     "resend": [
       "matte kal*", "matte banni", "innomme kal*", "mattomme kal*", "matte deliver*", "matte tanni", "amele banni",

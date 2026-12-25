@@ -36,7 +36,8 @@ def intent(parsed: Parsed) -> str | None:
         return "redirect"
     curious = {i for start, _ in m.spans("ask_about") for i in m.clause(start)}  # "am I talking to a person?"
     noted = {i for start, _ in m.spans("note") for i in m.clause(start)}  # "tell him to call me from the gate"
-    if m.at("handoff") - curious - noted - m.at("nobody_came") and not m.has("call_ahead") and not m.has("dont_call"):
+    parting = {i for span in m.spans("handoff") if not m.at("goodbye").isdisjoint(range(*span)) for i in range(*span)}  # "call me later"
+    if m.at("handoff") - curious - noted - parting - m.at("nobody_came") and not m.has("call_ahead") and not m.has("dont_call"):
         return "handoff"
     if m.has("keep_order"):
         return "recognised"  # "don't cancel": the parcel is wanted
@@ -47,7 +48,7 @@ def intent(parsed: Parsed) -> str | None:
     not_today = _not_that_day(m)
     if m.at("rto") - m.unchanged - m.at("not_received") - _asked_why(m) - not_today or parsed.refuses:
         return "rto"
-    weak = m.at("rto_weak") - m.used - m.unchanged - _asked_why(m) - not_today
+    weak = m.at("rto_weak") - m.at("say_again") - m.used - m.unchanged - _asked_why(m) - not_today
     if any(mention.label == "now" for mention in m.mentions):
         weak = weak - m.at("leave_it")  # "leave it for now" is no return
     if weak and not dated and not m.has("come_back") and not m.has("booking"):

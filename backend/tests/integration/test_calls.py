@@ -792,6 +792,69 @@ def test_hello_is_answered_in_a_call(chat, language):
     assert phone.said and question in " ".join(phone.said), phone.said  # and the open question again
 
 
+PICKED_UP = {  # "yes, tell me", "say that again", "one minute", "I will talk later"
+    "en": ("yes, tell me", "sorry, I can't hear you", "one minute", "I'm driving, call me later"),
+    "hinglish": ("haan boliye", "awaaz nahi aa rahi, phir se boliye", "ek minute ruko", "baad mein baat karte hain"),
+    "hi": ("हाँ बोलिए", "फिर से बोलिए", "एक मिनट रुकिए", "बाद में बात करते हैं"),
+    "ta": ("சொல்லுங்க", "மறுபடியும் சொல்லுங்க", "ஒரு நிமிஷம்", "அப்புறம் பேசலாம்"),
+    "te": ("చెప్పండి", "వినపడటం లేదు, మళ్ళీ చెప్పండి", "ఒక్క నిమిషం", "తర్వాత మాట్లాడతాను"),
+    "kn": ("ಹೇಳಿ", "ಕೇಳಿಸ್ತಿಲ್ಲ, ಮತ್ತೆ ಹೇಳಿ", "ಒಂದು ನಿಮಿಷ", "ಆಮೇಲೆ ಮಾತಾಡ್ತೀನಿ"),
+    "ml": ("പറയൂ", "കേൾക്കുന്നില്ല, വീണ്ടും പറയൂ", "ഒരു മിനിറ്റ്", "പിന്നെ സംസാരിക്കാം"),
+    "mr": ("हो बोला", "ऐकू येत नाही, पुन्हा सांगा", "एक मिनिट थांबा", "नंतर बोलू"),
+    "gu": ("હા બોલો", "સંભળાતું નથી, ફરી બોલો", "એક મિનિટ", "પછી વાત કરીએ"),
+    "bn": ("হ্যাঁ বলুন", "শুনতে পাচ্ছি না, আবার বলুন", "এক মিনিট", "পরে কথা বলব"),
+    "pa": ("ਹਾਂ ਦੱਸੋ", "ਆਵਾਜ਼ ਨਹੀਂ ਆ ਰਹੀ, ਫਿਰ ਦੱਸੋ", "ਇੱਕ ਮਿੰਟ", "ਬਾਅਦ ਵਿੱਚ ਗੱਲ ਕਰਦੇ ਹਾਂ"),
+    "or": ("ହଁ କୁହନ୍ତୁ", "ଶୁଣାଯାଉ ନାହିଁ, ପୁଣି କୁହନ୍ତୁ", "ଗୋଟିଏ ମିନିଟ", "ପରେ କଥା ହେବା"),
+    "as": ("হয় কওক", "শুনা নাই, আকৌ কওক", "এক মিনিট", "পিছত কথা পাতিম"),
+    "ur": ("جی بولیں", "آواز نہیں آ رہی، پھر سے کہیں", "ایک منٹ", "بعد میں بات کرتے ہیں"),
+}
+
+
+@pytest.mark.parametrize("language", supported())
+def test_what_people_say_when_they_pick_up(chat, sf, fake, tenant_key, language):
+    go_on, again, moment, later = PICKED_UP[language]
+    phone = chat(language=language)
+    phone.dial()
+    for asks in (go_on, again):  # nothing is counted against them: a bad line is not their fault
+        for _ in range(2):
+            assert phone.say(asks) == "listen"
+            assert templates_sent(sf, phone.cid)[-1] in ("ask_both", "when"), asks  # the open question, not in the same words twice
+    assert phone.say(moment) == "listen"
+    assert phone.said[0].startswith(spoken.reply([("no_problem", {})], language, datetime(2027, 1, 8, tzinfo=IST))), phone.said
+    assert phone.say(later) == "end"
+    assert " ".join(phone.said) == spoken.line("later", language)
+    assert conv(sf, phone.cid).state in ("opened", "collecting") and fake.bookings(tenant_key) == []
+
+
+@pytest.mark.parametrize("words", ["yes, tell me", "haan boliye", "can you repeat that", "sorry?"])
+def test_asking_to_hear_a_proposal_again_books_nothing(chat, sf, fake, tenant_key, words):
+    phone = chat()
+    phone.dial()
+    phone.say("tomorrow evening")
+    assert phone.say(words) == "listen"
+    assert templates_sent(sf, phone.cid)[-1] == "reconfirm" and fake.bookings(tenant_key) == []
+    phone.say("yes")
+    assert len(fake.bookings(tenant_key)) == 1
+    phone.say("say that again")
+    assert templates_sent(sf, phone.cid)[-1] == "already_booked" and len(fake.bookings(tenant_key)) == 1
+    assert phone.say("ok bye") == "end"
+
+
+@pytest.mark.parametrize(
+    ("words", "not_ended_by"),
+    [
+        ("leave the phone with security, bye", "a delivery note"),
+        ("tomorrow evening, bye", "a day"),
+        ("tell me the price", "a question"),
+        ("bring it one minute from the temple", "a place"),
+    ],
+)
+def test_a_goodbye_beside_something_else_ends_no_call(chat, words, not_ended_by):
+    phone = chat()
+    phone.dial()
+    assert phone.say(words) == "listen", not_ended_by
+
+
 def _fields(text: str) -> list[str]:
     import re
 
@@ -845,7 +908,7 @@ ASKS_FOR_A_CALL = [
     ("pa", "ਮੈਨੂੰ ਕਾਲ ਕਰੋ"), ("or", "ମୋତେ କଲ କରନ୍ତୁ"), ("as", "মোক কল কৰক"), ("ur", "مجھے کال کریں"),
 ]
 ANOTHER_WISH = [
-    "don't call me", "call before coming", "ask the delivery boy to call me", "nobody called me", "i am on a call", "call me tomorrow",
+    "don't call me", "call me later", "baad mein call karna", "call before coming", "ask the delivery boy to call me", "nobody called me", "i am on a call", "call me tomorrow",
     "call me at 6 pm", "i want to talk to a person", "ask your manager to call me", "customer care number", "delivery boy number to call",
 ]
 

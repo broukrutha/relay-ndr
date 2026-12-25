@@ -524,6 +524,50 @@ CORE: dict = {
       "क्या मतलब*", "मतलब क्या*", "புரியல*", "புரியவில்லை*", "புரியலை*", "என்ன சொல்*", "puriyal*", "puriyavillai",
       "enna sol*"
     ],
+    # Said on the phone more than typed: say it again; go on, I am listening; one minute; goodbye.
+    "say_again": [
+      "say that again", "say it again", "say again", "tell me again", "ask again", "ask me again", "repeat that", "repeat it", "repeat please",
+      "please repeat", "can you repeat", "could you repeat", "can you please repeat", "repeat the question", "repeat again", "repeat once",
+      "can't hear", "cannot hear", "can not hear", "couldn't hear", "could not hear", "didn't hear you", "did not hear you", "didn't hear that",
+      "did not hear that", "not audible", "voice ~ breaking", "voice is not clear", "voice not clear", "speak louder", "speak loudly", "speak up",
+      "speak slowly", "speak clearly", "what did you say", "what you said", "what are you saying", "what was the question", "what was your question",
+      "what is the question", "what is your question", "what's the question", "beg your pardon", "phir se bol*", "fir se bol*", "phirse bol*",
+      "firse bol*", "phir se bata*", "fir se bata*", "dobara bol*", "dubara bol*", "dobara bata*", "dubara bata*", "ek baar aur bol*", "wapas bol*",
+      "repeat kar*", "repeat kijiye", "awaaz nahi*", "awaz nahi*", "aawaz nahi*", "aawaaz nahi*", "awaaz kat*", "awaz kat*", "awaaz clear nahi*",
+      "awaz clear nahi*", "sunai nahi*", "sunayi nahi*", "kya bola", "kya bole", "kya kaha", "kya bol rahe*", "kya bol rahi*", "kya keh rahe*",
+      "zor se bol*", "jor se bol*", "dheere bol*", "dhire bol*", "फिर से बोल*", "फिर से बता*", "दोबारा बोल*", "दुबारा बोल*", "दोबारा बता*",
+      "दुबारा बता*", "एक बार और बोल*", "वापस बोल*", "रिपीट*", "आवाज़ नहीं*", "आवाज नहीं*", "आवाज़ कट*", "आवाज कट*", "आवाज़ साफ़ नहीं*",
+      "आवाज साफ नहीं*", "सुनाई नहीं*", "क्या बोला", "क्या बोले", "क्या कहा", "क्या बोल रहे*", "क्या बोल रही*", "क्या कह रहे*", "ज़ोर से बोल*",
+      "जोर से बोल*", "धीरे बोल*", "மறுபடி* சொல்*", "திரும்ப* சொல்*", "மீண்டும் சொல்*", "இன்னொரு தடவை சொல்*", "இன்னொரு முறை சொல்*", "ரிபீட்*",
+      "என்ன சொன்னீங்க*", "என்ன சொன்னீர்கள்*", "சத்தமா பேசு*", "சத்தமாக பேசு*", "மெதுவா பேசு*", "marubadi* sol*", "marupadi* sol*", "thirumba sol*",
+      "thirumbi sol*", "innoru thadava sol*", "enna sonninga*", "enna sonneenga*", "sathama pesu*"
+    ],
+    "go_on": [
+      "tell me", "speaking", "speak", "go on", "continue", "say", "i am listening", "i'm listening", "listening", "i", "am", "here", "repeat",
+      "pardon", "sorry", "come again", "excuse me", "boliye*", "bolie", "bolo", "bol", "batao", "bataiye*", "bataye", "batayiye", "kahiye",
+      "sun raha*", "sun rahi*", "sunao", "bol raha*", "bol rahi*", "main", "hoon", "hu", "बोलिए*", "बोलिये*", "बोलो", "बोल", "बताइए*", "बताइये*",
+      "बताओ", "कहिए", "कहिये", "सुन रहा*", "सुन रही*", "बोल रहा*", "बोल रही*", "मैं", "हूँ", "हूं", "சொல்லுங்க*", "சொல்லு", "சொல்லுங்கள்*",
+      "பேசுங்க*", "பேசறேன்", "பேசுறேன்", "sollunga*", "solunga", "sollu", "pesunga*", "pesuren", "pesaren"
+    ],
+    "hold_on": [
+      "one minute", "one min", "1 minute", "1 min", "one second", "one sec", "one moment", "just a minute", "just a min", "just a second",
+      "just a sec", "just a moment", "wait a minute", "wait a second", "wait a moment", "hold on", "hang on", "please wait", "wait please",
+      "wait wait", "wait", "ek minute*", "ek min", "ek mint", "ek second", "ek sec", "do minute*", "2 minute*", "ruko", "rukiye*", "ruk jao",
+      "ruk jaiye", "zara ruk*", "thoda ruk*", "hold karo", "hold kijiye", "एक मिनट*", "एक सेकंड*", "एक सेकेंड*", "दो मिनट*", "रुको", "रुकिए*",
+      "रुकिये*", "रुक जाओ", "ज़रा रुक*", "जरा रुक*", "होल्ड*", "ஒரு நிமிஷ*", "ஒரு நிமிட*", "ரெண்டு நிமிஷ*", "ஒரு செகண்ட்*", "இருங்க*",
+      "கொஞ்சம் இருங்க*", "வெயிட் பண்ணு*", "oru nimisham*", "oru nimidam*", "oru second", "rendu nimisham*", "irunga*", "konjam irunga*",
+      "wait pannu*"
+    ],
+    "goodbye": [
+      "bye", "bye bye", "goodbye", "good bye", "tata", "call later", "call me later", "call back later", "call me back later",
+      "call after some time", "talk later", "talk to you later", "speak later", "can't talk", "cannot talk", "can't speak now", "hang up",
+      "cut the call", "disconnect the call", "baad mein baat*", "baad me baat*", "baad mein call*", "baad me call*", "baad mein phone*",
+      "baad me phone*", "phone rakhta*", "phone rakhti*", "rakhta hoon", "rakhta hu", "rakhti hoon", "rakhti hu", "abhi baat nahi*", "alvida",
+      "khuda hafiz", "allah hafiz", "बाय", "बाय बाय", "अलविदा", "बाद में बात*", "बाद में कॉल*", "बाद में फोन*", "बाद में फ़ोन*", "फोन रखता*",
+      "फोन रखती*", "रखता हूँ", "रखता हूं", "रखती हूँ", "रखती हूं", "अभी बात नहीं*", "பை", "பை பை", "அப்புறம் பேச*", "பிறகு பேச*", "அப்புறம் கால்*",
+      "அப்புறம் கூப்பிடு*", "வைக்கிறேன்", "வெக்கிறேன்", "இப்ப பேச முடியாது*", "appuram pesu*", "apram pesu*", "appuram call*", "vekkiren",
+      "vaikkiren", "ippo pesa mudiya*"
+    ],
     "gets_home": [
       "home by", "back by", "reach*", "return by", "returning by", "free by", "available by", "there by",
       "come home", "coming home", "get home", "be back", "be home", "ghar pahunch*", "ghar pohoch*", "ghar pohch*",
@@ -565,7 +609,7 @@ CORE: dict = {
       "எப்படி இருக்*", "eppadi irukk*", "epdi iruk*",
     ],
     "ask_about": [
-      "who are you", "who is this", "who this", "who ~ speaking", "who ~ texting", "who ~ messaging",
+      "யார் பேச*", "yaar pesu*", "yaru pesu*", "yaaru pesu*", "who are you", "who is this", "who this", "who ~ speaking", "who ~ texting", "who ~ messaging",
       "you ~ bot", "you ~ robot", "what is this message", "what is this msg", "what's this message", "which message is this", "why this message", "ye kya message*",
       "yeh kya message*", "ye kya msg*", "yeh kya msg*", "यह क्या मैसेज*", "ये क्या मैसेज*", "இது என்ன மெசேஜ்*", "idhu enna message*", "ithu enna message*",
       "are you ~ bot", "are you ~ robot", "are you ~ human", "are you ~ person", "are you ~ machine",

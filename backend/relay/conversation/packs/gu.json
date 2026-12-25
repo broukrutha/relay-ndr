@@ -188,6 +188,19 @@
     "not_received": [
       "હજુ આવ્યું નથી*", "હજી આવ્યું નથી*", "હજુ આવ્યો નથી*", "હજુ મળ્યું નથી*", "મને મળ્યું નથી*", "હજુ સુધી નથી*"
     ],
+    "say_again": [
+      "ફરી બોલ*", "ફરીથી બોલ*", "ફરી કહો*", "ફરીથી કહો*", "પાછું બોલ*", "ફરી એકવાર બોલ*", "રિપીટ*", "સંભળાતું નથી*", "સંભળાયું નહી*", "અવાજ નથી*",
+      "અવાજ કપાય*", "શું કહ્યું*", "શું બોલ્યા*", "જોરથી બોલ*", "ધીમે બોલ*"
+    ],
+    "go_on": [
+      "બોલો", "બોલ", "કહો", "બોલું છું", "સાંભળું છું", "હું"
+    ],
+    "hold_on": [
+      "એક મિનિટ*", "એક મિનીટ*", "બે મિનિટ*", "બે મિનીટ*", "એક સેકન્ડ*", "ઊભા રહો*", "ઉભા રહો*", "થોભો", "જરા થોભ*"
+    ],
+    "goodbye": [
+      "બાય", "બાય બાય", "પછી વાત*", "પછી કોલ*", "પછી કૉલ*", "પછી ફોન*", "ફોન મૂકું*", "ફોન મુકું*", "અત્યારે વાત નહી*"
+    ],
     "confused": ["સમજાયું ન*", "સમજ ન*", "ન સમજ*", "શું કહેવા*", "શું કરું*", "શું કરવું*", "શું કરવાનું*"],
     "resend": [
       "ફરી મોકલ*", "ફરીથી મોકલ*", "ફરી આવ*", "ફરીથી આવ*", "ફરી લાવ*", "ફરીથી ડિલિવર*", "પછી આવજો*", "પછી આવો*",
@@ -661,6 +674,19 @@
     "not_received": [
       "haju aavyu nathi", "haji aavyu nathi", "haju avyu nathi", "haju malyu nathi", "mane malyu nathi",
       "haju nathi*"
+    ],
+    "say_again": [
+      "fari bol*", "farithi bol*", "pachu bol*", "sambhalatu nathi*", "sambhdatu nathi*", "awaj nathi*", "awaaz nathi*", "shu kahyu*", "su kahyu*",
+      "jorthi bol*"
+    ],
+    "go_on": [
+      "kaho", "bolu chu", "bolu chhu"
+    ],
+    "hold_on": [
+      "be minute*", "ek minit*", "ubha raho*", "thobho"
+    ],
+    "goodbye": [
+      "pachi vaat*", "pachi vat*", "pachhi vaat*", "pachi call*", "pachi phone*", "phone muku*"
     ],
     "confused": ["samjayu na*", "samaj na*", "na samj*", "shu karu*", "su karu*", "shu karvu*", "su karvu*"],
     "resend": [

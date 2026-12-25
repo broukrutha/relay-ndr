@@ -173,6 +173,19 @@
     "work": ["অফিচ*", "কাম*", "ডিউটি*"],
     "nobody_came": ["ফোন কৰা নাই*", "কল কৰা নাই*", "ফোন নকৰিলে*", "কোনো অহা নাই*", "কোনো নাহিল*", "কোনেও অহা নাই*", "ঘৰতে আছিলোঁ*", "ঘৰত আছিলোঁ*", "ঘৰতেই আছিলোঁ*"],
     "not_received": ["এতিয়াও অহা নাই*", "এতিয়াও পোৱা নাই*", "পোৱা নাই*"],
+    "say_again": [
+      "আকৌ কওক*", "আকৌ কোৱা*", "আকৌ এবাৰ কওক*", "আকৌ এবাৰ কোৱা*", "এবাৰ কওক*", "ৰিপিট*", "শুনা পোৱা নাই*", "শুনিব পৰা নাই*", "শুনা নাই*", "কি ক'লে*",
+      "কি কলে*", "ডাঙৰকৈ কওক*", "লাহে লাহে কওক*"
+    ],
+    "go_on": [
+      "কওক", "কোৱা", "কৈ আছোঁ", "শুনি আছোঁ", "মই"
+    ],
+    "hold_on": [
+      "এক মিনিট*", "এমিনিট*", "দুই মিনিট*", "এক ছেকেণ্ড*", "ৰওক", "অলপ ৰওক*", "অলপ ৰ'ব*", "অলপ অপেক্ষা*"
+    ],
+    "goodbye": [
+      "বাই", "বাই বাই", "পিছত কথা*", "পাছত কথা*", "পিছত কল*", "পিছত ফোন*", "ফোন ৰাখিছোঁ*", "ৰাখিছোঁ"
+    ],
     "confused": ["বুজি নাপ*", "বুজা নাই*", "বুজি পোৱা নাই*", "কি কৰিম*", "কি কৰিব লাগিব*"],
     "resend": [
       "আকৌ পঠা*", "আকৌ আহ*", "আকৌ আন*", "পুনৰ পঠা*", "আকৌ ডেলিভাৰী*", "পিছত আহক*", "পিছত আহিব*", "পাছত আহিব*",
@@ -532,6 +545,18 @@
     "not_wanted": ["mok nalage", "mok nelage", "nalage mok", "darkar nai", "dorkar nai"],
     "nobody_came": ["phone kora nai*", "call kora nai*", "kunu oha nai", "kunu nahil", "kono oha nai", "ghorote asilu", "ghorot asilu"],
     "not_received": ["etiyau oha nai", "etiyao oha nai", "etiyau powa nai", "powa nai"],
+    "say_again": [
+      "akou kouk*", "akou kowk*", "suna nai", "ki kole*"
+    ],
+    "go_on": [
+      "kouk", "kowk", "kowa"
+    ],
+    "hold_on": [
+      "ek minit*", "olop rowk*", "rowk"
+    ],
+    "goodbye": [
+      "pisot kotha*", "pisot call*", "rakhisu"
+    ],
     "confused": ["buji nap*", "buja nai", "buji powa nai", "ki korim*"],
     "resend": ["akou potha*", "akou patha*", "akou aah*", "punor potha*", "pisot aahok", "pisot ahibo", "pasot ahibo"],
     "greeting": ["nomoskar*", "namaskar*", "kene ase", "kene asa"],

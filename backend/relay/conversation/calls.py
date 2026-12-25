@@ -299,9 +299,9 @@ class Calls:
                 return self._silence(session, conv, call)
             call.turns += 1
             call.silent = 0
-            if call.closing and self._nothing_more(conv, text):
+            if (call.closing and self._nothing_more(conv, text)) or self._says_goodbye(conv, text):
                 self._close(session, conv, call, "ended", "finished")
-                return Said([spoken.line("bye", conv.language)], "end")
+                return Said([spoken.line("later" if conv.state in ASKING else "bye", conv.language)], "end")
         self.engine.handle_customer_message(
             conversation_id, text, channel="chat" if typed else "voice", ref=ref, wait_s=self.engine.settings.chat_write_deadline_s
         )
@@ -368,6 +368,14 @@ class Calls:
             return False
         words = said.message.words
         return len(words) <= 6 and (said.no or said.yes or said.message.has("thanks")) and "?" not in text
+
+    def _says_goodbye(self, conv: Conversation, text: str) -> bool:
+        """"Bye", "I'm driving, call me later". The question stays open in the chat."""
+        said = parse(text, ist_now(self.clock), conv.language)
+        if said.message is None or not said.message.has("goodbye"):
+            return False
+        wish = said.stop or said.has_fields or said.changes or said.refuses or said.other_time or intents.intent(said)
+        return not wish and questions.topic(said) in (None, "goodbye", "thanks", "missed_it", "greeting", "other")
 
     def makes_sense(self, text: str, language: str) -> bool:
         """Whether Relay's rules find a meaning in what was heard."""

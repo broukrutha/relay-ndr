@@ -202,6 +202,22 @@
       "ఎవరూ రాలేదు*", "ఎవరు రాలేదు*", "ఎవ్వరూ రాలేదు*", "రోజంతా ఇంట్లో* ఉన్నా*", "రోజు మొత్తం ఇంట్లో* ఉన్నా*"
     ],
     "not_received": ["ఇంకా రాలేదు*", "ఇంకా అందలేదు*", "నాకు అందలేదు*", "ఇప్పటి వరకు రాలేదు*"],
+    "say_again": [
+      "మళ్ళీ చెప్ప*", "మళ్లీ చెప్ప*", "ఇంకోసారి చెప్ప*", "ఇంకొకసారి చెప్ప*", "మరోసారి చెప్ప*", "మరొకసారి చెప్ప*", "తిరిగి చెప్ప*", "రిపీట్*",
+      "వినపడ* లేదు", "వినిపించ* లేదు", "వినబడ* లేదు", "వినపడట్లేదు*", "వినిపించట్లేదు*", "వినబడట్లేదు*", "ఏమన్నారు*", "ఏం అన్నారు*", "ఏమి అన్నారు*",
+      "గట్టిగా మాట్లాడ*", "నెమ్మదిగా చెప్ప*", "నెమ్మదిగా మాట్లాడ*"
+    ],
+    "go_on": [
+      "చెప్పండి*", "చెప్పు", "మాట్లాడండి", "మాట్లాడు", "వింటున్నా*", "మాట్లాడుతున్నా*", "నేనే"
+    ],
+    "hold_on": [
+      "ఒక్క నిమిష*", "ఒక నిమిష*", "ఒక్క నిముష*", "ఒక నిముష*", "రెండు నిమిష*", "ఒక్క సెక*", "ఒక సెక*", "ఒక్క క్షణ*", "ఆగండి*", "ఆగు", "కొంచెం ఆగ*",
+      "ఉండండి"
+    ],
+    "goodbye": [
+      "బై", "బై బై", "తర్వాత మాట్లాడ*", "తరువాత మాట్లాడ*", "తర్వాత కాల్*", "తరువాత కాల్*", "తర్వాత ఫోన్*", "తరువాత ఫోన్*", "పెట్టేస్తున్నా*",
+      "ఇప్పుడు మాట్లాడలే*"
+    ],
     "confused": [
       "అర్థం కాలేదు*", "అర్థం కావ*", "అర్ధం కాలేదు*", "ఏం చెప్తున్నారు*", "ఏమి చేయాలి*", "ఏం చేయాలి*",
       "ఏం చెయ్యాలి*"
@@ -721,6 +737,21 @@
       "call kuda cheyaledu*"
     ],
     "not_received": ["inka raledu", "inka raaledu", "inka andaledu", "naaku andaledu", "ippati varaku raledu"],
+    "say_again": [
+      "malli chepp*", "mali chepp*", "inkosari chepp*", "inkokasari chepp*", "marosari chepp*", "vinapada* ledu", "vinipinch* ledu", "vinabad* ledu",
+      "vinapadatledu*", "vinipinchatledu*", "vinabadatledu*", "emannaru*", "em annaru*", "gattiga matlad*", "nemmadiga chepp*"
+    ],
+    "go_on": [
+      "cheppandi*", "chepandi", "cheppu", "chepu", "matladandi", "matladu", "vintunna*", "matladutunna*", "nene"
+    ],
+    "hold_on": [
+      "okka nimisham*", "oka nimisham*", "okka nimusham*", "oka nimusham*", "okka minute*", "oka minute*", "rendu nimisha*", "okka second*",
+      "oka second*", "agandi*", "aagandi*", "agu", "aagu", "koncham aag*", "koncham ag*", "undandi"
+    ],
+    "goodbye": [
+      "tarvata matlad*", "taruvata matlad*", "tharvatha matlad*", "tarvata call*", "tharvatha call*", "tarvata phone*", "tharvatha phone*",
+      "pettestunna*", "ippudu matladale*"
+    ],
     "confused": [
       "artham kaledu", "ardham kaledu", "artham kavatledu", "artham kale", "ardam kaledu", "em cheptunna*",
       "emi cheyali*", "em cheyali*", "emi cheyyali*", "em cheyyali*"

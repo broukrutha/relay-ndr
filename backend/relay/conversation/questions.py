@@ -37,7 +37,7 @@ WHY = {
     "CUSTOMER_REFUSED": "why_refused",
 }
 # Topics that need no second thought when they come up again.
-SMALL_TALK = ("greeting", "thanks")
+SMALL_TALK = ("greeting", "thanks", "goodbye")
 # What people tell about themselves, and the kind sentence that answers it.
 FEELINGS = {"loss": "kind_loss", "unwell": "kind_unwell", "special": "kind_special"}
 # Not questions, so nothing to answer twice: "my phone was on silent", "third time this happens".
@@ -49,7 +49,7 @@ WITH_A_DAY = ("courier", "amount", "paid", "what", "note")
 
 
 def topic(parsed: Parsed) -> str | None:
-    """greeting, thanks, confused, courier, days, a remark, one of _TOPICS, "note" for the delivery person,
+    """greeting, thanks, goodbye, again (to be repeated), confused, courier, days, a remark, one of _TOPICS, "note" for the delivery person,
     "other" for a question Relay has no answer to, or None when nothing is asked."""
     m = parsed.message
     spoken = [i for i, word in enumerate(m.words) if word != ","]
@@ -67,6 +67,9 @@ def topic(parsed: Parsed) -> str | None:
     remark = next((name for name in REMARKS if name == told or (name not in FEELINGS and m.has(name))), None) or ("missed_it" if m.has("leaves_home") and not m.has("ask_where") else None)
     if remark and not (asked and remark != "unhappy"):
         return remark
+    on_the_line = _on_the_line(m, spoken)
+    if on_the_line:
+        return on_the_line
     if m.has("at_fault"):
         return "why"  # "what is wrong with my address"
     if spoken and all(m.is_(i, "who", "greeting", "vocatives") for i in spoken) and m.has("who"):
@@ -90,6 +93,24 @@ def topic(parsed: Parsed) -> str | None:
         if len(rest) <= (0 if asked else 2):
             return "greeting"
     return "other" if asked or m.has("pay_at_door") else None
+
+
+def _on_the_line(m: Message, spoken: list[int]) -> str | None:
+    """What people say into a phone: "can you repeat that", "yes, tell me", "one minute", "bye".
+    "Tell me" and "bye" count only when nothing else is said: "tell me the price" is a question."""
+
+    def only(*names: str) -> bool:
+        return all(m.is_(i, *names, "greeting", "vocatives", "filler", "yes", "thanks") for i in spoken)
+
+    if m.has("say_again") or (m.has("go_on") and only("go_on")):
+        return "again"
+    if m.has("hold_on"):
+        start, end = m.spans("hold_on")[0]
+        opens = end - start > 1 and all(m.is_(i, "greeting", "vocatives", "filler", "yes") for i in spoken if i < start)
+        if opens or only("hold_on", "go_on"):
+            return "missed_it"  # "one minute, let me see": no problem
+    later = any(end - start > 1 for start, end in m.spans("goodbye"))  # "I will talk to you later"
+    return "goodbye" if later or (m.has("goodbye") and only("goodbye")) else None
 
 
 def _back_then(m: Message) -> set[int]:
@@ -200,6 +221,8 @@ def answer(name: str, ndr: Ndr, courier: dict[str, Any] | None) -> tuple[str, di
         return "noted", {}
     if name in FEELINGS:
         return FEELINGS[name], {}
+    if name == "goodbye":
+        return "no_problem", {}
     if name in REMARKS:
         return ("no_problem" if name == "missed_it" else "sorry"), {}
     if name == "about":
