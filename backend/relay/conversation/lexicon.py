@@ -831,18 +831,24 @@ CORE: dict = {
         "received my order", "already received", "received already", "already delivered", "delivered already", "already got", "have received", "has arrived",
         "has come", "have the parcel", "have my parcel", "have my order", "parcel is with me", "order is with me", "is delivered", "they delivered it",
         "have it already", "already have it", "le liya", "le li", "ले लिया", "ले ली", "it came", "parcel came", "it arrived", "parcel arrived", "it was delivered", "got delivered",
+        "collected it", "collected the parcel", "collected my parcel", "collected the order", "collected the box", "picked it up", "picked up the parcel",
+        "picked up my parcel", "picked up my order", "received the box", "got the box", "received my parcel",
         "mil gaya", "mil gayi", "mil gya", "mil gyi", "aa gaya", "aa gya", "मिल गया", "मिल गई", "मिल गयी", "आ गया", "आ गई",
         "கிடைத்தது", "கிடைச்சது", "கிடைத்துவிட்டது", "கிடைச்சிடுச்சு", "வந்துவிட்டது", "வந்துடுச்சு", "kidaichathu", "kidachathu", "kidaichiduchu",
         "vandhuduchu", "vanthuduchu", "vandhuruchu",
     ],
     # Beside the words above, these change nothing: "maine kal hi le liya tha".
     "beside_came": [
-        "i", "we", "it", "the", "me", "us", "a", "one", "already", "just", "now", "just now", "safely", "has", "have", "hv", "had", "is", "was", "been", "by",
+        "on", "at", "in", "two", "2", "three", "3", "few", "hub", "i", "we", "it", "the", "me", "us", "a", "one", "already", "just", "now", "just now", "safely", "has", "have", "hv", "had", "is", "was", "been", "by",
         "to", "from", "and", "that", "this", "mujhe", "humein", "hume", "humko", "mujhko", "maine", "humne", "pehle", "hi", "toh", "to", "tha", "hai", "h", "hain",
         "ne", "ko", "abhi", "मुझे", "हमें", "हमको", "मैंने", "हमने", "पहले", "ही", "तो", "था", "है", "ने", "को", "अभी", "எனக்கு", "எங்களுக்கு", "ஏற்கனவே",
         "இப்போ*", "இப்ப", "enakku", "enaku", "engalukku", "erkanave", "ippo", "ippa",
     ],
     "already": ["already", "pehle hi", "पहले ही", "ஏற்கனவே"],
+    "past_times": [
+        "last night", "last evening", "last week", "day before yesterday", "days ago", "day ago", "days back", "முந்தாநாள்*", "முந்தா நாள்*", "mundha naal",
+        "munthanaal", "mundhanaal",
+    ],
     "whole_day": [
         "whole day", "all day", "full day", "entire day", "din bhar", "pura din", "poora din", "pure din", "subah se shaam",
         "morning to evening", "morning till evening", "पूरे दिन", "पूरा दिन", "दिन भर", "सुबह से शाम", "நாள் முழுக்க",
@@ -862,6 +868,7 @@ CORE: dict = {
     ],
     # words that contain a day or slot but ask for neither
     "decoys": [
+        "last night", "last evening",  # a past one is no wish for a delivery
         "good morning", "good afternoon", "good evening", "good night", "gud morning", "gud evening", "very good morning",
         "शुभ रात्रि", "शुभ संध्या", "गुड मॉर्निंग", "गुड इवनिंग", "गुड ईवनिंग", "காலை வணக்கம்", "மாலை வணக்கம்", "குட் மார்னிங்",
         "aaj kal", "aajkal", "आज कल", "आजकल", "every day", "everyday", "every morning", "every evening", "roz subah",

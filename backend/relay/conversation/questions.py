@@ -142,22 +142,22 @@ def asks(m: Message) -> bool:
 
 
 _BESIDE_CAME = (
-    "got_it", "beside_came", "parcel", "own", "receivers", "thanks", "yes", "filler", "vocatives", "greeting", "yesterday", "today", "tomorrow", "morning",
-    "afternoon", "evening",
+    "got_it", "beside_came", "past_times", "parcel", "own", "receivers", "thanks", "yes", "filler", "vocatives", "greeting", "yesterday",
 )
 
 
 def came(parsed: Parsed) -> bool:
     """"I got the parcel", "kal hi mil gaya", "my neighbour received it": they have it. Every
     word has to belong to that. "Message mil gaya", "it came damaged" and "ok, got it" say
-    something else. ("Kal" is tomorrow and yesterday; beside "mil gaya" it is yesterday.)"""
+    something else. ("Kal" and "parso" look both ways. Beside "mil gaya" they are past.)"""
     m = parsed.message
     if not m.has("got_it") or parsed.no or asks(m) or any(m.has(name) for name in ("questions", "not_before", "not_past", "not_received", "complaint")):
         return False
     understood = all(list(m.words[start:end]) == ["got", "it"] for start, end in m.spans("got_it"))
-    if understood and not any(m.has(name) for name in ("already", "yesterday", "parcel")):
+    if understood and not any(m.has(name) for name in ("already", "yesterday", "past_times", "parcel")):
         return False
-    return all(word == "," or m.is_(i, *_BESIDE_CAME) for i, word in enumerate(m.words))
+    when = {i for mention in m.mentions for i in range(mention.start, mention.end)}
+    return all(word == "," or i in when or m.is_(i, *_BESIDE_CAME) for i, word in enumerate(m.words))
 
 
 def is_note(m: Message) -> bool:
