@@ -80,7 +80,7 @@ DEVANAGARI_MARKERS = {
         "रहूंगा", "रहूंगी", "गया", "किया", "आना", "आइए", "मैं", "मैंने", "अगले", "हफ्ते", "कैसा", "कैसे", "भी",
     ],
     "mr": [
-        "मी", "मीच", "तू", "तुम्हाला", "पण", "परवा", "परवाला", "दिवशी", "दिवसा", "होईल", "जमेल", "जमणार", "चालतं", "शकता", "शकतो", "शकते",
+        "मी", "मीच", "तू", "समोर", "शेजारी", "तुम्हाला", "पण", "परवा", "परवाला", "दिवशी", "दिवसा", "होईल", "जमेल", "जमणार", "चालतं", "शकता", "शकतो", "शकते",
         "शकाल", "नसेन", "नसणार", "सांगा", "कुठे", "किती", "कोणी", "कोणाला", "आजच", "आजचा", "आजचे", "घ्या", "घेतो", "घेते", "माहीत",
         "आहे", "आहेत", "आहोत", "नाही", "नाहीत", "नाहीये", "नको", "नका", "नकोय", "उद्या", "उद्याला", "उद्याच", "सकाळ*", "दुपार*",
         "संध्याकाळ*", "सायंकाळी", "रात्री", "मला", "माझा", "माझी", "माझे", "माझं", "माझ्या", "आम्ही", "आम्हाला", "आमचा", "आमची", "आमचे",
@@ -1690,9 +1690,31 @@ CORE |= {
     "place_house": ["flat", "house", "door", "plot", "hno", "h.no", "h no", "apt", "#", "मकान", "फ्लैट", "வீட்டு", "வீடு", "பிளாட்", "கதவு"],
     "place_number": ["no.", "no", "number", "num", "नंबर", "नम्बर", "நம்பர்", "எண்"],
     # before the landmark: "near Star Bakery"
-    "place_near": ["near to", "near", "opposite", "landmark", "पास में", "அருகில்"],
+    "place_near": ["near to", "near by", "nearby", "near", "nr", "close to", "opposite", "landmark", "पास में", "அருகில்"],
     # after the landmark: "Star Bakery ke paas"
-    "place_beside": ["ke paas", "ke pas", "के पास", "அருகில்", "பக்கத்தில்", "பக்கத்துல"],
+    "place_beside": [
+        "ke paas", "ke pas", "ke pass", "ke aas paas", "ke aaspaas", "ke nazdeek", "ke nazdik", "ke najdeek", "ke najdik", "ke kareeb",
+        "ke karib", "ke qareeb", "के पास", "के आस पास", "के आसपास", "के नज़दीक", "के नजदीक", "के करीब", "के क़रीब", "के निकट",
+        "அருகில்", "அருகே", "பக்கத்தில்", "பக்கத்துல", "கிட்ட", "pakkathula", "pakkathil", "pakkathile", "arugil", "aruge", "kitta",
+    ],
+    # The same for any other side: "opposite" and "behind" tell the courier where
+    # to look, so they stay in the landmark. Several also mean "before" or "after"
+    # an hour, which is why only address.py reads these lists.
+    "place_by": [
+        "opposite to", "opposite", "opp to", "opp", "behind", "back side of", "backside of", "beside", "besides", "next to", "next door to",
+        "in front of", "infront of", "adjacent to", "adjoining", "attached to", "facing", "across from", "above", "below", "between",
+        "just before", "just after", "before", "after", "by the",
+    ],
+    "place_side": [
+        "ke saamne", "ke samne", "ke saamney", "ke samney", "ke peeche", "ke peechhe", "ke piche", "ke pichhe", "ke pichey", "ke bagal mein",
+        "ke bagal me", "ki bagal mein", "ke bagal", "ke side mein", "ke side me", "ke baju mein", "ke baju me", "ke aage", "ke upar", "ke uper",
+        "ke neeche", "ke niche", "ke saath", "ke sath", "के सामने", "के पीछे", "के बगल में", "की बगल में", "के बगल", "के बाजू में", "के आगे",
+        "के ऊपर", "के उपर", "के नीचे", "के बराबर में", "के साथ", "सामने", "எதிரில்", "எதிரே", "எதிர்ப்புறம்", "எதிர்ல", "எதிர்", "பின்னால்",
+        "பின்னாடி", "பின்புறம்", "முன்னால்", "முன்னாடி", "மேலே", "கீழே", "ethiril", "edhiril", "ethirla", "edhirla", "ethire", "edhire",
+        "pinnadi", "pinnaadi", "pinnala", "munnadi", "munnaadi", "munnala",
+    ],
+    # may stand inside them: "ke theek saamne", "right opposite"
+    "place_very": ["theek", "thik", "bilkul", "ekdum", "just", "right", "exactly", "directly", "immediately", "ठीक", "बिल्कुल", "बिलकुल", "एकदम"],
     "place_words": [
         "flat", "house", "h.no", "hno", "h no", "plot", "door", "block", "blk", "sector", "sec", "phase", "floor", "tower", "wing",
         "apartment", "apartments", "apt", "society", "colony", "nagar", "layout", "road", "rd", "street", "st", "lane", "marg", "chowk",
@@ -1700,6 +1722,16 @@ CORE |= {
         "hospital", "ke paas", "ke pas", "gali", "mohalla", "sadak", "मकान", "फ्लैट", "गली*", "रोड*", "मार्ग", "नगर*", "कॉलोनी",
         "सेक्टर", "पास", "सामने", "मंजिल", "मंज़िल", "ब्लॉक", "लेन", "मेट्रो", "पार्क", "मंदिर", "मोहल्ला", "வீடு", "வீட்டு", "பிளாட்*",
         "தெரு*", "சாலை*", "நகர்*", "அருகில்", "பக்கத்தில்", "பக்கத்துல", "மாடி*", "லேன்*", "மெட்ரோ*", "பார்க்*", "கோவில்*",
+    ],
+    # ends the street part when nobody typed a comma: "flat 7 rose lane | star bakery ke paas"
+    "place_street": [
+        "road", "rd", "street", "st", "lane", "marg", "nagar", "colony", "society", "apartment", "apartments", "apt", "layout", "sector",
+        "phase", "block", "floor", "cross", "main", "gali", "mohalla", "chowk", "रोड", "लेन", "स्ट्रीट", "मार्ग", "नगर", "कॉलोनी", "कॉलनी",
+        "अपार्टमेंट*", "सोसायटी", "सोसाइटी", "गली", "गल्ली", "मंजिल", "मंज़िल", "मजला", "ब्लॉक", "सेक्टर", "ரோடு", "சாலை", "தெரு", "நகர்", "லேன்",
+        "மாடி", "அபார்ட்மெண்ட*", "அபார்ட்மென்ட*", "రోడ్", "రోడ్డు", "వీధి", "నగర్", "కాలనీ", "లేన్", "అపార్ట్*", "ರಸ್ತೆ", "ರೋಡ್", "ಬೀದಿ", "ನಗರ", "ಕ್ರಾಸ್",
+        "ಮೇನ್", "ಅಪಾರ್ಟ್*", "റോഡ്", "തെരുവ്", "നഗർ", "കോളനി", "ലെയിൻ", "അപ്പാർട്ട്*", "রোড", "রাস্তা", "লেন", "গলি", "নগর", "কলোনি",
+        "অ্যাপার্টমেন্ট*", "રોડ", "શેરી", "ગલી", "નગર", "સોસાયટી", "એપાર્ટમેન્ટ*", "ਰੋਡ", "ਗਲੀ", "ਨਗਰ", "ਕਲੋਨੀ", "ਅਪਾਰਟਮੈਂਟ*", "ରୋଡ", "ଗଳି", "ନଗର",
+        "ଆପାର୍ଟମେଣ୍ଟ*", "ৰোড", "পথ", "নগৰ", "এপাৰ্টমেণ্ট*", "روڈ", "گلی", "نگر", "کالونی", "اپارٹمنٹ*",
     ],
     "place_home": ["घर"],  # Roman "ghar" is not here: "ghar pe cash nahi"
     "place_pin": ["pin code", "pincode", "pin", "पिन कोड", "पिनकोड", "पिन", "பின் கோடு", "பின்கோடு", "பின்கோட்", "பின்"],

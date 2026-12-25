@@ -92,6 +92,7 @@ def supported() -> dict[str, Language]:
 
 # Letters that only one of the languages sharing a script uses.
 _ASSAMESE = re.compile("[ৰৱ]")
+_MARATHI = re.compile(r"[ळॅ]|च्या(?=[\s,.]|$)")
 _BENGALI = re.compile("র")
 _SINDHI = re.compile("[ٻڀٿٺڄڃڇڊڌڍڏڦڳڱڻڪ]")
 _KASHMIRI = re.compile("[ٲۆۄۍؠ]")
@@ -136,7 +137,7 @@ def _devanagari(text: str, hint: str | None) -> str:
     """Hindi unless the words say Marathi or Nepali; the conversation decides ties."""
     tokens = Tokens(normalise(text))
     scores = {code: len(tokens.covered(pattern)) for code, pattern in _devanagari_markers().items()}
-    if "ळ" in text:
+    if _MARATHI.search(text):
         scores["mr"] += 1
     best = max(scores.values())
     if best == 0:
