@@ -35,7 +35,7 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | The same after the fix, with 19 more wordings that name a past day | `pytest tests/integration/test_parcel_came.py` | 21 of the new tests failed before, **106 passed** after |
 | Conversation fuzzing on that branch | `pytest tests/integration/test_fuzz.py`, seeds from 411300 | **479 / 480**. "The courier did not call me", three days after an offer, got the old day again: a fault, fixed with a test that failed before |
 | Lint, full suite and fuzzing after both fixes | `ruff check .`, `pytest`; `test_fuzz.py`, seeds from 411300 and 481300 | **4,693 passed**, 1 skipped (the private replay, run separately, **300 / 300**). **960 / 960** kept every rule |
-| Live site, release `acec44f`, from 09:39 UTC | The same chats and two more wordings; the reported call case; 44 quick messages; 32 customers through the evaluator routes | "I got the parcel" **11 of 11**, other sentences 3 of 3. Calls **13 / 13**, rang after 0.8 s. **44 / 44** answered, median 0.54 s, slowest 3.0 s. **32 / 32** customers. No runtime errors |
+| Live site, release `acec44f`, from 09:01 UTC | The same chats and two more wordings; the reported call case; 44 quick messages; 32 customers through the evaluator routes | "I got the parcel" **11 of 11**, other sentences 3 of 3. Calls **13 / 13**, rang after 0.8 s. **44 / 44** answered, median 0.54 s, slowest 3.0 s. **32 / 32** customers. No runtime errors |
 
 ## A booked time ends with its part of the day (run on 2026-12-25)
 
