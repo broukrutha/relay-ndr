@@ -121,13 +121,26 @@ Calls also work on the public demo, so set the limit to what you are ready to pa
 
 ### Use my current location
 
-The order page, the chat and the desk can fill in an address from a position. Relay asks OpenStreetMap's public Nominatim server for it, with the position and nothing else, and no key is needed.
+The order page, the chat and the desk can fill in an address from a position. Relay asks OpenStreetMap's public Nominatim server for it, with the position and nothing else, and no key is needed. Ola Maps can be added as a second map.
 
 **That server is a free service with rules.** Its [usage policy](https://operations.osmfoundation.org/policies/nominatim/) allows at most one request a second for the whole application, no bulk use, and asks to name OpenStreetMap next to the result. Relay keeps to it: one request every 1.1 seconds across all instances, answers kept in memory, 2,000 requests a day and 40 for a demo account, and the credit under every form. One address takes two requests, about two seconds. This fits a demo and a pilot. For all customers of a carrier, run your own Nominatim or use a paid map.
 
 | Setting | What it does |
 | --- | --- |
-| `RELAY_MAPS_URL` | Empty: OpenStreetMap's public server. An address such as `https://nominatim.example.com/reverse`: a Nominatim server of your own. `off`: no map is asked, only the exact place (DIGIPIN) goes to the TMS |
+| `RELAY_MAPS_URL` | Empty: OpenStreetMap's public server. An address such as `https://nominatim.example.com/reverse`: a Nominatim server of your own. `off`: no map is asked, Ola neither, and only the exact place (DIGIPIN) goes to the TMS |
+| `RELAY_OLA_MAPS_KEY` | Optional. The address forms on the order page and the desk ask Ola Maps first, and OpenStreetMap when Ola has no street with a PIN code, refuses the key or does not answer |
+
+**Ola Maps.** The key stays on the server and is never logged. One address takes one request, without a pause between two customers.
+
+1. Sign in to [Krutrim Cloud](https://maps.olakrutrim.com/docs/auth), open **Ola Maps → Maps Credentials** and choose **New Credentials**.
+2. Open the new entry and copy the **API Key**. Leave the list of domains empty: Relay asks from its server, not from a web page.
+3. In Vercel open **Settings → Environment Variables**, add `RELAY_OLA_MAPS_KEY` for Production and redeploy. `/healthz` then shows `"map":"ola"`. That says the key is there, not that Ola accepts it: "Ola Maps" below the address form says that.
+
+What to know before customers use it:
+
+- **Its [terms](https://maps.olakrutrim.com/legal-docs/terms-conditions-2026.pdf) (section 6) forbid use in connection with an AI system**, unless you agree otherwise with Ola in writing. Relay therefore never asks Ola for the chat, where the address becomes a message to Relay, and no language model ever sees an address. Whether the forms of a product that also has an AI chat are allowed is for Ola to say. Ask them first.
+- **The first 100,000 requests a month are [free](https://maps.olakrutrim.com/pricing)**, then ₹0.099 each from credit paid in advance. Relay stops at 3,000 a day, so it stays below, and OpenStreetMap answers for the rest of the day.
+- **"Ola Maps" is named beside its answer**, with the link that its terms ask for. One address never mixes two maps.
 
 ## Copilot
 

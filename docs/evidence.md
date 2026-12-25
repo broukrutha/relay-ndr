@@ -20,6 +20,15 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
 | Bonus: voice call to people who do not reply | **PASS** | Rings in the customer's open app, not over a phone line. Live with real Sarvam speech: bookings in English and Hindi on 25 December, in Tamil and STOP on 24 December. Broken for customers who began with "Hello" until 25 December, 12:00 UTC. See the next table |
 
+## Ola Maps as a second map (run on 2026-12-25)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Address, landmark, one place and no mixture, fallback in 14 cases, daily limits, key and position never logged, chat without Ola | `pytest tests/integration/test_ola_maps.py tests/integration/test_where.py` | 55 passed, stand-in answers |
+| Order page and chat with both maps, then a refused key | Chromium, laptop and phone, local server, stand-ins for both maps | **7 / 7** and **7 / 7** |
+| The real services with a wrong key | `maps.address_at` for a public place in Bengaluru | Ola: 401. OpenStreetMap: street, city and PIN code. 4.2 s together |
+| An address from the real Ola Maps | Needs a key | **BLOCKED** |
+
 ## Nobody needs a key to look at Relay (run on 2026-12-25)
 
 | Check | Command | Observed |

@@ -97,6 +97,7 @@ class Settings:
     model_daily_limit: int = 500  # messages read by the model in 24 hours
     # Servers that help two devices to find each other for an operator's own call
     maps_url: str = ""  # turns a position into an address; empty: only the exact place is kept
+    ola_maps_key: str | None = field(default=None, repr=False)  # the address forms then ask Ola Maps first
     ice_servers: tuple[dict[str, str], ...] = ({"urls": "stun:stun.l.google.com:19302"},)
     call_daily_limit: int = 60  # calls in 24 hours that may use the speech service; later ones use the browser's own
     # STOP handling. "silent" honours the strict brief (default); "confirm_once"
@@ -293,6 +294,7 @@ def load_settings() -> Settings:
         call_daily_limit=call_daily_limit,
         **ice_servers,
         maps_url=_maps_url(problems),
+        ola_maps_key=_first_env("RELAY_OLA_MAPS_KEY"),
         stop_acknowledgement=stop_ack,
         reminder_after_minutes=reminder_after_minutes,
         escalate_after_minutes=escalate_after_minutes,

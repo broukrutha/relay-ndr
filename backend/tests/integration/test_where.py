@@ -109,10 +109,10 @@ def test_only_places_in_india_are_looked_up(practice, case, where):
 
 def test_one_request_a_second_for_everybody_together(practice, case, clock):
     ask(practice, case)
-    assert practice.waits == [maps.APART_S], "the second question of the same customer waits"
+    assert practice.waits == [maps.OSM.apart_s], "the second question of the same customer waits"
     clock.advance(seconds=5)
     ask(practice, case, {"lat": 12.95, "lon": 77.6})
-    assert practice.waits == [maps.APART_S] * 2
+    assert practice.waits == [maps.OSM.apart_s] * 2
 
 
 def test_the_same_place_is_asked_once(practice, case):

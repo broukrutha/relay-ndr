@@ -591,10 +591,11 @@ async function fromSpot(button) {
   button.disabled = true;
   $("pinSays").textContent = "Looking up the address…";
   try {
-    const { address } = await request(caseUrl(id, "where"), { body: { lat, lon }, timeout: 20000 });
+    const { address, map } = await request(caseUrl(id, "where"), { body: { lat, lon }, timeout: 20000 });
     if (cid !== id || changing !== "address") return;
     if (!address) return ($("pinSays").textContent = "The map has no address there. Ask the customer.");
     for (const [name, value] of Object.entries(address)) if (value) $(name).value = value;
+    nameMap(document.querySelector("#changeFields [data-map]"), map);
     place = "📍 " + lat + ", " + lon;
     await checkPin();
     $("line1").focus();
@@ -622,7 +623,7 @@ function openChange(kind) {
       '<div class="address">' + field("line1", "House and street", 'required maxlength="200"') + field("landmark", "Landmark", 'required maxlength="120"') +
       field("city", "City", 'required maxlength="80"') + field("pincode", "PIN code", 'required inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6" title="Six digits"') + "</div>" +
       '<p id="pinSays" role="status"></p>' +
-      (spotOf(d) ? '<div class="tools"><button class="chip" type="button" id="fromSpot">' + icon("i-pin") + 'Fill in from the customer\'s location</button><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer"><small>© OpenStreetMap contributors</small></a></div>' : "") +
+      (spotOf(d) ? '<div class="tools"><button class="chip" type="button" id="fromSpot">' + icon("i-pin") + 'Fill in from the customer\'s location</button><small><a data-map href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></small></div>' : "") +
       (practice ? '<div class="tools" id="served"><small>Served in the TMS sandbox:</small>' + servedPins.map(([pin, city]) => '<button class="chip" type="button" data-pin="' + pin + '" data-city="' + city + '">' + pin + " " + city + "</button>").join("") + "</div>" : ""),
     prepaid: "<p>The TMS sends the customer a payment link.</p>",
     rto: "<p>The parcel goes back to the seller. Relay cannot undo this.</p>",
