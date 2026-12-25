@@ -6,7 +6,7 @@ Updated 25 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Oper
 
 Found while following the guide on the live site: right after **View**, the button that contacts everyone on the page stood there for a moment before the list had come, without words. Pressed in that moment, it answered "invalid request" and nobody was contacted. It now appears together with the list and goes with it.
 
-Checked: **TOTAL2** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser with a list that comes a second late: 6 / 6 on a laptop and 6 / 6 on a phone. The import again: 7 / 7.
+Checked: **5,898** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser with a list that comes a second late: 6 / 6 on a laptop and 6 / 6 on a phone. The import again: 7 / 7.
 
 ## Nobody needs a key to look at Relay, 25 December
 
