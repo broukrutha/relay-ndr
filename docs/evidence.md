@@ -28,6 +28,7 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | The first message's English line | `pytest tests/integration/test_english_lines.py` | 57 passed. The Telugu one was seen to fail before the fix |
 | The flow in the browser, with windows and Windows-style scroll bars | Local server, stand-in speech | 24 / 24 |
 | Which window is in front after each press, and after the desk is loaded again | A plain Chromium without test helpers, which report every tab as visible | 6 / 6 with windows, 6 / 6 with tabs |
+| The same on the live site at `b953f30` | New browsers, new demo accounts, 20:05 UTC | Call flow 24 / 24, window in front 6 / 6, guide 18 / 18, evaluator 32 / 32, no error in the live log |
 | Other browsers | Safari and Firefox on a computer | **Not run** |
 
 ## Mailbox and Ola key on the live site (run on 2026-12-25)
