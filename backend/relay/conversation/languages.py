@@ -55,6 +55,10 @@ BUILT_IN = (
 )
 
 
+# The operators read these, so the desk shows no English line below them.
+READ_AS_IS = ("en", "hinglish")
+
+
 @dataclass(frozen=True)
 class Pack(Language):
     """A language added by a file: reply texts and word lists."""

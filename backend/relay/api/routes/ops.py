@@ -43,7 +43,7 @@ from relay.integrations.tms.status import is_terminal, normalise
 from relay.live import presence
 from relay.live.pulse import Change
 from relay.live.updates import MAX_WAIT_S, follow, note_presence
-from relay.ops import copilot, feed, metrics, parcel, resolve
+from relay.ops import copilot, feed, interpreter, metrics, parcel, resolve
 from relay.ops.timeline import conversation_summary, conversation_view
 
 
@@ -131,9 +131,9 @@ def queue(session: Session, wanted: QueueFilter, scope) -> dict[str, Any]:
     ):
         by_ndr[action.ndr_pk].append(action)
     last = {
-        cid: {"actor": actor, "text": said[:120], "unread": actor == "customer" and mid > (read or 0)}
-        for cid, mid, actor, said, read in session.execute(
-            select(Message.conversation_id, Message.id, Message.actor, Message.text, Presence.desk_seen)
+        cid: {"actor": actor, "text": (english or said)[:120], "unread": actor == "customer" and mid > (read or 0)}
+        for cid, mid, actor, said, english, read in session.execute(
+            select(Message.conversation_id, Message.id, Message.actor, Message.text, Message.english, Presence.desk_seen)
             .outerjoin(Presence, Presence.conversation_id == Message.conversation_id)
             .where(Message.conversation_id.in_([conv.id for conv, _, _ in rows]))
             .ext(distinct_on(Message.conversation_id))
@@ -276,6 +276,12 @@ def desk_routes(prefix: str, access: Callable[..., Desk]) -> APIRouter:
     @router.post("/conversations/{cid}/release")
     def release(cid: str, body: TakeoverRequest, desk: Desk = Depends(owned)) -> dict:
         _press(lambda: desk.engine.set_takeover(cid, body.agent, False))
+        return with_case(desk, cid)
+
+    @router.post("/conversations/{cid}/english")
+    def english(cid: str, desk: Desk = Depends(owned)) -> dict:
+        """The customer's messages in English, asked for while the case is on screen."""
+        interpreter.put_into_english(desk, cid)
         return with_case(desk, cid)
 
     @router.post("/conversations/{cid}/call")

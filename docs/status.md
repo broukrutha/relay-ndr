@@ -2,6 +2,14 @@
 
 Updated 25 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## A chat every operator can read, 25 December
+
+On a laptop set to 150% the case "The customer asked for a person" had seven buttons in two rows, and the chat below them kept 209 pixels. An operator who does not read Telugu could not tell what the chat said.
+
+- **One row of actions.** The three likely ways to solve the case stand in the row, the others under **More**. The conversation now has 291 pixels at 1279 × 676, a third more than before.
+- **English below every message in another language**, for the operator only. Relay's own messages come with it. What the customer wrote is translated by a language model that never sees a name, a number or an unknown word. A message that may hold an address is not translated, and the desk says why.
+- **A ready reply follows the customer.** A reply that was chosen but not sent changes its language when the customer does.
+
 ## Every language heard in a call, and a desk that fits a laptop, 25 December
 
 Three faults on the live site, found by using it on a laptop set to 150%. On a screen of 1279 × 676 points the conversation on the desk was **16 pixels** high, and the case buttons lay under the panel below them. A change of address was refused only after **Save address**, and "h" passed as a house and street. In a call, Telugu in an English chat came back from the speech service as nothing at all, and Relay took it for silence.

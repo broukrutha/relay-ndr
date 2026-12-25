@@ -44,7 +44,7 @@ Everything marked Done runs on the live link. The [evidence page](docs/evidence.
 | M2 TMS client | Done | Choose **Import** on the desk: 2,000 failed deliveries arrive page by page, inside 30 requests a minute, and pages that fail are asked for again. One `Idempotency-Key` per write: [`integrations/tms`](backend/relay/integrations/tms) |
 | M3 Conversation agent | Done | The app's chat, in 14 languages. One conversation per failure reason, PIN check, landmark, exact location, switch to prepaid, read-back, one reminder |
 | M4 Write-back and timeline | Done | Re-attempt, address, prepaid, return and opt-out. Open any case on the desk: the shipment record beside the chat lists every step |
-| M5 Operations desk | Done | Live list, filters, chat, takeover, contacted, resolved, rescued %, time to resolve, and who says nobody came. Start chats from the imported list, one or 20 at a time |
+| M5 Operations desk | Done | Live list, filters, chat with an English line below other languages, takeover, contacted, resolved, rescued %, time to resolve, and who says nobody came. Start chats from the imported list, one or 20 at a time |
 | M6 Safety | Done | Personal details hidden from models and logs, no promises of money, STOP in every language |
 | G1 Evaluation and cost | Done | 300 of 300 sample conversations. Estimated cost per rescued shipment on the desk under **Pilot targets** |
 | G2 Brand settings | Done | Tone, allowed actions, languages and reminder timing under **Brand settings** |
@@ -146,6 +146,7 @@ A booking is only a promise to try again. The desk counts a shipment as rescued 
 | --- | --- | --- |
 | Customer chat | GPT-OSS 120B on Groq, with Sarvam 105B standing in | Choose a meaning for a message the rules cannot read, and offer one kind sentence to open the reply, which Relay checks. It never confirms a change, and every fact in a reply is Relay's own text |
 | Desk, **Ask Relay** | The same models | Choose one of eight reports. They see no desk records |
+| Desk, English below a customer's message | The same models, Sarvam first | Say in English what the customer wrote. Names, numbers and unknown words are hidden before it leaves and put back on the desk. A message that may hold an address is not sent |
 | Voice calls in the app, and voice notes in private chats | Sarvam `saaras:v4`, `bulbul:v4-flash` (`bulbul:v3` for Malayalam and Odia) | Speech to text, and Relay's own sentences read aloud. It decides nothing. Addresses are typed, never spoken |
 
 **In building it.** AI coding assistants wrote most of the code, tests and documentation. The author set the direction, tried the versions on a phone, decided what had to change, and merged it.

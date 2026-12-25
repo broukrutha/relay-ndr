@@ -596,6 +596,48 @@ main {
 #solve [data-do="done"] {
   margin-left: auto;
 }
+#more .icon {
+  width: 15px;
+  height: 15px;
+  margin: 0 -3px 0 4px;
+}
+#menu {
+  position: fixed;
+  inset: auto;
+  min-width: 210px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: 0 14px 40px rgb(6 47 36 / 18%);
+  transition: opacity 0.15s;
+}
+@starting-style {
+  #menu:popover-open {
+    opacity: 0;
+  }
+}
+#menu .button {
+  display: flex;
+  width: 100%;
+  min-height: 42px;
+  justify-content: flex-start;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+#menu .button:is(:hover, :focus-visible) {
+  background: var(--sand);
+}
+.bubble .english {
+  display: block;
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid rgb(6 47 36 / 12%);
+  color: var(--ink-soft);
+  font-size: 13.5px;
+}
 #change {
   margin-top: 12px;
 }
@@ -1134,7 +1176,7 @@ dialog label:not(.switch) {
   }
   #controls .button,
   #solve .button {
-    padding: 0 10px;
+    padding: 0 9px;
     font-size: 13.5px;
   }
   #case {
@@ -1145,7 +1187,7 @@ dialog label:not(.switch) {
     font-size: 16px;
   }
   #solve {
-    gap: 6px;
+    gap: 5px;
     margin-top: 8px;
   }
   #change {

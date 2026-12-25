@@ -71,7 +71,9 @@ class Question(BaseModel):
     conversation_id: str | None = Field(default=None, max_length=40)
 
 
-def reserve(desk):
+def reserve(desk, operation="copilot", *, day=250, minute=12, demo=20):
+    """Whether one more request to a model is within the limits: per day and minute
+    for everyone, and per day for one demo account."""
     # The lock serializes quota checks across serverless replicas.
     now = desk.engine.clock.now()
     with desk.engine.sf.begin() as db:
@@ -79,20 +81,20 @@ def reserve(desk):
         usage = (
             select(func.count())
             .select_from(UsageRecord)
-            .where(UsageRecord.operation == "copilot", UsageRecord.created_at > now - timedelta(days=1))
+            .where(UsageRecord.operation == operation, UsageRecord.created_at > now - timedelta(days=1))
         )
         if (
-            db.scalar(usage) >= 250
-            or db.scalar(usage.where(UsageRecord.created_at > now - timedelta(minutes=1))) >= 12
+            db.scalar(usage) >= day
+            or db.scalar(usage.where(UsageRecord.created_at > now - timedelta(minutes=1))) >= minute
         ):
             return False
-        if desk.practice and db.scalar(usage.where(UsageRecord.tenant_id == desk.tenant_id)) >= 20:
+        if desk.practice and db.scalar(usage.where(UsageRecord.tenant_id == desk.tenant_id)) >= demo:
             return False
         db.add(
             UsageRecord(
                 tenant_id=desk.tenant_id,
                 provider=(desk.engine.settings.language_models or ("none",))[0],
-                operation="copilot",
+                operation=operation,
                 units=1,
                 unit="requests",
                 created_at=now,

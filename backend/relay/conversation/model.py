@@ -141,7 +141,7 @@ FAILURES = 3
 REST_S = 60
 _STAYS_HERE = re.compile(r"\d|@|://|www\.|\.(?:com|in|net|org)\b", re.I)
 # Words that introduce a name or belong to an address.
-_CUES = frozenset(
+CUES = frozenset(
     "name names naam nam peru per hesaru peyar peyaru perru naav s/o d/o w/o c/o mr mrs ms shri smt address pata chirunama vilasam street "
     "road nagar colony lane gali flat house floor apartment building tower sector block near opposite landmark behind beside "
     "नाम पता पत्ता नाव పేరు చిరునామా பெயர் முகவரி ಹೆಸರು ವಿಳಾಸ പേര് വിലാസം নাম ঠিকানা નામ સરનામું ਨਾਂ ਪਤਾ ନାମ ଠିକଣା نام پتہ".split()
@@ -152,19 +152,29 @@ _PLACE = re.compile(
 )
 
 
+def private_words(values: Iterable[str]) -> set[str]:
+    """The words of the names and addresses Relay knows."""
+    return {part for value in values for part in WORD.findall(canonical(str(value)).casefold()) if len(part) > 2}
+
+
+def listed(word: str, known: set[str]) -> str | None:
+    """The word, correctly spelt, when it stands on Relay's lists and is nobody's name and no place."""
+    plain = respell(word)
+    return plain if word not in known and word not in ALSO_NAMES and not _PLACE.match(word) and ordinary(plain) else None
+
+
 def shareable(text: str, private: Iterable[str] = ()) -> str | None:
     """The message as the model may see it, or None when it has to stay here."""
     text = settle_venam(canonical(text).casefold())
     words = WORD.findall(text)
-    if not words or len(words) > MAX_WORDS or _STAYS_HERE.search(text) or not _CUES.isdisjoint(words):
+    if not words or len(words) > MAX_WORDS or _STAYS_HERE.search(text) or not CUES.isdisjoint(words):
         return None
-    known = {part for value in private for part in WORD.findall(canonical(str(value)).casefold()) if len(part) > 2}
+    known = private_words(private)
     out, clear = [], 0
     for word in words:
-        plain = respell(word)
-        allowed = word not in known and word not in ALSO_NAMES and not _PLACE.match(word) and ordinary(plain)
-        out.append(plain if allowed else "[x]")
-        clear += allowed
+        plain = listed(word, known)
+        out.append(plain or "[x]")
+        clear += plain is not None
     if clear * 2 < len(words):  # mostly hidden: nothing left to understand
         return None
     return " ".join(out) + (" ?" if text.rstrip().endswith(("?", "؟")) else "")
