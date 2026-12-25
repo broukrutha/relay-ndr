@@ -76,7 +76,7 @@ YES_OR_NO = (
     "propose", "only_slot", "instead", "reconfirm", "reminder_proposal", "confirm_address", "confirm_prepaid", "confirm_rto", "confirm_rto_booked",
 )
 # Still owed an answer by a person, whatever Relay settles meanwhile with the customer.
-OWED = ("complaint", "requested_agent", "change_after_booking", "booked_day_passed", "brand_policy")
+OWED = ("complaint", "requested_agent", "says_arrived", "change_after_booking", "booked_day_passed", "brand_policy")
 # The same question in other words, for when it would repeat Relay's last message exactly.
 IN_OTHER_WORDS = {
     "when": "ask_both", "ask_both": "when", "reconfirm": "propose", "propose": "reconfirm",
@@ -485,6 +485,8 @@ class Engine:
                     stop_reply = [self._say(session, conv, "opt_out_ack", action_id=action_id, in_call=in_call)]
             elif conv.human_takeover:
                 audit.record(session, self.clock, kind="message.suppressed", reason="human_takeover", **ctx)
+                if intents.wants_call(parsed):
+                    self.calls.as_asked(session, conv, ndr)  # the operator sees it, and decides
                 self.alerts.customer_wrote(session, conv, message)
                 return []
             elif payment_data:
@@ -558,6 +560,11 @@ class Engine:
 
     def _route(self, session, conv, ndr, parsed, text, heard=None):
         """`heard`: what the model made of the message, None when it was not asked."""
+        if intents.wants_call(parsed) and not self.calls.open(session, conv.id):
+            if self.calls.as_asked(session, conv, ndr):
+                return "calling", {}, None
+            if conv.state in (*ACTIVE_STATES, "resolved"):
+                return self._hand_over(session, conv, parsed)
         if conv.state in ("escalated", "resolved") and self._nothing_read(parsed) and not self._person_spoke_last(session, conv):
             if heard is None:
                 self._let_model_read(session, conv, ndr, text)
@@ -575,6 +582,8 @@ class Engine:
         if parsed.speak and self._nothing_read(parsed, beside_the_language=True) and conv.state != "closed":
             return self._in_their_language(session, conv, booked)
         done_by_desk = conv.state == "closed" and conv.escalation_reason == CLOSED_BY_DESK
+        if questions.came(parsed) and conv.state != "booking" and (conv.state != "closed" or done_by_desk):
+            return self._has_it(session, conv, parsed, booked)
         if conv.state == "resolved" and conv.workflow in ("address", "prepaid") and self._goes_on(session, conv, ndr, parsed):
             conv.workflow, conv.state, conv.draft, conv.unclear_count = "reattempt", "collecting", {}, 0
         if done_by_desk or (conv.state == "resolved" and conv.workflow != "reattempt"):
@@ -780,6 +789,8 @@ class Engine:
         """The message asks for a change that Relay may make with this customer now."""
         if conv.escalation_reason in (*WRITE_REASONS, "duplicate_write_blocked", "reason_not_automated_yet") or self._unsettled(session, conv):
             return False
+        if questions.came(p):
+            return False
         intent = intents.intent(p)
         if intent in ("address", "prepaid", "rto"):
             return self._relay_can_change(session, conv, ndr, p, self._booking(session, conv))
@@ -848,6 +859,35 @@ class Engine:
         reason = last.detail.get("reason") if last and last.kind == "conversation.taken_back" else None
         return reason if reason in OWED else None
 
+    def _has_it(self, session: Session, conv: Conversation, p: Parsed, booked: dict[str, Any] | None):
+        """They have the parcel. On the booked day, or once the desk has finished the case, that
+        is the end of it. Otherwise the TMS does not know, and a person checks: no new delivery."""
+        as_planned = conv.state == "resolved" and booked and booked["date"] <= ist_now(self.clock).date()
+        if as_planned or conv.state == "closed":
+            return "anything_else", {"lead": [("welcome" if p.message.has("thanks") else "heard", {})]}, None
+        self._clear_proposal(session, conv, reason="says_arrived")
+        self._escalate(session, conv, "says_arrived")
+        return "handoff", {"lead": [("heard", {})]}, None
+
+    def can_go_on(self, session: Session, conv: Conversation) -> bool:
+        """Whether Relay may talk with a customer whose case is with the team, when they or an
+        operator want that. Not while a change is in doubt, and not where Relay cannot help."""
+        reason = conv.escalation_reason or ""
+        needs_person = reason in (*WRITE_REASONS, "duplicate_write_blocked", "reason_not_automated_yet") or reason.startswith("unsupported_language")
+        return not needs_person and not self._unsettled(session, conv)
+
+    def back_to_team(self, session: Session, conv: Conversation) -> None:
+        """A call ended and settled nothing: whoever waited for a person still does."""
+        owed = self._owed(session, conv)
+        if owed:
+            self._escalate(session, conv, owed, quiet=conv.state in ACTIVE_STATES)
+
+    def call_not_made(self, session: Session, conv: Conversation) -> None:
+        """The call they asked for rang nowhere, because the app was closed: a person gets back to them."""
+        if self._can_message(conv) and conv.state in (*ACTIVE_STATES, "resolved"):
+            self._escalate(session, conv, "requested_agent")
+            self._say(session, conv, "handoff")
+
     def _back_to_booking(self, session: Session, conv: Conversation) -> None:
         """A change beside the booking was dropped. Whoever waits for a person still does."""
         self._beside_a_booking(session, conv)
@@ -880,6 +920,8 @@ class Engine:
         if self._person_spoke_last(session, conv):
             return None, {}, None
         topic, booked, last = questions.topic(p), self._booking(session, conv), last_said(session, conv.id)
+        if questions.came(p):
+            return "with_team" if last not in ("with_team", "handoff") else "with_team_again", {"lead": [("heard", {})]}, None
         first, lead = {}, []
         if booked and (topic in ("time", "where") or p.soon):
             lead = [*([("soon", {})] if p.soon else []), self._booking_line(booked)]
@@ -887,7 +929,7 @@ class Engine:
             answer = self._reply_to(session, conv, ndr, topic)
             first, lead = ({"first": answer}, []) if answer[0] == "courier_known" else ({}, [answer])
         plain = p.no or topic in questions.SMALL_TALK  # nothing is asked: only who answers next
-        settled = conv.escalation_reason not in (*WRITE_REASONS, "duplicate_write_blocked", "reason_not_automated_yet")
+        settled = conv.escalation_reason not in (*WRITE_REASONS, "duplicate_write_blocked", "reason_not_automated_yet", "says_arrived")
         if settled and not plain and not self._unsettled(session, conv) and self._can_book(session, conv, ndr):
             if last != "with_team_day":
                 return "with_team_day", {**first, "lead": lead}, None
@@ -965,7 +1007,7 @@ class Engine:
         )
         if any(said) or intents.intent(p) is not None or (p.speak and not beside_the_language):
             return False
-        return beside_the_language or questions.topic(p) in (None, "other")
+        return beside_the_language or (questions.topic(p) in (None, "other") and not questions.came(p))
 
     def _ask_model(self, conversation_id: str, ask: _AskModel) -> model.Reading:
         """What the model makes of the message, with no transaction open while it thinks."""

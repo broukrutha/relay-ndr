@@ -141,6 +141,25 @@ def asks(m: Message) -> bool:
     return len(said) > 1 and any(m.is_(i, "questions") for i in (said[0], said[-1]))
 
 
+_BESIDE_CAME = (
+    "got_it", "beside_came", "parcel", "own", "receivers", "thanks", "yes", "filler", "vocatives", "greeting", "yesterday", "today", "tomorrow", "morning",
+    "afternoon", "evening",
+)
+
+
+def came(parsed: Parsed) -> bool:
+    """"I got the parcel", "kal hi mil gaya", "my neighbour received it": they have it. Every
+    word has to belong to that. "Message mil gaya", "it came damaged" and "ok, got it" say
+    something else. ("Kal" is tomorrow and yesterday; beside "mil gaya" it is yesterday.)"""
+    m = parsed.message
+    if not m.has("got_it") or parsed.no or asks(m) or any(m.has(name) for name in ("questions", "not_before", "not_past", "not_received", "complaint")):
+        return False
+    understood = all(list(m.words[start:end]) == ["got", "it"] for start, end in m.spans("got_it"))
+    if understood and not any(m.has(name) for name in ("already", "yesterday", "parcel")):
+        return False
+    return all(word == "," or m.is_(i, *_BESIDE_CAME) for i, word in enumerate(m.words))
+
+
 def is_note(m: Message) -> bool:
     """Something the person at the door should know: "call before you come",
     "leave it with security", "my brother will take it", "the watchman is new, he doesn't know me"."""

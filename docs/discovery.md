@@ -36,7 +36,7 @@ Of 2,000 failed attempts across ten brands, 38% were unreachable and 23% had add
 | --- | --- |
 | Five failure reasons, each finished end to end | Damaged goods, exchanges and refunds go to a person |
 | Fixed replies, only a plain yes writes | Less natural small talk |
-| Chat first. A voice call rings inside the app, only for brands that choose it in place of the one reminder | Customers without the app are not called |
+| Chat first. A voice call rings inside the app: when the customer asks, when the desk chooses it, or in place of the one reminder | Customers without the app are not called |
 | Ask the TMS for new NDRs, 30 requests a minute | A few minutes' delay against the webhook, which drops events |
 
 ## Risks

@@ -19,7 +19,7 @@ FILE = Path(__file__).resolve().parents[1] / "data" / "everyday_messages.txt"
 TODAY = date(2026, 12, 23)
 DAYS = {TODAY: "today", TODAY + timedelta(1): "tomorrow", TODAY + timedelta(2): "friday", TODAY + timedelta(3): "saturday"}
 REPLIES = {
-    "handoff": "team", "confirm_rto": "return", "confirm_prepaid": "prepaid", "no_promise": "no-refund",
+    "handoff": "team", "confirm_rto": "return", "confirm_prepaid": "prepaid", "no_promise": "no-refund", "calling": "call",
 }
 ANSWERS = {
     "hello": "greeting", "welcome": "thanks", "what_time": "time", "pay_cod": "amount", "courier_unknown": "courier",

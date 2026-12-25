@@ -120,7 +120,7 @@ def test_none_of_its_sentences_agrees_or_opts_out():
     for text in sentences:
         parsed = parse(text, now, "en")
         assert not parsed.yes and not parsed.stop, text
-        assert parsed.has_fields or parsed.slot_any or intents.intent(parsed) or questions.topic(parsed), text
+        assert parsed.has_fields or parsed.slot_any or intents.intent(parsed) or questions.topic(parsed) or questions.came(parsed), text
 
 
 def test_a_return_read_by_the_model_still_needs_a_yes(chat, sarvam, fake):

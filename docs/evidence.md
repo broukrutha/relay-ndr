@@ -20,6 +20,17 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
 | Bonus: voice call to people who do not reply | **PASS** | Rings in the customer's open app, not over a phone line. Live with real Sarvam speech: bookings in English, Hindi and Tamil, and STOP. See the next two tables |
 
+## "Call me", and "I got the parcel" (run on 2026-12-25)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Who is rung, who is not, and where the case is afterwards: 22 ways to ask in 14 languages, 11 other wishes, limits, an operator in the chat, no open device, the evaluator routes | `pytest tests/integration/test_calls.py` | **123 passed** |
+| "I got the parcel": 32 ways to say it, 26 sentences that mean something else, before and after an offer and a booking | `pytest tests/integration/test_parcel_came.py` | **78 passed** |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **4,663 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
+| Conversation fuzzing in 14 languages with jumps of up to a week | `pytest tests/integration/test_fuzz.py`, seeds from 361300 | **480 / 480** kept every rule (14 turns each) |
+| The reported case: ask for a person, write "Call", decline, get a call from the desk, hang up; an operator in the chat lets Relay call and a delivery is booked | Playwright Chromium, two phone screens, recorded voice, stand-in speech service | **12 / 12**. The phone rang 0.3 s after "Call" |
+| The other pages | Playwright Chromium, local server | Calls **51**, buttons on a phone **40**, chat page in 14 languages **92**, two chats **28**, finished cases **15**, alerts **15**, no answer **6**, Copilot **11**, none failed |
+
 ## A booked time ends with its part of the day (run on 2026-12-25)
 
 | Check | Command | Observed |
@@ -29,6 +40,7 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **4,544 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
 | Conversation fuzzing in 14 languages with jumps of up to a week | `pytest tests/integration/test_fuzz.py`, seeds from 321300 | **480 / 480** kept every rule (14 turns each) |
 | The pages | Playwright Chromium, local server; the booked day moved back in the local database | Order page after the booked time **36**, chat page in 14 languages **92** and **92**, finished cases **15**, buttons on a phone **40**, two chats **28**, calls **12** and **7**, none failed |
+| Live site, release `77ba492`, from 07:51 UTC | The chat that showed the fault; 44 quick messages; 32 customers through the evaluator routes; Playwright on the live site | "Your re-delivery was booked for Fri, 25 Dec (today), morning, and that time has passed." **44 / 44** answered, median 0.39 s, slowest 4.32 s. **32 / 32** customers. Buttons **37** and **40**, two windows **19**, Copilot **11**, none failed. "I got the parcel" got "You're welcome": a fault, see the table above. The order page after a booked time was not seen live |
 
 ## Customers who come back later (run on 2026-12-24)
 

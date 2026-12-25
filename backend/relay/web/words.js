@@ -53,7 +53,7 @@ const events = {
   "conversation.escalated": "Passed to the team",
   "conversation.takeover": "Operator took over",
   "conversation.released": "Handed back to Relay",
-  "conversation.taken_back": "The customer wrote again, so Relay went on",
+  "conversation.taken_back": "The customer came back, so Relay went on",
   "conversation.closed": "Marked as done by an operator",
   "conversation.opted_out": "Customer opted out",
   "agent.replied": "Operator replied",
@@ -64,6 +64,7 @@ const events = {
   "call.declined": "Customer declined the call",
   "call.cancelled": "Ringing stopped",
   "call.speech_down": "The speech service did not answer, so the phone's own voice was used",
+  "customer.asked_for_call": "Customer asked for a call",
   "customer.note": "Note for the delivery person",
   "customer.silent": "No reply from the customer",
   "language.switched": "Customer changed language",
@@ -92,7 +93,7 @@ const endings = {
   time: "The time limit was reached",
   closed: "An operator finished the case",
   wrote: "The customer wrote instead",
-  not_shown: "No open device showed it, so Relay sent the reminder message",
+  not_shown: "No open device showed it",
 };
 const kinds = { reattempt: "New attempt", address: "Address change", prepaid: "Switch to prepaid", rto: "Return", opt_out: "Opt-out" };
 const human = (s) =>
@@ -116,13 +117,14 @@ const tag = (s) =>
 /* Why a case needs a person, and what to do about it. */
 const askAgain = "Check the TMS again. Relay uses the same reference, so nothing is sent twice.";
 const whys = {
-  requested_agent: ["The customer asked for a person", "Reply below, or make the change for them."],
+  requested_agent: ["The customer asked for a person", "Reply below, let Relay call them, or make the change for them."],
   complaint: ["The customer has a complaint", "Read what happened and reply below."],
   not_understood: ["Relay could not understand the customer", "Read the last message, then reply or make the change."],
   no_reply: ["No reply after one reminder", "Relay sends no second reminder. Let it call the customer, make the change for them, or mark this as done."],
   brand_policy: ["Brand settings send this change to your team", "If the request is fine, make the change here."],
   change_after_booking: ["The customer wants to change a booked delivery", "Change the date in the TMS, tell the customer, then mark this as done."],
   booked_day_passed: ["The booked time has passed and the customer is asking", "Check in the TMS whether the parcel was delivered, then tell the customer."],
+  says_arrived: ["The customer says the parcel has arrived", "Check it in the TMS. If it was delivered, mark this as done."],
   duplicate_write_blocked: ["A change is already recorded for this shipment", "Check the shipment record, then reply."],
   reason_not_automated_yet: ["This delivery issue always goes to your team", "Reply to the customer, or make the change they need."],
   asked_again: ["The customer asked the same question twice", "Read the question and answer it."],
@@ -145,6 +147,7 @@ const tabOf = (r) => r.view || r.desk?.view;
 function standing(r) {
   if (r.call === "ringing") return ["Relay is calling the customer", "It rings in the Dellivery app. If nobody answers, the case comes back to you."];
   if (r.call === "live") return ["The customer is on a call with Relay", "What both say appears below. Taking over ends the call."];
+  if (r.asks_for_call && r.can_call) return ["The customer is asking for a call", "Press Call customer. Relay talks with them in the app, and you can follow it here."];
   if (tabOf(r) === "needs") {
     if (r.opted_out) return ["The TMS did not record this customer's opt-out", "Record it in the TMS, then mark this as done."];
     if (r.state === "escalated") return why(r.escalation_reason);
