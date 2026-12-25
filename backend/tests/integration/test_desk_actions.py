@@ -131,6 +131,56 @@ def test_an_address_the_courier_cannot_serve_is_refused(client, fake, tenant_key
     assert fake.writes("/address") == []
 
 
+@pytest.mark.parametrize(("bad", "says"), [
+    ({"line1": "h"}, "house number"), ({"landmark": "fd"}, "landmark"), ({"city": "df"}, "city"), ({"line1": "...."}, "house number"),
+])
+def test_an_address_nobody_can_find_is_refused_with_the_field_that_is_wrong(client, fake, tenant_key, desk, bad, says):
+    cid, _ = waiting(client, fake, tenant_key)
+    assert says in desk.solve(cid, "address", expect=422, address={**ADDRESS, **bad})["detail"]
+    assert fake.writes("/address") == []
+
+
+@pytest.mark.parametrize("good", [{"line1": "12"}, {"line1": "B-12"}, {"line1": "फ्लैट ४, गांधी रोड"}, {"landmark": "KFC"}, {"city": "Goa"}, {"city": "मऊ"}])
+def test_a_short_address_that_can_be_found_is_accepted(client, fake, tenant_key, desk, good):
+    cid, _ = waiting(client, fake, tenant_key)
+    desk.solve(cid, "address", address={**ADDRESS, **good})
+    assert len(fake.writes("/address")) == 1
+
+
+def test_the_desk_learns_whether_the_courier_serves_a_pin_code(client, fake, tenant_key, desk):
+    """While the operator types, before anything is sent."""
+    cid, _ = waiting(client, fake, tenant_key)
+    fake.unserviceable_pincodes.add("509203")
+
+    assert desk.post(cid, "pincode", {"pincode": "500034"}) == {"delivers": True}
+    assert desk.post(cid, "pincode", {"pincode": "509203"}) == {"delivers": False}
+    for wrong in ("5003", "012345"):
+        desk.post(cid, "pincode", {"pincode": wrong}, expect=422)
+    assert fake.writes("/address") == []
+
+
+def test_a_pin_code_waits_a_moment_for_a_full_minute_of_requests(client, fake, tenant_key, desk, monkeypatch):
+    from relay.integrations.tms.client import TmsClient, TmsRateLimited
+    from relay.ops import resolve
+
+    cid, _ = waiting(client, fake, tenant_key)
+    waited, answers = [], [TmsRateLimited(2.0), None]
+    check = TmsClient.check_pincode
+
+    def busy(self, pin):
+        if answers and (limit := answers.pop(0)):
+            raise limit
+        return check(self, pin)
+
+    monkeypatch.setattr(TmsClient, "check_pincode", busy)
+    monkeypatch.setattr(resolve.time, "sleep", waited.append)
+    assert desk.post(cid, "pincode", {"pincode": "500034"}) == {"delivers": True}
+    assert waited == [2.0]
+    answers[:] = [TmsRateLimited(31.2)]
+    assert "32 seconds" in desk.post(cid, "pincode", {"pincode": "500034"}, expect=409)["detail"]
+    assert waited == [2.0]
+
+
 def test_two_operators_pressing_book_make_one_booking(client, fake, tenant_key, ops_headers):
     cid, _ = waiting(client, fake, tenant_key)
 

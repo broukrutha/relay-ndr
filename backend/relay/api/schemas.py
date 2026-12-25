@@ -86,6 +86,12 @@ class DeskAddress(BaseModel):
     place: str = Field(default="", max_length=60, repr=False)  # the device's own position, or a DIGIPIN
 
 
+class PinQuestion(BaseModel):
+    """Sent in the body, so that no part of an address is in an access log."""
+
+    pincode: str = Field(max_length=12, repr=False)
+
+
 class OrderChange(BaseModel):
     """A change the customer confirmed on the order page of the company's app."""
 

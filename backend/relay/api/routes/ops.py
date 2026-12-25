@@ -24,6 +24,7 @@ from relay.api.schemas import (
     CourierInput,
     DeskReply,
     DoneRequest,
+    PinQuestion,
     PresenceInput,
     SolveRequest,
     TakeoverRequest,
@@ -297,6 +298,11 @@ def desk_routes(prefix: str, access: Callable[..., Desk]) -> APIRouter:
             )
         )
         return with_case(desk, cid, status=action.status)
+
+    @router.post("/conversations/{cid}/pincode")
+    def pincode(cid: str, body: PinQuestion, desk: Desk = Depends(owned)) -> dict:
+        """Does the courier serve this PIN code? Asked while the operator types."""
+        return {"delivers": _press(lambda: resolve.delivers_to(desk.engine, cid, body.pincode))}
 
     @router.post("/conversations/{cid}/recheck")
     def recheck(cid: str, body: TakeoverRequest, desk: Desk = Depends(owned)) -> dict:

@@ -145,9 +145,11 @@ class _Line:
         """What was said, or None when the speech service does not answer.
 
         The service listens for the chat's language. Left to guess, it takes
-        short Hindi or Tamil answers for English. Only when Relay can make
-        nothing of the words is it asked which language they may be in."""
+        short Hindi or Tamil answers for English. Only when it hears nothing, or
+        Relay can make nothing of the words, does it listen again for any
+        language: Telugu in an English chat often comes back as nothing at all."""
         _, language, tenant_id = self._state()
+        calls = self.engine.calls
 
         def listen(code: str) -> str:
             return self._sarvam(tenant_id).transcribe(
@@ -161,11 +163,12 @@ class _Line:
             said = listen(to_sarvam(language))
         except SarvamError:
             return None
-        if said and seconds >= SHORT_S and not self.engine.calls.makes_sense(said, language):
-            with contextlib.suppress(SarvamError):
-                other = listen("unknown")
-                if self.engine.calls.makes_sense(other, language):
-                    return other
+        if said and (seconds < SHORT_S or calls.makes_sense(said, language)):
+            return said
+        with contextlib.suppress(SarvamError):
+            other = listen("unknown")
+            if calls.believes(other, language, instead=bool(said)):
+                return other
         return said
 
     def stream(self, work: Callable[[], Said], heard: str | None = None) -> Iterator[bytes]:
@@ -254,7 +257,7 @@ async def turn(
     heard = await run_in_threadpool(hear)
     if heard is None:  # the page goes on with the browser's own speech
         await run_in_threadpool(engine.calls.without_speech_service, cid, call_id)
-    return line.respond(lambda: engine.calls.turn(cid, call_id, heard or "", ref=ref), heard)
+    return line.respond(lambda: engine.calls.turn(cid, call_id, heard or "", ref=ref, spoke=heard == ""), heard)
 
 
 @router.post("/{call_id}/more")

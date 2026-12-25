@@ -146,6 +146,15 @@ def _devanagari(text: str, hint: str | None) -> str:
     return hint if hint in leaders else leaders[0]
 
 
+def only_drifts(text: str, before: str, now: str) -> bool:
+    """Whether a spoken answer looks like another language only by the way it was
+    written down. A service that listens for Hindi also writes English words in
+    Hindi letters, and "कॅन" looks like Marathi. Two Marathi words are Marathi."""
+    if (before, now) not in (("hi", "mr"), ("hinglish", "mr"), ("mr", "hi")):
+        return False
+    return len(Tokens(normalise(canonical(text))).covered(_devanagari_markers()[now])) < 2
+
+
 @lru_cache(maxsize=1)
 def _assamese_words() -> re.Pattern[str]:
     return matcher(ASSAMESE_MARKERS)

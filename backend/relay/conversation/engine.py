@@ -440,6 +440,8 @@ class Engine:
             text, payment_data = mask_payment_data(text)
             spot, rest, unread = place.find(text)
             parsed = parse(rest, ist_now(self.clock), conv.language)
+            if channel == "voice" and parsed.language and languages.only_drifts(rest, conv.language, parsed.language):
+                parsed.language = conv.language
             message = Message(
                 conversation_id=conv.id,
                 actor="customer",
