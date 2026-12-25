@@ -20,6 +20,14 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
 | Bonus: voice call to people who do not reply | **PASS** | Rings in the customer's open app, not over a phone line. Live with real Sarvam speech: bookings in English and Hindi on 25 December, in Tamil and STOP on 24 December. Broken for customers who began with "Hello" until 25 December, 12:00 UTC. See the next table |
 
+## How it was booked (run on 2026-12-25)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Corrections, a day and a time in two messages, a question before the yes, all 14 languages, order page, operator, changed in the TMS by somebody else, a fault in Relay put in by hand, lost answer, TMS down, another account | `pytest tests/integration/test_proof.py`, simulated TMS | Pass, 31 in the file |
+| The dialog on laptop and phone, the copied text, the rarer results, a server error | Chromium, local server | **14 / 14** and **14 / 14** |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **5,873 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
+
 ## Write English, the customer reads their own language (run on 2026-12-25)
 
 | Check | Command | Observed |
@@ -37,6 +45,8 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | The real map through Relay: public places in Bengaluru, Hyderabad, Chennai and Delhi | Own script, local server, OpenStreetMap | **4 / 4** with the right city and a PIN code, in 1.7 to 2.2 s. A second request for the same place 0.06 s. London is refused |
 | The map alone: seven public places | Own script, OpenStreetMap | Street and city right in 7 of 7, the PIN code wrong in 2 of 7 |
 | Time until the desk shows that the customer has opened the chat, 300 ms per request | Chromium, local server | Telugu **26.8 s** before the fix, **1.8 s** after. English 1.5 s in both |
+| The same on the live site, release `54f0869` | Own script and Chromium, live site | **4 / 4** in 2.1 to 2.6 s. The desk shows the customer after 1.9 s (Telugu), 1.6 s (Hindi) and 1.2 s (English) |
+| Evaluator routes and all languages, release `54f0869` | Own scripts, live site, new sandbox accounts | **32 / 32** and **94 / 94** |
 
 ## Relay calls first, then a person (run on 2026-12-25)
 

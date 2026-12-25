@@ -74,6 +74,8 @@ flowchart LR
 
 20. **Relay calls first, a person second** (`relay/conversation/calls.py`, `relay/ops/brief.py`, `relay/web/phone.js`). Relay's call takes the place of the one reminder whenever a device can ring. If it settles nothing, the case goes to the desk with a brief built from the record, not by a model: when Relay called and how it ended, the customer's last words, and what is still open. The operator can then ring the same customer. That call is a direct WebRTC connection between the two browsers. The server passes one offer and one answer, encrypted at rest and deleted at the end, and never carries sound, so there is no recording and no cost per minute. The rules are the same as for Relay: nobody is rung after STOP, before 9 am or after 9 pm, or more than five times a day. Ringing takes the case over, so Relay stays silent, and the change agreed on the phone still goes through the one confirmed write on the desk. If the two devices cannot reach each other within 15 seconds, both sides are told. `RELAY_ICE_SERVERS` adds a relay server (TURN) for strict networks.
 
+21. **A booking can be explained** (`relay/ops/proof.py`). Every offer has a version. The offer, the customer's yes and the write all carry it, so the desk can show the exact words that led to one booking, also after a correction. It reads the TMS once more and compares: agreed, sent, recorded, now. No model takes part, and the verdict comes from these comparisons alone. Whether Relay misread the customer is left to a person, because the same rules would only repeat their own reading. A change made in the TMS by somebody else is recognised because it lacks Relay's reference.
+
 ## Write lifecycle
 
 ```

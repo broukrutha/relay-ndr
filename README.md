@@ -52,6 +52,7 @@ Everything marked Done runs on the live link. The [evidence page](docs/evidence.
 | Bonus: Tamil and Hindi script | Done | And ten more Indian languages. Not yet reviewed by native speakers |
 | Bonus: outbound voice call | Done, inside the app | Relay rings the customer's open app in place of the reminder, when the customer writes "call me", or when the desk chooses **Let Relay call**. The customer speaks or types, and the same rules apply as in the chat. No phone line is connected |
 | Beyond the brief: a person calls next | Done, inside the app | When Relay's call did not settle it, the desk shows what was said and what is still open, and the operator chooses **Call yourself**: a direct voice call between the two browsers, not recorded |
+| Beyond the brief: how it was booked | Done | For "you booked the wrong time": one press shows what the customer wrote, what they agreed to, what was sent and what the TMS has now, and says where two of them differ |
 | Beyond the brief: each writes in their own language | Done, needs a language model key | The operator writes English and sees the message in the customer's language, and what it says, before it is sent |
 | Beyond the brief: answers by email | Done, needs a mailbox | A customer who switched on email updates answers from their own mailbox, and the chat and the desk show it. Off until the two [mail settings](docs/deploy-vercel.md#notifications) are present |
 
@@ -160,7 +161,7 @@ A booking is only a promise to try again. The desk counts a shipment as rescued 
 | 22 Dec | Fourteen languages, random-conversation testing, desk actions, checks against the live TMS sandbox |
 | 23 Dec | Everyday messages, live updates, notifications, the Sarvam reading. ChatGPT Codex reviewed the brief against the repository and added speech privacy guards, outcome tracking, the no-login demo and the desk Copilot |
 | 24 Dec | The customer app, the current design, playing 32 customers through the evaluator routes, cost per rescued shipment, voice calls in the app, the import of the TMS feed, spelling mistakes, Groq in the customer chat |
-| 25 Dec | The current look of all pages, "call me" and "I got the parcel", addresses in every script, exact location, answers by email, the check of the courier's note, a look at [how other companies do it](docs/market.md), a call that broke on "Hello" (found in the live error log), and quicker first answers |
+| 25 Dec | The current look of all pages, "call me" and "I got the parcel", addresses in every script, exact location, answers by email, the check of the courier's note, a look at [how other companies do it](docs/market.md), a call that broke on "Hello" (found in the live error log), quicker first answers, a person's call after Relay's, the address from the current location, English replies in the customer's language, and the proof of a booking |
 
 **What the AI got wrong, and how it was found**
 

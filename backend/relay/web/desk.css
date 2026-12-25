@@ -1320,3 +1320,59 @@ dialog label:not(.switch) {
   color: var(--bad);
   font-weight: 600;
 }
+/* How a booking came about: one line for each step, the odd one out in red. */
+#proof {
+  width: min(560px, 94vw);
+}
+#proofSays {
+  padding: 12px 14px;
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--warn-wash);
+}
+#proofSays.fits {
+  background: var(--brand-wash);
+}
+#proofSays.differs {
+  color: var(--bad);
+  background: var(--bad-wash);
+}
+#proofSteps {
+  margin: 14px 0 10px;
+  padding: 0;
+  list-style: none;
+}
+#proofSteps li {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+#proofSteps li:first-child {
+  border-top: 0;
+}
+#proofSteps time {
+  color: var(--ink-soft);
+  font-size: 13.5px;
+}
+#proofSteps p {
+  color: var(--ink);
+  font-family: "Relay Names", "Relay", system-ui, sans-serif;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+#proofSteps .other b {
+  color: var(--bad);
+}
+/* Its buttons stay in view while the steps scroll. */
+#proof .actions {
+  position: sticky;
+  bottom: -28px;
+  margin: 12px -28px -28px;
+  padding: 12px 28px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+}
+#events .write .quiet {
+  margin-left: -6px;
+}

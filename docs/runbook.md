@@ -11,7 +11,7 @@ Run it on the deployment. Open [the app](https://relay-ndr.vercel.app/) in a nar
 | 0:00 | App → **My orders** → language *Hinglish* → open the missed order | "This is the company's app. One delivery was missed. The customer sees why, and only the days and slots the courier can still serve. Most people finish here with two taps." |
 | 0:15 | **Chat with us** | "Everyone else writes. The chat opens over the order, in the customer's language, with the courier's reason." |
 | 0:30 | Customer: `kal nahi, parso shaam ko` | "A correction: not tomorrow, the day after, evening. Relay reads it back as an absolute date and asks for a yes. Nothing has been written yet." |
-| 0:45 | Customer: `haan` → desk timeline | "One confirmed proposal, one stored idempotency key, one TMS write. The timeline shows the TMS entry carrying our `RL-…` reference." |
+| 0:45 | Customer: `haan` → desk timeline → **How it was booked** | "One confirmed proposal, one stored idempotency key, one TMS write. And if anybody ever says we booked the wrong time: what the customer wrote, what we read back, their yes, what we sent and what the TMS has now, next to each other." |
 | 1:10 | App → **Add a test order** → *Address was not complete*, language *Hindi* → chat. Customer: `फ्लैट 9, टेस्ट रोड, पिन 11004` | "A five-digit PIN is refused locally in Hindi, and nothing goes to the courier. A six-digit PIN is checked against the TMS pincode service before we propose the address. On a phone, **Use my current location** fills in the street, area and PIN, and the customer adds the house number." |
 | 1:40 | Terminal: `pytest tests/integration/test_writeback.py -k commit_then_500 -v` | "The TMS applied the booking and the reply was lost. Relay marks it uncertain, checks the timeline for its own reference after a restart and finds the booking. It never sends a second one." |
 | 2:10 | Same chat, customer: `किसी इंसान से बात करनी है` → desk, **Needs action** → **Change address** → fill in the four fields → **Save address** | "The customer asked for a person, so the case is first in the queue with the reason. The operator makes the change through the same single write. Relay tells the customer in Hindi, and the phone shows it at once. An operator who does not read Hindi writes English, sees the Hindi and what it says, and presses **Send in Hindi**." |
@@ -25,12 +25,16 @@ Run it on the deployment. Open [the app](https://relay-ndr.vercel.app/) in a nar
 **Scenario.** The ops head reports that a customer was booked for Saturday morning but says they asked for Saturday evening.
 
 1. **Contain (minutes).** Open the conversation on the desk and **Take over** so the assistant stops replying. A booking is only a request for another attempt. If the courier has not attempted yet, correct the slot through the TMS with an operator-confirmed change. Relay sends changes made after booking to the desk rather than making a second automatic write.
-2. **Inspect the evidence.** On the desk, compare three things side by side:
-   - the customer's messages;
-   - the read-back proposal the customer confirmed, with its proposal version;
-   - the write: payload, idempotency key, attempts and the TMS timeline entry matched by its `RL-…` reference.
+2. **Look at the evidence.** In the shipment record press **How it was booked**. It puts five steps below each other: what the customer wrote, what Relay read back, their yes, what Relay sent with its `RL-…` reference, and what the TMS has at this moment. The line above them says where two of them differ:
 
-   That locates the fault. If the customer confirmed the wrong read-back, the defect is in understanding. If the read-back was right and the payload differs, the defect is in the write path. If both match, the error is downstream in the TMS or courier.
+   | What it says | Where the fault is |
+   | --- | --- |
+   | Booked as agreed, and the TMS still has it | After the booking: the courier. Or the customer meant something else than Relay read back and agreed to it. The first two lines show that |
+   | Changed in the TMS afterwards, and not by Relay | At the courier partner, with the time of the change |
+   | Relay sent something else than was agreed | In Relay's write path |
+   | The TMS recorded something else than Relay sent | In the TMS |
+
+   **Copy for the courier partner** gives the facts and times without anything the customer wrote.
 3. **Coordinate.** Tell the customer through the desk what will happen, in their language. Tell the courier partner through the usual channel. Never promise a refund or discount.
 4. **Scope.** Find other cases with the same pattern. Search events for the same template and slot, and query `actions` for re-attempts whose payload slot differs from the slot mentioned in the confirming message. Count affected shipments that have not been attempted yet and fix those first.
 5. **Explain the cause** in one sentence an ops lead can repeat. For example: "a Hinglish phrase meaning evening was read as morning when it followed a time".

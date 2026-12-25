@@ -236,6 +236,17 @@
       </div>
     </dialog>
 
+    <dialog id="proof" aria-labelledby="proofTitle">
+      <h2 id="proofTitle">How it was booked</h2>
+      <p id="proofSays" role="status"></p>
+      <ol id="proofSteps"></ol>
+      <small id="proofHint"></small>
+      <div class="actions">
+        <button class="button" type="button" id="proofCopy">Copy for the courier partner</button>
+        <button class="button primary" type="button" data-close autofocus>Close</button>
+      </div>
+    </dialog>
+
     <dialog id="brands" aria-labelledby="brandstitle">
       <h2 id="brandstitle">Brand settings</h2>
       <p>
@@ -292,6 +303,7 @@
     <script src="/assets/feed.js?v={{version}}"></script>
     <script src="/assets/phone.js?v={{version}}"></script>
     <script src="/assets/desk.js?v={{version}}"></script>
+    <script src="/assets/proof.js?v={{version}}"></script>
     <script src="/assets/vendor/gsap.min.js?v={{version}}"></script>
     <script src="/assets/copilot.js?v={{version}}"></script>
     <script src="/assets/brands.js?v={{version}}"></script>
