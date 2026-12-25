@@ -9,7 +9,7 @@ Found in the evening check of the live site: the import stopped at 1,050 of 2,00
 - **The desk now goes on where it stopped**, after 3, 6, 9, 12 and 15 seconds, and says "The TMS did not answer. Next try in 3 s". After six failures in a row it pauses and says why.
 - **Where another try cannot help, it stops at once**: a key that the TMS refuses, or the daily limit for imports.
 
-Checked against a local server: **5,875** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser, with stand-in answers for the import, 7 / 7 on a laptop and 7 / 7 on a phone. The next import on the live site, before this change, ended after 68 seconds with four pages asked for again.
+Checked against a local server: **5,878** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser, with stand-in answers for the import, 7 / 7 on a laptop and 7 / 7 on a phone. The next import on the live site, before this change, ended after 68 seconds with four pages asked for again.
 
 ## How it was booked, 25 December
 
@@ -18,6 +18,7 @@ Checked against a local server: **5,875** tests passed and 1 skipped (the privat
 - **It says where two steps differ**: Relay sent something else than was agreed, the TMS recorded something else, somebody changed it in the TMS afterwards, or nothing differs and the reason lies after the booking.
 - **It does not judge its own reading.** Whether Relay misunderstood the customer is for a person to see, from the first two lines. The same rules would only repeat their own mistake.
 - **Bookings from the order page or by an operator** show who chose them.
+- **A booking that was used is not "changed".** When the courier has come and failed again, the TMS holds no next attempt. The first version of this page took that for a change by somebody else. Corrected, with a test.
 - **Copy for the courier partner** holds the facts and times, and nothing the customer wrote.
 
 Checked against a local server: **5,873** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser 14 / 14 on a laptop and 14 / 14 on a phone, and again the English replies 25 / 25 and 25 / 25, a person's call 29 / 29, desk buttons 37 / 37 and 40 / 40, English lines 14 / 14, Copilot 11 / 11, finished cases 15 / 15, nothing wider than the screen, no contrast or naming faults.

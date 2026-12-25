@@ -32,7 +32,7 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 
 | Check | Command | Observed |
 | --- | --- | --- |
-| Corrections, a day and a time in two messages, a question before the yes, all 14 languages, order page, operator, changed in the TMS by somebody else, a fault in Relay put in by hand, lost answer, TMS down, another account | `pytest tests/integration/test_proof.py`, simulated TMS | Pass, 31 in the file |
+| Corrections, a day and a time in two messages, a question before the yes, all 14 languages, order page, operator, changed in the TMS by somebody else, a fault in Relay put in by hand, lost answer, TMS down, the courier has come since, another account | `pytest tests/integration/test_proof.py`, simulated TMS | Pass, 34 in the file |
 | The dialog on laptop and phone, the copied text, the rarer results, a server error | Chromium, local server | **14 / 14** and **14 / 14** |
 | The dialog on the live site, release `a2a8780` | Chromium, live site, a booking in the TMS sandbox | **14 / 14** |
 | Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **5,873 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |

@@ -33,7 +33,7 @@ function showProof({ steps, verdict, says, report }) {
   $("proofSays").textContent = says;
   $("proofSteps").innerHTML = steps
     .map((s) => {
-      const what = s.day ? longDay(s.day) + ", " + slots[s.slot] : s.step === "tms" ? (s.at ? inTms(s.status) : "No answer") : "";
+      const what = s.day ? longDay(s.day) + ", " + slots[s.slot] : s.step === "tms" ? (!s.at ? "No answer" : s.status ? inTms(s.status) : "No next attempt") : "";
       const other = s.day && (s.day !== right.day || s.slot !== right.slot);
       const sent = s.step === "sent" && (s.times === 1 ? "Once" : s.times + " times") + (s.reference ? ", reference " + s.reference : "");
       return (

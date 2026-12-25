@@ -121,6 +121,15 @@ def test_the_parcel_has_arrived_since(case):
     assert proof["verdict"] == "over" and "delivered" in proof["says"].lower()
 
 
+@pytest.mark.parametrize("status, said", [("DELIVERY_FAILED", "delivery failed"), ("OUT_FOR_DELIVERY", "out for delivery"), ("", "nothing about it")])
+def test_the_courier_has_come_since(case, status, said):
+    """Nobody changed the booking: it was used, and no next attempt is planned."""
+    case.say("tomorrow evening", "yes")
+    case.shipment().update(status=status, next_attempt=None)
+    proof, steps = case.steps()
+    assert proof["verdict"] == "over" and proof["says"].endswith(f"the TMS says {said}.") and steps["tms"]["day"] is None
+
+
 def test_the_tms_does_not_answer(case, transport):
     case.say("tomorrow evening", "yes")
     transport.add(FaultRule("GET", case.action.awb, Fault.ERROR_500_BEFORE, times=50))
