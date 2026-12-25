@@ -20,6 +20,22 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
 | Bonus: voice call to people who do not reply | **PASS** | Rings in the customer's open app, not over a phone line. Live with real Sarvam speech: bookings in English, Hindi and Tamil, and STOP. See the next two tables |
 
+## Exact places, answers by email, the courier's note (run on 2026-12-25)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Live site, before the fix: five failure reasons in 14 languages, eight of them also in English letters, through the evaluator routes, result read from the TMS | Own script, sentences written for this run | **80 / 94**. All 14 misses were addresses: a fault in reading landmarks |
+| The same after the fix, release `ffe0ca9` | The same sentences | **94 / 94**. Slowest reply per chat: 1.6 s in the median, 6.2 s at most |
+| 188 ways to write a landmark, 14 languages | Own script | 60 read before, **186** after |
+| Location, map link and DIGIPIN: reading, read-back, storage, STOP, takeover, both published examples of India Post | `pytest tests/unit/test_place.py tests/integration/test_exact_place.py` | Pass |
+| The location button | Chromium with a set position, chat and order page | **12 / 12** and **3 / 3** |
+| Cities in every script, and from the PIN code | `pytest tests/unit/test_address.py` | Pass. In the first live run after the location was added, "పుణె" and "புனே" had stayed in the street line, with the old city behind it |
+| Answers by email: who may answer, quoted text, signatures, automatic replies, the same mail twice, STOP, a broken mail, a refused login | `pytest tests/unit/test_inbox.py tests/integration/test_answers_by_email.py`, against an encrypted IMAP server inside the test | Pass. **Not run against Gmail** |
+| Email switched on in the chat, two answers, a booking, seen live in the chat and on the desk; calendar file | Chromium, stand-in mailbox | **5 / 5**. An answer was in the open chat after 7.9 s |
+| "Nobody came" in 14 languages: noted once, counted once, listed by Ask Relay | `pytest tests/integration/test_open_slots.py tests/integration/test_copilot.py`; Chromium | Pass; **4 / 4** |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **5,624 passed**, 1 skipped (the private replay, run separately, **300 / 300**). 676 of the new ones check that each city name is hidden from language models |
+| The other pages | Chromium, local server; speech was a stand-in | Desk buttons **37 / 37**, on a phone **40 / 40**; calls **63 / 63**; chat page in 14 languages **92 / 92**, also after a booked time; two chats 28 / 28; late orders 36 / 36; finished cases 15 / 15; alerts 15 / 15; no answer 6 / 6; Copilot 11 / 11; eight widths 32 / 32; no contrast or naming faults |
+
 ## A fresh look for every page (run on 2026-12-25)
 
 Colours, type, spacing and motion changed. Page texts and server code did not, apart from the colours of the emails.

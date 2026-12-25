@@ -11,7 +11,7 @@ from relay.conversation import intents
 from relay.conversation.lexicon import HINGLISH_MARKERS
 from relay.conversation.nlu import parse
 from relay.core.clock import ist_now
-from relay.db.models import Action, Conversation, Message, Ndr, UsageRecord
+from relay.db.models import Action, Conversation, Event, Message, Ndr, UsageRecord
 from relay.integrations import llm
 from relay.integrations.tms.status import is_terminal
 from relay.ops import metrics, resolve
@@ -25,11 +25,15 @@ this explain suggest recommend change customer wants request summary address wro
 meaning mean said say asking asked message reply latest last understand language silent no not yet never responded response
 replies replied answered unanswered heard back many total performance booked resolved delivered rate numbers stats metrics
 rto rescue rescued returns report count dashboard savings saved save cost money rupees loss losses impact spend value much
-financial expensive use demo try walkthrough test product works guide create where backlog delays risk unresolved today
+financial expensive nobody came called fake genuine attempt attempts dispute disputed courier note use demo try walkthrough test product works guide create where backlog delays risk unresolved today
 """.split()
 )
 RULES = {
     "cost": r"\bsav(e|ed|ing|ings)\b|cost|money|rupee|₹|paisa|paise|bach|kharch|खर्च|बचत|செலவு|சேமி",
+    "disputed": (
+        r"nobody|no one|no-one|fake|genuine|disput|false (attempt|note|remark)|(koi|kisi) .*(nahi|nahin) (aaya|aya|bola)|jhooth|jhuth|nakli"
+        r"|कोई नहीं आया|फर्जी|फ़र्ज़ी|झूठ|யாரும் வரவில்லை|வரவேயில்லை|போலி"
+    ),
     "silent": (
         r"silent|no (repl|response|answer)|unanswer|haven.t|(not|n.t|never) (yet )?(repl|respond|answer)"
         r"|(reply|jawab|jawaab|response) nah|nahi .*(reply|jawab|jawaab|response)|जवाब नहीं|பதில் இல்லை|பதிலளிக்க"
@@ -57,7 +61,7 @@ SCHEMA = {
 PROMPT = (
     "Someone at a delivery desk asked a question. You get only some of its words. Return JSON with report, the one that answers it:\n"
     "- case: a shipment's issue, next step or status\n- priority: the queue that needs a person's help\n"
-    "- silent: customers who have not replied\n- performance: counts, rates, stats, outcomes\n- cost: savings, money\n"
+    "- disputed: customers who say nobody came or called, though the courier noted an attempt\n- silent: customers who have not replied\n- performance: counts, rates, stats, outcomes\n- cost: savings, money\n"
     "- message: what a customer's reply means\n- guide: how to use the demo, or anything unrelated"
 )
 
@@ -187,21 +191,19 @@ def answer(desk, body):
     topic = picked or next((k for k, v in RULES.items() if re.search(v, q)), "guide")
     data = {"topic": topic, "model": model, "links": []}
     with desk.engine.sf() as db:
-        if topic in ("priority", "silent"):
-            condition = (
-                resolve.needs_person()
-                if topic == "priority"
-                else (
-                    Conversation.last_customer_at.is_(None)
-                    & Conversation.last_bot_at.is_not(None)
-                    & ~Conversation.opted_out
-                    & ~Conversation.state.in_(resolve.FINISHED)
-                )
-            )
+        lists = {
+            "priority": resolve.needs_person(),
+            "disputed": Conversation.id.in_(select(Event.conversation_id).where(Event.kind == metrics.DISPUTED)),
+            "silent": Conversation.last_customer_at.is_(None)
+            & Conversation.last_bot_at.is_not(None)
+            & ~Conversation.opted_out
+            & ~Conversation.state.in_(resolve.FINISHED),
+        }
+        if topic in lists:
             rows = db.execute(
                 select(Conversation, Ndr, func.count().over())
                 .join(Ndr, Conversation.ndr_pk == Ndr.id)
-                .where(desk.scope, condition)
+                .where(desk.scope, lists[topic])
                 .order_by(Conversation.updated_at, Conversation.id)
                 .limit(5)
             ).all()

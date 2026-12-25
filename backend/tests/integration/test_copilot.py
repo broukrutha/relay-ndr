@@ -60,6 +60,11 @@ def test_scope_and_no_writes(client, ops_headers, settings, sf, clock, transport
         ("which chats need me", "priority"),
         ("kitna kharcha hua", "cost"),
         ("return rate", "performance"),
+        ("who says nobody came?", "disputed"),
+        ("any fake attempts by the courier", "disputed"),
+        ("kaun bola ki koi nahi aaya", "disputed"),
+        ("किसने कहा कि कोई नहीं आया?", "disputed"),
+        ("யாரும் வரவில்லை என்று சொன்னவர்கள் யார்?", "disputed"),
     ],
 )
 def test_local(client, ops_headers, question, topic):
@@ -156,3 +161,11 @@ def test_staff_priority_and_totals(client, ops_headers, fake, tenant_key):
 
     assert ask("needs attention")["links"][0]["cid"] == cid
     assert ask("how many")["metrics"]["total"] == 1
+
+
+def test_the_desk_lists_the_customers_who_contradict_the_courier(client, ops_headers, transport, tenant_key, fake):
+    disputed, other = (start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])[0] for _ in range(2))
+    say(client, disputed, "I was at home, nobody came")
+    say(client, other, "tomorrow evening")
+    answer = client.post("/api/ops/copilot", json={"question": "who says nobody came?"}, headers=ops_headers).json()
+    assert answer["count"] == 1 and [link["cid"] for link in answer["links"]] == [disputed]

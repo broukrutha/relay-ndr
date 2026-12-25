@@ -60,8 +60,24 @@ function stepList({ shipment: s, delivery: d, sample }, todo) {
         ]
   ).filter(Boolean);
   const notes = (list) => list.filter(Boolean).map((note) => "<small>" + esc(note) + "</small>").join("");
-  return '<ol class="steps">' + steps.map(([state, title, more]) => '<li class="' + state + '"><strong>' + esc(title) + "</strong>" + notes(more) + "</li>").join("") + "</ol>";
+  const keep = d.state === "booked" && d.date ? '<button class="quiet keep" type="button" data-date="' + d.date + '" data-slot="' + d.slot + '" data-item="' + esc(s.item || t("parcel")) + '">' + icon("i-day") + t("add_calendar") + "</button>" : "";
+  return '<ol class="steps">' + steps.map(([state, title, more]) => '<li class="' + state + '"><strong>' + esc(title) + "</strong>" + notes(more) + (title === t("step_booked") ? keep : "") + "</li>").join("") + "</ol>";
 }
+/* The booked time as a calendar file, which every phone and Gmail can open. It is
+   made on the device. The hours are the ones Relay plans with (policy.py). */
+const HOURS = { morning: [9, 12], afternoon: [12, 16], evening: [16, 20] };
+document.addEventListener("click", (e) => {
+  const { date, slot, item } = e.target.closest(".keep")?.dataset || {};
+  if (!date) return;
+  const at = (hour) => new Date(date + "T" + String(hour).padStart(2, "0") + ":00:00+05:30").toISOString().replace(/[-:]|\.\d+/g, "");
+  const plain = (text) => text.replace(/[\\;,]/g, "\\$&").replace(/\s+/g, " ");
+  const file = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Dellivery//Relay//EN", "BEGIN:VEVENT", "UID:" + date + "-" + slot + "-" + crypto.randomUUID() + "@relay",
+    "DTSTAMP:" + new Date().toISOString().replace(/[-:]|\.\d+/g, ""), "DTSTART:" + at(HOURS[slot][0]), "DTEND:" + at(HOURS[slot][1]),
+    "SUMMARY:" + plain(t("step_booked") + ": " + item), "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
+  const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([file], { type: "text/calendar" })), download: "delivery.ics" });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+});
 function factRows(o) {
   const { shipment: s, delivery: d } = o;
   const rows = [

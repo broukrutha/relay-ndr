@@ -54,6 +54,8 @@ class Mailer:
         label: str = "",
         unsubscribe: str | None = None,
         unsubscribe_label: str = "Stop these emails",
+        reply_to: str | None = None,
+        thread: str | None = None,
     ) -> None:
         mail = EmailMessage()
         mail["From"] = formataddr((SENDER_NAME, self.sender))
@@ -63,6 +65,10 @@ class Mailer:
         # The same reference on a repeated send lets the mailbox drop the copy.
         mail["Message-ID"] = f"<{reference}@{self.sender.rpartition('@')[2]}>"
         mail["Auto-Submitted"] = "auto-generated"
+        if reply_to:
+            mail["Reply-To"] = formataddr((SENDER_NAME, reply_to))
+        if thread:  # the emails of one chat stand together in the mailbox
+            mail["References"] = mail["In-Reply-To"] = f"<{thread}@{self.sender.rpartition('@')[2]}>"
         if unsubscribe:
             mail["List-Unsubscribe"] = f"<{unsubscribe}>"
             mail["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"

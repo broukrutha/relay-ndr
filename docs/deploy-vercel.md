@@ -122,7 +122,7 @@ Calls also work on the public demo, so set the limit to what you are ready to pa
 
 Answers are read-only snapshots in English, Hindi, Hinglish or Tamil. **Explain last message** estimates intent locally and can be uncertain. Cost per rescued shipment is an estimate until you enter your real spend ([cost model](runbook.md#cost-model)).
 
-With a [language model](#language-model) switched on, it can choose one of seven reports from a limited list of question words. The provider receives no desk records, customer transcripts or shipment identifiers. Relay computes the report itself. Local rules always read questions in Hindi, Hinglish and Tamil. They also take over when the key is missing, a limit is reached or the response is invalid. Set `RELAY_COPILOT_MODEL=off` to keep the desk's questions with the rules only.
+With a [language model](#language-model) switched on, it can choose one of eight reports from a limited list of question words. The provider receives no desk records, customer transcripts or shipment identifiers. Relay computes the report itself. Local rules always read questions in Hindi, Hinglish and Tamil. They also take over when the key is missing, a limit is reached or the response is invalid. Set `RELAY_COPILOT_MODEL=off` to keep the desk's questions with the rules only.
 
 ## Notifications
 
@@ -144,6 +144,13 @@ Optional: `SMTP_FROM` for another sender address, `SMTP_HOST` and `SMTP_PORT` fo
 To check it, open the practice desk, choose **Alerts**, enter your address and type in the code that arrives. `/healthz` shows `"email":true` once both settings are present.
 
 Relay sends an email only to an address whose owner typed in the code, only while they want it, and never after STOP. Every email has a link that ends them.
+
+**Customers can answer these emails.** Each email carries a reply address that belongs to one chat (`name+r…@gmail.com`). Relay looks into the mailbox with the same user and password, through `imap.gmail.com`, and handles an answer like a message typed in the chat. Two things must fit: the secret part of the address, and a sender who confirmed that address with a code.
+
+- Relay reads the address lines of new mail and opens only what was sent to such an address. It changes and deletes nothing in the mailbox. Still, use an account made for this.
+- It looks every 10 seconds while someone has a page open, otherwise with the maintenance run every five minutes, and only within three days after an email went to a customer.
+- Quoted text, signatures and automatic replies are left out.
+- With another provider set `IMAP_HOST`. Without it, and without Gmail, emails carry no reply address.
 
 ## How background work runs without a worker
 

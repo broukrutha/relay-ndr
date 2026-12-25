@@ -101,7 +101,7 @@ def test_budget_includes_reminders(engine, clock, monkeypatch):
     monkeypatch.setattr(engine, "followups", slow_reminders)
     monkeypatch.setattr(engine.runner, "run_once", lambda: pytest.fail("late write"))
     monkeypatch.setattr(engine.alerts, "deliver", lambda **kw: pytest.fail("late notification"))
-    assert engine.maintain(budget_s=40) == {"actions": 0, "followups": 1, "notices": 0}
+    assert engine.maintain(budget_s=40) == {"actions": 0, "followups": 1, "answers": 0, "notices": 0}
 
 
 def test_worker_isolates_unavailable_writes(engine, monkeypatch, caplog):

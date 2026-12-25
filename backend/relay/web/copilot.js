@@ -6,6 +6,7 @@
     case: "Why did this fail?|डिलीवरी क्यों रुकी?|Delivery kyun ruki?|டெலிவரி ஏன் தடைப்பட்டது?",
     priority: "Who needs help first?|पहले किसे देखें?|Pehle kise dekhein?|யாருக்கு முதலில் உதவ வேண்டும்?",
     silent: "No replies|जवाब नहीं मिला|Reply nahi aaya|பதில் இல்லை",
+    disputed: "Who says nobody came?|किसने कहा कि कोई नहीं आया?|Kaun bola ki koi nahi aaya?|யாரும் வரவில்லை என்று சொன்னவர்கள் யார்?",
     performance: "Desk stats|कितने केस हैं?|Kitne resolved?|எத்தனை பதிவுகள்?",
     message: "Explain last message|अंतिम संदेश समझाएँ|Last message samjhao|கடைசி செய்தி என்ன?",
     cost: "Cost per rescued shipment|हर बचाई गई डिलीवरी का खर्च|Har rescue ka kharcha|மீட்கப்பட்ட ஒரு டெலிவரிக்கான செலவு",
@@ -15,6 +16,7 @@
     select: "Open a shipment first, then ask again.|पहले एक केस चुनें।|Pehle case chunein.|முதலில் ஒரு பதிவைத் தேர்ந்தெடுக்கவும்.",
     waiting: "Cases needing a person|टीम की मदद चाहिए|Team ki madad chahiye|மனித உதவி தேவை",
     quiet: "Open chats without a reply|बिना जवाब की खुली चैट|Open chats bina reply|பதில் இல்லாத உரையாடல்கள்",
+    nobody: "Customers who say nobody came or called|ग्राहक जो कहते हैं कि कोई नहीं आया|Customers jo bolte hain koi nahi aaya|யாரும் வரவில்லை என்று சொல்லும் வாடிக்கையாளர்கள்",
     total: "All cases|कुल केस|Total cases|மொத்தம்",
     resolved: "Resolved|हल हुए|Resolved|தீர்வு",
     verified_reattempts: "Verified reattempts|दोबारा डिलीवरी तय|Reattempts booked|மறுமுயற்சி உறுதி",
@@ -73,7 +75,7 @@
       }
       return ["total","resolved","verified_reattempts","delivered","returns"].map(k=>t(k)+" · "+d.metrics[k]).join("\n");
     }
-    if (d.count !== undefined) return (d.topic === "silent" ? t("quiet") : t("waiting"))+" · "+d.count;
+    if (d.count !== undefined) return t({silent:"quiet",disputed:"nobody"}[d.topic] || "waiting")+" · "+d.count;
     if (d.meaning) return t("meaning")+"\n"+t(d.meaning);
     if (d.step) return "••"+d.tail+" · "+(t(d.reason)||t("unclear"))+"\n\n"+t(d.step);
     return t(d.topic) || t("guide");
@@ -126,7 +128,7 @@
     log.replaceChildren(make("div",t("welcome"),"coHello"));
     picks.replaceChildren();
     const highlight = cid ? ["case","priority","message"] : ["priority","performance","silent"];
-    for (const k of [...highlight,...(cid ? ["silent","performance","cost"] : ["cost","guide"])]) {
+    for (const k of [...highlight,...(cid ? ["silent","performance","cost"] : ["disputed","cost","guide"])]) {
       const q = k==="guide" ? "How to use the demo" : t(k);
       const tile = highlight.includes(k);
       const b = make("button",q,tile?"coTile":"");

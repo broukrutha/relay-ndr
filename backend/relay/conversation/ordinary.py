@@ -11,21 +11,12 @@ from collections.abc import Iterable
 from functools import lru_cache
 
 from relay.conversation import templates
+from relay.conversation.cities import CITIES
 from relay.conversation.everyday import COMMON
 from relay.conversation.languages import packs
 from relay.conversation.lexicon import CORE, ENGLISH_COMMON, ROMAN
 
 WORD = re.compile(r"[^\s,.;:!?؟।()\"“”‘’*_~|/\\<>\[\]{}@#+=]+")
-# Cities whose name on its own, between commas, can only be the city.
-CITIES = frozenset(
-    "agra|ahmedabad|aurangabad|bangalore|bengaluru|bhopal|bhubaneswar|chandigarh|chennai|coimbatore|cuttack|dehradun|delhi|new delhi|"
-    "faridabad|ghaziabad|gurgaon|gurugram|guwahati|hubli|hyderabad|indore|jaipur|jammu|jamshedpur|jodhpur|kanpur|kochi|kolkata|"
-    "kozhikode|lucknow|ludhiana|madurai|mangalore|mangaluru|mumbai|mysore|mysuru|nagpur|nashik|navi mumbai|noida|patna|pondicherry|"
-    "puducherry|pune|raipur|rajkot|ranchi|salem|secunderabad|srinagar|surat|thane|thiruvananthapuram|tiruchirappalli|trivandrum|"
-    "udaipur|vadodara|varanasi|vijayawada|visakhapatnam|vizag|warangal|"
-    "दिल्ली|नई दिल्ली|मुंबई|पुणे|बेंगलुरु|हैदराबाद|चेन्नई|कोलकाता|जयपुर|लखनऊ|சென்னை|கோயம்புத்தூர்|மதுரை|பெங்களூரு|మైసూరు|హైదరాబాద్|విజయవాడ|"
-    "విశాఖపట్నం|బెంగళూరు|ಬೆಂಗಳೂರು|ಮೈಸೂರು|കൊച്ചി|തിരുവനന്തപുരം|मुंबई|નાગપુર|અમદાવાદ|સુરત|কলকাতা|গুৱাহাটী|ଭୁବନେଶ୍ୱର|ਲੁਧਿਆਣਾ|دہلی|ممبئی|حیدرآباد".split("|")
-)
 # Words of the lists that are also people's or cities' names.
 ALSO_NAMES = frozenset("karan nisha pooja ram sudha manish manikandan mani subhash dadar kondapur biju indu karuna manisha sandhya alagappan khushi anna anya avi reva bedi bhat das "
     "kotha kottha navin nidhan nidhana नवीन નવીન "

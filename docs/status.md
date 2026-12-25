@@ -2,6 +2,20 @@
 
 Updated 25 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## Exact places, answers by email, and the courier's note, 25 December
+
+Other companies' answers to a failed delivery were compared with Relay ([market.md](market.md)). Playing all five failure reasons in 14 languages on the live site showed what to fix first: **80 of 94** customers ended right. All 14 misses were addresses whose landmark Relay did not read.
+
+- **Landmarks and cities in every script.** "సిటీ హాస్పిటల్ ఎదురుగా, పుణె 411014" now gives a landmark and a city. Before, 60 of 188 ways to write a landmark were read, now 186. The names of 53 large cities are known in the scripts of all languages, and a PIN code that belongs to another large city alone corrects a city nobody named. The customer still confirms the whole address.
+- **The exact place.** With an address problem the customer can share their location in the chat or on the order page, or send a map link or a DIGIPIN. It goes to the TMS with the landmark. Relay calculates the code itself and asks no map service. A position that is off by more than 150 metres is refused. Short map links (`maps.app.goo.gl`) cannot be read, and Relay says so.
+- **Answers by email.** Whoever switched on email updates can answer from their own mailbox: "Monday evening please", then "Yes". The chat and the desk show it at once with a small envelope. The same rules hold as in the chat. **It is off on the live site** until the owner adds a mailbox ([steps](deploy-vercel.md#notifications)).
+- **The booked time in the calendar**, from the order page and the chat. The file is made on the device.
+- **"Nobody came."** When a customer contradicts the courier's note, the shipment record says so, the desk counts it, and **Ask Relay** lists these shipments. Relay has no location of the courier, so it does not say who is right.
+
+Checked on this branch, against a local server: **5,624** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). 676 of the new tests are the city names, each checked to be hidden from language models. In the browser: location 12 / 12 and 3 / 3, answers by email 5 / 5, "nobody came" 4 / 4, desk buttons 37 / 37 and 40 / 40 on a phone, calls 63 / 63, the chat page in 14 languages 92 / 92, two chats 28 / 28, late orders 36 / 36, finished cases 15 / 15, alerts 15 / 15, no answer 6 / 6, Copilot 11 / 11, nothing wider than the screen, no contrast or naming faults.
+
+**Not shown by these checks:** email through real Gmail. The tests use their own mail server with encryption and a real mailbox protocol, and the browser runs a stand-in for it. The new wording in 13 languages was not reviewed by native speakers.
+
 ## A fresh look, 25 December
 
 The pages worked but looked dull: cold grey, everything in boxes of the same size, small headings, a black bar on top. Every page has a new look now. What the pages do, and every word on them, stayed the same.
@@ -399,7 +413,7 @@ Either way Relay stops messaging at once, cancels unsent writes and waits for th
 2. **Rules tuned on the samples.** 300/300 is agreement on the development set. On messages written separately and scored once before any tuning, the parser read 418 of 470 correctly in the ten newer languages (89%), and between 78 and 86 of 100 in English, Hinglish, Hindi and Tamil. Short everyday messages did better on the latest sets, 126 of 140 and 55 of 61 (90% each). Unseen phrasing usually ends in a clarifying question or a hand-off to the desk.
 3. **Shared operator token.** The desk spans all tenants with one bearer token. That token also books, returns and changes brand settings, and the record says "operator", not which one. The desk page swaps the token for a 12-hour session that scripts cannot read. Production still needs named operator identities and expiring customer links.
 4. **Evaluator endpoints are public while enabled.** Each conversation uses its own TMS key and a bad key is refused, but conversations accumulate in the database. Disable `ENABLE_EVAL_ENDPOINTS` after the evaluation and apply a retention policy.
-5. **City on a moved address.** A labelled city, or a well-known city between commas ("..., Pune 411014"), replaces the original and appears in the confirmation. A smaller town without a label may keep the old city. Review ambiguous moves before confirming.
+5. **City on a moved address.** A labelled city, or one of 53 large cities in any of the scripts ("..., పుణె 411014"), replaces the original and appears in the confirmation. When nobody names a city, a PIN code that belongs to another large city alone corrects it. A smaller town without a label may keep the old city. Review ambiguous moves before confirming.
 6. **Languages typed in Latin letters.** Common words, their short forms and spellings by ear are covered. Rare words end in a clarifying question with a button for the team, or go to the model if it is on. A name that is also an everyday word can reach the model as that word.
 7. **Contact-level STOP.** STOP cancels Relay's unsent writes in every conversation of the same contact, but records the TMS opt-out only on the current AWB.
 8. **Quiet hours cover timer reminders only.** The evaluator's empty message (silence) still gets its reminder at once, so the evaluator contract does not change.

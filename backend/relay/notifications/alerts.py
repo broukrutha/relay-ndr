@@ -13,11 +13,14 @@ customer, and nobody is notified about a message they have already read.
 from __future__ import annotations
 
 import hmac
+import imaplib
 import logging
 import re
 import secrets
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from email.message import EmailMessage
 
 from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -32,6 +35,7 @@ from relay.core.config import Settings
 from relay.core.crypto import Vault
 from relay.db.models import Call, Conversation, Message, Ndr, Notice, Presence, Subscription
 from relay.notifications.delivery import DeliveryError, Gone, TryLater
+from relay.notifications.inbox import Inbox, automatic, own_words, sender
 from relay.notifications.mailer import Mailer
 from relay.notifications.webpush import WebPush, check_subscription
 
@@ -51,6 +55,10 @@ CODES_PER_PRACTICE_DESK = 10
 CODES_IN_ALL = 150
 NOTICES_PER_SUBSCRIPTION = 60
 DESK_EMAIL_GAP = timedelta(minutes=15)
+READ_MAIL = timedelta(seconds=10)  # between two looks into the mailbox
+MAIL_REST = timedelta(minutes=5)  # after the mail server refused
+ANSWERS_FOR = timedelta(days=3)  # after the last email to a customer
+LONGEST_ANSWER = 4000  # as in the chat
 WATCHING = timedelta(seconds=45)  # an operator with the case on screen needs no alert
 
 _ADDRESS = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9._%+'-]{0,62}[A-Za-z0-9_%+-])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}")
@@ -119,6 +127,7 @@ class Alerts:
         *,
         mailer: Mailer | None = None,
         push: WebPush | None = None,
+        inbox: Inbox | None = None,
     ):
         self.sf, self.vault, self.clock, self.settings = sf, vault, clock, settings
         self.base_url = settings.public_url.rstrip("/")
@@ -134,13 +143,20 @@ class Alerts:
                 settings.smtp_password,
                 settings.mail_from or settings.smtp_user,
             )
+        self.inbox = inbox
+        if inbox is None and settings.imap_host and settings.smtp_user and settings.smtp_password:
+            self.inbox = Inbox(settings.imap_host, settings.smtp_user, settings.smtp_password)
+        self._mail_read, self._mail_tries = 0, 0  # up to which mail, and how often the next one failed
+        self._mail_due: datetime | None = None
 
     # -- what happened (called inside the caller's transaction) -----------------
     def message_sent(self, session: Session, conv: Conversation, message: Message) -> None:
         """Relay or an operator wrote to the customer."""
         if conv.channel != "eval":
             session.flush()
-            self._queue(session, chat_scope(conv.id), conv.id, "message", message.id, GRACE)
+            said = select(Message.channel).where(Message.conversation_id == conv.id, Message.actor == "customer")
+            by_mail = self.inbox and session.scalar(said.order_by(Message.id.desc()).limit(1)) == "email"
+            self._queue(session, chat_scope(conv.id), conv.id, "message", message.id, timedelta(0) if by_mail else GRACE)
 
     def calling(self, session: Session, conv: Conversation) -> None:
         """Relay rings. An open chat rings by itself; other devices get a notification at once."""
@@ -223,7 +239,7 @@ class Alerts:
             notice.status = "sending"
             notice.attempts += 1
             notice.next_attempt_at = now + LEASE  # a sender that dies here is replaced after this
-            title, text, url = self._words(session, notice, conv)
+            title, text, url = self._words(session, notice, conv, subscription.channel)
             return True, Outgoing(
                 notice_id=notice.id,
                 subscription_id=subscription.id,
@@ -247,7 +263,7 @@ class Alerts:
         if notice.created_at < now - STALE:
             return "too_old"
         if notice.kind == "hello":
-            return None
+            return "customer_stop" if conv and conv.opted_out else None
         assert conv is not None
         for_customer = notice.kind in ("message", "call")
         if for_customer and conv.opted_out:
@@ -289,7 +305,7 @@ class Alerts:
             .where(Subscription.channel == "email", Notice.status == "sent", Notice.created_at > now - DAY)
         )
 
-    def _words(self, session: Session, notice: Notice, conv: Conversation | None) -> tuple[str, str, str]:
+    def _words(self, session: Session, notice: Notice, conv: Conversation | None, channel: str = "push") -> tuple[str, str, str]:
         if conv is None:
             return "Alerts are on", "You will hear about cases that need a person.", self.base_url + "/desk"
         ndr = session.get(Ndr, conv.ndr_pk)
@@ -299,13 +315,13 @@ class Alerts:
             name = phrase("title_brand", conv.language, brand=ndr.brand) if ndr.brand else phrase("title", conv.language)
             title = f"{name}, {ndr.awb}"
             if notice.kind == "hello":
-                return title, phrase("notice_on", conv.language), url
+                newest = select(Message).where(Message.conversation_id == conv.id).order_by(Message.id.desc()).limit(1)
+                open_question = session.scalars(newest).first() if channel == "email" else None
+                asked = "\n\n" + self._shown(open_question) if open_question and open_question.actor != "customer" else ""
+                return title, phrase("notice_on", conv.language) + asked, url
             if notice.kind == "call":
                 return title, phrase("call_incoming", conv.language), url
-            message = session.get(Message, notice.message_id)
-            if message.template == "confirm_address":  # the address itself stays in the chat
-                return title, templates.render("confirm_address", message.language, ist_now(self.clock), summary="…"), url
-            return title, message.text, url
+            return title, self._shown(session.get(Message, notice.message_id)), url
         url = f"{self.base_url}/{'desk' if conv.channel == 'demo' else 'ops'}#{conv.id}"
         if notice.kind == "wrote":
             return f"{ndr.awb}: the customer replied", "Open the case to read the message.", url
@@ -314,6 +330,11 @@ class Alerts:
             reason, "Open the case to see what the customer needs."
         )
         return f"{ndr.awb} needs a person", text, url
+
+    def _shown(self, message: Message) -> str:
+        if message.template == "confirm_address":  # the address itself stays in the chat
+            return templates.render("confirm_address", message.language, ist_now(self.clock), summary="…")
+        return message.text
 
     def _send(self, out: Outgoing) -> DeliveryError | None:
         try:
@@ -326,6 +347,9 @@ class Alerts:
             else:
                 customer = "/chat#" in out.url
                 practice = phrase("mail_practice", out.language) + " " if out.practice else ""
+                answers = self.inbox.address(self._reply_tag(out.subscription_id)) if self.inbox and customer else None
+                if answers:
+                    practice = phrase("mail_reply", out.language) + " " + practice
                 self.mailer.send(
                     out.target,
                     out.title,
@@ -337,6 +361,8 @@ class Alerts:
                     label=phrase("mail_open", out.language) if customer else "Open the case",
                     unsubscribe=self.stop_link(out.subscription_id),
                     unsubscribe_label=phrase("mail_stop", out.language),
+                    reply_to=answers,
+                    thread=f"relay-chat-{out.topic}" if customer else None,
                 )
         except DeliveryError as problem:
             return problem
@@ -438,13 +464,16 @@ class Alerts:
             )
             sid = self._save(session, scope, "push", "\n".join(target.values()), endpoint, status="active")
             if before != "active":  # the first one is the proof that it works
-                now = self.clock.now()
-                session.add(
-                    Notice(
-                        subscription_id=sid, conversation_id=conversation_id, kind="hello", status="waiting",
-                        attempts=0, next_attempt_at=now, created_at=now,
-                    )
-                )
+                self._greet(session, sid, conversation_id)
+
+    def _greet(self, session: Session, subscription_id: str, conversation_id: str | None) -> None:
+        now = self.clock.now()
+        session.add(
+            Notice(
+                subscription_id=subscription_id, conversation_id=conversation_id, kind="hello", status="waiting",
+                attempts=0, next_attempt_at=now, created_at=now,
+            )
+        )
 
     def push_off(self, scope: str, endpoint: str) -> None:
         with self.sf.begin() as session:
@@ -541,6 +570,9 @@ class Alerts:
                         session, Subscription.scope == scope, Subscription.channel == "email", Subscription.id != sub.id
                     )
                     sub.status, sub.code_tag, sub.updated_at = "active", None, now
+                    if self.inbox and scope.startswith("chat:"):  # the first email of the thread, to answer at any time
+                        cid = scope.removeprefix("chat:")
+                        self._greet(session, sub.id, cid)
                     return
                 left = CODE_TRIES - sub.code_tries
         if usable and left:
@@ -569,3 +601,56 @@ class Alerts:
             if act:
                 self._stop(session, and_(Subscription.id == subscription_id, Subscription.channel == "email"))
             return conv.language if conv else "en"
+
+    # -- answers by email -------------------------------------------------------------
+    def _reply_tag(self, subscription_id: str) -> str:
+        return "r" + self.vault.fingerprint("mail-answers:" + subscription_id)[:20]
+
+    def read_answers(self, take: Callable[[str, str, str], object]) -> int:
+        """Read new mail when somebody may have answered, and hand every answer to
+        `take(conversation, text, ref)`. The same mail always has the same `ref`,
+        so it counts once however often it is read."""
+        now = self.clock.now()
+        if self.inbox is None or (self._mail_due and now < self._mail_due):
+            return 0
+        self._mail_due = now + READ_MAIL
+        with self.sf() as session:
+            asked = select(Notice.id).join(Subscription, Notice.subscription_id == Subscription.id).where(
+                Subscription.channel == "email", Subscription.scope.like("chat:%"), Notice.status == "sent",
+                Notice.kind != "code", Notice.settled_at > now - ANSWERS_FOR,
+            )
+            if session.scalar(asked.limit(1)) is None:
+                return 0
+        taken = 0
+        try:
+            for number, tag, mail in self.inbox.answers(self._mail_read, now):
+                try:
+                    taken += self._take(tag, mail, take) if tag and mail else 0
+                except Exception as problem:
+                    self._mail_tries += 1
+                    log.warning("an answer by email was not taken: %s", type(problem).__name__)
+                    if self._mail_tries < 3:
+                        return taken  # once more, before the mails after it
+                self._mail_read, self._mail_tries = number, 0
+        except (imaplib.IMAP4.error, OSError) as problem:
+            self._mail_due = now + MAIL_REST
+            log.warning("the mailbox cannot be read: %s", type(problem).__name__)
+        return taken
+
+    def _take(self, tag: str, mail: EmailMessage, take: Callable[[str, str, str], object]) -> int:
+        """Two locks: the secret address Relay's emails are answered to, and the
+        address of the sender, which has to be the one that was confirmed with a code."""
+        who = self.vault.fingerprint("email:" + self._mailbox(sender(mail)))
+        with self.sf() as session:
+            theirs = session.execute(
+                select(Subscription.id, Subscription.scope).where(
+                    Subscription.channel == "email", Subscription.target_tag == who, Subscription.scope.like("chat:%")
+                )
+            ).all()
+        scope = next((scope for sid, scope in theirs if hmac.compare_digest(self._reply_tag(sid), tag)), None)
+        text = own_words(mail, self.inbox.user) if scope and not automatic(mail) else ""
+        if not text:
+            return 0
+        ref = "mail-" + self.vault.fingerprint("mail:" + str(mail.get("Message-ID") or mail.get("Date", "")))[:40]
+        take(scope.removeprefix("chat:"), text[:LONGEST_ANSWER], ref)
+        return 1

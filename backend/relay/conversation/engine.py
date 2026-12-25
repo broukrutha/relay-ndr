@@ -1072,6 +1072,8 @@ class Engine:
         so that a yes or a day still fits. Asked twice, a person answers."""
         draft = dict(conv.draft or {})
         told = list(draft.get("told", ()))
+        if disputed and not session.scalar(select(Event.id).where(Event.conversation_id == conv.id, Event.kind == "attempt.disputed").limit(1)):
+            audit.record(session, self.clock, kind="attempt.disputed", **self._ctx(conv))  # the desk sees it
         if disputed and topic in told and "disputed" not in told:
             # "nobody called me", then "I was home all day": the reason was given, nothing was asked
             conv.draft = {**draft, "told": [*told, "disputed"]}
@@ -1086,8 +1088,6 @@ class Engine:
             conv.unclear_count += 1
         elif topic not in (*questions.SMALL_TALK, *questions.REMARKS, "note"):
             conv.draft = {**draft, "told": [*told, topic]}
-        if disputed:  # the desk sees that the customer contradicts the courier
-            audit.record(session, self.clock, kind="attempt.disputed", **self._ctx(conv))
         if topic == "confused":  # said once more, in full
             waiting = conv.state == "awaiting_confirmation" or (conv.workflow or "reattempt") != "reattempt"
             return self._open_question(session, conv) if waiting else ("ask_both", {}, None)
@@ -2146,8 +2146,8 @@ class Engine:
     def maintain(self, *, max_actions: int = 20, budget_s: float | None = None) -> dict[str, int]:
         """One maintenance pass: unanswered calls, silence follow-ups (database only), then due
         writes (retries, reconciliation, verification) until `max_actions` or
-        the time budget runs out, then due notifications. Safe to run
-        concurrently: claims use leases."""
+        the time budget runs out, then answers by email and due notifications.
+        Safe to run concurrently: claims use leases."""
         end = self.clock.now() + timedelta(seconds=budget_s) if budget_s is not None else None
         followups = self.followups()
         self.calls.expire()
@@ -2156,12 +2156,21 @@ class Engine:
             if self.runner.run_once() is None:
                 break
             actions += 1
+        answers = self.alerts.read_answers(self._by_mail) if end is None or self.clock.now() < end else 0
         notices = 0
         while notices < 10 and (end is None or self.clock.now() < end):
             if not self.alerts.deliver(limit=1):
                 break
             notices += 1
-        return {"actions": actions, "followups": followups, "notices": notices}
+        return {"actions": actions, "followups": followups, "answers": answers, "notices": notices}
+
+    def _by_mail(self, conversation_id: str, text: str, ref: str) -> None:
+        """An answer from the customer's mailbox: the same turn as in the chat."""
+        with self.sf() as session:
+            known = select(Message.id).where(Message.conversation_id == conversation_id, Message.client_ref == ref)
+            if session.scalar(known) is not None:
+                return  # read before, by this process or another
+        self.handle_customer_message(conversation_id, text, channel="email", ref=ref)
 
     def due_in(self, conversation_id: str) -> float | None:
         """Seconds until this conversation's next notice or unsettled write is due."""

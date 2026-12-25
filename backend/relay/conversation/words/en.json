@@ -183,5 +183,8 @@
   "place_rough": "This device only knows roughly where you are. Add a landmark instead.",
   "place_off": "Location is off for this page. Add a landmark instead.",
   "place_shared": "Exact location",
-  "open_map": "Open map"
+  "open_map": "Open map",
+  "mail_reply": "You can answer this email in your own words.",
+  "by_email": "By email,",
+  "add_calendar": "Add to calendar"
 }
