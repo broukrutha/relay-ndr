@@ -27,6 +27,8 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Start from a clean copy, without `.env`, key or token | `git clone`, `docker compose up --build`, Docker 29.9, Compose 5.7. The base image had this machine's proxy certificate added | Healthy, all migrations applied, no value asked for |
 | First visit there: app, desk, `/ops`, `/ops?staff=1`, a chat address without its key | Chromium, http://localhost:8000 | **9 / 9** |
 | The ten steps of the guide, pressed one after another | Chromium, http://localhost:8000, simulated TMS, no language model | **18 / 18** |
+| First visit and the ten steps on the live site, release `911023a` | Chromium, live site, new sandbox account | First visit **9 / 9**. The steps **failed** at number 5: the contact button could be pressed before its list had come |
+| The ten steps on the live site, release `bae6bef` | The same | **18 / 18** |
 | Open pages, closed staff desk, the names in the guide, no key asked on the desk | `pytest tests/integration/test_open_without_a_token.py tests/integration/test_pages.py` | Pass |
 
 ## The import goes on by itself (run on 2026-12-25)

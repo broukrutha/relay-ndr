@@ -8,6 +8,8 @@ Found while following the guide on the live site: right after **View**, the butt
 
 Checked: **5,898** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser with a list that comes a second late: 6 / 6 on a laptop and 6 / 6 on a phone. The import again: 7 / 7.
 
+**Live since 25 December, 18:46 UTC** (`bae6bef`). All ten steps of the guide were then followed on the live site with a new browser: **18 / 18**, with 2,000 deliveries imported and 20 customers contacted in the TMS sandbox. Nobody spoke in the call that rang.
+
 ## Nobody needs a key to look at Relay, 25 December
 
 A visitor found **Open your TMS account** on the desk and took it for a sign-in. The desk never needed that key: it only shows the chats that somebody started through the evaluation API with a key of their own.
