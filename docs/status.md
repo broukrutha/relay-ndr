@@ -2,6 +2,19 @@
 
 Updated 25 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## How it was booked, 25 December
+
+"You booked the wrong time" used to mean reading three places and comparing them by eye. In the shipment record one press on **How it was booked** now puts the steps below each other: what the customer wrote, what Relay read back, their yes, what was sent with its reference, and what the TMS has at this moment.
+
+- **It says where two steps differ**: Relay sent something else than was agreed, the TMS recorded something else, somebody changed it in the TMS afterwards, or nothing differs and the reason lies after the booking.
+- **It does not judge its own reading.** Whether Relay misunderstood the customer is for a person to see, from the first two lines. The same rules would only repeat their own mistake.
+- **Bookings from the order page or by an operator** show who chose them.
+- **Copy for the courier partner** holds the facts and times, and nothing the customer wrote.
+
+Checked against a local server: **5,873** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser 14 / 14 on a laptop and 14 / 14 on a phone, and again the English replies 25 / 25 and 25 / 25, a person's call 29 / 29, desk buttons 37 / 37 and 40 / 40, English lines 14 / 14, Copilot 11 / 11, finished cases 15 / 15, nothing wider than the screen, no contrast or naming faults.
+
+**Not shown by these checks:** a booking that a real courier partner changed. The change was made in the simulated TMS.
+
 ## Write English, the customer reads their own language, 25 December
 
 An operator who does not speak Telugu could read a Telugu chat since this afternoon, but not answer it.
