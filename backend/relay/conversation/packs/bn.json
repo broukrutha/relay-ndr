@@ -634,7 +634,7 @@
       "ek minit*", "du minute*", "ektu daran*", "daran", "ektu dhorun*"
     ],
     "goodbye": [
-      "pore kotha*", "pore call*", "pore phone*", "rakhchi", "phone rakhchi*"
+      "pore kotha", "pore call*", "pore phone*", "rakhchi", "phone rakhchi*"
     ],
     "confused": ["bujhlam na", "bujhte par*", "bujhini", "ki korbo*", "ki korte hobe*"],
     "resend": [

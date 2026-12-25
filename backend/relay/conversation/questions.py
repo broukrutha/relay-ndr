@@ -41,7 +41,8 @@ SMALL_TALK = ("greeting", "thanks", "goodbye")
 # What people tell about themselves, and the kind sentence that answers it.
 FEELINGS = {"loss": "kind_loss", "unwell": "kind_unwell", "special": "kind_special"}
 # Not questions, so nothing to answer twice: "my phone was on silent", "third time this happens".
-REMARKS = ("loss", "unwell", "missed_it", "unhappy", "special")
+_TOLD = ("loss", "unwell", "missed_it", "unhappy", "special")
+REMARKS = (*_TOLD, "wait")  # "one minute, let me see"
 # What Relay can say while a person has the case: the shipment's own facts, and manners.
 KNOWN = (*SMALL_TALK, *REMARKS, "note", "about", "where", "why", "what", "amount", "paid", "courier")
 # Asked beside a day, these still want an answer. "When" and "where" then get the day itself.
@@ -64,7 +65,7 @@ def topic(parsed: Parsed) -> str | None:
     if m.has("says_paid") and not asked:
         return "paid"
     told = feeling(m)
-    remark = next((name for name in REMARKS if name == told or (name not in FEELINGS and m.has(name))), None) or ("missed_it" if m.has("leaves_home") and not m.has("ask_where") else None)
+    remark = next((name for name in _TOLD if name == told or (name not in FEELINGS and m.has(name))), None) or ("missed_it" if m.has("leaves_home") and not m.has("ask_where") else None)
     if remark and not (asked and remark != "unhappy"):
         return remark
     on_the_line = _on_the_line(m, spoken)
@@ -108,7 +109,7 @@ def _on_the_line(m: Message, spoken: list[int]) -> str | None:
         start, end = m.spans("hold_on")[0]
         opens = end - start > 1 and all(m.is_(i, "greeting", "vocatives", "filler", "yes") for i in spoken if i < start)
         if opens or only("hold_on", "go_on"):
-            return "missed_it"  # "one minute, let me see": no problem
+            return "wait"
     later = any(end - start > 1 for start, end in m.spans("goodbye"))  # "I will talk to you later"
     return "goodbye" if later or (m.has("goodbye") and only("goodbye")) else None
 
@@ -224,7 +225,7 @@ def answer(name: str, ndr: Ndr, courier: dict[str, Any] | None) -> tuple[str, di
     if name == "goodbye":
         return "no_problem", {}
     if name in REMARKS:
-        return ("no_problem" if name == "missed_it" else "sorry"), {}
+        return ("no_problem" if name in ("missed_it", "wait") else "sorry"), {}
     if name == "about":
         return "about", {}
     if name == "time":

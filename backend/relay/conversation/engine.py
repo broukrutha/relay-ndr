@@ -1081,12 +1081,16 @@ class Engine:
             conv.draft = {**draft, "told": [*told, "disputed"]}
             key, values, _ = self._open_question(session, conv)
             return key, {**values, "lead": [("sorry", {})]}, None
-        if topic in told or (topic in ("other", "confused", "unhappy") and conv.unclear_count + 1 >= MAX_UNCLEAR):
+        unclear = topic in ("other", "confused", "unhappy")
+        if topic in ("again", "wait"):  # in a chat the question can be read again; a bad line is nobody's fault
+            call = self.calls.open(session, conv.id)
+            unclear = call is None or call.status != "live"
+        if topic in told or (unclear and conv.unclear_count + 1 >= MAX_UNCLEAR):
             self._escalate(session, conv, "asked_again" if topic in told else "not_understood")
             return "handoff", {}, None
         if topic == "days" and (conv.workflow or "reattempt") == "reattempt":
             return "ask_both", {}, None
-        if topic in ("other", "confused", "unhappy"):
+        if unclear:
             conv.unclear_count += 1
         elif topic not in (*questions.SMALL_TALK, *questions.REMARKS, "note", "again"):
             conv.draft = {**draft, "told": [*told, topic]}

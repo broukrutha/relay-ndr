@@ -375,7 +375,7 @@ class Calls:
         if said.message is None or not said.message.has("goodbye"):
             return False
         wish = said.stop or said.has_fields or said.changes or said.refuses or said.other_time or intents.intent(said)
-        return not wish and questions.topic(said) in (None, "goodbye", "thanks", "missed_it", "greeting", "other")
+        return not wish and questions.topic(said) in (None, "goodbye", "thanks", "missed_it", "wait", "greeting", "other")
 
     def makes_sense(self, text: str, language: str) -> bool:
         """Whether Relay's rules find a meaning in what was heard."""
