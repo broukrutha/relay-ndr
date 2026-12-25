@@ -145,6 +145,24 @@ def tells(parsed: Parsed) -> bool:
     return sum(ordinary(respell(word)) for word in words) * 4 >= len(words) * 3
 
 
+def only_a_time(parsed: Parsed) -> bool:
+    """"Monday, 11 January", "kal shaam 6 baje": a day or a time in words, and nothing else.
+    "9" and "11/1" may be house numbers, "12 Morning Star Apartments" is an address."""
+    m = parsed.message
+    said = {i for i, word in enumerate(m.words) if word != ","}
+    time = {i for mention in m.mentions for i in range(mention.start, mention.end)} | m.used
+    in_words = any(word.isalpha() or not word.isascii() for word in (m.words[i] for i in time & said) if not word.isdigit())
+    beside = {i for name in ("hour_words", "hour_at", "day_marks", "filler", "vocatives", "deliver_verbs", "home", "beside_booking") for i in m.at(name)}
+    return in_words and said <= time | beside
+
+
+def says_nobody_came(m: Message) -> bool:
+    """"I was at home, nobody came", with no place in it: no part of an address."""
+    places = {i for name in ("place_near", "place_beside", "place_words", "place_house") for i in m.at(name)}
+    own = m.at("nobody_came") | m.at("home") | m.at("place_home") | {i for i, word in enumerate(m.words) if word == "main"}  # Hindi "I"
+    return m.has("nobody_came") and places <= own
+
+
 def only_refuses(parsed: Parsed) -> bool:
     """"No, not that" says no and nothing else. "Naanu maneli illa" (I'm not at home) tells something."""
     m = parsed.message

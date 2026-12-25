@@ -701,9 +701,8 @@ class Engine:
         if (
             flow == "address"
             and not parsed.yes
-            and not any(x.isdigit() for x in text)
             and not intent
-            and parsed.has_fields
+            and ((parsed.has_fields and not any(x.isdigit() for x in text)) or questions.only_a_time(parsed))
         ):
             if WORKFLOWS.get(ndr.reason_code) == "address" or self._address_begun(conv):
                 return self._open_question(session, conv)  # a time, while the address is still open
@@ -1070,7 +1069,7 @@ class Engine:
         if topic == "note":  # "yes, and leave it with security" is a yes
             agreed = parsed.yes and conv.state == "awaiting_confirmation" and questions.agrees_first(parsed.message)
             return None if agreed else topic
-        if conv.workflow == "address" and not asked and (topic == "other" or len(text.split()) > 4):
+        if conv.workflow == "address" and not asked and (topic == "other" or len(text.split()) > 4) and not questions.says_nobody_came(parsed.message):
             return None
         if topic == "other":  # nothing Relay can answer; a yes or no in it still counts
             return topic if asked and not (parsed.yes or parsed.no) else None
