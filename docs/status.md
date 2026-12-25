@@ -2,9 +2,16 @@
 
 Updated 25 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## Email is on, and Ola refuses its key, 25 December
+
+The owner added a mailbox and an Ola key to the live site. Checked there at 19:20 UTC:
+
+- **Email works.** Relay signed in to Gmail, and Gmail accepted a code mail for an address that cannot exist (`.invalid`), so nobody received it. **Not shown yet:** a code that arrives in a real mailbox, and an answer read back from it.
+- **Ola answers 401 to the key**, for four public places in Bengaluru, Delhi, Hyderabad and Chennai. OpenStreetMap filled in all four, in about 3 s each. No address from the real Ola Maps has been seen.
+
 ## Ola Maps as a second map, 25 December
 
-**Off until `RELAY_OLA_MAPS_KEY` is set**, and there is no key yet. Without it nothing changes: OpenStreetMap answers as before.
+**Off until `RELAY_OLA_MAPS_KEY` is set.** Without it nothing changes: OpenStreetMap answers as before.
 
 - **With the key, the address forms on the order page and the desk ask Ola first.** One request brings the street, the area, a landmark, the city and the PIN code. All of it is the address of one place, the nearest with a street and a PIN.
 - **OpenStreetMap answers whenever Ola cannot:** a refused key, an error, no street with a PIN code, or 3,000 requests in a day.
@@ -176,7 +183,7 @@ Other companies' answers to a failed delivery were compared with Relay ([market.
 
 - **Landmarks and cities in every script.** "సిటీ హాస్పిటల్ ఎదురుగా, పుణె 411014" now gives a landmark and a city. Before, 60 of 188 ways to write a landmark were read, now 186. The names of 53 large cities are known in the scripts of all languages, and a PIN code that belongs to another large city alone corrects a city nobody named. The customer still confirms the whole address.
 - **The exact place.** With an address problem the customer can share their location in the chat or on the order page, or send a map link or a DIGIPIN. It goes to the TMS with the landmark. Relay calculates the code itself and asks no map service. A position that is off by more than 150 metres is refused. Short map links (`maps.app.goo.gl`) cannot be read, and Relay says so.
-- **Answers by email.** Whoever switched on email updates can answer from their own mailbox: "Monday evening please", then "Yes". The chat and the desk show it at once with a small envelope. The same rules hold as in the chat. **It is off on the live site** until the owner adds a mailbox ([steps](deploy-vercel.md#notifications)).
+- **Answers by email.** Whoever switched on email updates can answer from their own mailbox: "Monday evening please", then "Yes". The chat and the desk show it at once with a small envelope. The same rules hold as in the chat. It needs a mailbox ([steps](deploy-vercel.md#notifications)), which the live site has since the evening of 25 December.
 - **The booked time in the calendar**, from the order page and the chat. The file is made on the device.
 - **"Nobody came."** When a customer contradicts the courier's note, the shipment record says so, the desk counts it, and **Ask Relay** lists these shipments. Relay has no location of the courier, so it does not say who is right.
 
