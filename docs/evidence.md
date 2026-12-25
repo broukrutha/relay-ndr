@@ -20,6 +20,15 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
 | Bonus: voice call to people who do not reply | **PASS** | Rings in the customer's open app, not over a phone line. Live with real Sarvam speech: bookings in English and Hindi on 25 December, in Tamil and STOP on 24 December. Broken for customers who began with "Hello" until 25 December, 12:00 UTC. See the next table |
 
+## Nobody needs a key to look at Relay (run on 2026-12-25)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Start from a clean copy, without `.env`, key or token | `git clone`, `docker compose up --build`, Docker 29.9, Compose 5.7. The base image had this machine's proxy certificate added | Healthy, all migrations applied, no value asked for |
+| First visit there: app, desk, `/ops`, `/ops?staff=1`, a chat address without its key | Chromium, http://localhost:8000 | **9 / 9** |
+| The ten steps of the guide, pressed one after another | Chromium, http://localhost:8000, simulated TMS, no language model | **18 / 18** |
+| Open pages, closed staff desk, the names in the guide, no key asked on the desk | `pytest tests/integration/test_open_without_a_token.py tests/integration/test_pages.py` | Pass |
+
 ## The import goes on by itself (run on 2026-12-25)
 
 | Check | Command | Observed |

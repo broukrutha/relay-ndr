@@ -2,7 +2,7 @@
 
 Relay is the part of Dellivery's customer app that deals with a missed delivery. The customer opens the order, picks a new time, corrects the address or writes in the chat, in their own language. Relay writes the change to the transport management system (TMS) once. The operations desk sees every step and can take over at any point.
 
-**[Open the app](https://relay-ndr.vercel.app/)** · **[Open the operations desk](https://relay-ndr.vercel.app/desk)** · no login needed, both show the same test shipments
+**[Open the app](https://relay-ndr.vercel.app/)** · **[Open the operations desk](https://relay-ndr.vercel.app/desk)** · **[How to try it](https://relay-ndr.vercel.app/guide)** · no login needed, both show the same test shipments
 
 <p>
 <img src="docs/orders.jpg" width="250" alt="My orders on a phone: one missed delivery among other orders" />
@@ -58,14 +58,14 @@ Everything marked Done runs on the live link. The [evidence page](docs/evidence.
 
 ## Test logins
 
-**No password, token or sign-up is needed.** Open the link and start.
+**No password, token or sign-up is needed.** Open the link and start. [How to try it](https://relay-ndr.vercel.app/guide) leads through every part in ten steps.
 
 | Page | What you need |
 | --- | --- |
 | [Customer app](https://relay-ndr.vercel.app/) | Nothing. Your browser gets its own demo account |
 | [Operations desk](https://relay-ndr.vercel.app/desk) | Nothing. It shows the shipments of the same browser |
 | `POST /api/eval/*` | The TMS sandbox key that the evaluation itself uses, in the request body |
-| Optional: the desk for those evaluator chats | **Open your TMS account** on the desk, with the same key. The chats appear there live, with their timeline and figures |
+| [The desk for those evaluator chats](https://relay-ndr.vercel.app/desk?account), optional | The same key, because the chats belong to it. They appear there live, with their timeline and figures |
 
 ### Try it in three minutes
 
@@ -159,7 +159,7 @@ A booking is only a promise to try again. The desk counts a shipment as rescued 
 | 22 Dec | Fourteen languages, random-conversation testing, desk actions, checks against the live TMS sandbox |
 | 23 Dec | Everyday messages, live updates, notifications, the Sarvam reading. ChatGPT Codex reviewed the brief against the repository and added speech privacy guards, outcome tracking, the no-login demo and the desk Copilot |
 | 24 Dec | The customer app, the current design, playing 32 customers through the evaluator routes, cost per rescued shipment, voice calls in the app, the import of the TMS feed, spelling mistakes, Groq in the customer chat |
-| 25 Dec | The current look of all pages, "call me" and "I got the parcel", addresses in every script, exact location, answers by email, the check of the courier's note, a look at [how other companies do it](docs/market.md), a call that broke on "Hello" (found in the live error log), quicker first answers, a person's call after Relay's, the address from the current location, English replies in the customer's language, and the proof of a booking |
+| 25 Dec | The current look of all pages, "call me" and "I got the parcel", addresses in every script, exact location, answers by email, the check of the courier's note, a look at [how other companies do it](docs/market.md), a call that broke on "Hello" (found in the live error log), quicker first answers, a person's call after Relay's, the address from the current location, English replies in the customer's language, the proof of a booking, and a guide for visitors with a local start that needs no key |
 
 **What the AI got wrong, and how it was found**
 
