@@ -1082,9 +1082,9 @@ class Engine:
             key, values, _ = self._open_question(session, conv)
             return key, {**values, "lead": [("sorry", {})]}, None
         unclear, patience = topic in ("other", "confused", "unhappy"), MAX_UNCLEAR
-        if topic in ("again", "wait"):  # in a chat the question can be read again; a bad line is nobody's fault
+        if topic == "again" or (topic == "wait" and conv.workflow == "address"):
             call = self.calls.open(session, conv.id)
-            unclear = call is None or call.status != "live"
+            unclear = call is None or call.status != "live"  # a chat can be read again, and a bad line is nobody's fault
             patience += conv.workflow == "address"  # which takes longer to write
         if topic in told or (unclear and conv.unclear_count + 1 >= patience):
             self._escalate(session, conv, "asked_again" if topic in told else "not_understood")
