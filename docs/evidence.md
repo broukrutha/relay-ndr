@@ -20,6 +20,25 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
 | Bonus: voice call to people who do not reply | **PASS** | Rings in the customer's open app, not over a phone line. Live with real Sarvam speech: bookings in English and Hindi on 25 December, in Tamil and STOP on 24 December. Broken for customers who began with "Hello" until 25 December, 12:00 UTC. See the next table |
 
+## Relay calls first, then a person (run on 2026-12-25)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Who may ring and when, takeover, STOP during the call, microphone refused, app closed, networks that cannot reach each other, the encrypted offer and its deletion | `pytest tests/integration/test_person_calls.py` | Pass, 23 in the file |
+| One contact only: a ring that was sent to the phone as a notification, and no reminder after it | `pytest tests/integration/test_alerts.py -k "reminder"` | Failed before the fix: the customer got the ring and then the reminder. Pass now |
+| A call between two browsers with real sound: connected, heard on both sides, mute, a booking during the call, decline, give up, hang up, STOP, closed page | Chromium, two browsers, local server | **29 / 29**. Connected 0.4 to 0.8 s after the customer answered. **Both ran on one machine**, so no strict network was in between |
+| The brief, both sides on one computer, no microphone, no connection | Chromium, local server | **19 / 19** |
+| Ordinary words that may be sent for translation, against 5,000 public Indian names | Own script | Four matches, all ordinary words. Of 1,058 test messages in Indian languages 977 may be sent, 724 of them whole |
+| Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **5,771 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
+
+## A chat every operator can read (run on 2026-12-25)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| English lines: what is hidden, what stays here, a changed placeholder, limits, a model that is down | `pytest tests/integration/test_english_lines.py`, against a stand-in | Pass |
+| Height of the conversation in the case "The customer asked for a person" at 1279 × 676 | Chromium | 209 px before, **291 px** after |
+| English lines with the real model, release `5ccbfa0` | Chromium, live site, sentences written for this run | **9 / 9**: Telugu 1.3 s, Tamil 1.4 s, Hindi 0.9 s, Bengali 1.6 s |
+
 ## Every language heard in a call, and a desk that fits a laptop (run on 2026-12-25)
 
 | Check | Command | Observed |
