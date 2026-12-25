@@ -14,9 +14,10 @@ Relay also rings when the customer writes "call me", and when an operator lets
 it call. A case that waits for the team stays there until somebody picks up, and
 goes back to it after a call that settled nothing.
 
-What Relay could not settle, an operator does: they call the customer themselves
-(by "person"). Then the two devices are connected directly, Relay is silent, and
-no speech service hears the call.
+An operator's own call (by "person") is the last way: after a call of Relay's that
+settled nothing, for a customer who wants a person, or where Relay may not call.
+Then the two devices are connected directly, Relay is silent, and no speech
+service hears the call.
 
 Nobody is rung after STOP, at night or in the brand's quiet hours, more than
 twice in a day without having asked, or while a person has the chat, unless
@@ -55,6 +56,7 @@ VOICED_FOR_A_DEMO = 10  # calls in 24 hours for one demo account
 OPEN = ("ringing", "live")
 ASKING = ("opened", "collecting", "awaiting_confirmation")
 PERSON = "person"  # an operator calls, Relay does not speak
+WANTS_PERSON = ("requested_agent", "complaint")  # Relay need not call these customers first
 OUTREACH = ("relay", "desk")  # calls that nobody asked for. The others are by the "customer", or "asked" for in the chat.
 
 
@@ -73,6 +75,7 @@ WHY_NOT = {
     "enough": "Relay has already called this customer twice today.",
     "often": "This customer was already called five times today.",
     "hours": "Customers are called between 9 am and 9 pm only.",
+    "relay_first": "Relay calls first. Call the customer manually when that settles nothing.",
 }
 
 
@@ -133,13 +136,16 @@ class Calls:
             called = select(func.count()).where(Call.conversation_id == conv.id, Call.by == PERSON, Call.rang_at > now - timedelta(days=1))
             if self.open(session, conv.id):
                 return "busy"
-            return "often" if session.scalar(called) >= ASKED_A_DAY else "hours" if too_late else None
+            if session.scalar(called) >= ASKED_A_DAY:
+                return "often"
+            return "hours" if too_late else "relay_first" if self._relay_first(session, conv, ndr) else None
         with_team = conv.state == "escalated"
         if (conv.human_takeover and by != "desk") or (with_team and (by == "relay" or not self.engine.can_go_on(session, conv))):
             return "person"
         if by == "customer":
             return None
-        if by in OUTREACH and conv.state not in ASKING and not with_team and not (by == "desk" and self.still_asked(session, conv.id)):
+        settled = conv.state == "resolved" and conv.workflow != "rto"  # an operator may still want to ask something
+        if by in OUTREACH and conv.state not in ASKING and not (by == "desk" and (with_team or settled)):
             return "finished"
         policy = self.engine.brand_policy(session, conv.tenant_id, ndr.brand)
         if policy and policy.languages and conv.language not in policy.languages:
@@ -152,6 +158,16 @@ class Calls:
         if session.scalar(rings) >= (ASKED_A_DAY if by == "asked" else RINGS_A_DAY):
             return "enough"
         return "hours" if by != "asked" and too_late else None
+
+    def _relay_first(self, session: Session, conv: Conversation, ndr: Ndr) -> bool:
+        """Whether Relay's call comes before an operator's: always, until today's settled nothing."""
+        if (conv.state == "escalated" and conv.escalation_reason in WANTS_PERSON) or self.why_not(session, conv, ndr, "desk"):
+            return False
+        tried = select(Call.id).where(
+            Call.conversation_id == conv.id, Call.by != PERSON, Call.status.in_(("ended", "missed", "declined")),
+            Call.rang_at > self.clock.now() - timedelta(days=1),
+        )
+        return conv.state == "resolved" or session.scalar(tried.limit(1)) is None
 
     # -- ringing ------------------------------------------------------------------
     def instead_of_reminder(self, session: Session, conv: Conversation, policy: BrandSetting | None) -> bool:
@@ -345,6 +361,9 @@ class Calls:
         elif conv.state == "resolved" and conv.workflow in (None, "reattempt") and conv.proposal_date:
             booked = self.engine._booking_line({"date": conv.proposal_date, "slot": conv.proposal_slot})
             lines.append(spoken.reply([booked], conv.language, ist_now(self.clock)))
+        elif conv.state == "resolved":
+            for key, values in self.engine._ask_time_next(conv):  # the address or the payment is changed, the day is open
+                self.engine._say(session, conv, key, **values)
         said = self._next(session, conv, call)
         return Said(lines + said.lines, said.then)
 

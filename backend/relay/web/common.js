@@ -670,11 +670,16 @@ function toast(text, { strong, action, press } = {}) {
   toastTimer = setTimeout(() => (box.hidden = true), 7000);
 }
 
+/* ---- Relay's pages in this browser: the desk, and the customers' chats ---- */
+const pages = "BroadcastChannel" in window ? new BroadcastChannel("relay") : null;
+
 /* ---- A text box that grows with its text ---- */
 function growing(box, form) {
   const fit = () => {
     box.style.height = "auto";
-    box.style.height = Math.min(box.scrollHeight + 2, 140) + "px";
+    const tall = box.scrollHeight + 2;
+    box.style.height = Math.min(tall, 140) + "px";
+    box.style.overflowY = tall > 140 ? "auto" : "hidden"; // no scroll bar while everything shows
   };
   box.addEventListener("input", fit);
   box.addEventListener("keydown", (e) => {

@@ -127,6 +127,7 @@ async function* rows(res) {
 const dialer = (() => {
   let line = null; // the call on this page
   let ring = null; // the ring on this page
+  let hushed = ""; // the ring that sounds in another window of this browser
   const seen = new Set(); // rings that were dealt with here
   window.speechSynthesis?.getVoices(); // the list is filled after the first question
 
@@ -148,6 +149,7 @@ const dialer = (() => {
     if (!$("ring").open) $("ring").showModal();
     enter($("ring"), { transform: "translateY(16px)" });
     const mine = ring;
+    if (demoDesk()) pages?.postMessage({ rings: call.id });
     const tone = () => {
       if (ring !== mine) return;
       if (!document.hidden && !mine.told) {
@@ -155,8 +157,7 @@ const dialer = (() => {
         request(home + "/call/" + call.id + "/received", { body: {} }).catch(() => (mine.told = false));
       }
       if (document.hidden) document.title = t("call_incoming") + " · " + $("title").textContent;
-      ringTone();
-      navigator.vibrate?.([350, 180, 350]);
+      if (hushed !== call.id) ringTone(), navigator.vibrate?.([350, 180, 350]);
       mine.timer = setTimeout(tone, 2800);
     };
     tone();
@@ -467,6 +468,7 @@ const dialer = (() => {
     mine.meter?.disconnect();
     if (line === mine) line = null;
     $("stream").removeAttribute("aria-live");
+    $("toDesk").classList.add("primary"); // the call is over: next comes the desk
     if (mine.pending) out.add(cid, mine.pending.text); // written while it ended: a message like any other
     controls();
     if (live.running) live.look();
@@ -537,6 +539,7 @@ const dialer = (() => {
     look,
     panel,
     hangUp,
+    hush: (id) => (hushed = id),
     start: () => begin("/call"),
     /* The customer chose another language: Relay says its question again in it. */
     reask() {

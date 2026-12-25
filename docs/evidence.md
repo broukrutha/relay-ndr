@@ -20,6 +20,12 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
 | Bonus: voice call to people who do not reply | **PASS** | Rings in the customer's open app, not over a phone line. Live with real Sarvam speech: bookings in English and Hindi on 25 December, in Tamil and STOP on 24 December. Broken for customers who began with "Hello" until 25 December, 12:00 UTC. See the next table |
 
+## The AI call always comes first (run on 2026-12-25)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+@@ROWS@@
+
 ## Mailbox and Ola key on the live site (run on 2026-12-25)
 
 | Check | Command | Observed |

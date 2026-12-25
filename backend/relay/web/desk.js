@@ -19,7 +19,8 @@ let follows = false; // the list changed on purpose: show its first case
 let busy = false; // a button is working
 let changing = ""; // the change whose form is open
 const seen = new Map(); // the last known state of each case, to show it at once
-const SHOWN = 3; // ways to solve a case that stand outside the More menu
+const SHOWN = 3; // ways to solve a case that stand outside the More menu, where there is room
+let row = {}; // how many of them fit in one row, and for which ways and width
 const menus = "popover" in HTMLElement.prototype;
 const drafts = new Map(); // unsent text, kept per case
 const checks = new Map(); // what the TMS said when an operator asked
@@ -255,8 +256,8 @@ function renderSafety(stats) {
     item(s.reminders_deferred, "Reminders held for quiet hours", "Reminders moved out of the brand's night-time quiet hours"),
     item(s.payment_data_masked, "Payment details masked", "Card numbers, CVV, OTP or PINs typed by customers, removed before storage"),
     item(stats.disputed, "Customers who say nobody came", "The courier noted an attempt, the customer says nobody came or called. Ask Relay lists these shipments."),
-    item(stats.calls.answered + " of " + stats.calls.made, "Calls answered", "Calls Relay made in the app: in place of the reminder, when a customer asked, or when an operator let it"),
-    item(stats.calls.by_operators, "Calls by operators", "Calls your team made themselves and the customer answered"),
+    item(stats.calls.answered + " of " + stats.calls.made, "Calls answered", "AI calls in the app: in place of the reminder, when a customer asked, or when an operator started one"),
+    item(stats.calls.by_operators, "Manual calls", "Calls your team made after the AI call, answered by the customer"),
     item(s.resends_ignored, "Repeated messages ignored", "A customer message sent again after a lost reply was recognised and not processed twice"),
   ].join(""));
 }
@@ -346,33 +347,45 @@ function renderWhy() {
     "<strong>" + esc(d.state === "escalated" || !who ? what : who) + "</strong>" +
       (view === "needs" ? ' <span class="wait">' + waited(d.updated_at) + "</span>" : "") + (next ? "<p>" + esc(next) + "</p>" : ""),
   );
-  // Relay calls first. What it could not settle, or a wish for a person, is for the operator to call about.
+  // Relay calls. The server offers a manual call only where that settled nothing, or cannot.
   const person = d.can_phone && canPhone() && !myCall;
-  const mine = person && !d.desk.recheck && !!(d.brief.call || d.escalation_reason === "requested_agent");
+  const talked = d.calls.filter((c) => c.by !== "person").at(-1)?.status === "ended";
+  const mine = person && !d.desk.recheck && (!d.can_call || talked || ["requested_agent", "complaint"].includes(d.escalation_reason));
   const first = d.can_call || mine ? "" : d.desk.actions.includes(suggested[d.shipment.reason_code]) ? suggested[d.shipment.reason_code] : "reattempt";
   const order = [...d.desk.actions].sort((a, b) => (b === first) - (a === first));
   const button = (kind, label, strong) =>
     '<button class="button' + (strong ? " primary" : "") + '" type="button" data-do="' + kind + '">' + label + "</button>";
   const ways = [
+    practice && d.call && button("side", icon("i-chat") + "Switch to the customer", true),
     d.desk.recheck && button("recheck", "Check the TMS again", true),
-    mine && button("phone", icon("i-call") + "Call yourself", view === "needs"),
-    d.can_call && button("call", icon("i-call") + "Let Relay call", view === "needs" && !mine),
-    person && !mine && button("phone", icon("i-call") + "Call yourself"),
+    mine && button("phone", icon("i-call") + "Call manually", view !== "done"),
+    d.can_call && button("call", icon("i-call") + "Start AI call", view !== "done" && !mine),
+    person && !mine && button("phone", icon("i-call") + "Call manually"),
     ...order.map((kind) => button(kind, solutions[kind][0], view === "needs" && kind === first)),
     d.desk.courier && button("courier", d.courier && !d.courier.example ? "Change delivery person" : "Assign delivery person"),
     button("check", "Check in TMS"),
   ].filter(Boolean);
   // One row, so that the chat keeps its space: the likely ways first, the rest behind More.
-  const shown = !menus || ways.length <= SHOWN + 1 ? ways.length : SHOWN;
-  draw(
-    $("solve"),
-    ways.slice(0, shown).join("") +
-      (view !== "done" ? button("done", "Mark as done") : "") +
-      (shown < ways.length ? '<button class="button" type="button" id="more" popovertarget="menu">More' + icon("i-more") + "</button>" : ""),
-  );
-  draw($("menu"), ways.slice(shown).join(""));
+  const fill = () => {
+    draw(
+      $("solve"),
+      ways.slice(0, row.shown).join("") +
+        (view !== "done" ? button("done", "Mark as done") : "") +
+        (row.shown < ways.length ? '<button class="button" type="button" id="more" popovertarget="menu">More' + icon("i-more") + "</button>" : ""),
+    );
+    draw($("menu"), ways.slice(row.shown).join(""));
+  };
   if (changing && changing !== "done" && !(changing === "courier" ? d.desk.courier : d.desk.actions.includes(changing))) closeChange();
-  $("solve").hidden = !!changing || !$("solve").childElementCount;
+  $("solve").hidden = !!changing;
+  const fits = [$("case").clientWidth, !!changing, view, ...ways].join();
+  if (row.fits === fits) fill();
+  else {
+    row = { fits, shown: !menus || ways.length <= SHOWN + 1 ? ways.length : SHOWN };
+    fill();
+    const { children } = $("solve");
+    while (menus && row.shown > 1 && children[children.length - 1].offsetTop > children[0].offsetTop + 9) row.shown--, fill();
+  }
+  if (!$("solve").childElementCount) $("solve").hidden = true;
   const silent = d.human_takeover || d.state === "escalated";
   $("take").hidden = d.opted_out || view === "done" || d.desk.recheck;
   $("take").textContent = silent ? "Hand back to Relay" : "Take over";
@@ -681,6 +694,7 @@ $("solve").onclick = $("menu").onclick = (e) => {
   if (!kind) return;
   if (menus) $("menu").hidePopover();
   if (kind === "check") checkInTms(button);
+  else if (kind === "side") toCustomer(cid, current.shipment.awb);
   else if (kind === "recheck") act(button, "recheck", {}, ({ status }) => (status === "uncertain" ? null : outcome(status, "The TMS confirmed the change")));
   else if (kind === "call") callCustomer((says) => act(button, "call", {}, () => says("Relay is calling"), true));
   else if (kind === "phone") callCustomer((says) => callMyself(button, says));
@@ -846,6 +860,9 @@ addEventListener("pagehide", gone);
 /* One window for each case. A browser opens a window only straight from a press,
    so it opens empty and gets its page as soon as the link is known. */
 const sides = new Map();
+const beside = new Set(); // chats that are open in this browser, in whatever window
+pages?.addEventListener("message", ({ data }) => (data.here ? beside.add(data.here) : data.left && beside.delete(data.left)));
+pages?.postMessage({ who: true });
 function customerSide(id) {
   const open = sides.get(id);
   if (open && !open.closed) return open.focus(), { show: (url) => open.location.href === url || open.location.replace(url), close() {} };
@@ -855,24 +872,29 @@ function customerSide(id) {
   sides.set(id, side);
   return { show: (url) => side.location.replace(url), close: () => side.close() };
 }
-/* In the demo one person plays both sides, so a call opens the customer's side
-   in front of the desk and it rings there. A real customer's phone rings. */
-async function callCustomer(ring) {
-  if (busy) return;
-  const id = cid, awb = current.shipment.awb;
-  const elsewhere = current.customer.online && !sides.has(id); // on a phone, or in a window beside this one
-  const side = practice && !elsewhere ? customerSide(id) : null;
-  const ringing = ring((who) => who + (side ? ". Answer in the customer's window." : elsewhere ? ". It rings in the customer's chat." : " the customer in the app."));
-  if (!practice || elsewhere) return;
-  let url;
+/* Straight from a press: the customer's window, in front. */
+async function toCustomer(id, awb, side = customerSide(id)) {
   try {
-    url = location.origin + (await request(caseUrl(id, "link"))).link;
-    side?.show(url);
+    const url = location.origin + (await request(caseUrl(id, "link"))).link;
+    if (side) side.show(url);
+    else toast("Your browser held the customer's window back.", { strong: awb, action: "Switch to the customer", press: () => customerSide(id)?.show(url) });
   } catch {
     side?.close();
   }
+}
+/* In the demo one person plays both sides, so every call brings the customer's
+   side in front of the desk and it rings there. A chat that is open on another
+   device rings on that device. A real customer's phone rings. */
+async function callCustomer(ring) {
+  if (busy) return;
+  const id = cid, awb = current.shipment.awb;
+  const afar = current.customer.online && !sides.has(id) && !beside.has(id);
+  const side = practice && !afar ? customerSide(id) : null;
+  const ringing = ring((who) => who + (side ? ". Answer in the customer's window." : afar ? ". It rings where the customer's chat is open." : " the customer in the app."));
+  if (!practice || afar) return;
+  const shown = side && toCustomer(id, awb, side);
   if (!(await ringing)) return side?.close();
-  if (url && !side) toast("Calling the customer.", { strong: awb, action: "Answer as the customer", press: () => customerSide(id)?.show(url) });
+  await (shown || toCustomer(id, awb, null));
 }
 
 /* ---- The operator's own call ---- */
@@ -886,7 +908,7 @@ async function callMyself(button, says) {
   try {
     const { ice } = await request(url);
     mine.line = await openPhone(mine.id, ice, (now) => {
-      if (now === "lost") return hangUp("The two devices could not connect. Let Relay call, or write to the customer.", true);
+      if (now === "lost") return hangUp("The two devices could not connect. Start the AI call, or write to the customer.", true);
       mine.clock = callClock($("phoneTime"));
       showPhone("On the call", mine.line.bothSides ? "The window in front has the microphone." : "Make the change below while you talk.");
       renderWhy();
@@ -920,7 +942,7 @@ async function untilOver(mine) {
         await mine.line.answered(answer);
       } else if (!["ringing", "live"].includes(call?.status)) {
         const missed = call?.reason === "not_shown" ? "The customer's app was not open, so it did not ring." : "Nobody answered.";
-        const lost = call?.reason === "lost" && "The two devices could not connect. Let Relay call, or write to the customer.";
+        const lost = call?.reason === "lost" && "The two devices could not connect. Start the AI call, or write to the customer.";
         return hangUp(lost || { missed, declined: "The customer declined the call.", cancelled: "The call was cancelled." }[call?.status]);
       }
     } catch {
@@ -1120,6 +1142,7 @@ $("exit").onclick = async () => {
 $("bell").onclick = () => alerts.open();
 
 /* ---- Start ---- */
+if (practice) window.name ||= "relay-desk-" + Math.random().toString(36).slice(2); // the customer's window finds its way back by it
 $("label").textContent = !practice ? "Operations desk" : pass ? "Operations desk, your TMS account" : "Operations desk, demo";
 if (practice) {
   if (pass) auth = { Authorization: "Bearer " + pass };
@@ -1136,6 +1159,7 @@ function openAsked(id) {
 history.replaceState(null, "");
 openAsked(asked());
 addEventListener("hashchange", () => openAsked(asked()));
+addEventListener("resize", () => current && renderWhy());
 navigator.serviceWorker?.addEventListener("message", (e) => e.data?.open && openAsked(e.data.open));
 if (setup.started) setup.begin();
 else live.start();
