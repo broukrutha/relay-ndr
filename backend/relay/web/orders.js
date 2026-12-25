@@ -119,9 +119,9 @@ $("changes").addEventListener("change", (e) => {
 });
 
 /* ---- Making a change ---- */
-const say = (form, text = "") => {
+const say = (form, text) => {
   const line = form.querySelector(".bad");
-  line.textContent = text;
+  line.textContent = text || "";
   line.hidden = !text;
 };
 $("changes").addEventListener("submit", async (e) => {
@@ -131,9 +131,9 @@ $("changes").addEventListener("submit", async (e) => {
   const body = { change: kind, language };
   if (kind === "reattempt") Object.assign(body, { date: choice.day, slot: choice.slot });
   if (kind === "address") {
-    body.address = Object.fromEntries([...new FormData(form)].map(([name, value]) => [name, value.trim()]));
-    const empty = Object.keys(body.address).find((name) => name !== "place" && !body.address[name]);
-    if (empty) return say(form, t("fill_in")), form.elements[empty].focus();
+    const { address, empty } = addressIn(form);
+    if (empty) return say(form, t("fill_in")), empty.focus();
+    body.address = address;
   }
   say(form);
   button.classList.add("busy");
@@ -158,20 +158,29 @@ function keep(order) {
   else account.orders[at] = order;
   live.look();
 }
-/* The exact place goes with the landmark. A second press takes it out again. */
-function placed(text = "") {
-  $("addPlace").form.elements.place.value = text;
-  $("addPlace").setAttribute("aria-pressed", !!text);
-  const words = $("addPlace").querySelector("span");
-  words.textContent = t((words.dataset.t = text ? "place_added" : "share_place"));
+/* The button says what it did, and the line under it what to check. A second press takes the exact place out again. */
+function placed(now = "use_here", note = "place_private") {
+  const form = $("addPlace").form, words = $("addPlace").querySelector("span");
+  if (now === "use_here") (form.elements.place.value = ""), askHouse(form, false);
+  $("addPlace").setAttribute("aria-pressed", now === "place_added");
+  $("addPlace").disabled = now === "here_finding";
+  words.textContent = t((words.dataset.t = now));
+  $("placeNote").textContent = t(($("placeNote").dataset.t = note));
 }
 $("addPlace").hidden = !canPlace;
 $("addPlace").onclick = () => {
   const form = $("addPlace").form;
   say(form);
   if (form.elements.place.value) return placed();
-  $("addPlace").disabled = true;
-  whereIAm().then(placed, (problem) => say(form, problem.message)).finally(() => ($("addPlace").disabled = false));
+  placed("here_finding");
+  fillFromHere(form, API + "/orders/" + encodeURIComponent(asked()) + "/where", { language }).then(
+    ({ address, problem }) => {
+      placed("place_added", address ? "place_check" : "place_none");
+      say(form, problem);
+      form.elements[address ? "house" : "line1"].focus();
+    },
+    (problem) => (placed(), say(form, problem.message)),
+  );
 };
 document.querySelector("[data-keep]").onclick = (e) => unfold(e.target.closest("details"));
 /* One part opens and the others close. What stands below glides to its new place. */

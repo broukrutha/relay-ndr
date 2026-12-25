@@ -836,3 +836,12 @@ legend,
     display: none;
   }
 }
+#changes .by {
+  display: block;
+  margin-top: -4px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+#changes .by a {
+  color: inherit;
+}

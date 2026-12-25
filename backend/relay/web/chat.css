@@ -761,3 +761,53 @@ footer {
     animation: none !important;
   }
 }
+/* The address that "Use my current location" found, to complete and correct. What only the
+   customer can say or check comes first. The delivery card makes room for the chat meanwhile. */
+main:has(#spot:not([hidden])) #parcel {
+  display: none;
+}
+#spot:not([hidden]) {
+  display: grid;
+  max-height: calc(100dvh - 210px);
+  padding: 4px;
+  overflow: auto;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 10px;
+  margin-bottom: 6px;
+}
+#spot label {
+  min-width: 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+#spot .wide,
+#spotNote,
+#spot .keep {
+  grid-column: 1 / -1;
+}
+#spot input {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 2px;
+  padding: 0 12px;
+  border: 1px solid var(--field);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+}
+#spotNote {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+#spot .keep {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+#spot .keep a {
+  margin-inline-end: auto;
+  color: var(--ink-soft);
+  font-size: 12px;
+}

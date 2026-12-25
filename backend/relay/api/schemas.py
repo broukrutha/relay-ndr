@@ -7,6 +7,8 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
+from relay.core.place import EAST, NORTH, SOUTH, WEST
+
 
 class StartConversation(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -108,6 +110,14 @@ class DeskAddress(BaseModel):
     city: str = Field(default="", max_length=80, repr=False)
     pincode: str = Field(default="", max_length=12, repr=False)
     place: str = Field(default="", max_length=60, repr=False)  # the device's own position, or a DIGIPIN
+
+
+class Where(BaseModel):
+    """A position in India. Sent in the body, so that it is in no access log."""
+
+    lat: float = Field(ge=SOUTH, le=NORTH, repr=False)
+    lon: float = Field(ge=WEST, le=EAST, repr=False)
+    language: str | None = Field(default=None, max_length=12)  # of the app
 
 
 class PinQuestion(BaseModel):

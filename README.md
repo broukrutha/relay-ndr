@@ -42,7 +42,7 @@ Everything marked Done runs on the live link. The [evidence page](docs/evidence.
 | --- | --- | --- |
 | M1 Discovery note | Done | [docs/discovery.md](docs/discovery.md), two pages |
 | M2 TMS client | Done | Choose **Import** on the desk: 2,000 failed deliveries arrive page by page, inside 30 requests a minute, and pages that fail are asked for again. One `Idempotency-Key` per write: [`integrations/tms`](backend/relay/integrations/tms) |
-| M3 Conversation agent | Done | The app's chat, in 14 languages. One conversation per failure reason, PIN check, landmark, exact location, switch to prepaid, read-back, one reminder |
+| M3 Conversation agent | Done | The app's chat, in 14 languages. One conversation per failure reason, PIN check, landmark, **Use my current location**, switch to prepaid, read-back, one reminder |
 | M4 Write-back and timeline | Done | Re-attempt, address, prepaid, return and opt-out. Open any case on the desk: the shipment record beside the chat lists every step |
 | M5 Operations desk | Done | Live list, filters, chat with an English line below other languages, takeover, contacted, resolved, rescued %, time to resolve, and who says nobody came. Start chats from the imported list, one or 20 at a time |
 | M6 Safety | Done | Personal details hidden from models and logs, no promises of money, STOP in every language |

@@ -30,6 +30,7 @@ from relay.api.schemas import (
     PutDown,
     SolveRequest,
     TakeoverRequest,
+    Where,
 )
 from relay.conversation.calls import OPEN as OPEN_CALL
 from relay.conversation.calls import PERSON, NoCall
@@ -47,6 +48,7 @@ from relay.live.pulse import Change
 from relay.live.updates import MAX_WAIT_S, follow, note_presence
 from relay.ops import brief, copilot, feed, interpreter, metrics, parcel, resolve
 from relay.ops.timeline import conversation_summary, conversation_view
+from relay.ops.where import around
 
 
 @dataclass(frozen=True)
@@ -340,6 +342,11 @@ def desk_routes(prefix: str, access: Callable[..., Desk]) -> APIRouter:
     def pincode(cid: str, body: PinQuestion, desk: Desk = Depends(owned)) -> dict:
         """Does the courier serve this PIN code? Asked while the operator types."""
         return {"delivers": _press(lambda: resolve.delivers_to(desk.engine, cid, body.pincode))}
+
+    @router.post("/conversations/{cid}/where")
+    def where(cid: str, body: Where, desk: Desk = Depends(owned)) -> dict:
+        """The address around a location the customer shared in the chat."""
+        return around(desk.engine, cid, body.lat, body.lon)
 
     @router.post("/conversations/{cid}/recheck")
     def recheck(cid: str, body: TakeoverRequest, desk: Desk = Depends(owned)) -> dict:

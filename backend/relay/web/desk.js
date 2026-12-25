@@ -566,6 +566,7 @@ $("changeFields").addEventListener("input", ({ target }) => {
   if (target.id === "pincode") checkPin();
 });
 $("changeFields").addEventListener("click", (e) => {
+  if (e.target.closest("#fromSpot")) return fromSpot($("fromSpot"));
   const { pin, city } = e.target.closest("[data-pin]")?.dataset || {};
   if (!pin) return;
   $("pincode").value = pin;
@@ -573,7 +574,31 @@ $("changeFields").addEventListener("click", (e) => {
   [$("city"), $("pincode")].forEach(checkField);
   checkPin();
 });
+/* The position the customer shared last, as [latitude, longitude]. */
+const spotOf = (d) => d.messages.filter((m) => m.actor === "customer").map((m) => /^📍 (-?[\d.]+), (-?[\d.]+)$/.exec(m.text)).findLast(Boolean)?.slice(1).map(Number);
+async function fromSpot(button) {
+  const id = cid, [lat, lon] = spotOf(current);
+  button.disabled = true;
+  $("pinSays").textContent = "Looking up the address…";
+  try {
+    const { address } = await request(caseUrl(id, "where"), { body: { lat, lon }, timeout: 20000 });
+    if (cid !== id || changing !== "address") return;
+    if (!address) return ($("pinSays").textContent = "The map has no address there. Ask the customer.");
+    for (const [name, value] of Object.entries(address)) if (value) $(name).value = value;
+    place = "📍 " + lat + ", " + lon;
+    await checkPin();
+    $("line1").focus();
+    $("line1").setSelectionRange(0, 0);
+    $("changeNote").textContent = "Ask for the house or flat number. The exact place goes to the courier too.";
+  } catch (e) {
+    if (cid === id && changing === "address") $("pinSays").textContent = e.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+let place = ""; // goes with the address that was filled in from it
 function openChange(kind) {
+  place = "";
   const d = current;
   changing = kind;
   caseError();
@@ -587,6 +612,7 @@ function openChange(kind) {
       '<div class="address">' + field("line1", "House and street", 'required maxlength="200"') + field("landmark", "Landmark", 'required maxlength="120"') +
       field("city", "City", 'required maxlength="80"') + field("pincode", "PIN code", 'required inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6" title="Six digits"') + "</div>" +
       '<p id="pinSays" role="status"></p>' +
+      (spotOf(d) ? '<div class="tools"><button class="chip" type="button" id="fromSpot">' + icon("i-pin") + 'Fill in from the customer\'s location</button><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer"><small>© OpenStreetMap contributors</small></a></div>' : "") +
       (practice ? '<div class="tools" id="served"><small>Served in the TMS sandbox:</small>' + servedPins.map(([pin, city]) => '<button class="chip" type="button" data-pin="' + pin + '" data-city="' + city + '">' + pin + " " + city + "</button>").join("") + "</div>" : ""),
     prepaid: "<p>The TMS sends the customer a payment link.</p>",
     rto: "<p>The parcel goes back to the seller. Relay cannot undo this.</p>",
@@ -628,7 +654,7 @@ $("change").onsubmit = (e) => {
   }
   const body = { action: kind, customer_agreed: $("agreed").checked };
   if (kind === "reattempt") Object.assign(body, { date: form.day.value, slot: form.slot.value });
-  if (kind === "address") body.address = Object.fromEntries(["line1", "landmark", "city", "pincode"].map((k) => [k, $(k).value.trim()]));
+  if (kind === "address") body.address = Object.fromEntries(["line1", "landmark", "city", "pincode"].map((k) => [k, $(k).value.trim()]).concat([["place", place]]));
   const said = { ...finished, reattempt: body.date && "Delivery rescheduled for " + longDay(body.date) + ", " + body.slot }[kind];
   act($("apply"), "resolve", body, ({ status }) => outcome(status, said));
 };

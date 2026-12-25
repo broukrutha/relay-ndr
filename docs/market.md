@@ -24,7 +24,7 @@ They agree on five things: be fast, ask about the reason that was noted, let the
 | Customer changes it alone | On the order page, in the chat, by voice note, in a call, and by answering an email |
 | Call when nobody answers | Yes, inside the open app. **Not over a phone line**: that needs a provider, a number and the customer's consent |
 | "Booked" only when the carrier has it | Yes. A lost answer is looked up in the timeline before anything is sent again |
-| Exact place | The customer shares a location, or sends a map link or a [DIGIPIN](https://github.com/INDIAPOST-gov/digipin), India Post's code for a square of about 4 by 4 metres. The code goes to the TMS with the landmark |
+| Exact place | **Use my current location** fills in the street, a landmark, the city and the PIN code, and asks for the house number. The customer can also send a map link or a [DIGIPIN](https://github.com/INDIAPOST-gov/digipin), India Post's code for a square of about 4 by 4 metres. The code goes to the TMS with the landmark |
 | Check of the courier's note | "Nobody came" is noted in the shipment record and counted, and **Ask Relay** lists these shipments. Relay has no location of the courier, so it cannot say who is right |
 | Prediction of returns | Not built. The pilot data has no final outcomes to learn from or to test against |
 | WhatsApp and SMS | Not connected. Both need a business account and approved message texts |
