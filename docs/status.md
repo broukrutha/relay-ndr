@@ -14,6 +14,10 @@ The owner found **Call yourself** as the only call button on a booked delivery, 
 
 Checked: **5,960** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser against a local server with stand-in speech: the new call flow 24 / 24 in windows with Windows-style scroll bars, which window is really in front 6 / 6 as a window and 6 / 6 as a tab, an operator's call 29 / 29 and 19 / 19 with real sound between two browsers, calls by Relay in the older checks without a failure, desk buttons 37 / 37 and 40 / 40 on a phone, the guide 18 / 18, page widths 32 / 32, no contrast or naming faults.
 
+**Live since 25 December, 20:04 UTC** (`b953f30`): the call flow 24 / 24, the window in front 6 / 6, the ten steps of the guide 18 / 18, the English line of a first message in Telugu, Tamil and Bengali, and the evaluator 32 / 32. No error in the live log.
+
+**Not shown by these checks:** Safari and Firefox on a computer. Nobody spoke in the live calls.
+
 ## Email is on, and Ola refuses its key, 25 December
 
 The owner added a mailbox and an Ola key to the live site. Checked there at 19:20 UTC:
