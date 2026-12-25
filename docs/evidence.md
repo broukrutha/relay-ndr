@@ -27,7 +27,7 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | "I was at home, nobody came" and a day while Relay collects an address, in 14 languages, and house numbers that look like a time | `pytest tests/integration/test_address_words.py` | 73 passed. Both faults were seen first: the sentence in 10 languages, the day in all 14 |
 | "On the 11th" typed in English letters, in 10 languages | `pytest tests/unit/test_reading_rules.py -k typed_date` | 27 passed. 20 spellings were seen to be missed first |
 | Whole chats with random answers in 12 languages: one language in each message, English in the desk's line, no remark in an address | Local script, 48 chats in each language | About 6,200 messages by Relay, no fault |
-| The same on the live site | Not run yet | |
+| The same on the live site at `4031035` | New demo accounts, 20:34 UTC on 25 December: "nobody came", an address, a day, a landmark in 5 languages. A typed date in 3 languages | 5 / 5 and 3 / 3. Evaluator 32 / 32 |
 
 ## The AI call always comes first (run on 2026-12-25)
 

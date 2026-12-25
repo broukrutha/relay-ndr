@@ -13,6 +13,8 @@ A scan of whole chats with random answers in 12 languages found it: while Relay 
 
 Checked: **6,063** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). The same scan with new random answers: about 6,200 messages by Relay, none with two languages mixed, no remark or day in an address.
 
+**Live since 25 December, 20:33 UTC** (`4031035`; 26 December in India): the address step in English, Hindi, Telugu, Bengali and Urdu, a typed date in Telugu, Tamil and Kannada, the evaluator 32 / 32. No error in the live log.
+
 ## The AI call always comes first, 25 December
 
 The owner found **Call yourself** as the only call button on a booked delivery, and no quick way to the customer's side.
