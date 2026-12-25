@@ -52,6 +52,7 @@ Everything marked Done runs on the live link. The [evidence page](docs/evidence.
 | Bonus: Tamil and Hindi script | Done | And ten more Indian languages. Not yet reviewed by native speakers |
 | Bonus: outbound voice call | Done, inside the app | Relay rings the customer's open app in place of the reminder, when the customer writes "call me", or when the desk chooses **Let Relay call**. The customer speaks or types, and the same rules apply as in the chat. No phone line is connected |
 | Beyond the brief: a person calls next | Done, inside the app | When Relay's call did not settle it, the desk shows what was said and what is still open, and the operator chooses **Call yourself**: a direct voice call between the two browsers, not recorded |
+| Beyond the brief: how it was booked | Done | For "you booked the wrong time": one press shows what the customer wrote, what they agreed to, what was sent and what the TMS has now, and says where two of them differ |
 | Beyond the brief: each writes in their own language | Done, needs a language model key | The operator writes English and sees the message in the customer's language, and what it says, before it is sent |
 | Beyond the brief: answers by email | Done, needs a mailbox | A customer who switched on email updates answers from their own mailbox, and the chat and the desk show it. Off until the two [mail settings](docs/deploy-vercel.md#notifications) are present |
 

@@ -48,7 +48,7 @@ from relay.integrations.tms.status import is_terminal, normalise
 from relay.live import presence
 from relay.live.pulse import Change
 from relay.live.updates import MAX_WAIT_S, follow, note_presence
-from relay.ops import brief, copilot, feed, interpreter, metrics, parcel, resolve
+from relay.ops import brief, copilot, feed, interpreter, metrics, parcel, proof, resolve
 from relay.ops.timeline import conversation_summary, conversation_view
 from relay.ops.where import around
 
@@ -407,6 +407,17 @@ def desk_routes(prefix: str, access: Callable[..., Desk]) -> APIRouter:
     @router.post("/conversations/{cid}/presence", status_code=204)
     async def here(request: Request, cid: str, body: PresenceInput, desk: Desk = Depends(owned)) -> None:
         await note_presence(request, body, cid, "desk")
+
+    @router.get("/conversations/{cid}/proof/{action_id}")
+    def how_it_was_booked(cid: str, action_id: UUID, desk: Desk = Depends(access)) -> dict:
+        """What was said, agreed and sent, and what the TMS has now."""
+        with desk.engine.sf() as session:
+            conv = desk.find(session, cid)
+            session.expunge(conv)
+        shown = proof.of(desk.engine, conv, action_id)
+        if shown is None:
+            raise HTTPException(404, detail="This case has no such booking.")
+        return shown
 
     @router.post("/conversations/{cid}/refresh")
     def refresh(cid: str, desk: Desk = Depends(owned)) -> dict:

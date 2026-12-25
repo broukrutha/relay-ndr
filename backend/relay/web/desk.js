@@ -467,7 +467,8 @@ function renderRecord() {
             (a.payload.date ? "<br>" + esc(longDay(a.payload.date) + ", " + slots[a.payload.slot]) : "") +
             "<small>" + (source.get(a.id) || "") +
             (a.attempts === 1 ? "Sent once." : a.attempts ? "Sent " + a.attempts + " times with one reference." : "Not sent yet.") +
-            esc(trouble(a)) + " Reference " + esc(a.idempotency_key.slice(0, 8)) + ".</small></div>",
+            esc(trouble(a)) + " Reference " + esc(a.idempotency_key.slice(0, 8)) + ".</small>" +
+            (a.kind === "reattempt" && a.attempts ? '<button class="quiet" type="button" data-proof="' + a.id + '">How it was booked</button>' : "") + "</div>",
         )
         .join("") +
       "<ol>" +

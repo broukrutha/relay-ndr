@@ -153,6 +153,21 @@ def find_timeline_match(shipment: dict[str, Any], payload: dict[str, Any], sent_
     return None
 
 
+def later_bookings(shipment: dict[str, Any], payload: dict[str, Any], sent_at: datetime | None) -> list[datetime | None]:
+    """When re-attempts that are not this write were recorded after it, oldest first."""
+    ref, found = reference_of(payload), []
+    for entry in shipment_timeline(shipment):
+        if "REATTEMPT" not in str(entry.get("event", entry.get("type", ""))).upper():
+            continue
+        if ref and ref in _entry_fields(entry)[2]:
+            found = []  # what stands before it is not later
+            continue
+        at = _entry_time(entry)
+        if at is None or sent_at is None or at > sent_at:
+            found.append(at)
+    return found
+
+
 class ActionRunner:
     def __init__(
         self,
