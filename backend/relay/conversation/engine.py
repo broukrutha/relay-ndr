@@ -1148,6 +1148,7 @@ class Engine:
 
     def _open_question(self, session: Session, conv: Conversation) -> tuple[str, dict[str, Any], None]:
         """What Relay is waiting for, asked again in few words."""
+        self._drop_passed(session, conv)  # also for "he did not call me": that "no" is none to the offer
         flow = conv.workflow or "reattempt"
         waiting = conv.state == "awaiting_confirmation"
         if flow == "reattempt":
@@ -1753,6 +1754,7 @@ class Engine:
         if conv.unclear_count >= MAX_UNCLEAR:
             self._escalate(session, conv, "not_understood")
             return "handoff", {}, None
+        self._drop_passed(session, conv)
         if conv.state == "awaiting_confirmation":
             key, values = "reconfirm", {"date": conv.proposal_date, "slot": conv.proposal_slot}
         else:

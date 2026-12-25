@@ -48,6 +48,14 @@ def test_a_day_that_has_passed_is_not_offered_again(client, fake, tenant_key, cl
         assert reply and _day(asked) not in reply, f"{text!r} -> {reply!r}"
 
 
+def test_a_remark_with_a_not_in_it_is_no_answer_to_the_old_offer(client, fake, tenant_key, clock):
+    for text in ("usne call nahi kiya", "कूरियर वाले ने मुझे फोन नहीं किया", "not my fault", "delivery boy ne phone nahi kiya, mera number 98123 45670 hai"):
+        cid = _begun(client, fake, tenant_key, clock, "tomorrow evening")
+        clock.set(FIRST + timedelta(hours=75))
+        reply = " ".join(say(client, cid, text))
+        assert reply and not any(day in reply for day in ("9 Jan", "9 जनवरी")), f"{text!r} -> {reply!r}"
+
+
 @pytest.mark.parametrize("asked", ASKED)
 def test_a_late_yes_says_that_the_day_is_over_and_books_nothing(client, fake, tenant_key, clock, asked):
     cid = _begun(client, fake, tenant_key, clock, asked)

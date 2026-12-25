@@ -115,6 +115,7 @@
     "refused_other": "ಡೆಲಿವರಿ ಸಮಯದಲ್ಲಿ ನಿರಾಕರಿಸಲಾಯಿತು"
   },
   "understand": {
+    "past_times": ["ಮೊನ್ನೆ", "ಮೊನ್ನೆನೇ"],
     "beside_came": ["ನನಗೆ", "ನಂಗೆ", "ನಮಗೆ", "ಈಗಾಗಲೇ", "ಈಗ", "ಈಗಷ್ಟೇ"],
     "got_it": ["ಬಂತು", "ಸಿಕ್ಕಿತು", "ಸಿಕ್ತು", "ತಲುಪಿತು"],
     "before_day": ["ಮುಂಚೆ", "ಮೊದಲು", "ಕ್ಕಿಂತ ಮುಂಚೆ"],
@@ -590,6 +591,7 @@
     "delivery_talk": ["ಹಣ*", "ದುಡ್ಡ*", "ಕ್ಯಾಶ್*", "ಪೇಮೆಂಟ್*", "ಚಾರ್ಜ್*", "ಸಮಯ*", "ಟೈಮ್*", "ಟೈಂ*", "ಕೊರಿಯರ್*"]
   },
   "roman": {
+    "past_times": ["monne"],
     "beside_came": ["nanage", "nange", "namage", "eega", "iga"],
     "got_it": ["banthu", "bantu", "sikkithu", "sikthu"],
     "before_day": ["munche", "modalu"],

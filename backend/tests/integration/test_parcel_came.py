@@ -22,6 +22,11 @@ CAME = [
     ("hinglish", "mil gaya"), ("hinglish", "parcel mil gaya kal hi"), ("hinglish", "mujhe kal hi mil gaya"), ("hinglish", "order aa gaya bhai"),
     ("hi", "कल ही मिल गया"), ("hi", "पार्सल आ गया"), ("ta", "எனக்கு கிடைச்சிடுச்சு"), ("ta", "parcel vandhuduchu"), ("te", "పార్సిల్ వచ్చింది"), ("te", "naaku ninna vachindi"),
     ("kn", "ನನಗೆ ಸಿಕ್ಕಿತು"), ("ml", "എനിക്ക് കിട്ടി"), ("mr", "मला मिळाले"), ("gu", "મને મળી ગયું"), ("bn", "আমি পেয়ে গেছি"), ("pa", "ਮੈਨੂੰ ਮਿਲ ਗਿਆ"),
+    ("en", "i got it last night"), ("en", "i received it on monday"), ("en", "received it two days ago"), ("en", "i got my parcel last week"),
+    ("en", "picked it up from the hub"), ("en", "i collected the parcel yesterday evening"), ("en", "my roommate already collected the box"),
+    ("hinglish", "saaman to parso hi le liya humne"), ("hinglish", "parso mil gaya tha"), ("hinglish", "kal raat ko mil gaya"), ("hinglish", "somvaar ko mil gaya"),
+    ("hi", "परसों मिल गया"), ("te", "monna vachindi"), ("ta", "mundha naal vandhuduchu"), ("kn", "monne banthu"), ("ml", "minjannu kitti"), ("mr", "parva milale"),
+    ("bn", "porshu peye gechi"), ("gu", "parmdivse mali gayu"), ("pa", "parson mil gaya"),
     ("or", "ମିଳିଗଲା"), ("as", "মই পাই গ'লোঁ"), ("ur", "مجھے مل گیا"),
 ]
 SOMETHING_ELSE = [
@@ -29,6 +34,8 @@ SOMETHING_ELSE = [
     ("en", "received your message"), ("en", "otp came"), ("en", "deliver it before my brother came"), ("en", "want my order delivered"),
     ("en", "it came damaged"), ("en", "it came but the box is open"), ("hinglish", "message mil gaya"), ("hinglish", "parcel aa gaya kya"), ("hinglish", "main ghar aa gaya"),
     ("hinglish", "paisa mil gaya"), ("hinglish", "nahi mila"), ("hinglish", "abhi tak nahi aaya"), ("te", "phone vachindi"), ("te", "raledu"), ("ta", "varala"),
+    ("en", "you can collect it"), ("en", "who collected it"), ("en", "nobody came last night"), ("en", "collect it from my office"),
+    ("hinglish", "parso shaam ko aana"), ("hinglish", "main parso aa gaya tha ghar"), ("hinglish", "kal raat ko aana"),
     ("en", "he came when i was out"), ("en", "delivery boy came and went"),
 ]
 
@@ -81,6 +88,13 @@ def test_a_customer_who_has_it_after_all_no_reply_reminds_nobody(client, engine,
 
 def test_the_model_can_say_that_it_came():
     assert came(parse(model.SAYS["has_it"], NOW, "en"))
+
+
+def test_last_night_is_not_a_wish_for_the_night():
+    for text in ("your guy called me last night", "i got it last night", "my roommate already took the box from your guy last night"):
+        parsed = parse(text, NOW, "en")
+        assert not parsed.slot_unavailable and not parsed.has_fields, text
+    assert parse("come tomorrow night", NOW, "en").slot_unavailable
 
 
 def test_a_day_in_the_same_message_is_still_a_wish(client, fake, tenant_key, clock):

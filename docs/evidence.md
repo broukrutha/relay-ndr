@@ -30,6 +30,11 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Conversation fuzzing in 14 languages with jumps of up to a week | `pytest tests/integration/test_fuzz.py`, seeds from 361300 | **480 / 480** kept every rule (14 turns each) |
 | The reported case: ask for a person, write "Call", decline, get a call from the desk, hang up; an operator in the chat lets Relay call and a delivery is booked | Playwright Chromium, two phone screens, recorded voice, stand-in speech service | **12 / 12**. The phone rang 0.3 s after "Call" |
 | The other pages | Playwright Chromium, local server | Calls **51**, buttons on a phone **40**, chat page in 14 languages **92**, two chats **28**, finished cases **15**, alerts **15**, no answer **6**, Copilot **11**, none failed |
+| Live site, release `6ebd22b`, from 08:36 UTC | The reported case on two phone screens; 44 quick messages; 32 customers through the evaluator routes; Playwright on the live site | **13 / 13**: rang 1.9 s after "Call", the desk's call spoken by Sarvam. **44 / 44** answered, median 0.34 s, slowest 2.17 s. **32 / 32** customers. Buttons **37** and **40**, two windows **19**, Copilot **11**, none failed |
+| Live site, same release: "I got the parcel" in nine chats, and four sentences that mean something else | Chats through the evaluator routes | **7 of 9** and 4 of 4 right. "Parso hi le liya" was offered other days, "collected it last night" was told that nights are not possible |
+| The same after the fix, with 19 more wordings that name a past day | `pytest tests/integration/test_parcel_came.py` | 21 of the new tests failed before, **106 passed** after |
+| Conversation fuzzing on that branch | `pytest tests/integration/test_fuzz.py`, seeds from 411300 | **479 / 480**. "The courier did not call me", three days after an offer, got the old day again: a fault, fixed with a test that failed before |
+| Lint, full suite and fuzzing after both fixes | `ruff check .`, `pytest`; `test_fuzz.py`, seeds from 411300 and 481300 | **4,693 passed**, 1 skipped (the private replay, run separately, **300 / 300**). **960 / 960** kept every rule |
 
 ## A booked time ends with its part of the day (run on 2026-12-25)
 

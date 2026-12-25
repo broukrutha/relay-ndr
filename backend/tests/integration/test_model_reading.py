@@ -123,6 +123,14 @@ def test_none_of_its_sentences_agrees_or_opts_out():
         assert parsed.has_fields or parsed.slot_any or intents.intent(parsed) or questions.topic(parsed) or questions.came(parsed), text
 
 
+def test_a_parcel_that_came_read_by_the_model_goes_to_the_team(chat, sarvam, fake):
+    send = chat()
+    sarvam.queue_chat(answer("has_it"))
+    said = " ".join(send("my roommate already took the box from your guy last night"))
+    assert "Thanks for letting me know" in said and "delivery team" in said, said
+    assert not fake.writes("/reattempt")
+
+
 def test_a_return_read_by_the_model_still_needs_a_yes(chat, sarvam, fake):
     send = chat()
     sarvam.queue_chat(answer("return_it"))

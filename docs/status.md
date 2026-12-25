@@ -16,7 +16,13 @@ Relay speaks in these calls, not the operator. An operator who wants to talk in 
 
 Checked on this branch, against a local server: **4,663** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). Random conversations **480 / 480**, random call histories 185 / 185. In the browser: the case above on two phones 12 / 12, calls 51 / 51, desk buttons on a phone 40 / 40, the chat page in 14 languages 92 / 92, two chats 28 / 28, finished cases 15 / 15, alerts 15 / 15, no answer 6 / 6, Copilot 11 / 11. Speech was a stand-in in these runs. The new replies were not reviewed by native speakers.
 
-**Not shown by these checks:** the new replies and rings on the live site.
+**Live since 25 December, 08:36 UTC** (`6ebd22b`). The reported case was repeated with two phone screens on the live site, 13 / 13: "Call" rang after 1.9 s, a call from the desk was answered and spoken by Sarvam, and an operator in the chat saw the wish. 44 of 44 quick messages were answered, half of them within 0.34 s, the slowest in 2.2 s. 32 of 32 graded customers, desk buttons 37 / 37 and 40 / 40 on a phone, two windows 19 / 19, Copilot 11 / 11, no runtime errors.
+
+"I got the parcel" was right in 7 of 9 chats. The other two named a past day: "parso hi le liya" was read as the day after tomorrow, and "collected it last night" as a wish for the night. Fixed on the branch after it, with 19 more wordings of that kind: a past day beside "I got it" no longer counts as a wish, and "last night" never does.
+
+One of the first 480 random conversations on that branch then broke a rule. Three days after an offer the customer wrote that the courier did not call, and Relay asked again to book the day that had passed. It had taken the "not" for an answer to the offer. Fixed: before Relay repeats an offer, it checks that the day can still be booked. Afterwards **4,693** tests passed and 1 skipped (the private replay, run separately, **300 / 300**), and random conversations **960 / 960**, the first 480 among them.
+
+**Not shown by these checks:** these last two fixes on the live site.
 
 ## A booked time ends with its part of the day, 25 December
 

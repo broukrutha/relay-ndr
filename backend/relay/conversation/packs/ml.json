@@ -115,6 +115,7 @@
     "refused_other": "ഡെലിവറി സമയത്ത് നിരസിച്ചു"
   },
   "understand": {
+    "past_times": ["മിനിഞ്ഞാന്ന്", "മിനിയാന്ന്"],
     "beside_came": ["എനിക്ക്", "ഞങ്ങൾക്ക്", "ഇപ്പോൾ", "ഇതിനകം", "ഇപ്പൊ"],
     "call_me": ["വിളിക്ക*", "തിരിച്ചുവിളിക്ക*"],
     "got_it": ["കിട്ടി", "വന്നു", "ലഭിച്ചു"],
@@ -620,6 +621,7 @@
     "delivery_talk": ["പണ*", "പൈസ*", "കാശ്*", "ക്യാഷ്*", "പേയ്മെന്റ്*", "ചാർജ്*", "സമയ*", "ടൈം*", "കൊറിയർ*"]
   },
   "roman": {
+    "past_times": ["minjannu", "mininjannu", "miniyannu"],
     "beside_came": ["enikku", "enik", "njangalkku", "ippol", "ippo"],
     "call_me": ["vilikk*", "vilik*"],
     "got_it": ["kitti", "vannu", "labhichu"],

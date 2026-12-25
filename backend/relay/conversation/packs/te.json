@@ -115,6 +115,7 @@
     "refused_other": "డెలివరీ సమయంలో తిరస్కరించబడింది"
   },
   "understand": {
+    "past_times": ["మొన్న", "మొన్ననే"],
     "beside_came": ["నాకు", "మాకు", "నేను", "ఇప్పుడే", "ఇప్పటికే", "ఇప్పుడు"],
     "before_day": ["ముందు"],
     "before_that": ["అంతకు ముందు*", "అంతకుముందు*", "దానికి ముందు*", "ఆ లోపు*", "ఆలోపు*"],
@@ -633,6 +634,7 @@
     "delivery_talk": ["డబ్బు*", "క్యాష్*", "పేమెంట్*", "చార్జ్*", "ఛార్జ్*", "సమయ*", "టైమ్*", "టైం*", "కొరియర్*"]
   },
   "roman": {
+    "past_times": ["monna", "monnane"],
     "beside_came": ["naaku", "naku", "maaku", "maku", "nenu", "ippude", "ippatike"],
     "before_day": ["mundu"],
     "before_that": ["anthaku mundu*", "antaku mundu*", "daniki mundu*", "aa lopu*", "aalopu*"],
