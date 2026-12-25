@@ -2,6 +2,12 @@
 
 Updated 25 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## The contact button waits for its list, 25 December
+
+Found while following the guide on the live site: right after **View**, the button that contacts everyone on the page stood there for a moment before the list had come, without words. Pressed in that moment, it answered "invalid request" and nobody was contacted. It now appears together with the list and goes with it.
+
+Checked: **TOTAL2** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser with a list that comes a second late: 6 / 6 on a laptop and 6 / 6 on a phone. The import again: 7 / 7.
+
 ## Nobody needs a key to look at Relay, 25 December
 
 A visitor found **Open your TMS account** on the desk and took it for a sign-in. The desk never needed that key: it only shows the chats that somebody started through the evaluation API with a key of their own.
@@ -13,6 +19,8 @@ A visitor found **Open your TMS account** on the desk and took it for a sign-in.
 - **A read-back must be English, and now says so to the model.** After the last release 3 of 20 English replies came without the line that says what they mean, because the model had not answered in English.
 
 Checked: **5,897** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). The stack was built with Docker from a clean copy without a `.env` file, and the ten steps were followed there in a browser: 18 / 18. Before that, the first visit: 9 / 9. Against the local server again: desk buttons 37 / 37 and 40 / 40, English replies 25 / 25, proof 15 / 15, Copilot 11 / 11.
+
+**Live since 25 December, 18:35 UTC** (`911023a`): first visit 9 / 9, evaluator 32 / 32, and English replies 20 / 20, each with the line that says what it means.
 
 ## The import goes on by itself, 25 December
 

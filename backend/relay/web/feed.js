@@ -30,6 +30,10 @@ const backlog = (() => {
     $("feedGo").textContent = press;
     $("feedGo").className = press === "Import" || press === "View" ? "button primary" : "button";
     $("feedMore").hidden = tab !== "waiting";
+    if (tab !== "waiting") {
+      rows = []; // the next look at the list starts without "Contact these 20", which stands for what is shown
+      $("contactGo").hidden = true;
+    }
     $("feedCheck").hidden = state !== "done";
     $("feedBar").hidden = state === "done" || (state === "none" && !running);
     $("feedBar").max = total || 1;
