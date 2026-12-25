@@ -20,12 +20,20 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
 | Bonus: voice call to people who do not reply | **PASS** | Rings in the customer's open app, not over a phone line. Live with real Sarvam speech: bookings in English and Hindi on 25 December, in Tamil and STOP on 24 December. Broken for customers who began with "Hello" until 25 December, 12:00 UTC. See the next table |
 
+## The import goes on by itself (run on 2026-12-25)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Import on the live site, release `a2a8780` | Chromium, live site, new sandbox account | **Failed:** stopped at 1,050 of 2,002 after one 503. A second run ended after 68 s, 4 pages asked for again |
+| Two failures and on to the end, a pause during the wait, a refused key, six failures | Chromium, laptop and phone, local server, stand-in answers for the import | **7 / 7** and **7 / 7** after the change |
+| A refused key and the daily limit are told apart from "no answer" | `pytest tests/integration/test_feed.py` | Pass, 25 in the file |
+
 ## How it was booked (run on 2026-12-25)
 
 | Check | Command | Observed |
 | --- | --- | --- |
-| Corrections, a day and a time in two messages, a question before the yes, all 14 languages, order page, operator, changed in the TMS by somebody else, a fault in Relay put in by hand, lost answer, TMS down, another account | `pytest tests/integration/test_proof.py`, simulated TMS | Pass, 31 in the file |
-| The dialog on laptop and phone, the copied text, the rarer results, a server error | Chromium, local server | **14 / 14** and **14 / 14** |
+| Corrections, a day and a time in two messages, a question before the yes, all 14 languages, order page, operator, changed in the TMS by somebody else, a fault in Relay put in by hand, lost answer, TMS down, the courier has come since, another account | `pytest tests/integration/test_proof.py`, simulated TMS | Pass, 34 in the file |
+| The dialog on laptop and phone, the copied text, the rarer results, a server error | Chromium, local server | **15 / 15** and **15 / 15** |
 | The dialog on the live site, release `a2a8780` | Chromium, live site, a booking in the TMS sandbox | **14 / 14** |
 | Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **5,873 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
 

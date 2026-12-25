@@ -63,12 +63,12 @@ def of(engine: Engine, conv: Conversation, action_id: UUID) -> dict[str, Any] | 
         verdict = "tms_took_other"
     elif shipment is None:
         verdict = "unknown"
-    elif is_terminal(status):
+    elif now is None or is_terminal(status):
         verdict = "over"
     else:
         verdict = "matches" if now == sent else "changed_in_tms"
     at = f", on {_when(later[-1])}" if later and later[-1] else ""
-    says = SAYS[verdict].format(at=at, status=status.replace("_", " ").lower())
+    says = SAYS[verdict].format(at=at, status=status.replace("_", " ").lower() or "nothing about it")
     today = ist_now(engine.clock).date()
     for step in steps:
         step["at"] = step["at"] and step["at"].isoformat()

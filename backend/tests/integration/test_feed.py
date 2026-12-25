@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select, update
 
 from relay.db.models import Conversation, Event, Ndr, Tenant
+from relay.integrations.tms.client import TmsClient, TmsRejected
 from relay.ops import feed
 from relay.simulators.faketms.transport import Fault, FaultRule
 from tests.support.factories import say, seed_ndr, start
@@ -123,6 +124,17 @@ def test_a_tms_that_is_down_keeps_what_was_read(public, fill, desk, sf, transpor
     assert failed.status_code == 503 and "did not answer" in failed.json()["detail"]
     rule.times = 0
     assert read(public, desk)[0]["waiting"] == 120
+
+
+def test_a_key_that_is_refused_is_not_tried_again(public, fill, desk, monkeypatch):
+    fill(5)
+
+    def refuse(self, **_):
+        raise TmsRejected(401, "UNAUTHORIZED")
+
+    monkeypatch.setattr(TmsClient, "list_ndrs", refuse)
+    refused = public.post(FEED, headers=desk)
+    assert refused.status_code == 409 and "no longer accepts the key" in refused.json()["detail"]
 
 
 def test_two_windows_do_not_read_the_same_page(public, fill, desk, fake):
@@ -251,7 +263,7 @@ def test_limits(public, fill, desk, sf, monkeypatch):
     fill(5)
     monkeypatch.setattr(feed, "IMPORTS_A_DAY", 0)
     full = public.post(FEED, headers=desk)
-    assert full.status_code == 503 and "tomorrow" in full.json()["detail"]
+    assert full.status_code == 409 and "tomorrow" in full.json()["detail"], "the desk stops instead of asking again"
     monkeypatch.undo()
     read(public, desk)
     ids = [r["id"] for r in public.get(FEED, headers=desk).json()["items"]]
