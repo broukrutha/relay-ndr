@@ -11,7 +11,7 @@ from sqlalchemy import select
 
 from relay.api.app import create_app
 from relay.db.models import UsageRecord
-from relay.ops.interpreter import cover
+from relay.ops.interpreter import cover, in_english
 from tests.support.factories import ADDRESS_LINE, CUSTOMER_NAME, practice_chat
 from tests.support.models import Models
 
@@ -152,12 +152,20 @@ def test_a_model_hears_only_of_places_that_exist(practice, models, case, text, p
     assert (places in told and "[3]" not in told and "Priya" not in told) if places else "[" not in told
 
 
-@pytest.mark.parametrize("back", ["మేము వస్తాం.", 503])
+@pytest.mark.parametrize("back", ["మేము వస్తాం.", "Memu repu vastam, meeru intlo untara?", "Amader team apnake sahajjo korbe.", 503])
 def test_a_line_that_is_not_english_is_no_check(practice, models, case, back):
     models.queue["sarvam"] += [{"text": "మేము వస్తాం."}, {"text": "We will come."}]
     models.queue["groq"].append(back if back == 503 else {"text": back})
     assert ask(practice, case, "We will come.").json()["back"] == "We will come."
     assert models.asked == ["sarvam", "groq", "sarvam"], "first the one that did not write it"
+
+
+@pytest.mark.parametrize("back", [
+    "Your order contains items. Please keep Rs ready.", "We apologize for the inconvenience you have experienced.", "Okay, thank you.",
+    "What is the identifier near your house?", "Kindly share your landmark.",
+])
+def test_plain_english_is_a_check(back):
+    assert in_english(back)
 
 
 def test_the_limits_count_translations_not_answers(practice, case, models):

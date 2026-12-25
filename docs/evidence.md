@@ -26,6 +26,7 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | --- | --- | --- |
 | Import on the live site, release `a2a8780` | Chromium, live site, new sandbox account | **Failed:** stopped at 1,050 of 2,002 after one 503. A second run ended after 68 s, 4 pages asked for again |
 | Two failures and on to the end, a pause during the wait, a refused key, six failures | Chromium, laptop and phone, local server, stand-in answers for the import | **7 / 7** and **7 / 7** after the change |
+| Import on the live site, release `6266d05` | Chromium, live site, new sandbox account | All 2,002 in 70 s, 3 pages asked for again |
 | A refused key and the daily limit are told apart from "no answer" | `pytest tests/integration/test_feed.py` | Pass, 25 in the file |
 
 ## How it was booked (run on 2026-12-25)
@@ -41,10 +42,11 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 
 | Check | Command | Observed |
 | --- | --- | --- |
-| What is hidden from the model, a lost, doubled or invented placeholder, limits, a model that is down, what the customer's page receives | `pytest tests/integration/test_reply_in_english.py`, against a stand-in | Pass, 47 in the file |
+| What is hidden from the model, a lost, doubled or invented placeholder, limits, a model that is down, what the customer's page receives | `pytest tests/integration/test_reply_in_english.py`, against a stand-in | Pass, 54 in the file |
 | Translate, read the line back, change the text, change the case, send, send as it is | Chromium, laptop and phone, local server, stand-in for the model | **25 / 25** and **25 / 25** |
 | The same sentences with the real models, first live run, release `54f0869` | Own script, live site, sentences written for this run | **Failed:** refused after about twelve translations in a minute, half of them needed the second model, one line came back in Telugu |
 | The same after the corrections, release `a2a8780` | Own script, live site | **20 / 20** in Telugu, Hindi, Tamil and Kannada. 1.4 s in the middle, 1.5 s at most |
+| Is a read-back really English? Share of words on the English list, sentences from the live runs and seven Indian languages in Latin letters | Own script | English 67 to 100%, the others 8 to 38%. Half is required |
 | Lint and full suite, Python 3.13 | `ruff check .`, `pytest` | **5,836 passed**, 1 skipped (the private replay, run separately, **300 / 300**) |
 
 ## Use my current location fills in the address (run on 2026-12-25)

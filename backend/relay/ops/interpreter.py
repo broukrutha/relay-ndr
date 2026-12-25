@@ -209,6 +209,12 @@ def _hidden_places(hidden: list[str]) -> str:
     return f"{', '.join(kinds)}: keep each exactly once, where it belongs. " if kinds else ""
 
 
+def in_english(said: str) -> bool:
+    """Latin letters are not enough: a model may write Bengali in them. Half of the words must be everyday English."""
+    words = [word.casefold() for word in WORD.findall(said) if word.isascii() and not word.isdigit()]
+    return bool(words) and sum(map(everyday, words)) * 2 >= len(words)
+
+
 def for_the_customer(desk, cid: str, text: str) -> dict[str, str | None]:
     """An operator's message in the customer's language, and what that says in English."""
     engine = desk.engine
@@ -228,8 +234,8 @@ def for_the_customer(desk, cid: str, text: str) -> dict[str, str | None]:
     seen, hidden = covered
     ends = time.monotonic() + WITHIN_S
 
-    def ask(prompt: str, message: str, script: str, order: list[str]) -> tuple[str, str] | None:
-        """What a model wrote in `script`, and which model."""
+    def ask(prompt: str, message: str, fits, order: list[str]) -> tuple[str, str] | None:
+        """What a model wrote, if it `fits`, and which model."""
         system = prompt.replace("{language}", language.name).replace("{hidden}", _hidden_places(hidden))
         for name in order:
             left = ends - time.monotonic()
@@ -249,16 +255,18 @@ def for_the_customer(desk, cid: str, text: str) -> dict[str, str | None]:
                     cost_inr=answer.tokens * MODEL_INR, created_at=engine.clock.now(),
                 ))
             said = answer.data.get("text")
-            if unveil(said, hidden):
-                letters = script_counts(said)
-                if letters.get(script, 0) * 2 > sum(letters.values()):
-                    return said, name
+            if unveil(said, hidden) and fits(said):
+                return said, name
         return None
 
-    written = ask(FORWARD, seen, language.script, names)
+    def in_their_script(said: str) -> bool:
+        letters = script_counts(said)
+        return letters.get(language.script, 0) * 2 > sum(letters.values())
+
+    written = ask(FORWARD, seen, in_their_script, names)
     if written is None:
         raise NotTranslated("No translation right now. Send it as it is, or choose a ready reply.")
     said, writer = written
     # The other model reads it back, if it can: one that checks its own sentence repeats its own mistake.
-    read = ask(BACK, said, "latin", sorted(names, key=lambda name: name == writer))
+    read = ask(BACK, said, in_english, sorted(names, key=lambda name: name == writer))
     return {"text": unveil(said, hidden), "back": read and unveil(read[0], hidden)}
