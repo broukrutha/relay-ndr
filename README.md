@@ -54,7 +54,7 @@ Everything marked Done runs on the live link. The [evidence page](docs/evidence.
 | Beyond the brief: a person calls next | Done, inside the app | When Relay's call did not settle it, the desk shows what was said and what is still open, and the operator chooses **Call yourself**: a direct voice call between the two browsers, not recorded |
 | Beyond the brief: how it was booked | Done | For "you booked the wrong time": one press shows what the customer wrote, what they agreed to, what was sent and what the TMS has now, and says where two of them differ |
 | Beyond the brief: each writes in their own language | Done, needs a language model key | The operator writes English and sees the message in the customer's language, and what it says, before it is sent |
-| Beyond the brief: answers by email | Done, needs a mailbox | A customer who switched on email updates answers from their own mailbox, and the chat and the desk show it. Off until the two [mail settings](docs/deploy-vercel.md#notifications) are present |
+| Beyond the brief: answers by email | Done, not yet tried with a real mailbox | A customer who switched on email updates answers from their own mailbox, and the chat and the desk show it. Your own copy needs two [mail settings](docs/deploy-vercel.md#notifications) |
 
 ## Test logins
 

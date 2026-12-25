@@ -20,6 +20,14 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
 | Bonus: voice call to people who do not reply | **PASS** | Rings in the customer's open app, not over a phone line. Live with real Sarvam speech: bookings in English and Hindi on 25 December, in Tamil and STOP on 24 December. Broken for customers who began with "Hello" until 25 December, 12:00 UTC. See the next table |
 
+## Mailbox and Ola key on the live site (run on 2026-12-25)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Gmail sign-in and sending | **Email** in a new test chat, address at `.invalid` | 200 after 3.5 s: signed in, mail accepted, received by nobody |
+| Real mailbox: code arrives, answer is read | Needs a person's mailbox | **Not run** |
+| Ola with the owner's key | **Use my current location** on the live order page, four public places | Ola: 401 four times. OpenStreetMap filled in all four |
+
 ## Ola Maps as a second map (run on 2026-12-25)
 
 | Check | Command | Observed |
