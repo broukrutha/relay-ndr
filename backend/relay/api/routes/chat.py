@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from sqlalchemy import func, select
 
 from relay.api.deps import get_engine
-from relay.api.schemas import ChatInput, LanguageInput, PresenceInput
+from relay.api.schemas import ChatInput, LanguageInput, PresenceInput, Where
 from relay.conversation import languages
 from relay.conversation.engine import Engine
 from relay.core.capability import chat_key
@@ -18,6 +18,7 @@ from relay.db.models import Conversation, Message
 from relay.live import presence
 from relay.live.updates import MAX_WAIT_S, answer, follow, note_presence, pack
 from relay.ops.chat import chat_view
+from relay.ops.where import around
 
 router = APIRouter(prefix="/api/chat/{cid}", tags=["chat"])
 MESSAGES_PER_MINUTE = 20
@@ -63,6 +64,12 @@ async def updates(
         wait=wait,
         arrive=(lambda: presence.here(engine.sf, engine.clock, cid, "customer", seen)) if seen else None,
     )
+
+
+@router.post("/where")
+def where(body: Where, cid: str = Depends(require_chat), engine: Engine = Depends(get_engine)) -> dict:
+    """"Use my current location": the address around the customer's position."""
+    return around(engine, cid, body.lat, body.lon)
 
 
 @router.post("")

@@ -213,6 +213,7 @@ class Engine:
         self.alerts = Alerts(sf, vault, clock, settings)
         self.calls = Calls(self)
         self.model_transport: httpx.BaseTransport | None = None  # tests put a stand-in here
+        self.map_transport: httpx.BaseTransport | None = None
         self.speech_transport: httpx.BaseTransport | None = None  # and here
         self.runner = ActionRunner(
             sf,

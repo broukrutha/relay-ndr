@@ -13,11 +13,12 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from relay.api.deps import get_engine, require_app
 from relay.api.routes.ops import Desk
-from relay.api.schemas import OrderChange
+from relay.api.schemas import OrderChange, Where
 from relay.conversation import languages
 from relay.conversation.engine import ConversationNotFound, Engine
 from relay.db.models import Ndr
 from relay.ops import orders, resolve
+from relay.ops.where import around
 
 
 def order_routes(prefix: str, access: Callable[..., Desk], *, elsewhere: bool = False) -> APIRouter:
@@ -53,6 +54,11 @@ def order_routes(prefix: str, access: Callable[..., Desk], *, elsewhere: bool = 
             status = 422 if isinstance(why, resolve.Invalid) else 409
             raise HTTPException(status, detail=orders.explain(why, language)) from None
         return one(desk, awb)
+
+    @router.post("/{awb}/where")
+    def where(awb: str, body: Where, desk: Desk = Depends(access)) -> dict:
+        """"Use my current location": the address around the customer's position."""
+        return around(desk.engine, one(desk, awb)["id"], body.lat, body.lon, body.language)
 
     return router
 

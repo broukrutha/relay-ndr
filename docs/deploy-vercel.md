@@ -119,6 +119,16 @@ Relay can ring the customer's open chat or order page. It does so in place of th
 
 Calls also work on the public demo, so set the limit to what you are ready to pay for. Sarvam bills about ₹30 per hour of speech to text and ₹20 per 10,000 characters read aloud (₹30 in Malayalam and Odia). While an address is given or read back, no audio is accepted: the customer types it.
 
+### Use my current location
+
+The order page, the chat and the desk can fill in an address from a position. Relay asks OpenStreetMap's public Nominatim server for it, with the position and nothing else, and no key is needed.
+
+**That server is a free service with rules.** Its [usage policy](https://operations.osmfoundation.org/policies/nominatim/) allows at most one request a second for the whole application, no bulk use, and asks to name OpenStreetMap next to the result. Relay keeps to it: one request every 1.1 seconds across all instances, answers kept in memory, 2,000 requests a day and 40 for a demo account, and the credit under every form. One address takes two requests, about two seconds. This fits a demo and a pilot. For all customers of a carrier, run your own Nominatim or use a paid map.
+
+| Setting | What it does |
+| --- | --- |
+| `RELAY_MAPS_URL` | Empty: OpenStreetMap's public server. An address such as `https://nominatim.example.com/reverse`: a Nominatim server of your own. `off`: no map is asked, only the exact place (DIGIPIN) goes to the TMS |
+
 ## Copilot
 
 Answers are read-only snapshots in English, Hindi, Hinglish or Tamil. **Explain last message** estimates intent locally and can be uncertain. Cost per rescued shipment is an estimate until you enter your real spend ([cost model](runbook.md#cost-model)).

@@ -1,6 +1,7 @@
 """An exact place, as India Post's DIGIPIN: ten characters for one square of
-about 4 by 4 metres. It is worked out here, so no map service learns where a
-customer lives. A customer shares a position, types the code, or pastes a map link.
+about 4 by 4 metres. It is worked out here, without asking anybody. A customer
+shares a position, types the code, or pastes a map link. The address around a
+position is a different question: `relay/integrations/maps.py` asks a map for it.
 
 The grid and the order of its letters are India Post's published algorithm
 (github.com/INDIAPOST-gov/digipin, Apache License 2.0).

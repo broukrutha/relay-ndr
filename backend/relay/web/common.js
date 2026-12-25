@@ -499,6 +499,32 @@ const whereIAm = () =>
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
     ),
   );
+/* "Use my current location" in an address form. The exact place goes along with the address, and
+   the server asks a map for the street, a landmark, the city and the PIN code. Nobody but the
+   customer knows the number of the house, so the form then asks for it in a field of its own. */
+async function fillFromHere(form, url, more) {
+  const at = await whereIAm();
+  const [lat, lon] = at.match(/-?\d+\.\d+/g).map(Number);
+  const found = await request(url, { body: { lat, lon, ...more }, timeout: 20000 }).catch(() => ({}));
+  form.elements.place.value = at;
+  for (const [name, value] of Object.entries(found.address || {})) if (value) form.elements[name].value = value;
+  askHouse(form, !!found.address);
+  return found;
+}
+function askHouse(form, apart) {
+  const house = form.elements.house.closest("label"), street = form.elements.line1.previousElementSibling;
+  house.hidden = !apart;
+  if (!apart) form.elements.house.value = "";
+  street.textContent = t((street.dataset.t = apart ? "address_street" : "address_line"));
+}
+/* The address as it was typed, or the first field that is still empty. */
+function addressIn(form) {
+  const { house, ...address } = Object.fromEntries([...new FormData(form)].map(([name, value]) => [name, value.trim()]));
+  const asked = ["house", "line1", "landmark", "city", "pincode"].map((name) => form.elements[name]);
+  const empty = asked.find((input) => !input.closest("[hidden]") && !input.value.trim());
+  if (house) address.line1 = house + ", " + address.line1;
+  return { address, empty };
+}
 function placeCard(text) {
   const at = /^📍 (-?\d+\.\d+), (-?\d+\.\d+)$/.exec(text);
   return at && '<p class="spot">' + icon("i-pin") + "<span>" + t("place_shared") + '<a href="https://www.google.com/maps?q=' + at[1] + "," + at[2] + '" target="_blank" rel="noopener noreferrer">' + t("open_map") + "</a></span></p>";

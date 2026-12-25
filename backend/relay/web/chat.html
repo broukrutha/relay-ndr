@@ -46,6 +46,20 @@
           <button class="quiet" type="button" id="nudgeNo" data-t-label="no_thanks">{{i-close}}</button>
         </div>
         <div id="choices" role="group" data-t-label="quick" hidden></div>
+        <form id="spot" novalidate hidden>
+          <label><span data-t="address_house"></span><input name="house" maxlength="60" autocomplete="off" dir="auto" /></label>
+          <label><span data-t="address_pin"></span><input name="pincode" maxlength="6" inputmode="numeric" autocomplete="postal-code" dir="ltr" /></label>
+          <label class="wide"><span data-t="address_street"></span><input name="line1" maxlength="200" autocomplete="address-line1" dir="auto" /></label>
+          <label><span data-t="address_landmark"></span><input name="landmark" maxlength="120" autocomplete="off" dir="auto" /></label>
+          <label><span data-t="address_city"></span><input name="city" maxlength="80" autocomplete="address-level2" dir="auto" /></label>
+          <input name="place" type="hidden" />
+          <p id="spotNote" role="status"></p>
+          <div class="keep">
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" lang="en" dir="ltr">© OpenStreetMap contributors</a>
+            <button class="button" type="button" id="spotNo" data-t="cancel"></button>
+            <button class="button primary" data-t="send"></button>
+          </div>
+        </form>
         <form id="composer">
           <button class="round" type="button" id="mic" data-t-label="speak" title="" hidden>{{i-mic}}</button>
           <textarea id="input" rows="1" data-t-hint="placeholder" data-t-label="placeholder" dir="auto" maxlength="4000" enterkeyhint="send" autocomplete="off"></textarea>

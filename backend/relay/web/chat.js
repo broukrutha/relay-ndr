@@ -202,11 +202,13 @@ function controls() {
   if (document.activeElement !== $("language")) $("language").value = chat.language;
   $("closed").hidden = !stopped;
   if (stopped) voice.cancel();
-  $("composer").hidden = stopped || voice.busy || (calling && !dialer.typing);
+  if (stopped || calling || !chat.asks_place) $("spot").hidden = true;
+  const filling = !$("spot").hidden;
+  $("composer").hidden = stopped || voice.busy || filling || (calling && !dialer.typing);
   $("mic").hidden = open || !voice.offered();
-  const quiet = stopped || out.of(cid).length;
+  const quiet = stopped || filling || out.of(cid).length;
   const offered = quiet ? [] : chat.choices;
-  const place = !quiet && !calling && chat.asks_place && canPlace && !chat.messages.some((m) => placeCard(m.text)) ? '<button class="choice" type="button" data-place>' + icon("i-pin") + t("share_place") + "</button>" : "";
+  const place = !quiet && !calling && chat.asks_place && canPlace && !chat.messages.some((m) => placeCard(m.text) || /\bDIGIPIN\b/.test(m.text)) ? '<button class="choice" type="button" data-place>' + icon("i-pin") + t("use_here") + "</button>" : "";
   if (draw($("choices"), place + offered.map((c) => '<button class="choice" type="button" data-text="' + esc(c.text) + '">' + esc(c.label) + "</button>").join("")))
     [...$("choices").children].forEach((el, i) => enter(el, {}, { delay: 80 + i * 40 }));
   $("choices").hidden = !offered.length && !place;
@@ -229,12 +231,42 @@ $("stream").onclick = (e) => {
 };
 $("choices").onclick = (e) => {
   const place = e.target.closest("[data-place]");
-  if (place) {
-    place.disabled = true;
-    return whereIAm().then(send, (problem) => hint(problem.message)).finally(() => (place.disabled = false));
-  }
+  if (place) return whereAmI(place);
   const text = e.target.closest("[data-text]")?.dataset.text;
   if (text) send(text);
+};
+/* The map's address opens in a form to complete and correct. It is sent as one message, which
+   Relay reads like any other and reads back before anything changes. */
+const spot = $("spot");
+let digipin = "";
+async function whereAmI(button) {
+  button.disabled = true;
+  hint(t("here_finding"));
+  try {
+    const found = await fillFromHere(spot, home + "/where");
+    hint();
+    if (!found.address) return send(spot.elements.place.value); // Relay asks for the rest
+    digipin = found.digipin;
+    $("spotNote").textContent = found.problem || t("place_check");
+    spot.hidden = false;
+    controls();
+    enter(spot, { transform: "translateY(16px)" });
+    spot.elements.house.focus();
+  } catch (problem) {
+    hint(problem.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+$("spotNo").onclick = () => ((spot.hidden = true), controls());
+spot.onsubmit = (e) => {
+  e.preventDefault();
+  const { address: a, empty } = addressIn(spot);
+  if (empty) return ($("spotNote").textContent = t("fill_in")), empty.focus();
+  const plain = (text) => text.replace(/[,;:\n]+/g, " ");
+  spot.hidden = true;
+  controls();
+  send(a.line1 + "\nLandmark: " + plain(a.landmark) + "\nCity: " + plain(a.city) + "\nPIN: " + a.pincode + "\nDIGIPIN " + digipin.replace(/^(...)(...)/, "$1-$2-"));
 };
 $("composer").onsubmit = (e) => {
   e.preventDefault();
