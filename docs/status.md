@@ -11,6 +11,8 @@ Found in the evening check of the live site: the import stopped at 1,050 of 2,00
 
 Checked against a local server: **5,878** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser, with stand-in answers for the import, 7 / 7 on a laptop and 7 / 7 on a phone. The next import on the live site, before this change, ended after 68 seconds with four pages asked for again.
 
+**Live since 25 December, 18:03 UTC** (`6266d05`): all 2,002 in 70 seconds, 3 pages asked for again. No page failed for good in that run, so the new behaviour itself has been seen only against the local server.
+
 ## How it was booked, 25 December
 
 "You booked the wrong time" used to mean reading three places and comparing them by eye. In the shipment record one press on **How it was booked** now puts the steps below each other: what the customer wrote, what Relay read back, their yes, what was sent with its reference, and what the TMS has at this moment.
@@ -33,7 +35,7 @@ An operator who does not speak Telugu could read a Telugu chat since this aftern
 
 - **The operator writes English and presses Translate.** They see the sentence in the customer's language and, below it, what it says in English. The second line comes from the other language model when it is available. It sees only the translation, so a mistake of the first model is more likely to show. Nothing is sent before they press **Send in Telugu**.
 - **Names, numbers and unknown words never reach the model.** They are replaced by numbered places and put back afterwards. If one is missing, doubled or new, there is no translation. The operator can then send the English as it is.
-- **Corrected after the first live run:** the instructions named hidden places also when a sentence had none. The real model then wrote such marks into its answer, Relay refused it, and the other model had to do the work again. One read-back came in Telugu instead of English. And the limit counted answers instead of translations, so twelve in a minute were too many. All three are fixed, with a test for each.
+- **Corrected after the first live run:** the instructions named hidden places also when a sentence had none. The real model then wrote such marks into its answer, Relay refused it, and the other model had to do the work again. One read-back came in Telugu instead of English. And the limit counted answers instead of translations, so twelve in a minute were too many. All three are fixed, with a test for each. A later run brought a read-back in Bengali, but in Latin letters. The check now asks for English words, not only for Latin letters.
 - **What the customer cannot be promised is pointed out** while the operator types: a refund, a discount, free delivery.
 - **The desk keeps both**: the words the customer read, and the operator's English below them.
 - **A person's phone call is not translated.** Relay does not listen to it. Turning it into text would send a private conversation to a model.
