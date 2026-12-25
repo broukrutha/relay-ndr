@@ -129,6 +129,18 @@ def test_a_wrong_address_is_corrected_before_a_day_is_booked(chat):
     assert (conv.workflow, asked) == ("address", "address")
 
 
+@pytest.mark.parametrize(
+    ("language", "moment"), [("en", "one minute"), ("hinglish", "ek minute ruko"), ("hi", "एक मिनट रुकिए"), ("ta", "ஒரு நிமிஷம்"), ("te", "ఒక్క నిమిషం")]
+)
+def test_a_customer_who_asks_for_a_moment_keeps_their_chat(chat, fake, tenant_key, language, moment):
+    say = chat(language=language)
+    for _ in range(4):
+        conv, _, reply = say(moment)
+        assert conv.state != "escalated" and reply
+    say("tomorrow evening", "yes")
+    assert len(fake.bookings(tenant_key)) == 1
+
+
 def test_the_address_question_does_not_repeat_for_ever(chat):
     say = chat("ADDRESS_ISSUE")
     for text in ("wrong address", "one minute", "ok wait"):
