@@ -87,7 +87,8 @@ function show(next) {
   if (books[next.language]) write(next.language);
   else {
     const ready = learn(next.language);
-    if (!chat) return ready.then(() => show(next)); // first of all in the right language
+    // First of all in the right language. The next look then says at once that the chat is on screen.
+    if (!chat) return ready.then(() => (show(next), live.look()));
     ready.then(() => show(chat));
   }
   const before = chat;
