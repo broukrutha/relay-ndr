@@ -24,7 +24,11 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 
 | Check | Command | Observed |
 | --- | --- | --- |
-@@ROWS@@
+| Order of the two calls: AI first, manual only after it, a customer who wants a person, a language Relay may not use, two calls already, the next day, after a booking | `pytest tests/integration/test_person_calls.py tests/integration/test_calls.py` | 34 and 177 passed |
+| The first message's English line | `pytest tests/integration/test_english_lines.py` | 57 passed. The Telugu one was seen to fail before the fix |
+| The flow in the browser, with windows and Windows-style scroll bars | Local server, stand-in speech | 24 / 24 |
+| Which window is in front after each press, and after the desk is loaded again | A plain Chromium without test helpers, which report every tab as visible | 6 / 6 with windows, 6 / 6 with tabs |
+| Other browsers | Safari and Firefox on a computer | **Not run** |
 
 ## Mailbox and Ola key on the live site (run on 2026-12-25)
 

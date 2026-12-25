@@ -9,11 +9,10 @@ The owner found **Call yourself** as the only call button on a booked delivery, 
 - **Start AI call** is the call button in every open case, also after a booking and while an operator has the chat. Relay then says what is booked and asks whether anything is left to do. By itself Relay still never calls about a booking.
 - **Call manually** appears only when a call of Relay's within the last day settled nothing, when the customer wants a person or complains, or when Relay may not call. The server holds to this, not only the page: before that it answers "Relay calls first."
 - **Every call in the demo brings the customer's side to the front**, also when that chat is open in another tab of the browser. While it rings, **Switch to the customer** is the first button of the case. The customer's window says whose side it is and has **Back to the desk**. A chat that is open on a phone rings on the phone.
+- **Two faults found on the way.** After a change to online payment, Relay said hello in a call and then waited: it now asks for the day. The English line below a first message in another language kept the courier's reason in that language: it is now English throughout. About a parcel that goes back to the seller, Relay does not call.
 - **The desk at laptop width:** the buttons of a case stay in one row, the empty message box has no scroll arrows, and **Ask Relay** stands in the header, where it covers nothing.
 
-Checked: @@TESTS@@
-
-@@LIVE@@
+Checked: **5,960** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser against a local server with stand-in speech: the new call flow 24 / 24 in windows with Windows-style scroll bars, which window is really in front 6 / 6 as a window and 6 / 6 as a tab, an operator's call 29 / 29 and 19 / 19 with real sound between two browsers, calls by Relay in the older checks without a failure, desk buttons 37 / 37 and 40 / 40 on a phone, the guide 18 / 18, page widths 32 / 32, no contrast or naming faults.
 
 ## Email is on, and Ola refuses its key, 25 December
 
