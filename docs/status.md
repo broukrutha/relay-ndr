@@ -22,7 +22,7 @@ Checked on this branch, against a local server: **4,663** tests passed and 1 ski
 
 One of the first 480 random conversations on that branch then broke a rule. Three days after an offer the customer wrote that the courier did not call, and Relay asked again to book the day that had passed. It had taken the "not" for an answer to the offer. Fixed: before Relay repeats an offer, it checks that the day can still be booked. Afterwards **4,693** tests passed and 1 skipped (the private replay, run separately, **300 / 300**), and random conversations **960 / 960**, the first 480 among them.
 
-**Live since 25 December, 09:38 UTC** (`acec44f`). "I got the parcel" is right in 11 of 11 chats, the two failed wordings among them. The reported call case 13 / 13, "Call" rang after 0.8 s. 44 of 44 quick messages were answered, half of them within 0.54 s, the slowest in 3.0 s. 32 of 32 graded customers, no runtime errors.
+**Live since 25 December, 09:01 UTC** (`acec44f`). "I got the parcel" is right in 11 of 11 chats, the two failed wordings among them. The reported call case 13 / 13, "Call" rang after 0.8 s. 44 of 44 quick messages were answered, half of them within 0.54 s, the slowest in 3.0 s. 32 of 32 graded customers, no runtime errors.
 
 **Not shown by these checks:** a remark after an offer has passed, on the live site.
 
