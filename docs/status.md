@@ -12,6 +12,8 @@ Updated 25 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Oper
 
 Checked: **5,929** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In the browser, with stand-ins for both maps, 7 / 7 on a laptop and 7 / 7 on a phone. With a wrong key on purpose, the real Ola answered 401 and the real OpenStreetMap filled in the address, in 4.2 s.
 
+**Live since 25 December, 19:03 UTC** (`d36e525`), without a key: `/healthz` says `"map":"osm"`, the location button works on the order page and in the chat, 4 / 4, and the evaluator check is 32 / 32.
+
 **Not shown by these checks:** an address from the real Ola Maps. The tests answer in the shape of [Ola's API description](https://maps.olakrutrim.com/apidocs). Whether its PIN codes are right more often than OpenStreetMap's is not known.
 
 ## The contact button waits for its list, 25 December
