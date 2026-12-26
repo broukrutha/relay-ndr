@@ -74,6 +74,7 @@ SAFE_RESPONSE_KEYS = ("status", "next_attempt", "payment_mode", "opted_out", "re
 # late "yes" from undoing a return. Opt-out is never blocked.
 CHECKED_KINDS = ("reattempt", "address", "prepaid", "rto")
 STALE_PREFIX = "shipment changed: "
+RATE_LIMITED = "rate limited"  # how last_error ends when the TMS said to wait
 BOOKED_ELSEWHERE = "booked_elsewhere"
 
 
@@ -248,11 +249,13 @@ class ActionRunner:
             done += 1
         return done
 
-    def run_until_settled(self, action_id: uuid.UUID, deadline_s: float) -> Action:
+    def run_until_settled(self, action_id: uuid.UUID, deadline_s: float, limited_s: float = 0) -> Action:
         """Used on the synchronous path (chat/eval request): keep advancing the
-        action until it settles or the deadline passes. Waits use the clock,
-        so tests advance virtual time instead of sleeping."""
-        end = self.clock.now() + timedelta(seconds=deadline_s)
+        action until it settles or the deadline passes. When the TMS itself says
+        how long to wait (429), the end is known and `limited_s` holds instead.
+        Waits use the clock, so tests advance virtual time instead of sleeping."""
+        start = self.clock.now()
+        end, limited_end = (start + timedelta(seconds=s) for s in (deadline_s, max(deadline_s, limited_s)))
         while True:
             self.run_once(action_id)
             with self.sf() as session:
@@ -268,7 +271,7 @@ class ActionRunner:
             wait_until = action.next_attempt_at or (now + timedelta(milliseconds=200))
             if action.lease_owner and action.lease_owner != self.worker_id and action.lease_expires_at:
                 wait_until = min(action.lease_expires_at, now + timedelta(milliseconds=500))
-            if wait_until > end:
+            if wait_until > (limited_end if (action.last_error or "").endswith(RATE_LIMITED) else end):
                 return action
             self.clock.sleep(max(0.0, (wait_until - now).total_seconds()))
 
@@ -380,7 +383,7 @@ class ActionRunner:
                     shipment = client.get_shipment(snap["awb"])
                 except TmsRateLimited as exc:
                     return Outcome("uncertain", next_in_s=max(exc.retry_after, self._read_backoff(checks)),
-                                   error="reconcile rate limited", http_status=429, evidence=evidence)
+                                   error=f"reconcile {RATE_LIMITED}", http_status=429, evidence=evidence)
                 except TmsError as exc:
                     return Outcome("uncertain", next_in_s=self._read_backoff(checks),
                                    error=f"reconcile failed: {exc}"[:200], evidence=evidence)
@@ -424,7 +427,7 @@ class ActionRunner:
         try:
             shipment = client.get_shipment(snap["awb"])
         except TmsRateLimited as exc:
-            return Outcome("pending", next_in_s=exc.retry_after, error="pre-write check rate limited",
+            return Outcome("pending", next_in_s=exc.retry_after, error=f"pre-write check {RATE_LIMITED}",
                            http_status=429, events=[("action.precheck_deferred", {"reason": "rate_limited"})])
         except TmsRejected as exc:
             return self._blocked(f"unreadable_http_{exc.status_code}")
@@ -474,7 +477,7 @@ class ActionRunner:
                 return Outcome("failed", error=f"unknown action kind {snap['kind']}")
         except TmsRateLimited as exc:
             events.append(("action.rate_limited", {"retry_after_s": exc.retry_after}))
-            return Outcome(retry_status, next_in_s=exc.retry_after, error="rate limited", http_status=429, events=events)
+            return Outcome(retry_status, next_in_s=exc.retry_after, error=RATE_LIMITED, http_status=429, events=events)
         except TmsNotSent as exc:
             events.append(("action.not_sent", {"error": str(exc)}))
             return Outcome(retry_status, next_in_s=self._backoff(snap["attempt_count"]), error=str(exc), events=events)
@@ -508,7 +511,7 @@ class ActionRunner:
         checks = int(evidence.get("verify_checks", 0)) + 1
         evidence["verify_checks"] = checks
         try:
-            shipment = client.get_shipment(snap["awb"])
+            shipment = client.get_shipment(snap["awb"], spare=True)
         except TmsRateLimited as exc:
             return Outcome("acknowledged", next_in_s=max(exc.retry_after, self._read_backoff(checks)), evidence=evidence)
         except TmsError:

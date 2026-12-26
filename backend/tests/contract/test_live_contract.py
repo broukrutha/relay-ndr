@@ -151,9 +151,9 @@ def test_lost_response_recovers_through_the_live_timeline_format(client, fake, t
     assert last_bot == "booked"
 
 
-def test_lookup_retries_transient_failures_before_opening(client, fake, tenant_key, transport, monkeypatch):
+def test_lookup_retries_transient_failures_before_opening(client, fake, tenant_key, transport, monkeypatch, clock):
     delays = []
-    monkeypatch.setattr("relay.integrations.tms.client.time.sleep", delays.append)
+    monkeypatch.setattr("relay.integrations.tms.client.time.sleep", lambda s: (delays.append(s), clock.advance(seconds=s)))
     transport.add(FaultRule("GET", "/ndr", Fault.ERROR_500_BEFORE))
     transport.add(FaultRule("GET", "/ndr", Fault.RATE_LIMIT, retry_after=2))
     _, messages = start(client, tenant_key, seed_ndr(fake, tenant_key)["awb"])

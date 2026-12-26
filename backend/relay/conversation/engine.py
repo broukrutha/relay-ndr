@@ -15,6 +15,7 @@ import logging
 import secrets
 import uuid
 from collections.abc import Callable, Iterator, Sequence
+from contextvars import ContextVar
 from datetime import date, datetime, timedelta
 from typing import Any
 
@@ -99,6 +100,17 @@ FLOW_QUESTIONS = {
     "refusal": ("refusal",),
     "rto": ("refusal",),
 }
+
+
+class _TmsSaysWait(Exception):
+    """The PIN code cannot be checked yet. The turn is undone and runs again when it can be."""
+
+    def __init__(self, seconds: float):
+        super().__init__(f"wait {seconds:.0f} s")
+        self.seconds = seconds
+
+
+_PATIENCE: ContextVar[float] = ContextVar("patience", default=0.0)  # how long this turn may wait for the TMS
 
 
 class _AskModel(Exception):
@@ -241,7 +253,7 @@ class Engine:
             )
             session.expunge(tenant)
         with self.tms_for_tenant(tenant) as client:
-            items = client.find_ndrs_by_awb(awb)
+            items = client.find_ndrs_by_awb(awb, self.settings.eval_rate_wait_s if channel == "eval" else 5)
         candidates = [i for i in items if str(i.get("awb")) == awb and (i.get("status") in (None, "open"))]
         if not candidates:
             raise NoOpenNdr(awb)
@@ -409,11 +421,20 @@ class Engine:
         """One turn. When only the model can read the message, the turn is undone,
         the model is asked with nothing locked or open, and the turn runs again
         on the chat as it is by then: a STOP or an operator may have come first."""
+        heard = None
+        patience = _PATIENCE.set(self.settings.eval_rate_wait_s if wait_s is None else 0)
         try:
-            return self._run_turn(conversation_id, text, channel=channel, ref=ref, wait_s=wait_s)
-        except _AskModel as ask:
-            heard = self._ask_model(conversation_id, ask)
-        return self._run_turn(conversation_id, text, channel=channel, ref=ref, wait_s=wait_s, heard=heard)
+            for _ in range(2):  # one wait for the TMS, one for the model
+                try:
+                    return self._run_turn(conversation_id, text, channel=channel, ref=ref, wait_s=wait_s, heard=heard)
+                except _TmsSaysWait as wait:
+                    _PATIENCE.set(0)
+                    self.clock.sleep(wait.seconds)
+                except _AskModel as ask:
+                    heard = self._ask_model(conversation_id, ask)
+            return self._run_turn(conversation_id, text, channel=channel, ref=ref, wait_s=wait_s, heard=heard)
+        finally:
+            _PATIENCE.reset(patience)
 
     def _run_turn(
         self, conversation_id: str, text: str, *, channel: str | None, ref: str | None, wait_s: float | None,
@@ -544,7 +565,9 @@ class Engine:
         if action_id is None:
             return []
         action = self.runner.run_until_settled(
-            action_id, self.settings.eval_write_deadline_s if wait_s is None else wait_s
+            action_id,
+            self.settings.eval_write_deadline_s if wait_s is None else wait_s,
+            self.settings.eval_rate_wait_s if wait_s is None else 0,
         )
         if action.kind == "opt_out":
             return stop_reply
@@ -1245,7 +1268,7 @@ class Engine:
         return ("confirm_address", kwargs, None) if kind == "address" else self._question(session, conv, kind)
 
     def _address(self, session, conv, ndr, parsed, text):
-        from relay.integrations.tms.client import TmsError
+        from relay.integrations.tms.client import TmsError, TmsRateLimited
 
         if not self._permitted(session, conv, ndr, "address"):
             return "handoff", {}, None
@@ -1284,6 +1307,10 @@ class Engine:
                 fields.pop("pincode")
                 conv.draft = {"sealed": self.vault.encrypt_json(fields)}
                 return "pin", {}, None
+        except TmsRateLimited as limit:
+            if limit.retry_after <= _PATIENCE.get():
+                raise _TmsSaysWait(limit.retry_after) from None
+            return "pin_wait", {}, None
         except (TmsError, TenantKeyExpired, ValueError):
             return "pin_wait", {}, None
         return self._offer_address(session, conv, fields)
