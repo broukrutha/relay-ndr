@@ -1240,7 +1240,7 @@ CORE: dict = {
     "be": ["hai", "hoon", "hain", "ho", "hoga", "है", "हूं", "हैं", "हो", "होगा", "இருக்க*"],
     # "don't send again", "no calls from now on"
     "again": [
-        "again", "anymore", "any more", "ever", "hereafter", "from now on", "now onwards", "in future", "ab", "aur", "dobara",
+        "again", "anymore", "any more", "anything", "ever", "hereafter", "from now on", "now onwards", "in future", "ab", "aur", "dobara",
         "phir", "phir se", "kabhi", "kabhi bhi", "aage se", "aainda", "ainda", "bas", "अब", "और", "दोबारा", "फिर", "फिर से", "कभी",
         "आगे से", "आइंदा", "बस", "இனி*", "இனிமே*", "இனிமேல்*", "மறுபடி*", "திரும்ப", "inimel", "inimey", "inime", "thirumba",
         "mujhe", "mujhko", "humein", "मुझे", "मुझको", "हमें", "எனக்கு", "எங்களுக்கு", "enakku",
@@ -1262,6 +1262,28 @@ CORE: dict = {
         "லிஸ்ட்* ~ நீக்க*", "will block you", "i'll block", "will block this", "have to block", "block kar du*", "block kar de*",
         "block karna padega", "ब्लॉक कर दू*", "ब्लॉक कर दें*", "ब्लॉक करना पड़ेगा", "பிளாக் பண்ணி*", "ப்ளாக் பண்ணி*",
         "பிளாக் பண்ணு*", "ப்ளாக் பண்ணு*", "block panni*", "report ~ spam", "don't txt", "never txt", "don't msg",
+        "opt me out", "opt us out", "opting me out", "withdraw ~ consent", "withdraw ~ permission", "revoke ~ consent",
+        "revoke ~ permission", "don't consent", "not consent", "no longer consent", "don't want to hear from", "not want to hear from",
+        "lose my number", "lose this number", "forget my number", "forget this number", "erase my number", "cease ~ communicat*",
+        "cease ~ contact*", "cease ~ messag*", "refrain from messaging", "refrain from contacting", "refrain from texting",
+        "refrain from sending", "desist from messaging", "desist from contacting", "desist from texting", "get me off", "get us off",
+        "take me out of", "take us out of", "don't reach out", "never reach out", "stop reaching out", "don't write to me",
+        "never write to me", "stop writing to me", "no further messages", "no further message", "no further contact", "no further texts",
+        "no further communicat*", "no more contact", "no more communicat*", "quit contacting",
+        *(f"{ever} {verb}" for ever in ("never ever", "don't ever", "never call or", "never call me or")
+          for verb in ("message", "text", "contact", "whatsapp", "sms", "msg", "txt", "write")),
+        *(f"{word} {no} {do}" for word in ("contact", "sampark") for no in ("mat", "na", "nahi")
+          for do in ("karo", "karna", "kijiye", "karein", "kariye", "karen")),
+        *(f"{word} {no} {do}" for word in ("संपर्क", "सम्पर्क", "कॉन्टैक्ट", "कांटेक्ट") for no in ("मत", "न", "ना", "नहीं")
+          for do in ("करो", "करना", "कीजिए", "कीजिये", "करें", "करिए")),
+        "தொடர்பு கொள்ள வேண்டாம்*", "தொடர்பு கொள்ளவேண்டாம்*", "தொடர்பு கொள்ளாதீ*", "தொடர்பு கொள்ளாதி*", "தொடர்பு கொள்ளாதே",
+        "contact panna vendam", "contact panna venam", "contact pannatheenga", "contact pannathinga", "contact pannadheenga",
+        "thodarbu kolla vendam", "thodarbu kollatheenga", "thodarbu kollathinga",
+        # the other languages in Roman letters
+        "contact cheyyakandi", "contact cheyakandi", "contact cheyyoddu", "contact cheyoddu", "contact cheyyavaddu", "sampradinchakandi",
+        "sampradinchavaddu", "contact madbedi", "contact maadbedi", "contact madabedi", "contact cheyyaruthu", "contact cheyyanda",
+        "contact cheyyenda", "bandhappedaruthu", "contact karu naka", "sampark karu naka", "sampark sadhu naka", "contact korben na",
+        "jogajog korben na", "contact karsho nahi", "contact karta nahi",
     ],
     # said calmly, an opt-out; inside a complaint ("useless people, leave me alone")
     # it closes the chat, as in the client's labelled conversations
@@ -1293,6 +1315,10 @@ CORE: dict = {
         "band ho gaya", "band ho gayi", "band hua", "band pada", "band ho chuka", "बंद था", "बंद थी", "बंद थे",
         "बंद है", "बंद हैं", "बंद रहता", "बंद रहती", "बंद हो गया", "बंद हो गई", "बंद हुआ", "बंद पड़ा",
         "நிறுத்தாதீ*", "நிறுத்தாதிங்க*", "நிறுத்த வேண்டாம்*",  # "don't stop"
+        # "why did you never message me before": a complaint about too few, not too many
+        *(f"{who} never {verb}" for who in ("why ~", "did you", "they", "you people", "you guys", "nobody", "courier", "driver")
+          for verb in ("message", "text", "contact", "whatsapp", "sms")),
+        *(f"consent {to} ~ {what}" for to in ("to", "for") for what in ("return*", "refund*", "deliver*", "change*", "address")),
     ],
     # "stop it" as a bare command, whatever the object
     "stop_command": [
@@ -1730,6 +1756,18 @@ CORE |= {
         "hold on", "hold off", "give me a minute", "one sec", "one second", "not yet",
         "ek minute", "ek min", "abhi nahi", "एक मिनट", "अभी नहीं", "ஒரு நிமிடம்", "காத்திருங்கள்",
     ],
+    # "yes, call me first before you book it": nothing may be booked yet
+    "before_booking": [
+        *(f"before ~ {word}" for word in ("book", "booking", "confirm", "confirming", "schedule", "scheduling", "anything", "finalise", "finalize", "you do it", "doing it")),
+        *(f"{then} {word}" for then in ("then", "after that", "and then", "then you can", "phir", "fir", "uske baad", "tab", "baad mein", "फिर", "उसके बाद", "तब")
+          for word in ("book", "booking", "confirm", "schedule", "बुक", "कन्फर्म")),
+        *(f"{word} {by}" for word in ("book", "booking", "confirm", "schedule")
+          for by in ("karne se pehle", "karne se pahle", "karne ke pehle", "karne k pehle", "se pehle", "se pahle", "ke pehle", "panrathukku munnadi",
+                     "pandrathuku munnadi", "panna munnadi", "panradhukku munnadi")),
+        *(f"{word} {by}" for word in ("बुक", "बुकिंग", "कन्फर्म") for by in ("करने से पहले", "से पहले", "करने के पहले")),
+        *(f"{word} {by}" for word in ("புக்", "பதிவு", "கன்ஃபர்ம்") for by in ("பண்றதுக்கு முன்*", "பண்ணுவதற்கு முன்*", "பண்ணும் முன்*", "செய்வதற்கு முன்*", "செய்யும் முன்*")),
+        "அப்புறம் புக்*", "பிறகு புக்*", "பிறகு பதிவு*", "appuram book",
+    ],
     "conditional": [
         "if", "unless", "but", "wait", "instead", "maybe", "except", "agar", "lekin", "ruk", "ruko", "rukiye", "shayad", "अगर",
         "लेकिन", "रुको", "रुकिए", "शायद", "ஆனால்", "ஆனா", "என்றால்", "இருந்தா", "ஒருவேளை",
@@ -1800,6 +1838,22 @@ CORE |= {
     "place_is": ["hai", "he", "h", "है", "ஆகும்"],
     # the first sentence only says that the address is wrong
     "place_wrong": ["address", "galat", "missing", "गलत", "ग़लत", "தவறு", "தப்பு"],
+    # which of two PIN codes is meant: "500085 galat hai, 500081", "411014 not 411015"
+    "pin_is_wrong": [  # after the code
+        "wrong", "incorrect", "not correct", "not right", "galat", "galt", "गलत", "ग़लत", "தவறு*", "தப்பு*", "thappu", "thavaru", "తప్పు*", "tappu", "ತಪ್ಪು*", "തെറ്റ*", "thettu", "ভুল", "bhul", "ভুল*", "ভুলটো",
+        "चुकीच*", "चूक", "chukicha", "ખોટ*", "khoto", "ਗਲਤ", "ଭୁଲ", "غلط", "गलती",
+    ],
+    "pin_is_not": [  # after the code, with another code in the message
+        "old", "purana", "purani", "पुराना", "पुरानी", "பழைய", "no", "nope", "sorry", "oops", "i mean", "actually", "correction", "to", "nahi", "nahin", "nhi", "nai", "ki jagah", "ke badle",
+        "ki bajaye", "ke bajaye", "ko", "matlab", "नहीं", "नही", "की जगह", "के बदले", "की बजाय", "को", "मतलब", "இல்ல*", "அல்ல*",
+        "பதிலா*", "illa", "illai", "alla", "కాదు", "kaadu", "kadu", "ಅಲ್ಲ", "അല്ല", "না", "নয়", "নহয়", "noy", "nahay", "नाही", "नको", "nahi hai",
+        "નહીં", "નહિ", "નથી", "nathi", "ਨਹੀਂ", "ନୁହେଁ", "ନୁହେ", "nuhe", "نہیں", "होइन", "hoina",
+    ],
+    "pin_not_this": [  # before the code
+        "not", "isn't", "instead of", "rather than", "from", "wrong", "incorrect", "old", "earlier", "previous", "previously", "galat",
+        "purana", "pehle", "गलत", "पुराना", "पहले",
+    ],
+    "pin_is_right": ["correct", "right", "new", "actual", "sahi", "naya", "सही", "नया", "சரியான*", "சரி*", "புது*", "sari", "sariyana", "సరైన*", "ಸರಿ*", "ശരി*", "ঠিক*", "সঠিক", "बरोबर", "સાચો", "ਸਹੀ", "ଠିକ୍", "صحیح"],
     # leads into a phone number: "call me on", "mera number hai"
     "place_phone": [
         "call me", "call", "on", "at", "whatsapp", "my", "mera", "meri", "phone", "mobile", "contact", "number", "no", "num", "is",

@@ -26,7 +26,7 @@ _BESIDE = {"reattempt": "beside_booking", "address": "beside_address", "prepaid"
 # Things, not agreement: "yes, my parcel" says nothing yet, "yes, send my parcel" does.
 _THINGS = ("parcel", "my_order", "beside_things")
 # Whatever else is said, these leave the answer open.
-_OPEN = ("conditional", "pause_request", "recognised", "sooner_later", "complaint", "unhappy", "no_promise")
+_OPEN = ("conditional", "before_booking", "pause_request", "recognised", "sooner_later", "complaint", "unhappy", "no_promise")
 _HAND_OVER = ("give", "hand", "handover", "leave", "drop", "deliver")
 # Words that go with a day or an hour, and mean something else without one: "yes, about that ..."
 _WITH_A_TIME = {"about", "around", "in", "on", "at", "by", "for", "between", "coming", "aane", "karib", "करीब", "tak", "तक", "time", "slot"}

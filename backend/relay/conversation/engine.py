@@ -1466,6 +1466,12 @@ class Engine:
         if self._agrees(session, conv, p):
             return self._confirm(session, conv, ndr, now)
         issue = "past" if p.past_day else None
+        turned_down = draft.pop("turned_down", None)
+        if turned_down and p.slot and p.date is None and not p.past_day and p.slot != turned_down[1]:
+            # "Saturday morning?" - "no" - "evening": the same day, asked for again
+            day = date.fromisoformat(turned_down[0])
+            if turned_down[0] not in not_on and check_booking(day, p.slot, now) is None:
+                p.date = day
         if p.date is not None:
             issue = check_booking(p.date, None, now)
             if issue:
@@ -1505,8 +1511,11 @@ class Engine:
             if p.soon and not (p.yes or p.no or p.changes):  # "fast": the offer stands
                 return "reconfirm", {"date": conv.proposal_date, "slot": conv.proposal_slot, "lead": [("soon", {})]}, None
             if p.no or p.changes or {conv.proposal_date, conv.proposal_slot} & set(p.excludes):
+                offered = [conv.proposal_date.isoformat(), conv.proposal_slot] if conv.proposal_date else None
                 self._clear_proposal(session, conv, reason="customer_declined")
                 conv.draft = {"not_on": not_on} if not_on else {}
+                if offered and not p.excludes:
+                    conv.draft = {**conv.draft, "turned_down": offered}
                 conv.state = "collecting"
                 return "declined", {}, None
             if p.slot_unavailable or p.hour_ambiguous:
