@@ -462,7 +462,45 @@ def test_an_address_in_english_letters_keeps_the_customers_language(address, hin
     assert detect_language(address, hint) is None
 
 
-@pytest.mark.parametrize("text", ["My new address is Flat 12B, near the lake, 500034", "leave it at the door", "deliver near the school tomorrow"])
+@pytest.mark.parametrize("text", ["yes, flat no 14", "yes, h.no 14", "yes, house no. 14", "haan, flat no B-12", "yes, door no 5", "yes, my flat no is 14", "yes, order no 4521"])
+def test_the_no_of_a_house_number_is_no_refusal(text):
+    parsed = parse(text, REF, "en")
+    assert (parsed.yes, parsed.no) == (True, False)
+
+
+@pytest.mark.parametrize("text", ["no, flat 14", "no 14", "yes, no", "flat 14, no", "no no 14", "not flat no 14"])
+def test_a_no_beside_a_house_number_stays_a_no(text):
+    assert parse(text, REF, "en").no
+
+
+@pytest.mark.parametrize("hint", ["en", "ta", "hinglish"])
+@pytest.mark.parametrize("address", [
+    "H.No 14, Rose Lane, near SBI bank, Pune 411014", "H No 14, Rose Lane, Pune 411014", "h.no. 5-9-22, Rose Lane, Pune 411014", "H 14, Sector 9, near SBI bank, Pune 411014", "H-14, Sector 9, Pune 411014",
+    "H.No 14", "h no 14/2", "h.no.14",
+    "14 Rose Lane, near Apna Bazaar, Pune 411014", "12, Mera Ghar Society, near SBI, Pune 411014", "Flat 5, Aap Ki Pasand building, Pune 411014", "12 Naya Bazaar, near Chai Wala, Pune 411014",
+    "Flat 3, Om Sai Residency, Kal Bhairav Road, Pune 411014", "B-4, Subah Apartments, near SBI, Pune 411014", "12 Rose Lane, near Ghar Ka Khana, Pune 411014", "A-12, Ghar Ghar Apartments, Pune 411014",
+    "12 Rose Lane, near Bhai Bhai Sweets, Pune 411014", "opposite Apna Bazaar", "near Ghar Sansar", "next to Bade Bhaiya Sweets", "near apna bazaar",
+    "12 Shaniwar Peth, near Shaniwar Wada, Pune 411030", "Flat 4, 233 Somwar Peth, Pune 411011", "101 Raviwar Peth", "Apna Bazaar", "12 Budhwar Peth, near the temple", "12 Rose Lane, near Kal Bhairav Mandir, Pune 411014",
+    "12 Nai Sarak, Pune 411014", "H.No 14, Gali No 3, Nai Abadi, Pune 411014", "flat 5, apna ghar society, near sbi, pune 411014", "12 ROSE LANE, NEAR APNA BAZAAR, PUNE 411014", "Mera Ghar Society",
+])  # fmt: skip
+def test_names_in_an_address_say_nothing_about_the_language(address, hint):
+    assert detect_language(address, hint) is None
+
+
+@pytest.mark.parametrize("text", [
+    "H.No 14, Rose Lane, SBI bank ke paas, Pune 411014", "mera ghar H.No 14, Rose Lane hai, 411014", "Mera ghar 12 Rose Lane hai", "naya pata 12 Rose Lane, Pune 411014 hai", "theek h", "ghar pe koi nahi h",
+    "12 Rose Lane me bhej do, 411014", "Apna Bazaar ke samne", "12 Naya Bazaar, chai wale ke paas, Pune 411014", "kal shaam ko", "GHAR PE KOI NAHI HAI", "Kal Shaam Ko Bhej Do",
+    "mera address 12 Rose Lane", "mera naya address 12 Rose Lane, Pune 411014", "mera ghar 12 Rose Lane, near SBI, Pune 411014", "Mera Ghar 12 Rose Lane", "MERA GHAR 12 ROSE LANE 411014",
+    "kal 12 Rose Lane, Pune 411014", "mera flat no 12", "mera flat", "main kal ghar", "main bahar", "aaj market ja raha hu", "aaj shop band hai", "mera pin 411014", "pin 411014 sahi", "411014 sahi hai",
+    "12 Rose Lane, SBI Ke Paas, Pune 411014", "12 rose lane mera ghar", "aap kal market", "kal 5 baje", "Kal 5 baje aana",
+])
+def test_the_words_around_an_address_still_show_hinglish(text):
+    assert detect_language(text, "en") == "hinglish"
+
+
+@pytest.mark.parametrize("text", ["My new address is Flat 12B, near the lake, 500034", "leave it at the door", "deliver near the school tomorrow",
+                                  "The address is H.No 14, Rose Lane, near Apna Bazaar, 411014", "please send it to 12 Naya Bazaar tomorrow",
+                                  "the h.no is wrong, it is 14/2 not 14", "my hno is 14"])
 def test_a_sentence_around_an_address_is_still_english(text):
     assert detect_language(text, "hi") == "en"
 

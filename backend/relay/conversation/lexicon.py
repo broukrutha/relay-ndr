@@ -58,6 +58,15 @@ PLACE_WORDS = frozenset(
     "apartments building colony nagar layout plot door shop landmark pincode pin".split()
 )
 PLACE_JOINERS = frozenset("the a an of in on at to and by from no".split())
+# Hindi in the names of shops, houses and streets ("Mera Ghar Society", "12 Nai Sarak"), and what such names end with.
+IN_NAMES = frozenset(
+    "apna apne apni mera mere meri hamara hamare hamari aapka aap hum ghar kal aaj din raat subah savere shaam dopahar wala wali wale raha nai naya "
+    "bhai bhaiya yaar ji namaste somvar mangalvar budhvar guruvar shukravar shanivar ravivar".split()
+)
+ENDS_A_NAME = frozenset(
+    "society residency villa heights complex vihar enclave nagar colony apartments road street lane marg sarak gali chowk peth wada mohalla abadi "
+    "basti mandi market bazaar bazar mandir temple sweets store stores dairy hotel hospital medical school".split()
+)
 # "My" settles a message that two languages could have written.
 ROMAN_MINE = {"te": "naa", "ta": "ennoda", "kn": "nanna", "ml": "ente", "mr": "majha", "gu": "maru", "bn": "amar", "or": "mora", "as": "mur"}
 # "I will", "we will", "you will" in Hindi: karunga, milungi, bhejenge, aaoge. The Tamil "please" ends the same way: vaanga, sollunga.
@@ -407,6 +416,7 @@ CORE: dict = {
       "no lift", "lift is not working", "lift not working", "lift isn't working", "can't come down", "cannot come down", "can not come down", "number is changed",
       "number has changed", "number changed", "changed my number", "neeche nahi aa*", "niche nahi aa*", "lift nahi hai", "number badal*", "number change ho*",
       "नीचे नहीं आ*", "लिफ्ट नहीं*", "नंबर बदल*", "नंबर चेंज*", "கீழே வர முடியாது*", "லிஃப்ட் இல்ல*", "நம்பர் மாறி*", "keezha vara mudiyathu*", "number maari*",
+      *(f"{come} ~ gate" for come in ("come to the", "come from the", "come by the", "use the", "enter from the", "enter by the")),
       "leave it with", "leave with", "leave ~ with", "leave it at the", "leave ~ at the", "leave at the",
       "leave ~ outside", "leave ~ by the", "keep it with", "keep ~ at the", "keep ~ outside", "drop ~ at the",
       "drop ~ outside", "ring the bell", "ring ~ bell", "press the bell", "bell twice", "don't ring", "do not ring",
@@ -420,6 +430,8 @@ CORE: dict = {
       "வாசல்ல வை*", "வாசல்ல வச்*", "வெளியே வை*", "வெளியே வச்*", "வெளிய வை*", "வெளிய வச்*", "வெளில வை*", "வெளில வச்*",
       "பெல் அடி*", "காலிங் பெல்*", "சில்லறை*", "சில்லரை*", "gate la vachu*", "gate la vai*", "veliya vachu*",
       "veliya vai*", "bell adi*", "chillarai", "chillara",
+      *(f"tell {whom}" for whom in ("the guard", "the watchman", "security", "the security")), "guard ko bol*", "guard ko bata*", "watchman ko bol*", "गार्ड को बोल*", "गार्ड को बता*",
+      "வாட்ச்மேன் கிட்ட ~ சொல்லுங்க*", "செக்யூரிட்டி கிட்ட ~ சொல்லுங்க*",
       "tell him to", "tell the delivery", "tell the rider", "tell the courier", "tell the driver", "ask him to",
       "ask the delivery", "bhaiya ko bol*", "bhaiya ko keh*", "delivery boy ko bol*", "delivery boy ko keh*",
       "delivery wale ko bol*", "delivery wale ko keh*", "rider ko bol*", "driver ko bol*", "usko bol*", "usko keh*",
@@ -1079,7 +1091,7 @@ CORE: dict = {
     "neutral": [
         "no problem", "no problems", "no prob", "no probs", "no issue", "no issues", "no worries", "no tension",
         "no doubt", "not a problem", "not an issue", "why not", "why don't you", "why don't we", "can't you",
-        "won't you", "don't mind", "don't worry", "don't forget", "don't be late", "don't delay", "don't miss",
+        "won't you", "won't miss it", "will not miss it", "won't miss him", "won't miss this time", "don't mind", "don't worry", "don't forget", "don't be late", "don't delay", "don't miss",
         "don't hesitate", "don't know", "or not", "if not", "not sure", "no need", "not only", "not before",
         "not after", "no longer waiting", "ya nahi", "ya na", "kya nahi", "koi baat nahi", "koi bat nahi",
         "koi problem nahi", "koi dikkat nahi", "koi issue nahi", "koi tension nahi", "koi pareshani nahi",
@@ -1252,14 +1264,14 @@ CORE: dict = {
         "father", "dad", "mother", "mom", "mum", "my brother", "my sister", "wife", "husband", "son", "daughter", "parents", "family",
         "neighbour*", "neighbor*", "security", "watchman", "guard", "reception", "roommate", "flatmate", "someone else",
         "somebody else", "papa", "mummy", "mera bhai", "mere bhai", "meri behen", "biwi", "patni", "pati", "beta", "bete", "beti",
-        "padosi", "pados", "padose", "koi aur", "koi na koi", "gharwal*", "पापा", "मम्मी", "मां", "मेरा भाई", "मेरे भाई", "मेरी बहन",
+        "padosi", "pados", "padose", "koi aur", "koi na koi", "कोई न कोई", "कोई ना कोई", "யாராவது", "gharwal*", "पापा", "मम्मी", "मां", "मेरा भाई", "मेरे भाई", "मेरी बहन",
         "पत्नी", "बीवी", "पति", "बेटा", "बेटे", "बेटी", "पड़ोस*", "गार्ड", "सिक्योरिटी", "चौकीदार", "कोई और", "घरवाल*", "அப்பா*", "அம்மா*",
         "என் அண்ணன்*", "என் தம்பி*", "என் அக்கா*", "என் தங்கை*", "மனைவி*", "பொண்டாட்டி*", "கணவர்*", "வீட்டுக்கார*", "மகன்*", "மகள்*",
         "பையன்*", "பக்கத்து வீட்*", "செக்யூரிட்டி*", "வாட்ச்மேன்*", "காவலாளி*", "வேற யாராவது*",
     ],
     "receives": [
         "home", "there", "take", "receive", "collect", "available", "give", "hand", "handover", "accept", "ghar", "rahega", "rahegi",
-        "rahenge", "hoga", "hogi", "honge", "lega", "legi", "lenge", "dena", "dedena", "dedo", "do", "घर", "घरे", "रहेगा", "रहेगी",
+        "rahenge", "hoga", "hogi", "honge", "lega", "legi", "lenge", "lengi", "hongi", "rahengi", "लेंगी", "होंगी", "रहेंगी", "dena", "dedena", "dedo", "do", "घर", "घरे", "रहेगा", "रहेगी",
         "रहेंगे", "होगा", "होगी", "होंगे", "लेगा", "लेगी", "लेंगे", "देना", "दो", "दीजिए", "இருப்பாங்க*", "இருப்பார்*", "இருப்பான்*",
         "இருப்பாரு*", "இருக்காங்க*", "வாங்கிப்பாங்க*", "வாங்கிக்குவாங்க*", "வாங்கிப்பார்*", "குடுத்துடுங்க*", "கொடுத்துடுங்க*",
         "குடுங்க*", "கொடுங்க*", "வீட்ல", "வீட்டில்", "வீட்டுல", "irupanga", "kudunga", "veetla",
@@ -1707,6 +1719,17 @@ CORE |= {
         "ring ~ before", "ring ~ when", "ring ~ once",
         "call pannitu*", "call pannittu*", "phone pannitu*", "phone pannittu*", "call panni vaanga",
         "phone panni vaanga",
+        *(f"give ~ {ring} ~ {when}" for ring in ("call", "ring") for when in ("when", "once", "before", "after")),
+        *(f"{come} ~ {call}" for come in ("pahunch*", "pahuch*", "aake", "aa ke", "aakar", "aa kar", "aate hi") for call in ("call", "phone")),
+        *(f"{come} ~ {call}" for come in ("पहुंच*", "आकर", "आके", "आ कर", "आते ही") for call in ("कॉल", "फोन")),
+        *(f"{come} ~ {call}" for come in ("வந்ததும்*", "வந்தவுடன்*", "வந்த உடனே*", "வந்து*", "வந்தா*", "ரீச் ஆனதும்*") for call in ("கால்*", "போன்*", "ஃபோன்*")),
+        *(f"{come} ~ {call}" for come in ("vandhadhum", "vanthathum", "vandhu*", "vanthu*") for call in ("call", "phone")),
+    ],
+    # "call me when you reach": the "when" in it asks nothing
+    "on_arrival": [
+        *(f"{when} {who} {come}" for when in ("when", "once") for who in ("you", "he", "they", "the delivery boy", "the rider")
+          for come in ("reach*", "arrive*", "come", "comes", "are near*", "is near*", "are here", "is here", "are down*", "is down*", "are outside", "is outside", "get here",
+                       "gets here", "are close", "is close", "are at the gate", "is at the gate")),
     ],
     # the customer rejects the parcel itself
     "rto": [
@@ -2144,6 +2167,15 @@ CORE |= {
         "பதிலா*", "illa", "illai", "alla", "కాదు", "kaadu", "kadu", "ಅಲ್ಲ", "അല്ല", "না", "নয়", "নহয়", "noy", "nahay", "नाही", "नको", "nahi hai",
         "નહીં", "નહિ", "નથી", "nathi", "ਨਹੀਂ", "ନୁହେଁ", "ନୁହେ", "nuhe", "نہیں", "होइन", "hoina",
     ],
+    "place_unit": [  # what else has a number in an address
+        "sector", "sec", "block", "tower", "building", "wing", "phase", "gali", "lane", "ward", "cross", "stage", "street", "room", "shop", "unit", "villa",
+        "bungalow", "office", "quarter", "pocket", "gate", "floor", "सेक्टर", "ब्लॉक", "टावर", "बिल्डिंग", "गली", "दुकान", "कमरा", "பிளாக்", "செக்டர்", "டவர்", "கடை", "ரூம்",
+    ],
+    "place_not_it": [  # behind a house number: "203 nahi 302", "203 ki jagah 302"
+        "nahi", "nahin", "nhi", "nai", "ki jagah", "ke jagah", "ke badle", "ki bajaye", "ke bajaye", "नहीं", "नही", "की जगह", "के बदले", "की बजाय", "के बजाय",
+        "இல்ல*", "அல்ல*", "பதிலா*", "illa", "illai", "alla", "కాదు", "kaadu", "kadu", "ಅಲ್ಲ", "അല്ല", "না", "নয়", "নহয়", "noy", "nahay",
+        "नाही", "નહીં", "નહિ", "નથી", "nathi", "ਨਹੀਂ", "ନୁହେଁ", "ନୁହେ", "nuhe", "نہیں",
+    ],
     "pin_not_this": [  # before the code
         "not", "isn't", "instead of", "rather than", "from", "wrong", "incorrect", "old", "earlier", "previous", "previously", "galat",
         "purana", "pehle", "गलत", "पुराना", "पहले",
@@ -2181,7 +2213,8 @@ CORE |= {
         "😊", "🙂", "😀", "😃", "😄", "😁", "❤", "💯", "👏", "🎉", "🤝", "👋", "💐", "🌹", "😍", "🫡", "🙌", "☑", "✔",
         "so much", "a lot", "aap kar sakte", "ekdum", "ek dum", "एकदम", "fine by me", "for me", "for us",
         "perfectly", "you are right", "you're right", "totally", "completely",
-        "will work", "that will work", "that works",
+        "will work", "that will work", "that works", "all set", "let's do it", "let's do that", "lets do it", "let's go with that", "lets go with that", "let's go with it", "lock it in", "lock it",
+        "appreciate it", "appreciated", "really", "at all",
     ],
     # to "Book Friday, evening?"
     "beside_booking": [
@@ -2205,8 +2238,89 @@ CORE |= {
         "for that day", "on that day", "at that slot", "in that slot", "for the same time",
         "try again", "once again", "come again",
         "see you", "see you then", "see him then", "will be waiting", "will wait for it", "will wait for you", "will wait for him", "that day itself",
+        "looking forward", "looking forward to it", "don't miss it again", "don't miss again", "won't miss it", "will not miss it", "won't miss him", "won't miss this time",
+        "this time", "make sure he comes", "make sure you come", "make sure it comes", "make sure it reaches", "make sure they come", "is baar", "iss baar", "zaroor", "jaroor", "zarur", "jarur",
+        "pakka", "इस बार", "जरूर", "पक्का", "இந்த தடவை*", "இந்த முறை*", "இந்த வாட்டி*", "கண்டிப்பா*", "நிச்சயமா*", "indha thadava*", "intha thadava*", "kandippa*", "kandipa*",
+        *(f"{my} phone {on}" for my in ("my", "the") for on in ("will be on", "is on", "will be with me", "is with me")), *(f"{keep} my phone on" for keep in ("i'll keep", "i will keep", "keeping", "i'm keeping")),
+        *(f"phone {on} {stays}" for on in ("on", "chalu") for stays in ("rahega", "rakhunga", "rakhungi", "rakhenge")), *(f"फोन {on} {stays}" for on in ("ऑन", "चालू") for stays in ("रहेगा", "रखूंगा", "रखूंगी", "रखेंगे")),
+        "போன் ஆன்ல இருக்கும்*", "i'll pick up", "i will pick up", "i'll pick up the phone", "i will pick up the phone", "i'll answer the phone", "phone utha lunga", "phone utha lungi", "phone uthaunga", "phone uthaungi",
+        *(f"sorry {what}" for what in ("for the trouble", "for the inconvenience", "for that", "about that", "for last time", "about last time", "i missed it", "i missed him", "i missed you", "i missed it last time",
+                                       "i missed the call", "i missed your call")), "my bad", "maaf karna", "maaf kijiye", "माफ करना", "माफ कीजिए", "மன்னிச்சிடுங்க*", "மன்னிக்கவும்*",
         "someone will be at home", "someone will be there", "someone will be home", "ghar par milunga", "ghar par milungi", "ghar pe milunga", "ghar pe milungi", "main ghar par milunga", "main ghar pe milunga",
     ],
+    # What people add to a yes, by topic (consent.py, _ADDED): a word that makes it the topic, and in "..._beside" the
+    # words that may stand around it. No list holds a word that takes something back or that names another place.
+    "small_words": [
+        "i", "im", "i'm", "i'll", "i've", "ive", "we", "we're", "we'll", "we've", "am", "is", "are", "be", "will", "shall", "have", "has", "the", "a", "an", "at", "in", "on",
+        "with", "by", "for", "me", "my", "us", "our", "please", "pls", "plz", "just", "also", "too", "so", "very", "really", "definitely", "surely", "certainly", "main", "mai", "mein",
+        "hum", "ham", "mera", "meri", "mere", "hamara", "hamare", "mujhe", "hume", "hamein", "humein", "hai", "hain", "hoon", "hun", "ho", "pe", "par", "bhi", "hi", "to", "toh", "bas",
+        "raha", "rahi", "rahe", "rahunga", "rahungi", "rahoonga", "rahoongi", "rahenge", "rahega", "rahegi", "hoga", "hogi", "honge", "hongi", "kar", "karunga", "karungi", "karenge",
+        "मैं", "हम", "मेरा", "मेरी", "मेरे", "हमारे", "मुझे", "हमें", "है", "हैं", "हूं", "हो", "में", "पर", "पे", "भी", "ही", "तो", "बस", "रहा", "रही", "रहे", "रहूंगा", "रहूंगी",
+        "रहेंगे", "रहेगा", "रहेगी", "होगा", "होगी", "होंगे", "होंगी", "कर", "करूंगा", "करूंगी", "करेंगे", "நான்", "நாங்க", "நாங்கள்", "எனக்கு", "எங்களுக்கு", "என்", "எங்க", "தான்", "கூட",
+        "ப்ளீஸ்", "இருக்கு", "இருக்கும்", "இருக்கேன்", "இருக்கோம்", "இருப்பேன்", "இருப்போம்", "naan", "nan", "enakku", "thaan", "dhan", "irukken", "iruken", "iruppen", "irupen", "irukku",
+    ],
+    "that_time": [
+        "then", "that day", "that time", "that evening", "that morning", "that afternoon", "at that time", "the time", "whole", "full", "entire", "all", "all day", "whole day", "us din", "usi din", "us time", "usi time", "us samay",
+        "usi samay", "us waqt", "tab", "din bhar", "pura din", "poora din", "उस दिन", "उसी दिन", "उस समय", "उसी समय", "उस वक्त", "उस टाइम", "तब", "पूरे दिन", "पूरा दिन", "दिन भर",
+        "அந்த நேரம்", "அந்த நேரத்துல", "அந்த நேரத்தில்", "அந்த டைம்", "அந்த டைம்ல", "அன்னைக்கு", "அன்னிக்கு", "அப்போ", "அப்ப", "நாள் முழுக்க", "நாள் முழுவதும்", "annaikku", "annikku",
+    ],
+    "at_home": [  # "I'm around all evening", "main free hu", "someone will be there"
+        "home", "house", "there", "around", "free", "available", "present", "work from home", "working from home", "wfh", "ghar", "khali", "khaali", "milunga", "milungi", "milenge",
+        "mil jaunga", "mil jaungi", "घर", "फ्री", "खाली", "मिलूंगा", "मिलूंगी", "मिलेंगे", "வீட்ல", "வீட்டுல", "வீட்டில்", "வீட்லயே", "வீட்டுலயே", "வீட்டிலேயே", "ஃப்ரீ", "ப்ரீ", "ஃப்ரீயா",
+        "ப்ரீயா", "veetla", "veetula", "veettula",
+    ],
+    "at_home_beside": [
+        "someone", "somebody", "everyone", "everybody", "one of us", "both of us", "all of us", "stay", "staying", "make sure", "ensure", "promise", "going to be", "gonna be", "sab", "sab log",
+        "dono", "koi", "rehta", "rehti", "rehte", "कोई", "सब", "सब लोग", "दोनों", "रहता", "रहती", "रहते", "யாராவது", "எல்லாரும்", "எல்லோரும்", "இருப்பாங்க", "இருக்காங்க",
+    ],
+    "cash_at_hand": [  # with one of "kept_ready": "I've kept the cash ready"
+        "cash", "money", "amount", "exact change", "change ready", "change is ready", "paise", "paisa", "rupees", "rupaye", "nakad", "कैश", "नकद", "पैसे", "पैसा", "रुपये", "रुपए",
+        "பணம்", "பணத்த", "பணத்தை", "காசு", "காச", "கேஷ்", "கேஷ", "panam", "kaasu", "kasu",
+    ],
+    "kept_ready": [
+        "ready", "kept", "i'll keep", "will keep", "with me", "arranged", "in hand", "have", "i've got", "taiyar", "taiyaar", "tayyar", "tayar", "rakhunga", "rakhungi", "rakhenge", "rakha", "rakhe", "paas",
+        "तैयार", "रेडी", "रखूंगा", "रखूंगी", "रखेंगे", "रखा", "रखे", "पास", "ரெடி", "ரெடியா", "தயார்", "தயாரா", "வச்சிருக்கேன்", "வச்சிருப்பேன்", "வெச்சிருக்கேன்", "வெச்சிருப்பேன்", "readya",
+        "vachiruken", "vechiruken",
+    ],
+    "cash_beside": ["it", "exact", "correct", "full", "keep", "keeping", "got", "pura", "poora", "पूरे", "पूरा", "சரியா", "முழு", "எடுத்து", "என்கிட்ட"],
+    "needs_it": [  # "I need it that day", "mujhe chahiye"
+        "need", "want", "needed", "important", "urgent", "urgently", "chahiye", "chahie", "chaiye", "chahye", "zaroorat", "zarurat", "jarurat", "zaroori", "zaruri", "jaruri", "चाहिए",
+        "चाहिये", "जरूरत", "जरूरी", "अर्जेंट", "வேணும்", "வேண்டும்", "அவசரம்", "அவசரமா", "முக்கியம்", "தேவை", "venum", "vendum", "avasaram",
+    ],
+    "needs_it_beside": [
+        "it", "it's", "its", "this", "badly", "the parcel", "my parcel", "this parcel", "the order", "my order", "this order", "bahut", "bohot", "ye", "yeh", "isko", "parcel", "order",
+        "बहुत", "ये", "यह", "पार्सल", "ऑर्डर", "இது", "இத", "அது", "அத", "ரொம்ப", "பார்சல்", "ஆர்டர்", "idhu",
+    ],
+    "waits": [  # "okay, will wait"; a bare "wait" asks Relay to wait
+        "will wait", "i'll wait", "we'll wait", "will be waiting", "i'll be waiting", "we'll be waiting", "i'm waiting", "am waiting", "we're waiting", "wait karunga", "wait karungi",
+        "wait karenge", "wait kar raha", "wait kar rahi", "wait kar rahe", "intezaar", "intezar", "intazaar", "इंतजार", "वेट कर रहा", "वेट कर रही", "वेट करूंगा", "वेट करूंगी",
+        "காத்திருப்பேன்", "காத்திருக்கேன்", "காத்துட்டு இருப்பேன்", "காத்துட்டு இருக்கேன்", "வெயிட் பண்றேன்", "வெயிட் பண்ணுவேன்", "wait panren",
+    ],
+    "waits_beside": ["it", "him", "eagerly", "for it", "for him", "for my parcel", "for my order", "parcel", "order", "iska", "uska", "इसका", "उसका"],
+    "comes_down": [  # "neeche aa jaunga", "I'll collect it at the gate"
+        "downstairs", "down", "gate", "lobby", "neeche", "niche", "नीचे", "गेट", "கீழ", "கீழே", "கேட்", "கேட்டுக்கு", "கேட்ல", "கேட்டுல", "keezha", "keela", "gatela",
+    ],
+    "comes_down_beside": [
+        "it", "him", "come", "coming", "collect", "take", "pick", "up", "receive", "get", "meet", "stand", "from", "se", "aa", "aaunga", "aaungi", "aayenge", "jaunga", "jaungi",
+        "jayenge", "le", "lunga", "lungi", "lenge", "loonga", "loongi", "milunga", "milungi", "khada", "khadi", "से", "आ", "आऊंगा", "आऊंगी", "आएंगे", "जाऊंगा", "जाऊंगी", "जाएंगे", "ले",
+        "लूंगा", "लूंगी", "लेंगे", "मिलूंगा", "मिलूंगी", "खड़ा", "खड़ी", "வந்து", "வரேன்", "வர்றேன்", "வருவேன்", "வாங்கிக்கிறேன்", "வாங்கிக்கறேன்", "வாங்கிப்பேன்", "வாங்குறேன்", "எடுத்துக்கிறேன்",
+        "நிக்கிறேன்", "நிப்பேன்", "vandhu", "vanthu", "varen", "vaangikiren", "vangikiren",
+    ],
+    "with_care": [  # "it's a gift, please be careful"
+        "careful", "carefully", "care", "gift", "fragile", "breakable", "glass", "sambhal", "sambhalkar", "sambhal ke", "dhyan se", "dhyaan se", "aaram se", "ध्यान से", "संभाल",
+        "संभालकर", "संभाल के", "आराम से", "गिफ्ट", "பத்திரமா", "பத்திரமாக", "கவனமா", "கவனமாக", "ஜாக்கிரதையா", "கிஃப்ட்", "கிப்ட்",
+    ],
+    "with_care_beside": [
+        "it", "it's", "its", "this", "handle", "take", "item", "items", "inside", "birthday", "kijiyega", "karna", "rakhna", "ye", "yeh", "रखना", "करना", "ये", "यह", "இது", "ஹேண்டில் பண்ணுங்க",
+    ],
+    "in_time": [  # "please send him on time", "bas time pe bhejna"
+        "on time", "in time", "right time", "time pe", "time par", "time se", "samay pe", "samay par", "samay se", "waqt pe", "waqt par", "समय पर", "समय पे", "समय से", "टाइम पर", "टाइम पे",
+        "टाइम से", "वक्त पर", "நேரத்துக்கு", "சரியான நேரத்துக்கு", "டைமுக்கு", "கரெக்ட் டைமுக்கு", "timeku", "timeukku", "neratthuku", "nerathuku",
+    ],
+    "in_time_beside": [
+        "it", "him", "he", "them", "reach", "comes", "sahi", "aa", "jana", "jaana", "pahunchna", "pahuncha dena", "सही", "आ", "जाना", "पहुंचना", "पहुंचा देना", "சரியா", "கரெக்டா", "வரணும்", "வந்துடுங்க",
+    ],
+    "good_night": ["bye", "bye bye", "good night", "goodnight", "gn", "good day", "have a good day", "have a nice day", "take care", "tata", "बाय", "शुभ रात्रि", "गुड नाइट", "பை", "குட் நைட்"],
     "beside_address": [
         "that's my address", "that is my address", "this is my address", "it is my address", "this address", "that address", "new address", "same address", 
         "my home", "my house", "deliver there", "deliver here", "send there", "send here", "use this", "use it", "update it", "please update", "update the address", "save it", "there",

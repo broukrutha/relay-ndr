@@ -946,3 +946,452 @@ ur | ask | ہاں معلوم ہے
 ur | ask | ٹھیک ہے گھر پوچھ کر بتاتا ہوں
 ur | ask | ہاں میں بتا دوں گا
 ur | ask | ہاں بولیے
+
+# A yes with something for the day itself: a call on arrival, being on time, who is at home,
+# the flat or the floor. It books. A new flat, another place, or a doubt does not.
+en | yes:reattempt | yes, call me when you reach
+en | yes:reattempt | yes please call me once you are downstairs
+en | yes:reattempt | yes, give me a call when you arrive
+en | yes:reattempt | yes, flat 14
+en | yes:reattempt | yes, flat no 14, 2nd floor
+en | yes:reattempt | yes, house number 14
+en | yes:reattempt | yes, ground floor
+en | yes:reattempt | yes, 3rd floor
+en | yes:reattempt | yes, I am on the 3rd floor
+en | yes:reattempt | yes, come to the back gate
+en | yes:reattempt | yes, use the side gate
+en | yes:reattempt | yes, I'll be home
+en | yes:reattempt | yes, I will be there
+en | yes:reattempt | yes that works for me
+en | yes:reattempt | yes works
+en | yes:reattempt | yes, see you then
+en | yes:reattempt | yes, don't be late
+en | yes:reattempt | yes, please be on time
+en | yes:reattempt | yes, confirmed
+en | yes:reattempt | yes go ahead and book it
+en | yes:reattempt | yes please, thank you so much
+en | yes:reattempt | ok that's perfect, thanks a lot
+en | yes:reattempt | sure, that time suits me
+en | yes:reattempt | yes, my phone will be on
+en | yes:reattempt | yes, I'll keep my phone on
+en | yes:reattempt | yes, somebody will be at home
+en | yes:reattempt | yes, my wife will be home
+en | yes:reattempt | yes, sorry I missed it last time
+en | yes:reattempt | yes, sorry for the trouble
+en | yes:reattempt | okay, done
+en | yes:reattempt | yes do that
+en | yes:reattempt | yes, same address
+en | yes:reattempt | yes, at the same address please
+en | yes:reattempt | alright book it
+en | yes:reattempt | that's right
+en | yes:reattempt | yep, all good
+en | yes:reattempt | yes, reception will take it
+en | yes:reattempt | yes, I'll be waiting
+en | yes:reattempt | yes, please make sure he comes this time
+en | yes:reattempt | yes, this time please come for sure
+en | yes:reattempt | yes, don't miss it again
+en | ask:reattempt | yes but I am not at home
+en | ask:reattempt | yes, but let me check with my wife
+en | ask:reattempt | yes, but call me first
+en | ask:reattempt | yes, if you come after 8
+en | ask:reattempt | yes, maybe
+en | ask:reattempt | yes, what about Monday?
+en | ask:reattempt | yes, flat 14 is wrong
+en | ask:reattempt | yes, but to my office
+en | ask:reattempt | yes, to my new flat 14
+en | ask:reattempt | yes, to my new address, flat 14
+en | ask:reattempt | yes, at my office
+en | ask:reattempt | yes, not flat 14
+en | ask:reattempt | yes, I moved to flat 14
+en | ask:reattempt | yes, deliver to flat 14 instead
+en | ask:reattempt | yes, change it to flat 14
+en | ask:reattempt | yes, flat 14 not 41
+en | ask:reattempt | no, flat 14
+en | ask:reattempt | yes, my friend's flat 14
+en | ask:reattempt | yes, call me to confirm
+en | ask:reattempt | yes, call me and I will tell you
+en | ask:reattempt | yes, I will not be home
+en | ask:reattempt | yes, nobody will be home
+en | ask:reattempt | yes, my wife will not be home
+en | ask:reattempt | yes, once I get my salary
+en | ask:reattempt | yes, when my husband agrees
+en | ask:reattempt | yes, but the flat is wrong
+en | ask:reattempt | yes, flat 14 has changed
+en | ask:reattempt | yes, deliver to flat 14
+en | ask:reattempt | yes, make sure the address is changed
+en | ask:reattempt | yes, if someone will be home
+en | ask:reattempt | yes, call me when you decide
+en | ask:reattempt | yes, call me when the refund comes
+en | ask:reattempt | yes, this time I will not take it
+en | ask:reattempt | yes, I'll be waiting for the refund
+en | ask:reattempt | yes, ground floor is closed
+hinglish | yes:reattempt | haan, aane se pehle call karna
+hinglish | yes:reattempt | haan ji, pahunch ke phone karna
+hinglish | yes:reattempt | haan, aake call karna
+hinglish | yes:reattempt | haan, flat no 14
+hinglish | yes:reattempt | haan, second floor pe
+hinglish | yes:reattempt | haan main ghar pe rahunga
+hinglish | yes:reattempt | haan koi na koi ghar pe hoga
+hinglish | yes:reattempt | haan theek hai, book kar do
+hinglish | yes:reattempt | ji haan, shukriya bhaiya
+hinglish | yes:reattempt | haan bilkul, time pe aana
+hinglish | yes:reattempt | haan, wahi address
+hinglish | yes:reattempt | haan, same address pe
+hinglish | yes:reattempt | haan, guard ko de dena
+hinglish | yes:reattempt | haan, phone on rakhunga
+hinglish | yes:reattempt | haan, is baar zaroor bhej dena
+hinglish | yes:reattempt | ok done, kar do
+hinglish | yes:reattempt | haan, mummy le lengi
+hinglish | yes:reattempt | haan pakka
+hinglish | yes:reattempt | chalega, bhej do
+hinglish | yes:reattempt | haan, mera intezaar rahega
+hinglish | ask:reattempt | haan par ghar pe nahi rahunga
+hinglish | ask:reattempt | haan, par naye flat 14 me
+hinglish | ask:reattempt | haan, flat badal gaya hai, 14 me
+hinglish | ask:reattempt | haan lekin pehle call karo
+hinglish | ask:reattempt | haan, office pe bhej do
+hinglish | ask:reattempt | haan, par pehle poochh lun
+hinglish | ask:reattempt | haan, dost ke flat 14 pe
+hinglish | ask:reattempt | haan, flat 14 nahi 41
+hinglish | ask:reattempt | haan, flat 14 galat hai
+hinglish | ask:reattempt | haan, ghar badal liya hai
+hinglish | ask:reattempt | haan, is baar nahi chahiye
+hi | yes:reattempt | हाँ, आने से पहले कॉल करना
+hi | yes:reattempt | हाँ जी, पहुँचकर फ़ोन करना
+hi | yes:reattempt | हाँ, फ्लैट नंबर 14
+hi | yes:reattempt | हाँ, दूसरी मंज़िल पर
+hi | yes:reattempt | हाँ, कोई न कोई घर पर होगा
+hi | yes:reattempt | हाँ ठीक है, बुक कर दो
+hi | yes:reattempt | जी हाँ, धन्यवाद भैया
+hi | yes:reattempt | हाँ बिल्कुल, समय पर आना
+hi | yes:reattempt | हाँ सही है
+hi | yes:reattempt | हाँ, उसी पते पर
+hi | yes:reattempt | हाँ, गार्ड को दे देना
+hi | yes:reattempt | हाँ, इस बार ज़रूर भेज देना
+hi | yes:reattempt | हाँ पक्का
+hi | yes:reattempt | हाँ, मम्मी ले लेंगी
+hi | ask:reattempt | हाँ, लेकिन पहले कॉल करो
+hi | ask:reattempt | हाँ, नए फ्लैट 14 में
+hi | ask:reattempt | हाँ, ऑफिस भेज दो
+hi | ask:reattempt | हाँ, घर पर कोई नहीं होगा
+hi | ask:reattempt | हाँ, फ्लैट 14 गलत है
+ta | yes:reattempt | ஆமா, வர்றதுக்கு முன்னாடி கால் பண்ணுங்க
+ta | yes:reattempt | ஆமா, வந்ததும் போன் பண்ணுங்க
+ta | yes:reattempt | ஆமா, பிளாட் 14
+ta | yes:reattempt | ஆமா, ரெண்டாவது மாடி
+ta | yes:reattempt | ஆமா, நான் வீட்ல இருப்பேன்
+ta | yes:reattempt | ஆமா, யாராவது வீட்ல இருப்பாங்க
+ta | yes:reattempt | சரி, புக் பண்ணுங்க
+ta | yes:reattempt | ஆமா, ரொம்ப நன்றி
+ta | yes:reattempt | ஆமா, அதே அட்ரஸ்
+ta | yes:reattempt | ஆமா, செக்யூரிட்டி கிட்ட குடுங்க
+ta | yes:reattempt | ஆமா, அம்மா வாங்கிப்பாங்க
+ta | yes:reattempt | ஆமா, இந்த தடவை கண்டிப்பா அனுப்புங்க
+ta | yes:reattempt | ஓகே, அனுப்பிடுங்க
+ta | yes:reattempt | ஆமா, சரியான நேரத்துக்கு வாங்க
+ta | ask:reattempt | ஆமா, ஆனா முதல்ல கால் பண்ணுங்க
+ta | ask:reattempt | ஆமா, புது பிளாட் 14
+ta | ask:reattempt | ஆமா, ஆபீஸுக்கு அனுப்புங்க
+ta | ask:reattempt | ஆமா, வீட்ல யாரும் இருக்க மாட்டாங்க
+ta | ask:reattempt | ஆமா, பிளாட் 14 இல்ல 41
+
+# Two sets of sentences written after the topics beside a yes (consent.py, _ADDED), traps included:
+# another house, a doubt, a question, cash that is missing.
+en | yes:reattempt | yes, my son will collect it
+en | yes:reattempt | yes please, and tell him to call before coming
+en | yes:reattempt | yes, gate 3 please
+en | yes:reattempt | yes, tell the guard my name
+en | yes:reattempt | yes, I'm free then
+en | yes:reattempt | yes, I'm around all evening
+en | yes:reattempt | yes, I've kept the cash ready
+en | yes:reattempt | yes, cash is ready
+en | yes:reattempt | yes, exact change is ready
+en | yes:reattempt | yes, no problem at all
+en | yes:reattempt | yes, that would be great
+en | yes:reattempt | yes that is perfect for me
+en | yes:reattempt | yes thats fine with me, thanks
+en | yes:reattempt | yes, really appreciate it
+en | yes:reattempt | yes, please send him on time
+en | yes:reattempt | yes, please don't cancel it
+en | yes:reattempt | yes, I need it urgently
+en | yes:reattempt | yes, I need it that day
+en | yes:reattempt | yes, it's a gift, please be careful
+en | yes:reattempt | yes, handle it carefully
+en | yes:reattempt | yes, I'll make sure someone is home
+en | yes:reattempt | yes, I promise I'll be there
+en | yes:reattempt | sure, I'll be at home whole day
+en | yes:reattempt | yes, just come
+en | yes:reattempt | yes, flat 302, B wing
+en | yes:reattempt | yes, B-204
+en | yes:reattempt | okay, will wait
+en | yes:reattempt | ok, book it, bye
+en | yes:reattempt | yes thank you, good night
+en | yes:reattempt | yes, all set
+en | yes:reattempt | yes, let's do it
+en | yes:reattempt | yes, let's go with that
+en | yes:reattempt | yes, lock it in
+en | yes:reattempt | yes, fix it
+en | yes:reattempt | yes madam, thanks
+en | yes:reattempt | yes, all of us will be home that evening
+en | yes:reattempt | yes please, my wife will be there
+en | yes:reattempt | yes, I'm working from home on that day
+en | yes:reattempt | yes, I'll have the money with me
+en | yes:reattempt | yes, the exact amount is with me
+en | yes:reattempt | yes, we really need this order
+en | yes:reattempt | yes, it's urgent
+en | yes:reattempt | yes, I'll come downstairs
+en | yes:reattempt | yes, I'll meet him at the gate
+en | yes:reattempt | yes, it's fragile, please handle with care
+en | yes:reattempt | yes, please reach on time
+en | yes:reattempt | yes sure, we are free then
+en | yes:reattempt | yes, I'll definitely be there
+en | yes:reattempt | yes, 4th floor, B block
+en | yes:reattempt | yes thanks, bye
+en | yes:reattempt | yes, let's do that
+en | yes:reattempt | sure, I'll stay home
+en | yes:reattempt | yes, I'll keep cash
+en | yes:reattempt | yes, please come on time, I'll be waiting
+en | yes:reattempt | yes, and please handle it carefully
+en | yes:reattempt | yes go ahead, everyone will be home
+en | yes:reattempt | okay, I'll be waiting at the gate
+en | yes:reattempt | yes, my brother is home
+en | yes:reattempt | yes, leave it at my neighbour's house
+en | ask:reattempt | yes, but gate is closed at night
+en | ask:reattempt | yes, I'm on leave that day
+en | ask:reattempt | yes, but not before I talk to my father
+en | ask:reattempt | yes, tell me the price first
+en | ask:reattempt | yes, but how much is it
+en | ask:reattempt | yes, I'll think
+en | ask:reattempt | yes, I already told you
+en | ask:reattempt | yes, it was damaged
+en | ask:reattempt | yes, I got it already
+en | ask:reattempt | yes, I paid already
+en | ask:reattempt | yes, he came yesterday
+en | ask:reattempt | yes, send it to my office
+en | ask:reattempt | yes, send it to my brother's house
+en | ask:reattempt | yes, I live somewhere else now
+en | ask:reattempt | yes, I shifted
+en | ask:reattempt | yes, can you do it earlier
+en | ask:reattempt | yes, but earlier
+en | ask:reattempt | yes, wait
+en | ask:reattempt | yes, hold on
+en | ask:reattempt | yes, leave it
+en | ask:reattempt | yes, forget it
+en | ask:reattempt | yes, talk to my wife
+en | ask:reattempt | yes, connect me to someone
+en | ask:reattempt | yes, I'm at my brother's home
+en | ask:reattempt | yes, deliver it to my brother home
+en | ask:reattempt | yes, at my brothers house
+en | ask:reattempt | yes, I'll be home only after 9
+en | ask:reattempt | yes, I'm going home that day
+en | ask:reattempt | yes, I need time
+en | ask:reattempt | yes, I want my money
+en | ask:reattempt | yes, I want my money back
+en | ask:reattempt | yes, I need another day
+en | ask:reattempt | yes, I want it for free
+en | ask:reattempt | yes, is it free
+en | ask:reattempt | yes, is someone there
+en | ask:reattempt | yes, will he be on time
+en | ask:reattempt | yes, he never comes on time
+en | ask:reattempt | yes, nobody is home then
+en | ask:reattempt | yes, wait for my call
+en | ask:reattempt | yes, come down on the price
+en | ask:reattempt | yes, gate is locked
+en | ask:reattempt | yes, the glass is broken
+en | ask:reattempt | yes, the gift was damaged
+en | ask:reattempt | yes, I have to arrange cash
+en | ask:reattempt | yes, I don't have cash
+en | ask:reattempt | yes, cash is a problem
+en | ask:reattempt | yes, I have paid cash
+en | ask:reattempt | yes, I need to ask my father
+en | ask:reattempt | yes, I want to cancel it
+en | ask:reattempt | yes, I want a refund
+en | ask:reattempt | yes, my office is free
+en | ask:reattempt | yes, need more time
+en | ask:reattempt | ok bye
+en | ask:reattempt | yes, deliver it to my brother's house
+en | ask:reattempt | yes, send it to my sisters place
+en | ask:reattempt | yes, drop it at my friend's place
+en | ask:reattempt | yes, I'll be at my parents house
+en | ask:reattempt | yes, can you call me
+en | ask:reattempt | yes, is that okay
+en | ask:reattempt | yes, do you have change
+hinglish | yes:reattempt | haan, papa ghar pe honge
+hinglish | yes:reattempt | haan, cash ready hai
+hinglish | yes:reattempt | haan, paise ready rakhunga
+hinglish | yes:reattempt | haan, us time ghar pe hi hu
+hinglish | yes:reattempt | haan, delivery boy ko bol dena call kare
+hinglish | yes:reattempt | haan, B wing me hu
+hinglish | yes:reattempt | haan, 302 number flat
+hinglish | yes:reattempt | haan, bas time pe bhejna
+hinglish | yes:reattempt | haan, urgent hai
+hinglish | yes:reattempt | haan, wait kar raha hu
+hinglish | yes:reattempt | haan, mujhe chahiye
+hinglish | yes:reattempt | haan bhai, aa jao
+hinglish | yes:reattempt | haan, neeche aa jaunga
+hinglish | yes:reattempt | haan, gate pe le lunga
+hinglish | yes:reattempt | haan, book kardo, thank you
+hinglish | yes:reattempt | haan, main free rahunga us time
+hinglish | yes:reattempt | haan ji, sab ghar pe honge
+hinglish | yes:reattempt | haan, cash mere paas hai
+hinglish | yes:reattempt | haan, bahut zaroori hai
+hinglish | yes:reattempt | haan, neeche milunga
+hinglish | yes:reattempt | haan, dhyan se lana
+hinglish | yes:reattempt | haan, time se aa jana
+hinglish | yes:reattempt | haan, wait karunga
+hinglish | yes:reattempt | haan, 5th floor pe
+hinglish | yes:reattempt | haan, wfh hai us din
+hinglish | yes:reattempt | haan, gate no 2 pe
+hinglish | yes:reattempt | haan bhai, mujhe bahut zaroorat hai
+hinglish | yes:reattempt | haan, padosi ke ghar de dena
+hinglish | ask:reattempt | haan, ruko
+hinglish | ask:reattempt | haan, rehne do
+hinglish | ask:reattempt | haan, pehle paisa wapas karo
+hinglish | ask:reattempt | haan, office me hu us time
+hinglish | ask:reattempt | haan, us din ghar pe koi nahi
+hinglish | ask:reattempt | haan, mil gaya
+hinglish | ask:reattempt | haan, dekhte hai
+hinglish | ask:reattempt | haan, bhai se poochh lo
+hinglish | ask:reattempt | haan, bhai ke ghar pe hu
+hinglish | ask:reattempt | haan, papa ke ghar bhej do
+hinglish | ask:reattempt | haan, ghar pe koi na hoga
+hinglish | ask:reattempt | haan, ghar ja raha hu
+hinglish | ask:reattempt | haan, mujhe time chahiye
+hinglish | ask:reattempt | haan, mujhe paise chahiye
+hinglish | ask:reattempt | haan, mujhe nahi chahiye
+hinglish | ask:reattempt | haan, mujhe kuch aur chahiye
+hinglish | ask:reattempt | haan, paise nahi hai
+hinglish | ask:reattempt | haan, cash nahi rakhunga
+hinglish | ask:reattempt | haan, time pe nahi aate
+hinglish | ask:reattempt | haan, dukaan pe milunga
+hinglish | ask:reattempt | haan, office ke gate pe milunga
+hinglish | ask:reattempt | haan, wait karo
+hinglish | ask:reattempt | haan, kab se wait kar raha hu
+hinglish | ask:reattempt | haan, naye ghar pe
+hinglish | ask:reattempt | haan, dusre ghar pe rahunga
+hi | yes:reattempt | हाँ, पैसे तैयार हैं
+hi | yes:reattempt | हाँ, मैं उस समय घर पर ही हूँ
+hi | yes:reattempt | हाँ, डिलीवरी वाले को बोल देना कॉल करे
+hi | yes:reattempt | हाँ, पापा घर पर होंगे
+hi | yes:reattempt | हाँ, मुझे चाहिए
+hi | yes:reattempt | हाँ, नीचे आ जाऊँगा
+hi | yes:reattempt | हाँ, बस समय पर भेजना
+hi | yes:reattempt | हाँ, जल्दी भेज दीजिए
+hi | yes:reattempt | हाँ भाई, आ जाओ
+hi | yes:reattempt | हाँ, बुक कर दीजिए, धन्यवाद
+hi | yes:reattempt | हाँ, मैं घर पर ही रहूँगी
+hi | yes:reattempt | हाँ, सब लोग घर पर होंगे
+hi | yes:reattempt | हाँ, कैश रेडी है
+hi | yes:reattempt | हाँ, बहुत ज़रूरी है
+hi | yes:reattempt | हाँ, गेट पर मिलूँगा
+hi | yes:reattempt | हाँ, संभाल के लाना
+hi | yes:reattempt | हाँ, टाइम से आना
+hi | yes:reattempt | हाँ, मैं इंतज़ार करूँगा
+hi | ask:reattempt | हाँ, रुको
+hi | ask:reattempt | हाँ, रहने दो
+hi | ask:reattempt | हाँ, उस दिन घर पर कोई नहीं
+hi | ask:reattempt | हाँ, मिल गया
+hi | ask:reattempt | हाँ, देखते हैं
+hi | ask:reattempt | हाँ, दूसरे घर पर रहूँगा
+hi | ask:reattempt | हाँ, भाई के घर पर हूँ
+hi | ask:reattempt | हाँ, मुझे समय चाहिए
+hi | ask:reattempt | हाँ, मुझे पैसे चाहिए
+hi | ask:reattempt | हाँ, पैसे नहीं हैं
+hi | ask:reattempt | हाँ, घर जा रहा हूँ
+hi | ask:reattempt | हाँ, दुकान पर मिलूँगा
+hi | ask:reattempt | हाँ, इंतज़ार करो
+hi | ask:reattempt | हाँ, पापा के घर भेज दो
+ta | yes:reattempt | ஆமா, காசு ரெடியா இருக்கு
+ta | yes:reattempt | ஆமா, நான் அந்த நேரம் வீட்ல தான் இருப்பேன்
+ta | yes:reattempt | ஆமா, அப்பா இருப்பாங்க
+ta | yes:reattempt | ஆமா, எனக்கு வேணும்
+ta | yes:reattempt | ஆமா, கீழ வந்து வாங்கிக்கிறேன்
+ta | yes:reattempt | ஆமா, டைமுக்கு அனுப்புங்க
+ta | yes:reattempt | ஆமா, சீக்கிரம் அனுப்புங்க
+ta | yes:reattempt | ஆமா, டெலிவரி பாய் கிட்ட கால் பண்ண சொல்லுங்க
+ta | yes:reattempt | சரி, புக் பண்ணிடுங்க, நன்றி
+ta | yes:reattempt | ஆமா, நான் வீட்லயே இருப்பேன்
+ta | yes:reattempt | ஆமா, எல்லாரும் வீட்ல இருப்பாங்க
+ta | yes:reattempt | ஆமா, பணம் என்கிட்ட ரெடியா இருக்கு
+ta | yes:reattempt | ஆமா, ரொம்ப அவசரம்
+ta | yes:reattempt | ஆமா, கேட்ல நிக்கிறேன்
+ta | yes:reattempt | ஆமா, பத்திரமா கொண்டு வாங்க
+ta | yes:reattempt | ஆமா, நான் காத்திருப்பேன்
+ta | yes:reattempt | ஆமா, அப்பா வீட்ல இருப்பாங்க
+ta | ask:reattempt | ஆமா, இருங்க
+ta | ask:reattempt | ஆமா, வேண்டாம் விடுங்க
+ta | ask:reattempt | ஆமா, வந்துடுச்சு
+ta | ask:reattempt | ஆமா, பாக்கலாம்
+ta | ask:reattempt | ஆமா, அன்னைக்கு வீட்ல யாரும் இல்ல
+ta | ask:reattempt | ஆமா, அப்பா வீட்ல இருப்பேன்
+ta | ask:reattempt | ஆமா, வேற வீட்ல இருப்பேன்
+ta | ask:reattempt | ஆமா, எனக்கு டைம் வேணும்
+ta | ask:reattempt | ஆமா, எனக்கு பணம் வேணும்
+ta | ask:reattempt | ஆமா, காசு இல்ல
+ta | ask:reattempt | ஆமா, வீட்ல இருக்க மாட்டேன்
+ta | ask:reattempt | ஆமா, கடையில இருப்பேன்
+ta | ask:reattempt | ஆமா, கொஞ்சம் வெயிட் பண்ணுங்க
+ta | ask:reattempt | ஆமா, அப்பா வீட்டுக்கு அனுப்புங்க
+ta | ask:reattempt | ஆமா, அக்கா வீட்ல இருக்கேன்
+en | ask:reattempt | yes, the home is locked
+en | ask:reattempt | yes, there is a problem
+en | ask:reattempt | yes, there is no one
+en | ask:reattempt | yes, everyone will be out
+en | ask:reattempt | yes, we will be out of station
+en | ask:reattempt | yes, I want the other one
+en | ask:reattempt | yes, I want a different day
+en | ask:reattempt | yes, I need the invoice
+en | ask:reattempt | yes, all orders
+en | ask:reattempt | yes, take it back
+en | ask:reattempt | yes, take the parcel back
+en | ask:reattempt | yes, come and take it back
+en | ask:reattempt | yes, come to my office gate
+en | ask:reattempt | yes, I will be at the office
+en | ask:reattempt | yes, cash on delivery only
+en | ask:reattempt | yes, keep the parcel with you
+en | ask:reattempt | yes, I will collect it from your office
+en | ask:reattempt | yes, I'll pick it up from the hub
+en | ask:reattempt | yes, house is sold
+en | ask:reattempt | yes, we shifted home
+en | ask:reattempt | yes, I'm in the hospital
+en | ask:reattempt | yes, have you got my address
+en | ask:reattempt | yes, my house is far
+en | ask:reattempt | yes, it is urgent, call me now
+en | ask:reattempt | yes, please wait
+en | ask:reattempt | yes, wait for two days
+en | ask:reattempt | yes, not at home
+hinglish | ask:reattempt | haan, ghar pe taala hai
+hinglish | ask:reattempt | haan, sab bahar honge
+hinglish | ask:reattempt | haan, main bahar rahunga
+hinglish | ask:reattempt | haan, parcel wapas le lo
+hinglish | ask:reattempt | haan, wapas le jao
+hinglish | ask:reattempt | haan, paise wapas chahiye
+hinglish | ask:reattempt | haan, mujhe dusra chahiye
+hinglish | ask:reattempt | haan, mujhe order nahi chahiye
+hinglish | ask:reattempt | haan, pehle call karo
+hinglish | ask:reattempt | haan, office se le lunga
+hinglish | ask:reattempt | haan, hub se le lunga
+hinglish | ask:reattempt | haan, naya ghar hai
+hi | ask:reattempt | हाँ, पार्सल वापस ले लो
+hi | ask:reattempt | हाँ, सब बाहर होंगे
+hi | ask:reattempt | हाँ, मैं बाहर रहूँगा
+hi | ask:reattempt | हाँ, ऑफिस से ले लूँगा
+hi | ask:reattempt | हाँ, नया घर है
+hi | ask:reattempt | हाँ, मुझे दूसरा चाहिए
+ta | ask:reattempt | ஆமா, வெளியூர்ல இருப்பேன்
+ta | ask:reattempt | ஆமா, ஆபீஸ்ல இருப்பேன்
+ta | ask:reattempt | ஆமா, வீடு மாறிட்டேன்
+ta | ask:reattempt | ஆமா, வீடு பூட்டி இருக்கும்
+ta | ask:reattempt | ஆமா, எனக்கு வேற வேணும்
+ta | ask:reattempt | ஆமா, எனக்கு வேண்டாம்
+ta | ask:reattempt | ஆமா, பார்சல திருப்பி எடுத்துட்டு போங்க
+ta | ask:reattempt | ஆமா, காசு திரும்ப வேணும்
+ta | ask:reattempt | ஆமா, யாரும் இருக்க மாட்டாங்க
+en | yes:reattempt | yes, I shall be home then
+en | yes:reattempt | yes, we have the cash
+hinglish | yes:reattempt | haan, main ghar pe hi milungi
+hinglish | yes:reattempt | haan, neeche gate pe aa jaungi
+hi | yes:reattempt | हाँ, मैं फ्री हूँ उस दिन
+ta | yes:reattempt | ஆமா, நான் ஃப்ரீ தான்
+ta | yes:reattempt | ஆமா, கீழ வந்து வாங்கிக்கறேன்
+hi | ask:reattempt | हाँ, पहले कॉल करो
