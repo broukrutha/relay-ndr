@@ -172,12 +172,13 @@ A booking is only a promise to try again. The desk counts a shipment as rescued 
 
 **What the AI got wrong, and how it was found**
 
-- "Yes, I know" to "Return this parcel?" returned it. The author's own set of 208 replies found it. The rule now accepts only a plain yes, and 927 replies in 14 languages are permanent tests.
+- "Yes, I know" to "Return this parcel?" returned it. The author's own set of 208 replies found it. The rule now accepts only a plain yes, and 1370 replies in 14 languages are permanent tests.
 - After a booked time had passed, "which other day should I choose?" was passed to a person. A Telugu chat on the live site showed it. Relay now offers the open days itself.
 - After a corrected address, a customer who named a day was passed to a person. Playing 32 customers on the live site found it.
 - Prepaid was still offered when a brand had switched it off. A check of each brand setting against the TMS sandbox found it.
 - A landmark was read in only 60 of 188 ways to write it, and "పుణె" was no city. Playing five failure reasons in 14 languages on the live site found both. Now it is 186 of 188.
 - "Yes, call me first before you book it" was booked, and "please opt me out" was missed, although 300 of 300 samples passed. A second AI assistant's audit found both. The samples hold only 130 different message sequences, so chats in new wording are now scored before anything is fixed.
+- That rule was then too strict: "yes, I'm around all evening" was asked again. A first fix with longer word lists helped with the author's own sentences and with none of 78 new ones. Closed topics replaced the lists, and the new sentences also showed that "haan, papa ke ghar bhej do" (send it to father's house) had been booked.
 - Two new rules were too eager: "no cash right now, come on Monday" was asked to pay online, and "Old Airport Road" lost its name. The full test run and a list of street names caught both before the release.
 - The Groq key was used by the desk only, and after a booking the chat gave one sentence to every message. The author found both by chatting on a phone.
 

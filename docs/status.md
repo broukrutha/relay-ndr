@@ -1,12 +1,23 @@
 # Relay status
 
-Updated 26 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
+Updated 27 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
 ## Recovery branch checks, 26 December
 
 The [recovery evidence](evidence.md#recovery-checks-26-december-2026) covers lost responses, stale attempts, opt-out during a pre-write check, delayed timeline reads and a second channel booking the same shipment. All 13 live scenarios passed against the hosted TMS with synthetic shipments. The local replay matched all 300 development labels in both runs. In the second run the simulator discarded 224 successful write responses.
 
 This branch uses schema `0015` and keeps the two evaluator success responses unchanged. A pending dispatch returns HTTP 503 with `Retry-After` if the wait expires (45 seconds since the evening of 26 December). The desk reports first contact from the failed delivery, including overdue cases that have no chat. Calendar checks use IST. Deployment settings and the earlier production results below are separate from these branch checks.
+
+## A yes in the customer's own words, 27 December
+
+"Yes, I'm around all evening." "Haan, paise ready hai." Relay understood the yes and still asked for it a second time, because one word was new to it.
+
+- **What people add to a yes is accepted by topic:** who is at home, that the cash is ready, that they need it, that they wait or come down, their own flat or floor, care, being on time. Every word must belong to the topic, so "I need time", "bhai ke ghar pe" or "cash nahi hai" is still a question. Of 50 new sentences the version before asked 45 again, this one 3. Those 3 are read now too.
+- **Another house is not this address.** "Haan, papa ke ghar bhej do" and "yes, will he be on time" were booked before. Of 136 traps (another house, a doubt, a question, missing cash) the version before booked 8, this one none.
+- **The flat number reaches the delivery team.** "Yes, flat no 14, 2nd floor" books, and the desk shows it as a note.
+- **House numbers.** "H.No 14" no longer turns an English chat into Hinglish, "flat no 14" is not a "no", "14/2 not 14" keeps the right number, and a street that is sent after the house number is kept.
+
+Checked: **8,657** tests passed and 2 skipped (the private replay, run separately, **300 / 300**). The [verification record](evidence.md#a-yes-in-the-customers-own-words-run-on-2026-12-27) has the commands. **Not checked:** the new wording by a native speaker.
 
 ## Two wishes in one message, 26 December
 

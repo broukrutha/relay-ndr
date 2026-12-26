@@ -96,6 +96,20 @@ The 300 sample chats repeat themselves: they hold 130 different message sequence
 - Written by the author's coding assistant, not by customers and not by native speakers.
 - What cannot be written as a list of messages is in the ordinary tests: lost replies and 500s (`test_writeback.py`), the request limit (`test_evaluator_waits.py`), simultaneous confirmations, takeover and silence.
 
+## A yes in the customer's own words (run on 2026-12-27)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| 98 clear yeses with something beside them, and 40 answers that leave the question open, in English, Hinglish, Hindi and Tamil | A local script on the version before and on this one | Asked again: 47 before, 3 now. Open answers booked: 0 and 0 |
+| The first attempt, which only made the word lists longer | 78 new sentences, written after it | **It helped none of them:** 51 asked again before and after. It was replaced by topics with closed word lists (`consent.py`, `_ADDED`) |
+| 50 more new sentences, written after the topics, first score | The same script | Asked again: 45 before, 3 now. Those 3 were read after one more change |
+| 136 traps: another house, a doubt, a question, a complaint, cash that is missing | The same script | 8 were booked by the version before, for example "haan, papa ke ghar bhej do". Now none |
+| All these sentences for good, together with the older ones: 1370 replies in 14 languages, each through the whole engine and the simulated TMS | `pytest tests/unit/test_consent.py tests/integration/test_confirmations.py` | PASS |
+| "Yes, flat no 14, 2nd floor" books, and the desk shows the door as a note for the delivery team | `pytest tests/integration/test_yes_means_this.py` | PASS. Before, "no 14" was read as a no and Relay asked for a landmark |
+| "H.No 14", "near Apna Bazaar" or "Mera Ghar Society" in an English chat | `pytest tests/unit/test_nlu.py` | The chat stays English. **Found on the live site:** one address with "H.No" was answered in Hinglish |
+| Two house numbers ("14/2 not 14", "12 nahi 21"), and a street sent after the house number | `pytest tests/unit/test_address.py` | The number the customer means is kept, and no part of the address is lost |
+| The release before this one on the live site, played as the evaluator plays it, against the TMS sandbox | Six synthetic chats, read back from the TMS | Payment, address, day and slot right in all six. The "H.No" chat had the fault above |
+
 ## Two wishes in one message (run on 2026-12-26)
 
 | Check | Command | Observed |
