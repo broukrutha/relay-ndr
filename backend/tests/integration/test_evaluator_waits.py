@@ -57,7 +57,7 @@ def test_an_outage_without_a_known_end_is_not_waited_for_that_long(client, fake,
     transport.add(FaultRule("POST", "/reattempt", Fault.ERROR_500_BEFORE, times=50))
     before = clock.now()
     expect_deferred(client, cid, "yes")
-    assert (clock.now() - before).total_seconds() <= 21
+    assert (clock.now() - before).total_seconds() <= 46
 
 
 def test_the_chat_can_be_started_when_the_tms_says_wait(client, fake, transport, tenant_key, waits):

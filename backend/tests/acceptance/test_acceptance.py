@@ -710,7 +710,7 @@ def test_19_pin_service_outage_is_pending_not_rejected(lang, client, fake, trans
     rejection = one(say(client, ref_cid, t("19.unserviceable", lang)))
 
     cid, _ = open_chat(client, fake, tenant_key, clock, lang, "ADDRESS_ISSUE")
-    transport.add(FaultRule("GET", f"/v1/pincodes/{GOOD_PIN}", Fault.ERROR_500_BEFORE, times=5))
+    transport.add(FaultRule("GET", f"/v1/pincodes/{GOOD_PIN}", Fault.ERROR_500_BEFORE, times=10))
     pending = one(say(client, cid, t("19.address", lang)))
     assert Fault.ERROR_500_BEFORE in transport.injected, "the pincode service was never consulted"
     assert_language([pending], lang)

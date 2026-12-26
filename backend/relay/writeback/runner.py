@@ -15,7 +15,9 @@ The rules, in plain words:
    timeline. Each write's note carries a per-action reference (RL-...), and
    the TMS echoes the note into the timeline, so the entry that proves OUR
    write is unambiguous. A note-free entry may corroborate a matching 2xx
-   response but cannot prove ownership after a lost response.
+   response but cannot prove ownership after a lost response. An address, a
+   payment link and an opt-out take no note: for them the shipment has to hold
+   what the customer asked for, recorded right after we sent it.
 5. Success is claimed only on a 2xx from the TMS (`acknowledged`) or a
    matching timeline entry (`verified`).
 6. After max attempts the action is escalated to the desk with its evidence.
@@ -70,6 +72,7 @@ BACKOFF_CAP_S = 60.0
 READ_BACKOFF_BASE_S = 5.0
 READ_BACKOFF_CAP_S = 600.0
 MAX_READ_CHECKS = 8
+ANSWER_LOST_WITHIN = timedelta(minutes=1)  # a write that arrived is on the timeline by then
 SAFE_STATUSES = END_STATES | RETURN_STATES | {"NDR", "REATTEMPT_SCHEDULED"}
 # Consequential writes re-read the shipment before their first send: the live
 # TMS accepts a re-attempt even after RTO_CONFIRMED, so only this check stops a
@@ -161,6 +164,31 @@ def find_timeline_match(shipment: dict[str, Any], payload: dict[str, Any], sent_
         if at and sent_after and at >= sent_after:
             candidate = {**summary, "matched_by": "date_slot_after_send"}
     return candidate
+
+
+_RECORDED_AS = {"address": "ADDRESS_UPDATED", "prepaid": "PAYMENT_LINK_SENT"}
+
+
+def find_recorded(shipment: dict[str, Any], snap: dict[str, Any]) -> dict[str, Any] | None:
+    """A sent address, payment link or opt-out whose answer was lost: the shipment holds what
+    the customer asked for, and shows the change right after we sent it. What stood there
+    before, or was written much later, proves nothing. Never contains the address itself."""
+    if snap["kind"] == "opt_out":
+        return {"event": "CUSTOMER_OPTED_OUT"} if shipment.get("opted_out") is True else None
+    event, sent, last = _RECORDED_AS.get(snap["kind"]), snap["first_sent_at"], snap["last_attempt_at"]
+    if not (event and sent and last):
+        return None
+    if event == "PAYMENT_LINK_SENT":
+        holds = normalise(shipment.get("payment_mode")) in ("PREPAID", "PREPAID_PENDING")
+    else:
+        now, asked = shipment.get("address"), snap["payload"]
+        holds = isinstance(now, dict) and str(now.get("pincode")) == str(asked["pincode"]) and all(
+            now.get(part) in (None, asked.get(part)) for part in ("line1", "landmark", "city"))
+    for entry in reversed(shipment_timeline(shipment)) if holds else []:
+        at = _entry_time(entry)
+        if normalise(entry.get("event")) == event and at and sent <= at <= last + ANSWER_LOST_WITHIN:
+            return {"event": event, "at": _iso(at)}
+    return None
 
 
 def _same_slot(value: object, payload: dict) -> bool:
@@ -380,6 +408,7 @@ class ActionRunner:
             "payload": payload,
             "key": str(action.idempotency_key),
             "first_sent_at": action.first_sent_at,
+            "last_attempt_at": action.last_attempt_at,
             "attempt_count": action.attempt_count,
             "evidence": dict(action.evidence or {}),
             "stopped": stopped,
@@ -404,6 +433,13 @@ class ActionRunner:
         if mode == "reconcile" and snap.get("stopped"):
             return self._reconcile_after_stop(snap, client)
         if mode == "reconcile":
+            if snap["kind"] == "opt_out":
+                try:
+                    found = find_recorded(client.get_shipment(snap["awb"]), snap)
+                except TmsError:
+                    found = None  # a STOP does not wait for a look: the same key is sent again
+                if found:
+                    return self._recorded(found)
             if snap["kind"] in ("address", "prepaid", "rto"):
                 deferred = self._precheck(snap, client)
                 if deferred is not None:
@@ -415,7 +451,7 @@ class ActionRunner:
                 checks = int(evidence.get("reconcile_checks", 0)) + 1
                 evidence["reconcile_checks"] = checks
                 try:
-                    shipment = client.get_shipment(snap["awb"])
+                    shipment = client.shipment_now(snap["awb"])
                 except TmsRateLimited as exc:
                     return Outcome("uncertain", next_in_s=max(exc.retry_after, self._read_backoff(checks)),
                                    error="reconcile rate limited", http_status=429, evidence=evidence)
@@ -474,7 +510,7 @@ class ActionRunner:
         checks = evidence.get("prechecks", 0) + 1
         evidence["prechecks"] = checks
         try:
-            shipment = client.get_shipment(snap["awb"])
+            shipment = client.shipment_now(snap["awb"])
         except TmsRateLimited as exc:
             return Outcome("pending", evidence=evidence, next_in_s=exc.retry_after, error="pre-write check rate limited",
                            http_status=429, events=[("action.precheck_deferred", {"reason": "rate_limited"})])
@@ -491,6 +527,9 @@ class ActionRunner:
             # Already returning (another channel, or our own earlier write): nothing to send.
             return Outcome("verified", evidence={"source": "shipment_status", "status": status},
                            events=[("action.already_applied", {"status": status})])
+        found = find_recorded(shipment, snap)
+        if found:
+            return self._recorded(found)
         blocker = write_blocker(shipment)
         if blocker:
             return self._blocked(blocker)
@@ -505,6 +544,11 @@ class ActionRunner:
             return replace(self._blocked(BOOKED_ELSEWHERE, pre_events), evidence={"standing": held})
         return Outcome("verified", evidence={"source": "standing_booking", "standing": held},
                        events=[*(pre_events or []), ("action.already_applied", held)])
+
+    @staticmethod
+    def _recorded(entry: dict[str, Any]) -> Outcome:
+        return Outcome("verified", evidence={"source": "shipment_record", "entry": entry},
+                       events=[("action.reconciled_found", {"entry": entry})])
 
     @staticmethod
     def _blocked(reason: str, pre_events: list | None = None) -> Outcome:

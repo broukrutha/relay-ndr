@@ -257,7 +257,8 @@ class Engine:
             )
             session.expunge(tenant)
         with self.tms_for_tenant(tenant) as client:
-            items = client.find_ndrs_by_awb(awb, self.settings.eval_rate_wait_s if channel == "eval" else 5)
+            patience = (self.settings.eval_rate_wait_s, 6) if channel == "eval" else ()
+            items = client.find_ndrs_by_awb(awb, *patience)
         candidates = [i for i in items if str(i.get("awb")) == awb and (i.get("status") in (None, "open"))]
         if not candidates:
             raise NoOpenNdr(awb)
@@ -1313,7 +1314,7 @@ class Engine:
         return ("confirm_address", kwargs, None) if kind == "address" else self._question(session, conv, kind)
 
     def _address(self, session, conv, ndr, parsed, text):
-        from relay.integrations.tms.client import TmsError, TmsRateLimited
+        from relay.integrations.tms.client import TmsError, TmsNotSent, TmsRateLimited, TmsUnavailable
 
         if not self._permitted(session, conv, ndr, "address"):
             return "handoff", {}, None
@@ -1355,6 +1356,10 @@ class Engine:
         except TmsRateLimited as limit:
             if limit.retry_after <= _PATIENCE.get():
                 raise _TmsSaysWait(limit.retry_after) from None
+            return "pin_wait", {}, None
+        except (TmsUnavailable, TmsNotSent):
+            if _PATIENCE.get():
+                raise _TmsSaysWait(3) from None
             return "pin_wait", {}, None
         except (TmsError, TenantKeyExpired, ValueError):
             return "pin_wait", {}, None
@@ -2238,10 +2243,10 @@ class Engine:
         earlier unconfirmed write of this conversation forward (same key, same
         payload, reconciliation first). Bounded by recovery_deadline_s.
 
-        A write younger than the synchronous deadline, or one under a live
-        lease, still belongs to the turn that is running it and is left alone."""
+        A write younger than 20 seconds, or one under a live lease, still
+        belongs to the turn that is running it and is left alone."""
         now = self.clock.now()
-        cutoff = now - timedelta(seconds=self.settings.eval_write_deadline_s)
+        cutoff = now - timedelta(seconds=min(20, self.settings.eval_write_deadline_s))
         with self.sf() as session:
             pending = session.scalars(
                 select(Action.id)
