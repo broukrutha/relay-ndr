@@ -108,7 +108,10 @@ def test_health_says_when_the_background_work_stopped(client, engine, fake, tran
     def health():
         return client.get("/healthz").json()["background"]
 
-    assert health() == {"last_pass_s": None, "overdue": {"changes": 0, "oldest_change_s": None, "reminders": 0}, "behind": False}
+    assert health() == {
+        "last_pass_s": None, "behind": False,
+        "overdue": {"changes": 0, "oldest_change_s": None, "reminders": 0, "first_reminders": 0, "handoffs": 0},
+    }
     cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
     engine.handle_customer_message(cid, "tomorrow morning", wait_s=0)
     transport.add(FaultRule("POST", "/reattempt", Fault.ERROR_500_BEFORE))

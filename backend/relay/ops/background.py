@@ -52,10 +52,13 @@ def overdue(session: Session, now: datetime, scope=None) -> dict[str, Any]:
         .join(Conversation, Action.conversation_id == Conversation.id)
         .where(scope, Action.status.in_(CLAIMABLE), Action.escalated.is_(False), free, waits_since < now - LATE)
     ).one()
-    reminders = session.scalar(
-        select(func.count()).select_from(Conversation).where(and_(scope, Conversation.followup_due_at < now - LATE))
-    )
+    reminders, handoffs = session.execute(
+        select(func.count(), func.count().filter(Conversation.reminder_count > 0))
+        .select_from(Conversation).where(and_(scope, Conversation.followup_due_at < now - LATE))
+    ).one()
     return {
+        "first_reminders": reminders - handoffs,
+        "handoffs": handoffs,
         "changes": changes[0],
         "oldest_change_s": round((now - changes[1]).total_seconds()) if changes[1] else None,
         "reminders": reminders,

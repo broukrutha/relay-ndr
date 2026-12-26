@@ -1,0 +1,3 @@
+# Production dependencies are pinned in requirements.txt.
+[[tool.vercel.subscribers]]
+entrypoint = "relay_jobs"
