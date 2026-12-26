@@ -39,7 +39,7 @@ A review of commit `0ad7874`, made with a second AI assistant, listed seven crit
 | Background work that stops | Nobody was told | The same file | `/healthz`, the desk and a failing scheduled job |
 | Deliveries nobody has written to yet, and earlier attempts of the same parcel | Not on the desk | The same file, and 13 checks in Chromium on a computer and a phone | Shown |
 | An operator's change against a brand's rule | Made without a word | The same file | Needs a name and a reason |
-| A lost reply can only be shown with a test in the terminal | No number of bookings on the desk | `pytest tests/integration/test_lost_reply_demo.py`, and in Chromium on a computer and a phone (5 / 5 each, local server) | The demo loses one reply on request, in Relay's own test TMS. Each of the four kinds of change is in the TMS once, and **How it was booked** shows one booking |
+| A lost reply can only be shown with a test in the terminal | No number of bookings on the desk | `pytest tests/integration/test_lost_reply_demo.py`, and in Chromium on a computer and a phone (5 / 5 each, local server), and once on the **live** site by a new visitor (5 / 5, 08:12 UTC, `3e43d97`) | The demo loses one reply on request, in Relay's own test TMS. Each of the four kinds of change is in the TMS once, and **How it was booked** shows one booking |
 
 **Not taken over:** the review also proposed a choice of fixed kind sentences in place of the model's own (the list of allowed words does the same and keeps the chat natural), a loop of several hours in the scheduled job, and calls over the phone network.
 
