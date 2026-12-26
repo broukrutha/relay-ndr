@@ -22,7 +22,7 @@ from relay.db.migrate import alembic_config, head_revision, upgrade_to_head
 from relay.db.session import make_session_factory
 from relay.live.caretaker import Caretaker
 from relay.simulators.faketms.transport import Fault, FaultRule
-from tests.support.factories import say, seed_ndr, start
+from tests.support.factories import expect_deferred, say, seed_ndr, start
 
 SECRET = "synthetic-secret-for-serverless-tests-0001"
 
@@ -94,13 +94,13 @@ def test_migrations_downgrade_and_upgrade_cleanly(scratch_db):
 
 
 def _rows(url):
-    """Row count and checksum per table, ignoring what revisions 0006 to 0012 add."""
+    """Row count and checksum per table, ignoring what revisions 0006 to 0013 add."""
     engine = create_engine(url)
     try:
         with engine.connect() as conn:
             added = {"alembic_version", "presence", "subscriptions", "notices", "calls"}
             tables = sorted(set(inspect(conn).get_table_names()) - added)
-            row = "(to_jsonb(r) - '{client_ref,item,practice_tag,items,courier_enc,photos,spoken,feed,english}'::text[])::text"
+            row = "(to_jsonb(r) - '{client_ref,item,practice_tag,items,courier_enc,photos,spoken,feed,english,tms_retry_at}'::text[])::text"
             return {
                 table: tuple(conn.execute(text(
                     f"SELECT count(*), md5(coalesce(string_agg({row}, '|' ORDER BY {row}), '')) FROM {table} r"
@@ -263,7 +263,7 @@ def test_closing_the_last_page_sends_what_is_due_first(make_app, settings, fake,
     assert leave().status_code == 204 and waits == []  # nothing is due: the page closes at once
     say(c, cid, "tomorrow afternoon")
     transport.add(FaultRule("POST", "/reattempt", Fault.COMMIT_THEN_TIMEOUT))
-    say(c, cid, "yes")
+    expect_deferred(c, cid, "yes")
     assert leave().status_code == 204 and waits
     assert len(fake.bookings(tenant_key)) == 1
     with sf() as session:
@@ -277,7 +277,7 @@ def test_an_open_desk_advances_due_work_on_serverless(make_app, settings, fake, 
     conv_id, _ = start(c, tenant_key, ndr["awb"])
     say(c, conv_id, "tomorrow afternoon")
     transport.add(FaultRule("POST", "/reattempt", Fault.COMMIT_THEN_TIMEOUT))
-    say(c, conv_id, "yes")
+    expect_deferred(c, conv_id, "yes")
     clock.advance(seconds=5)
     # A desk in the background checks in without waiting: that visit does the work.
     assert c.get("/api/ops/updates", headers=ops_headers).status_code == 200

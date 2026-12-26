@@ -115,8 +115,7 @@ def test_a_page_that_fails_is_read_again(public, fill, desk, sf, transport, cloc
     assert said["repeated"] == 1
 
 
-def test_a_tms_that_is_down_keeps_what_was_read(public, fill, desk, sf, transport, monkeypatch):
-    monkeypatch.setattr("relay.integrations.tms.client.time.sleep", lambda s: None)
+def test_a_tms_that_is_down_keeps_what_was_read(public, fill, desk, sf, transport):
     fill(120)
     rule = FaultRule("GET", "/v1/ndr", Fault.ERROR_500_BEFORE, times=1000)
     transport.add(rule)

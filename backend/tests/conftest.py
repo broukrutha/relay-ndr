@@ -93,7 +93,6 @@ def settings(database_url) -> Settings:
         ops_token="ops-test-token",
         lease_seconds=30,
         action_max_attempts=8,
-        eval_write_deadline_s=20,
     )
 
 

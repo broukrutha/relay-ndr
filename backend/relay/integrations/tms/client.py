@@ -17,13 +17,15 @@ of envelope differences until verified against the live sandbox docs.
 
 from __future__ import annotations
 
-import time
+import math
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
 
 import httpx
+
+from relay.core.clock import Clock, SystemClock
 
 
 def _seg(value: object) -> str:
@@ -84,7 +86,8 @@ class NdrPage:
 def _retry_after(response: httpx.Response) -> float:
     raw = response.headers.get("Retry-After", "")
     try:
-        return max(0.0, float(raw))
+        seconds = float(raw)
+        return max(0.1, seconds) if math.isfinite(seconds) and seconds <= 86400 else 86400.0
     except ValueError:
         return 2.0
 
@@ -130,9 +133,13 @@ class TmsClient:
         transport: httpx.BaseTransport | None = None,
         timeout: float = 10.0,
         reserve=None,
+        clock: Clock | None = None,
+        cooldown: Callable[[float], None] | None = None,
     ):
         """`http` is a client shared with other tenants: it stays open on close."""
         self.reserve = reserve
+        self.clock = clock or SystemClock()
+        self.cooldown = cooldown
         self._base = base_url.rstrip("/")
         self._headers = {"Authorization": f"Bearer {api_key}", "Accept": "application/json"}
         self._shared = http is not None
@@ -175,7 +182,10 @@ class TmsClient:
 
         status = response.status_code
         if status == 429:
-            raise TmsRateLimited(_retry_after(response))
+            wait = _retry_after(response)
+            if self.cooldown:
+                self.cooldown(wait)
+            raise TmsRateLimited(wait)
         if 300 <= status < 400 or status >= 500:
             if is_write:
                 raise TmsAmbiguous(f"write outcome unknown (HTTP {status})", status)
@@ -187,7 +197,8 @@ class TmsClient:
         return response
 
     def _read_ndrs(self, params: dict[str, Any]) -> Any:
-        # Only feed reads retry here. The durable runner owns all write retries.
+        # A single-AWB lookup can wait longer than a bulk poll.
+        wait_budget = 35 if "awb" in params else 5
         for attempt in range(3):
             try:
                 response = self._send("GET", "/v1/ndr", params=params)
@@ -196,13 +207,14 @@ class TmsClient:
                 except ValueError:
                     raise TmsUnavailable("invalid NDR response") from None
             except TmsRateLimited as exc:
-                if attempt == 2 or exc.retry_after > 5:
+                if attempt == 2 or exc.retry_after > wait_budget:
                     raise
-                time.sleep(exc.retry_after)
+                wait_budget -= exc.retry_after
+                self.clock.sleep(exc.retry_after)
             except (TmsUnavailable, TmsNotSent):
                 if attempt == 2:
                     raise
-                time.sleep(0.25 * 2**attempt)
+                self.clock.sleep(0.25 * 2**attempt)
 
     def _write(self, path: str, payload: dict[str, Any], idempotency_key: str) -> WriteResult:
         response = self._send("POST", path, json=payload, idempotency_key=idempotency_key)
@@ -234,17 +246,20 @@ class TmsClient:
     def check_pincode(self, pincode: str) -> dict[str, Any]:
         return self._while_someone_waits(lambda: self._object(f"/v1/pincodes/{_seg(pincode)}"))
 
-    @staticmethod
-    def _while_someone_waits(read: Callable[[], dict[str, Any]]) -> dict[str, Any]:
+    def _while_someone_waits(self, read: Callable[[], dict[str, Any]]) -> dict[str, Any]:
         """A customer or an operator waits for this read, and the live sandbox
         injects transient 500s: retry twice, briefly, before telling them."""
         for attempt in range(3):
             try:
                 return read()
+            except TmsRateLimited as exc:
+                if attempt == 2 or exc.retry_after > 2:
+                    raise
+                self.clock.sleep(exc.retry_after)
             except (TmsUnavailable, TmsNotSent):
                 if attempt == 2:
                     raise
-                time.sleep(0.2 * 2**attempt)
+                self.clock.sleep(0.2 * 2**attempt)
         raise AssertionError("unreachable")
 
     def _object(self, path: str) -> dict[str, Any]:

@@ -151,9 +151,14 @@ def test_lost_response_recovers_through_the_live_timeline_format(client, fake, t
     assert last_bot == "booked"
 
 
-def test_lookup_retries_transient_failures_before_opening(client, fake, tenant_key, transport, monkeypatch):
+def test_lookup_retries_transient_failures_before_opening(client, fake, tenant_key, transport, monkeypatch, clock):
     delays = []
-    monkeypatch.setattr("relay.integrations.tms.client.time.sleep", delays.append)
+
+    def sleep(seconds):
+        delays.append(seconds)
+        clock.advance(seconds=seconds)
+
+    monkeypatch.setattr(clock, "sleep", sleep)
     transport.add(FaultRule("GET", "/ndr", Fault.ERROR_500_BEFORE))
     transport.add(FaultRule("GET", "/ndr", Fault.RATE_LIMIT, retry_after=2))
     _, messages = start(client, tenant_key, seed_ndr(fake, tenant_key)["awb"])
@@ -161,8 +166,7 @@ def test_lookup_retries_transient_failures_before_opening(client, fake, tenant_k
     assert delays == [0.25, 2]
 
 
-def test_lookup_stops_after_three_failures(client, fake, tenant_key, transport, monkeypatch):
-    monkeypatch.setattr("relay.integrations.tms.client.time.sleep", lambda _: None)
+def test_lookup_stops_after_three_failures(client, fake, tenant_key, transport):
     transport.add(FaultRule("GET", "/ndr", Fault.ERROR_500_BEFORE, times=4))
     awb = seed_ndr(fake, tenant_key)["awb"]
     result = client.post("/api/eval/conversations", json={"awb": awb, "tms_api_key": tenant_key})

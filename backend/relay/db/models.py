@@ -49,6 +49,7 @@ class Tenant(Base):
     __tablename__ = "tenants"
 
     id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    tms_retry_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     request_times: Mapped[list[float]] = mapped_column(JsonType,nullable=False,server_default="[]")
     key_fingerprint: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     tms_key_enc: Mapped[str] = mapped_column(Text, nullable=False)

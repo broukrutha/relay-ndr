@@ -56,8 +56,8 @@ from tests.acceptance.vocabulary import (
     SLOT_WORDS,
     script_problem,
 )
+from tests.support.factories import expect_deferred, start
 from tests.support.factories import say as _say
-from tests.support.factories import start
 
 ACCEPTANCE_CSV = Path(__file__).resolve().parents[3] / "acceptance.csv"
 
@@ -566,7 +566,7 @@ def test_13_commit_then_500_and_restart_recovers_with_the_saved_key(lang, make_a
     assert_proposal(sf, cid, MON_11, "morning")
 
     transport.add(FaultRule("POST", "/reattempt", Fault.COMMIT_THEN_500))
-    say(client, cid, t("13.yes", lang))
+    expect_deferred(client, cid, t("13.yes", lang))
     action = one(actions(sf, "reattempt"), "reattempt action")
     assert action.status == "uncertain", action.status  # never claimed as success
     assert "booked" not in templates(sf, cid)

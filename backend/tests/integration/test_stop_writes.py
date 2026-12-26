@@ -13,7 +13,7 @@ from sqlalchemy import select
 
 from relay.db.models import Action, Conversation, Event, Message
 from relay.simulators.faketms.transport import Fault, FaultRule
-from tests.support.factories import say, seed_ndr, start
+from tests.support.factories import expect_deferred, say, seed_ndr, start
 
 
 def _events(sf, **where):
@@ -64,7 +64,7 @@ def test_unknown_write_is_not_resent_after_stop(client, engine, fake, transport,
     cid, _ = start(client, tenant_key, ndr["awb"])
     say(client, cid, "tomorrow morning")
     state = _flaky_reads_after_write(monkeypatch, transport, fake, tenant_key, ndr["awb"], applied=False)
-    say(client, cid, "yes")
+    expect_deferred(client, cid, "yes")
     assert _reattempt(sf, cid).status == "uncertain"
 
     say(client, cid, "STOP")
@@ -88,7 +88,7 @@ def test_unknown_write_found_after_stop_is_recorded_but_not_announced(
     cid, _ = start(client, tenant_key, ndr["awb"])
     say(client, cid, "tomorrow morning")
     state = _flaky_reads_after_write(monkeypatch, transport, fake, tenant_key, ndr["awb"], applied=True)
-    say(client, cid, "yes")
+    expect_deferred(client, cid, "yes")
     say(client, cid, "STOP")
     state["reads_ok"] = True
     _drain(engine, clock)
