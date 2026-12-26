@@ -26,6 +26,8 @@ A customer said yes to a corrected address and the order stayed on "Confirming".
 - **Clear words while waiting.** "I'm checking the request with the delivery team" is now "We're confirming this change with our courier system and will update you here as soon as it's confirmed", in all 14 languages.
 - **Pictures.** T-shirt, face wash, earbuds, trimmer, pillow and lipstick have a sample photo too, so every product of the demo has one.
 
+Checked: **6,784** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In Chromium on a computer and a phone, with the local sandbox switched off between the first message and the yes: the address was confirmed 2.6 and 2.9 seconds after the yes, and the booking after it went through at once (7 / 7 each).
+
 ## The demo opens while the TMS sandbox is out, 26 December
 
 Since at least 07:03 UTC the organisers' sandbox answers HTTP 500 to every write: new accounts, new shipments and bookings. Reads work. A new visitor to the demo got "The TMS sandbox did not answer."
