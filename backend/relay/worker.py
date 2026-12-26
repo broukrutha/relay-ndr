@@ -18,6 +18,7 @@ from relay.core.config import load_settings
 from relay.core.privacy import configure_logging
 from relay.db.session import make_session_factory
 from relay.integrations.tms.client import TmsRateLimited
+from relay.ops import outcomes
 
 log = logging.getLogger("relay.worker")
 
@@ -28,6 +29,8 @@ def process_due(engine) -> int:
     for name, run in (
         ("followups", engine.followups),
         ("writes", engine.runner.run_due),
+        ("calls", engine.calls.expire),
+        ("answers", lambda: engine.alerts.read_answers(engine._by_mail)),
         ("notifications", engine.alerts.deliver),
     ):
         try:
@@ -52,7 +55,7 @@ def main() -> None:
     signal.signal(signal.SIGINT, stop)
     log.info("worker %s started", engine.runner.worker_id)
     feed_key = os.getenv("RELAY_POLL_KEY")
-    page, due = 1, 0.0
+    page, due, check_at = 1, 0.0, 0.0
     while not stopping:
         try:
             processed = process_due(engine)
@@ -64,6 +67,9 @@ def main() -> None:
                     due = time.monotonic() + (2.6 if following else 120)
                 except TmsRateLimited as exc:
                     due = time.monotonic() + max(exc.retry_after, 1)
+            if time.monotonic() >= check_at:
+                check_at = time.monotonic() + 20
+                outcomes.sweep(engine, limit=1)
         except Exception:  # keep the loop alive; the failed claim is retried after its lease
             log.exception("worker iteration failed")
             processed = 0

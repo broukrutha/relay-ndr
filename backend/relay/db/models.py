@@ -30,10 +30,11 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    select,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import DeclarativeBase, Mapped, aliased, mapped_column
 
 JsonType = JSON().with_variant(JSONB(), "postgresql")
 
@@ -90,6 +91,20 @@ class Ndr(Base):
     source: Mapped[str] = mapped_column(String(20), nullable=False, default="poll")
     first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+def latest_attempt():
+    # The shipment endpoint is AWB-wide. Never credit the most recent
+    # result to an old booking, including when a new NDR arrived during I/O.
+    other = aliased(Ndr)
+    return (
+        select(other.id)
+        .where(other.tenant_id == Ndr.tenant_id, other.awb == Ndr.awb)
+        .order_by(other.attempt_no.desc().nulls_last(), other.first_seen_at.desc(), other.id.desc())
+        .limit(1)
+        .correlate(Ndr)
+        .scalar_subquery()
+    )
 
 
 class Conversation(Base):

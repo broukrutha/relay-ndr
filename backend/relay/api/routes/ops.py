@@ -44,13 +44,13 @@ from relay.core.tenants import TenantKeyExpired
 from relay.db.models import Action, Call, Conversation, Message, Ndr, Presence, Tenant
 from relay.db.session import snapshot
 from relay.integrations.tms.client import TmsError
-from relay.integrations.tms.status import is_terminal, normalise
+from relay.integrations.tms.status import normalise
 from relay.live import presence
 from relay.live.pulse import Change
 from relay.live.updates import MAX_WAIT_S, follow, note_presence
-from relay.ops import brief, copilot, feed, interpreter, metrics, parcel, proof, resolve
+from relay.ops import brief, copilot, feed, interpreter, metrics, outcomes, parcel, proof, resolve
 from relay.ops.promises import contains_offer
-from relay.ops.timeline import conversation_summary, conversation_view
+from relay.ops.timeline import conversation_summary, conversation_view, other_attempts
 from relay.ops.where import around
 
 
@@ -167,6 +167,7 @@ def numbers(session: Session, desk: Desk) -> dict[str, Any]:
         mode = "sandbox"
     return {
         **metrics.totals(session, desk.scope),
+        "outreach": metrics.outreach(session, desk.scope, desk.engine.clock.now(), desk.practice, desk.tenant_id),
         "simulator": mode == "simulator",
         "tms_mode": mode,
         "demo": desk.practice or settings.offers_test_shipments,
@@ -183,6 +184,7 @@ def detail(session: Session, desk: Desk, cid: str) -> dict[str, Any]:
     now = next((call for call in calls if call.status in OPEN_CALL), None)
     return {
         **conversation_view(session, conv, clock),
+        "other_attempts": other_attempts(session, ndr, desk.scope),
         "call": now and now.status,
         "call_by": now and now.by,
         "brief": brief.of(session, desk.engine, conv, calls),
@@ -438,12 +440,7 @@ def desk_routes(prefix: str, access: Callable[..., Desk]) -> APIRouter:
         if record.get("awb") != awb:
             raise HTTPException(502, detail="The TMS answered for another shipment.")
         status = normalise(record.get("status"))
-        if is_terminal(status):
-            with engine.sf.begin() as session:
-                ndr = session.get(Ndr, conv.ndr_pk, with_for_update=True)
-                if ndr.tms_status != status:
-                    ndr.tms_status = status
-                    audit.record(session, engine.clock, kind="shipment." + status.lower(), **engine._ctx(conv))
+        outcomes.record(engine, cid, record, manual=True)
         return with_case(desk, cid, status=status)
 
     return router

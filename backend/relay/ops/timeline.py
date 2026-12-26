@@ -60,6 +60,7 @@ def conversation_summary(conv: Conversation, ndr: Ndr, actions: list[Action]) ->
             "reason_code": ndr.reason_code,
             "courier_remark": ndr.courier_remark,
             "attempt_no": ndr.attempt_no,
+            "tms_status": ndr.tms_status,
             "attempted_at": _ts(ndr.attempted_at),
             "payment_mode": ndr.payment_mode,
             "cod_amount": ndr.cod_amount,
@@ -102,3 +103,16 @@ def conversation_view(session: Session, conv: Conversation, clock: Clock, *, wit
             for e in events
         ]
     return view
+
+
+def other_attempts(session: Session, ndr: Ndr, scope) -> list[dict[str, Any]]:
+    """All other visible attempts of this shipment. No message bodies or event details."""
+    rows = session.execute(
+        select(Event.created_at, Event.kind, Event.actor, Ndr.attempt_no)
+        .select_from(Ndr)
+        .join(Conversation, Conversation.ndr_pk == Ndr.id)
+        .join(Event, Event.ndr_pk == Ndr.id)
+        .where(scope, Ndr.tenant_id == ndr.tenant_id, Ndr.awb == ndr.awb, Ndr.id != ndr.id)
+        .order_by(Event.created_at, Event.id)
+    )
+    return [{"at": _ts(at), "kind": kind, "actor": actor, "attempt": attempt} for at, kind, actor, attempt in rows]

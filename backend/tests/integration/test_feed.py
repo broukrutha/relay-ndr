@@ -239,6 +239,11 @@ def test_chosen_customers_are_contacted_once_and_their_record_starts_with_the_im
     totals = numbers(public, desk)
     # The clock of an imported backlog starts at the import, not at the failed attempt.
     assert totals["within_30m"] == totals["timed_contacts"] == 3 and totals["feed"]["waiting"] == 27
+    # The pilot target is measured from the courier's attempt, including the untouched backlog.
+    coverage = totals["outreach"]
+    assert coverage["awaiting"] == coverage["overdue"] == 27
+    assert coverage["late"] == 3 and coverage["on_time"] == 0 and coverage["measured"] == 30
+    assert coverage["on_time_pct"] == 0
     with sf() as session:
         assert session.scalar(select(func.count()).select_from(Conversation)) == 3
 
