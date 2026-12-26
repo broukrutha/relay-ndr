@@ -79,6 +79,7 @@ class FakeTmsCore:
         # Emulates an eventually consistent read model: the next N shipment
         # reads omit reattempt entries even though the write was applied.
         self.timeline_lag_reads = 0
+        self.keeps_streets = True  # off where the state is stored (stored.py)
 
     # -- test/demo helpers -------------------------------------------------
     def create_tenant(self, name: str, *, api_key: str | None = None) -> str:
@@ -123,6 +124,14 @@ class FakeTmsCore:
                     "detail": str(record.get("reason_code") or ""),
                 }
             )
+
+    def adopt(self, api_key: str, shipment: dict[str, Any], ndrs: list[dict[str, Any]]) -> None:
+        """A shipment of another TMS, as that one shows it."""
+        with self._lock:
+            tenant = self._tenants[api_key]
+            tenant.shipments.setdefault(shipment["awb"], copy.deepcopy(shipment))
+            for ndr in ndrs:
+                tenant.ndrs.setdefault(ndr["ndr_id"], copy.deepcopy(ndr))
 
     def bookings(self, api_key: str, awb: str | None = None) -> list[dict[str, Any]]:
         with self._lock:
@@ -270,10 +279,11 @@ class FakeTmsCore:
                     return 422, _err("NOT_SERVICEABLE", "pincode not serviceable")
                 if not all(body.get(k) for k in ("line1", "landmark", "city")):
                     return 422, _err("BAD_ADDRESS", "incomplete address")
-                shipment["address"] = {k: body[k] for k in ("line1", "landmark", "city", "pincode")}
+                kept = ("line1", "landmark", "city", "pincode") if self.keeps_streets else ("city", "pincode")
+                shipment["address"] = {k: body[k] for k in kept}
                 event = "ADDRESS_UPDATED"
                 # Live echoes the new address into the timeline detail; the NDR stays open.
-                detail = f"{body['line1']}, {body['city']} {pin}"
+                detail = f"{body['line1']}, {body['city']} {pin}" if self.keeps_streets else f"{body['city']} {pin}"
             elif op == "payment-mode":
                 if body.get("mode") != "prepaid":
                     return 422, _err("BAD_MODE", "invalid mode")

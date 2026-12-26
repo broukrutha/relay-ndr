@@ -270,6 +270,17 @@ class TmsClient:
         return body
 
     # -- writes ----------------------------------------------------------
+    def move_to_test_tms(self, awb: str) -> bool:
+        """The sandbox refuses the changes to a demo account's shipment: go on with it, as it
+        stands, in Relay's own test TMS. False for everybody else, and when it cannot be read."""
+        if self._test_tms is None or self._test_tms.holds(self._api_key, awb):
+            return False
+        try:
+            shipment, ndrs = self.get_shipment(awb), self.find_ndrs_by_awb(awb)
+        except TmsError:
+            return False
+        return shipment.get("awb") == awb and self._test_tms.take(self._api_key, shipment, ndrs)
+
     def reattempt(self, awb: str, payload: dict[str, Any], idempotency_key: str) -> WriteResult:
         return self._write(f"/v1/shipments/{_seg(awb)}/reattempt", payload, idempotency_key)
 

@@ -18,6 +18,16 @@ Checked: **6,762** tests passed and 1 skipped (the private replay, run separatel
 
 Live since 08:12 UTC (`3e43d97`): a new visitor's test shipment lost the TMS's reply, was booked within two seconds, and the TMS held one booking (5 / 5). Live since 08:00 UTC (`d33dfcc`): figures, overdue work and import seen on the desk without a page error, a booking, an address and a return by new visitors in Relay's own test TMS (3 / 3), the scheduled job with its new alert step, health with nothing overdue. **Not checked live:** bookings through the evaluator routes, because the sandbox still refused every write at 08:05 UTC.
 
+## Every demo order can be changed, and has a picture, 26 December
+
+A customer said yes to a corrected address and the order stayed on "Confirming". The order had been made in the sandbox before the outage, so its change still went there. The sandbox refused it eight times in two minutes, and the case went to **Needs action**.
+
+- **The change goes through.** A demo order moves to Relay's own test TMS after the third refusal, inside the same reply. A case that got stuck before is solved on the desk with **Needs action** → **Check the TMS again**. The evaluator's key and accounts opened with a key never move.
+- **Clear words while waiting.** "I'm checking the request with the delivery team" is now "We're confirming this change with our courier system and will update you here as soon as it's confirmed", in all 14 languages.
+- **Pictures.** T-shirt, face wash, earbuds, trimmer, pillow and lipstick have a sample photo too, so every product of the demo has one.
+
+Checked: **6,784** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In Chromium on a computer and a phone, with the local sandbox switched off between the first message and the yes: the address was confirmed 2.6 and 2.9 seconds after the yes, and the booking after it went through at once (7 / 7 each).
+
 ## The demo opens while the TMS sandbox is out, 26 December
 
 Since at least 07:03 UTC the organisers' sandbox answers HTTP 500 to every write: new accounts, new shipments and bookings. Reads work. A new visitor to the demo got "The TMS sandbox did not answer."

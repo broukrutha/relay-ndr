@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
 from relay.core.clock import Clock
 from relay.db.models import Action, Conversation, Event, Message, Ndr
 from relay.ops.resolve import options
 from relay.simulators.faketms.stored import AWB as TEST_AWB
+from relay.writeback.runner import MOVED
 
 
 def _ts(value) -> str | None:
@@ -81,6 +82,8 @@ def conversation_view(session: Session, conv: Conversation, clock: Clock, *, wit
     messages = session.scalars(select(Message).where(Message.conversation_id == conv.id).order_by(Message.id)).all()
     actions = session.scalars(select(Action).where(Action.ndr_pk == ndr.id).order_by(Action.created_at)).all()
     view = conversation_summary(conv, ndr, list(actions))
+    if session.scalar(select(exists().where(Event.ndr_pk == ndr.id, Event.kind == MOVED))):
+        view["shipment"]["test_tms"] = True
     view["desk"] = options(session, clock, conv, ndr, list(actions))
     view["messages"] = [
         {

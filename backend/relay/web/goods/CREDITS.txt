@@ -8,6 +8,12 @@ kurta.webp      image 81CGGKXEscL
 bedsheet.webp   image 71HJ1ns+bJL
 shoes.webp      image 91VsDWkfYXL
 bottle.webp     image 71C8SJKlxhL
+tshirt.webp     image 81zVyqou7BL
+facewash.webp   image 71vIC0SYhRL
+earbuds.webp    image 61t5vG8pBHL
+trimmer.webp    image 71+8auWGG+L
+pillow.webp     image 71GXmDTy9LL
+lipstick.webp   image 71+EtufET-L
 
 Source: Amazon Berkeley Objects (ABO) dataset
         https://amazon-berkeley-objects.s3.amazonaws.com/index.html
@@ -17,5 +23,6 @@ Dataset: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora
 Licence: Creative Commons Attribution 4.0 International (CC BY 4.0)
          https://creativecommons.org/licenses/by/4.0/
 Changes: cropped, placed on a white square, resized and saved as WebP.
+         facewash.webp: the maker's name was removed from the tube.
 
 The credit does not mean that the authors endorse this product.
