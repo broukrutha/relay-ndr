@@ -74,6 +74,8 @@ class FakeTmsCore:
         # Emulates an eventually consistent read model: the next N shipment
         # reads omit reattempt entries even though the write was applied.
         self.timeline_lag_reads = 0
+        # A stale shipment replica hides both the slot and its timeline entry.
+        self.shipment_lag_reads = 0
 
     # -- test/demo helpers -------------------------------------------------
     def create_tenant(self, name: str, *, api_key: str | None = None) -> str:
@@ -162,8 +164,12 @@ class FakeTmsCore:
             view = json.loads(json.dumps(shipment))
             # Lag only hides a write that exists: reads made before any re-attempt
             # (such as Relay's pre-write check) see nothing to hide.
-            if self.timeline_lag_reads > 0 and any(e.get("event") == "REATTEMPT_SCHEDULED" for e in view["timeline"]):
-                self.timeline_lag_reads -= 1
+            if (self.timeline_lag_reads or self.shipment_lag_reads) and view.get("next_attempt"):
+                if self.shipment_lag_reads:
+                    view.update(next_attempt=None, status="NDR")
+                    self.shipment_lag_reads -= 1
+                else:
+                    self.timeline_lag_reads -= 1
                 view["timeline"] = [e for e in view["timeline"] if e.get("event") != "REATTEMPT_SCHEDULED"]
             return 200, {}, view
         m = re.fullmatch(r"/v1/pincodes/([^/]+)", path)

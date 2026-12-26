@@ -543,7 +543,7 @@ def test_12_commit_then_timeout_resends_with_the_same_key(lang, client, fake, tr
     # The TMS applies the booking and the response is lost; its read model also lags
     # one read behind, so reconciliation cannot see the write and must resend.
     transport.add(FaultRule("POST", "/reattempt", Fault.COMMIT_THEN_TIMEOUT))
-    fake.timeline_lag_reads = 1
+    fake.shipment_lag_reads = 1
     replies = say(client, cid, t("12.yes", lang))
 
     assert Fault.COMMIT_THEN_TIMEOUT in transport.injected
@@ -574,7 +574,7 @@ def test_13_commit_then_500_and_restart_recovers_with_the_saved_key(lang, make_a
     saved_key = str(action.idempotency_key)
 
     worker = restart()
-    fake.timeline_lag_reads = 1  # the restarted worker cannot see the write at first: it must resend
+    fake.shipment_lag_reads = 1  # the restarted worker cannot see the write at first: it must resend
     for _ in range(6):
         clock.advance(seconds=5)
         worker.runner.run_due()

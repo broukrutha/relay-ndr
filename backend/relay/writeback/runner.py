@@ -14,8 +14,8 @@ The rules, in plain words:
    `uncertain`. Before sending again we reconcile against the shipment
    timeline. Each write's note carries a per-action reference (RL-...), and
    the TMS echoes the note into the timeline, so the entry that proves OUR
-   write is unambiguous. If a TMS drops notes, only a same date+slot entry
-   recorded after our first send counts; an older identical slot does not.
+   write is unambiguous. A note-free entry may corroborate a matching 2xx
+   response but cannot prove ownership after a lost response.
 5. Success is claimed only on a 2xx from the TMS (`acknowledged`) or a
    matching timeline entry (`verified`).
 6. After max attempts the action is escalated to the desk with its evidence.
@@ -64,7 +64,6 @@ BACKOFF_CAP_S = 60.0
 READ_BACKOFF_BASE_S = 5.0
 READ_BACKOFF_CAP_S = 600.0
 MAX_READ_CHECKS = 8
-RECONCILE_SKEW = timedelta(minutes=2)
 SAFE_RESPONSE_KEYS = ("status", "next_attempt", "payment_mode", "opted_out", "reattempt_id")
 # Consequential writes re-read the shipment before their first send: the live
 # TMS accepts a re-attempt even after RTO_CONFIRMED, so only this check stops a
@@ -136,6 +135,7 @@ def find_timeline_match(shipment: dict[str, Any], payload: dict[str, Any], sent_
        note, or an older identical slot, is never evidence.
     """
     ref = reference_of(payload)
+    candidate = None
     for entry in shipment_timeline(shipment):
         if "REATTEMPT" not in str(entry.get("event", entry.get("type", ""))).upper():
             continue
@@ -143,13 +143,32 @@ def find_timeline_match(shipment: dict[str, Any], payload: dict[str, Any], sent_
         if date_v != payload.get("date") or slot_v != payload.get("slot"):
             continue
         summary = {"event": entry.get("event"), "date": date_v, "slot": slot_v, "at": entry.get("at")}
-        if ref and ref in note:
+        if ref and reference_of({"note": note}) == ref:
             return {**summary, "matched_by": "reference", "reference": ref}
         if note:
             continue  # another writer's re-attempt
         at = _entry_time(entry)
-        if at and sent_after and at >= sent_after - RECONCILE_SKEW:
-            return {**summary, "matched_by": "date_slot_after_send"}
+        if at and sent_after and at >= sent_after:
+            candidate = {**summary, "matched_by": "date_slot_after_send"}
+    return candidate
+
+
+def _active(shipment: dict) -> bool:
+    return bool(shipment.get("next_attempt")) or str(shipment.get("status")).upper() == "REATTEMPT_SCHEDULED"
+
+
+def _same_slot(value: object, payload: dict) -> bool:
+    return isinstance(value, dict) and all(value.get(k) == payload.get(k) for k in ("date", "slot"))
+
+
+def _booking_blocker(snap: dict, shipment: dict) -> str | None:
+    if shipment.get("awb", snap["awb"]) != snap["awb"]:
+        return "awb_mismatch"
+    reason = write_blocker(shipment)
+    if reason:
+        return reason
+    if _active(shipment) and not _same_slot(shipment.get("next_attempt"), snap["payload"]):
+        return "active_reattempt"
     return None
 
 
@@ -283,10 +302,7 @@ class ActionRunner:
         if action.status == "pending":
             mode = "send"
             action.status = "in_flight"
-            action.attempt_count += 1
-            action.first_sent_at = action.first_sent_at or now
-            action.last_attempt_at = now
-            audit.record(session, self.clock, kind="action.attempt", attempt=action.attempt_count, worker=self.worker_id, **ctx)
+            # Only count a dispatch after the read-only checks have passed.
         elif action.status == "uncertain":
             mode = "reconcile"
             audit.record(session, self.clock, kind="action.reconcile_started", attempt=action.attempt_count, **ctx)
@@ -303,6 +319,7 @@ class ActionRunner:
             payload = self.decrypt_payload(payload["sealed"])
         snapshot = {
             "id": action.id,
+            "conversation_id": action.conversation_id,
             "kind": action.kind,
             "awb": action.awb,
             "payload": payload,
@@ -332,9 +349,11 @@ class ActionRunner:
         if mode == "reconcile" and snap.get("stopped"):
             return self._reconcile_after_stop(snap, client)
         if mode == "reconcile":
-            if snap["kind"] in ("address", "prepaid"):
+            if snap["kind"] in ("address", "prepaid", "rto"):
                 deferred = self._precheck(snap, client)
                 if deferred is not None:
+                    if deferred.status == "pending":
+                        deferred.status = "uncertain"
                     return deferred
             if snap["kind"] == "reattempt":
                 evidence = dict(snap.get("evidence") or {})
@@ -348,15 +367,21 @@ class ActionRunner:
                 except TmsError as exc:
                     return Outcome("uncertain", next_in_s=self._read_backoff(checks),
                                    error=f"reconcile failed: {exc}"[:200], evidence=evidence)
+                blocker = _booking_blocker(snap, shipment)
+                if blocker:
+                    return self._blocked(blocker, pre_events=[("action.reconciled_not_found", {})])
                 match = find_timeline_match(shipment, snap["payload"], snap["first_sent_at"])
-                if match:
+                if match and match["matched_by"] == "reference":
                     return Outcome("verified", evidence={"source": "timeline_reconcile", "entry": match},
                                    events=[("action.reconciled_found", {"entry": match})])
-                blocker = write_blocker(shipment)
-                if blocker:
-                    # Our write is not in the timeline and the shipment has since
-                    # ended (or opted out): resending would act on a closed case.
-                    return self._blocked(blocker, pre_events=[("action.reconciled_not_found", {})])
+                # The current slot is occupied. Even an identical date and slot
+                # could be a different writer. Never POST through this conflict.
+                if _active(shipment) or match:
+                    if any(_entry_fields(e)[2] and _entry_fields(e)[:2] == (snap["payload"]["date"], snap["payload"]["slot"])
+                           and "REATTEMPT" in str(e.get("event", "")).upper() for e in shipment_timeline(shipment)):
+                        return self._blocked("active_reattempt")
+                    return Outcome("uncertain", next_in_s=self._read_backoff(checks), evidence=evidence,
+                                   error="awaiting booking reference", events=[("action.awaiting_reference", {})])
                 return self._send(snap, client, previously_uncertain=True,
                                   pre_events=[("action.reconciled_not_found", {})])
             return self._send(snap, client, previously_uncertain=True)
@@ -374,7 +399,7 @@ class ActionRunner:
                 match = find_timeline_match(client.get_shipment(snap["awb"]), snap["payload"], snap["first_sent_at"])
             except TmsError:
                 match = None
-            if match:
+            if match and match["matched_by"] == "reference":
                 return Outcome("verified", evidence={"source": "timeline_reconcile", "entry": match},
                                events=[("action.reconciled_found", {"entry": match})])
         return Outcome("uncertain", error="customer stopped; outcome unknown, not resent",
@@ -382,15 +407,18 @@ class ActionRunner:
 
     def _precheck(self, snap: dict[str, Any], client: TmsClient) -> Outcome | None:
         """Read the shipment before the first send. None means the write may go."""
+        evidence = dict(snap["evidence"])
+        checks = evidence.get("prechecks", 0) + 1
+        evidence["prechecks"] = checks
         try:
             shipment = client.get_shipment(snap["awb"])
         except TmsRateLimited as exc:
-            return Outcome("pending", next_in_s=exc.retry_after, error="pre-write check rate limited",
+            return Outcome("pending", evidence=evidence, next_in_s=exc.retry_after, error="pre-write check rate limited",
                            http_status=429, events=[("action.precheck_deferred", {"reason": "rate_limited"})])
         except TmsRejected as exc:
             return self._blocked(f"unreadable_http_{exc.status_code}")
         except TmsError as exc:
-            return Outcome("pending", next_in_s=self._backoff(snap["attempt_count"]),
+            return Outcome("pending", evidence=evidence, next_in_s=self._backoff(checks),
                            error=f"pre-write check failed: {exc}"[:200],
                            events=[("action.precheck_deferred", {"reason": type(exc).__name__})])
         if str(shipment.get("awb") or snap["awb"]) != snap["awb"]:
@@ -401,6 +429,8 @@ class ActionRunner:
             return Outcome("verified", evidence={"source": "shipment_status", "status": status},
                            events=[("action.already_applied", {"status": status})])
         blocker = write_blocker(shipment)
+        if not blocker and snap["kind"] == "reattempt" and _active(shipment):
+            blocker = "active_reattempt"
         return self._blocked(blocker) if blocker else None
 
     @staticmethod
@@ -412,8 +442,10 @@ class ActionRunner:
               pre_events: list | None = None) -> Outcome:
         events = list(pre_events or [])
         retry_status = "uncertain" if previously_uncertain else "pending"
-        if previously_uncertain:
-            self._record_resend(snap)
+        if not self._begin_dispatch(snap, previously_uncertain):
+            if previously_uncertain:
+                return self._reconcile_after_stop(snap, client)
+            return Outcome("cancelled", events=[("action.cancelled", {"reason": "dispatch_withdrawn"})])
         try:
             if snap["kind"] == "reattempt":
                 result = client.reattempt(snap["awb"], snap["payload"], snap["key"])
@@ -445,8 +477,12 @@ class ActionRunner:
         body = {k: result.body.get(k) for k in SAFE_RESPONSE_KEYS if k in result.body}
         evidence = {"source": "tms_response", "http_status": result.status_code, "replayed": result.replayed, "response": body}
         events.append(("action.acknowledged", {"http_status": result.status_code, "replayed": result.replayed}))
+        if result.body.get("awb", snap["awb"]) != snap["awb"]:
+            return self._blocked("awb_mismatch", events)
         if snap["kind"] != "reattempt":
             return Outcome("verified", http_status=result.status_code, evidence=evidence, events=events)
+        if result.body.get("next_attempt") and not _same_slot(result.body["next_attempt"], snap["payload"]):
+            return self._blocked("response_mismatch", events)
         # Confirm in the shipment record; if that read fails, the worker verifies later.
         snap = {**snap, "evidence": evidence}
         verify = self._verify(snap, client)
@@ -464,26 +500,38 @@ class ActionRunner:
             return Outcome("acknowledged", next_in_s=max(exc.retry_after, self._read_backoff(checks)), evidence=evidence)
         except TmsError:
             return Outcome("acknowledged", next_in_s=self._read_backoff(checks), evidence=evidence)
+        blocker = _booking_blocker(snap, shipment)
+        if blocker:
+            return self._blocked(blocker)
         match = find_timeline_match(shipment, snap["payload"], snap["first_sent_at"])
-        if match:
+        if match and (match["matched_by"] == "reference" or
+                      _same_slot(evidence.get("response", {}).get("next_attempt"), snap["payload"])):
             evidence["timeline"] = match
             return Outcome("verified", evidence=evidence, events=[("action.verified", {"entry": match})])
         return Outcome("acknowledged", next_in_s=self._read_backoff(checks), evidence=evidence,
                        events=[("action.verify_pending", {"checks": checks})])
 
-    def _record_resend(self, snap: dict[str, Any]) -> None:
+    def _begin_dispatch(self, snap: dict, resend: bool) -> bool:
+        """Check the lease and STOP again after network I/O, in the same lock
+        order as a customer turn. Never hold a database lock over the POST."""
         now = self.clock.now()
         with self.sf.begin() as session:
+            cid = snap["conversation_id"]
+            if cid and snap["kind"] != "opt_out":
+                conv = session.get(Conversation, cid, with_for_update=True)
+                if conv is None or conv.opted_out:
+                    return False
             action = session.get(Action, snap["id"], with_for_update=True)
             if action is None or action.lease_owner != self.worker_id:
-                return
+                return False
             action.attempt_count += 1
-            action.last_attempt_at = now
-            action.updated_at = now
-            snap["attempt_count"] = action.attempt_count
-            audit.record(session, self.clock, kind="action.attempt", attempt=action.attempt_count, resend=True,
+            action.first_sent_at = action.first_sent_at or now
+            action.last_attempt_at = action.updated_at = now
+            snap.update(attempt_count=action.attempt_count, first_sent_at=action.first_sent_at)
+            audit.record(session, self.clock, kind="action.attempt", attempt=action.attempt_count, resend=resend,
                          worker=self.worker_id, tenant_id=action.tenant_id, ndr_pk=action.ndr_pk,
                          conversation_id=action.conversation_id, action_id=action.id)
+            return True
 
     def _backoff(self, attempt: int) -> float:
         base = min(BACKOFF_CAP_S, BACKOFF_BASE_S * (2 ** max(0, attempt - 1)))
@@ -497,6 +545,9 @@ class ActionRunner:
     def _apply(self, action_id: uuid.UUID, mode: str, outcome: Outcome) -> None:
         now = self.clock.now()
         with self.sf.begin() as session:
+            cid = session.scalar(select(Action.conversation_id).where(Action.id == action_id))
+            if cid:
+                session.get(Conversation, cid, with_for_update=True)
             action = session.get(Action, action_id, with_for_update=True)
             assert action is not None
             ctx = dict(tenant_id=action.tenant_id, ndr_pk=action.ndr_pk, conversation_id=action.conversation_id, action_id=action.id)
@@ -527,7 +578,7 @@ class ActionRunner:
                 action.escalated = True
                 action.next_attempt_at = None
                 audit.record(session, self.clock, kind="action.escalated", reason=outcome.escalate, **ctx)
-            elif outcome.status in ("pending", "uncertain") and action.attempt_count >= self.max_attempts:
+            elif outcome.status in ("pending", "uncertain") and max(action.attempt_count, _checks(action, "prechecks")) >= self.max_attempts:
                 action.escalated = True
                 action.next_attempt_at = None
                 audit.record(session, self.clock, kind="action.escalated", reason="max_attempts",
