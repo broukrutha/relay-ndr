@@ -2,6 +2,28 @@
 
 Status values: **PASS** means executed here and the result was observed. **FAIL** means executed and did not meet the requirement. **BLOCKED** means it needs an external dependency or permission this environment does not have. **UNTESTED** means not built or not run. Offline rows use the fake TMS behind real HTTP semantics and a frozen IST clock. A green offline row says nothing about live behaviour unless a live row says so.
 
+## Submission checks
+
+Rechecked 26 December on a disposable PostgreSQL database using the evaluator API. These figures describe local tests. They cannot predict the hidden score or a real delivery rate.
+
+| Check | Observed result |
+| --- | --- |
+| Pilot replay | **300/300** outcomes matched with the model off and the IST clock fixed. The sample contains 130 distinct customer-turn sequences. |
+| Simulated lost replies | **300/300** on the same set after dropping 224 successful write replies. Recovery is checked against the simulated TMS. |
+| New scripted chats | **16/16** on their first run across English, Hindi, Hinglish and Tamil. Each language covers a corrected slot with repeated confirmation, a conditional yes, Sunday and opt-out followed by silence. These are now regression cases. |
+| Consent and write-back | **66 tests passed** across the submission review, correction and lost-answer suites. Includes withdrawal during a rate limit, a change during a preflight read, an expired slot and an incomplete address receipt. |
+| Scheduled work | **55 tests passed** across the five suites below. A simulated delayed message led to one reminder and one handoff. A duplicate caused no second reminder. A failed publish kept the deadline in PostgreSQL. |
+
+From `backend/` with a disposable `RELAY_TEST_DATABASE_URL` ending in `_test`, run the following checks. Only the replay requires the private sample file.
+
+```bash
+RELAY_SAMPLE_FILE=../private/pilot/sample_conversations.jsonl RELAY_MIN_ACCURACY=1 pytest -s tests/test_replay.py
+pytest tests/integration/test_pilot_scenarios.py tests/integration/test_submission_review.py tests/integration/test_corrections_and_stop.py tests/integration/test_lost_answers.py
+pytest tests/integration/test_delayed_work.py tests/integration/test_scheduler.py tests/integration/test_background_work.py tests/integration/test_operational_visibility.py tests/integration/test_serverless.py
+```
+
+For a live check, use a new sandbox shipment. Request one slot, change it, and verify the shipment has no booking. Confirm twice. Verify the TMS has one booking for the revised slot, including its Relay reference. Use another shipment to check STOP. For a separate unattended reminder test, see [deployment checks](deploy-vercel.md#how-background-work-runs-without-a-worker).
+
 ## Recovery checks, 26 December 2026
 
 The replay and import use a disposable PostgreSQL database, the FastAPI evaluator routes and the local TMS simulator. A separate live check connects the same application to the hosted sandbox. All public test messages are invented. The pilot files stay outside version control.

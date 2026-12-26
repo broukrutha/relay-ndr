@@ -1,6 +1,6 @@
 # Deploy Relay on Vercel
 
-Relay runs on Vercel as a single Python function backed by a Neon PostgreSQL database. The same function serves the evaluator API, the customer chat and the operations desk, and it uses the same conversation engine as local runs and tests.
+Relay runs on Vercel with a Python HTTP function, an optional queue subscriber and a Neon PostgreSQL database. The same function serves the evaluator API, the customer chat and the operations desk, and it uses the same conversation engine as local runs and tests.
 
 `/` is the customer app with **My orders**, and `/desk` is the operations desk for the same demo account: each visitor gets their own test shipments in the TMS sandbox. Without the public demo, `/` leads to the staff desk, because customers then use the company's own app ([how to connect it](your-app.md)). Visitors without a staff session who open `/ops` go to the demo. Operators use `/ops?staff=1`.
 
@@ -10,7 +10,8 @@ Relay runs on Vercel as a single Python function backed by a Neon PostgreSQL dat
 | --- | --- |
 | `app.py` | Vercel entry point. Imports the ASGI app from `backend/relay/api/serverless.py`. |
 | `vercel.json` | Sets the 120-second limit, excludes tests and private data, and schedules a daily maintenance call. |
-| `requirements.txt` | Pinned runtime dependencies, the same versions the test suite runs against. |
+| `pyproject.toml` | Installs the pinned runtime and registers the Python subscriber. The pins must match `requirements.txt`. |
+| `relay_jobs.py` | Advances due work from the private `relay-due` queue in production. |
 | `.python-version` | Python 3.12. |
 | `.vercelignore` | Keeps `private/`, `.env` files, JSONL and ZIP files out of uploads. |
 
@@ -40,6 +41,7 @@ Open **Settings → Environment Variables**, add the following for Production (a
 | `OPS_TOKEN` | Another long random value. Operators sign in to the desk with it once every 12 hours, and it also authorises `/api/cron/tick`. | Private desk only |
 | `ENABLE_EVAL_ENDPOINTS` | `true` while the deployment is being evaluated. Leave it unset or `false` afterwards. | For evaluation |
 | `CRON_SECRET` | A long random value. Vercel Cron sends it as a bearer token to `/api/cron/tick`. | Recommended |
+| `RELAY_DELAYED_WORK` | Set to `true` for production queue delivery. Leave unset for local workers and previews. | Recommended on Vercel |
 | `RELAY_STOP_ACK` | `silent` (default: STOP gets no reply) or `confirm_once` (one acknowledgement, then nothing). See the note below. | No |
 | `RELAY_APP_KEY`, `RELAY_APP_ORIGINS` | Connect the company's own app. See [Relay inside the company's app](your-app.md). | For your own app |
 | `SMTP_USER`, `SMTP_PASSWORD` | Turn on email notifications. See [Notifications](#notifications). | For email |
@@ -47,7 +49,7 @@ Open **Settings → Environment Variables**, add the following for Production (a
 
 Never put these values in the repository, the browser or a chat. The tenant TMS key always arrives per conversation in the evaluator request, so Relay needs no global TMS key.
 
-**STOP wording.** The written brief and the dialogue skill ask for silence after STOP. The labelled samples expect "confirm opt-out once, send nothing more". Both modes record the opt-out in the TMS and suppress everything afterwards. Choose `confirm_once` only if you accept the sample behaviour over the brief. The challenge deployment uses `confirm_once` (the owner's decision, recorded in [the status page](status.md)).
+**Opt-out policy.** The challenge deployment uses `silent` to follow the written client brief. STOP records the opt-out in the TMS and immediately suppresses further messages, including reminders. The labelled examples allow one acknowledgement. A separate deployment can opt into that behaviour with `confirm_once`.
 
 ## 4. Deploy to production
 
@@ -67,7 +69,7 @@ Replace the placeholder with your production domain.
 curl -s https://<your-project>.vercel.app/healthz
 ```
 
-Expect `"status":"ok"`, `"database":"ok"`, `"schema_revision":"0008"`, `"tms_mode":"sandbox"`, `"serverless":true`, and `"eval_endpoints":true` while evaluation is enabled. The health check reports modes only, never keys or URLs.
+Expect `"status":"ok"`, `"database":"ok"`, `"schema_revision":"0015"`, `"tms_mode":"sandbox"`, `"serverless":true`, and `"eval_endpoints":true` while evaluation is enabled. The health check reports modes only, never keys or URLs.
 
 Then run the black-box smoke test from your own machine. It creates a fresh sandbox tenant and its own synthetic shipment, holds a short Hinglish conversation through the public evaluator routes, and reads the TMS timeline directly to confirm exactly one re-attempt carrying Relay's reference.
 
@@ -178,12 +180,17 @@ Relay sends an email only to an address whose owner typed in the code, only whil
 
 ## How background work runs without a worker
 
-Locally `python -m relay.worker` retries writes, reconciles uncertain ones and sends the single silence reminder. Vercel keeps no process running, so the same work runs from four places, all using the same leased database claims. Concurrent passes therefore cannot send a write twice.
+Locally `python -m relay.worker` retries writes, reconciles uncertain ones and sends the single silence reminder. On Vercel the following paths share the same PostgreSQL claims and idempotency keys.
 
-1. **Start of every customer turn.** Before reading a new message, Relay finishes any earlier write in that conversation that is still unconfirmed, using the same key and payload, with timeline reconciliation first. Whatever that settlement tells the customer leads the reply.
+1. **Incoming turns.** STOP takes priority. A correction can withdraw an unsent booking before a retry. If the old request could have reached the courier, Relay freezes retries and asks a person to verify it. Other turns try to settle earlier changes first.
 2. **While any chat or desk is open.** Open pages hold a request, and a small maintenance pass runs beside it every two seconds per instance. A page that nobody has touched for two hours pauses. That is long enough for the reminder after 30 minutes and the hand-over an hour later.
 3. **When a page closes.** The page says so, and Relay first sends what is due within the next eight seconds. A customer who asks for a person and closes the page still alerts the desk.
-4. **`/api/cron/tick`.** Vercel Cron calls it once a day (`17 3 * * *` UTC), the most frequent schedule the Hobby plan allows. For timely 30-minute reminders while nobody has a page open, have an uptime monitor or scheduled job call it with `Authorization: Bearer <OPS_TOKEN>` or `Bearer <CRON_SECRET>`.
+4. **Delayed work.** With `RELAY_DELAYED_WORK=true` in production, successful mutations and deferred evaluator turns schedule a wake-up for the earliest outstanding reminder, handoff, call deadline or write. The queue receives only a 30-second time bucket. The subscriber reads current database state, advances due work, then schedules the next deadline. With no pending work it stops. A stale or duplicate delivery cannot recreate cancelled work.
+5. **Fallbacks.** Vercel Cron calls `/api/cron/tick` daily. The GitHub workflow calls `/api/cron/github` on a separate schedule. Both still run if queue publication fails.
+
+**Check the queue.** Verify `delayed_work.enabled` on `/healthz`. After creating an unanswered synthetic conversation, check `last_publish_s`. After its due time check `last_delivery_s`, the timeline and `background.behind`. Ages are in seconds. A null age means no event of that type has been recorded. Investigate a recent `last_failure_s` or a rising backlog. `background.overdue.first_reminders` and `handoffs` separate the two deadlines. The legacy `reminders` counter is their sum. Do not sum all three.
+
+To disable the subscriber set `RELAY_DELAYED_WORK=false` and redeploy. The database still holds pending work. Use the worker for continuous feed ingestion with a configured `RELAY_POLL_KEY`, or import from the desk. The queue does not poll a tenant's whole feed.
 
 The evaluator waits up to 45 seconds for an unknown write outcome (`EVAL_WRITE_DEADLINE_S`), or up to 61 seconds for a known rate-limit delay (`EVAL_RATE_WAIT_S`). One request to the TMS may take five seconds (`TMS_TIMEOUT_S`). Together that stays inside the 120-second host limit. An unfinished dispatch returns HTTP 503 with `Retry-After`. Retry the same turn on that conversation after the delay. Acknowledged changes can continue verification in the worker.
 
