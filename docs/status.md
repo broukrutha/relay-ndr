@@ -2,6 +2,18 @@
 
 Updated 26 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## After an outside audit, 26 December
+
+An audit of the version of 25 December, made with a second AI assistant, named seven critical and six further points. All were reproduced first. All are fixed, except what needs help from the TMS or a server that never sleeps. The [verification record](evidence.md#an-outside-audit-point-by-point-run-on-2026-12-26) lists each with its test.
+
+- **Bookings.** Relay reads the booking the TMS holds before it sends its own. The same day and slot counts as done, another one goes to the desk. Two systems that book in the same second still make two bookings. Relay sees it and tells the desk, but only the TMS could prevent it.
+- **Understanding.** A yes with "call me first", opt-outs in ordinary words, corrected PIN codes, numbers written in words, promises in the model's sentence.
+- **Evaluator.** When the TMS asks to wait, Relay waits and answers with the result, for up to 61 seconds. The function may run 120 seconds.
+- **Desk.** Contacted counts against all failed deliveries. Overdue work, the results of booked deliveries, earlier attempts of the same parcel, and a name and reason for an exception to a brand's rule.
+- **New wording.** 260 chats written without a look at the word lists: 173 of 208 and 46 of 52 right at first, all of them now.
+
+Checked: **6,754** tests passed and 1 skipped (the private replay, run separately, **300 / 300**).
+
 ## The demo opens while the TMS sandbox is out, 26 December
 
 Since at least 07:03 UTC the organisers' sandbox answers HTTP 500 to every write: new accounts, new shipments and bookings. Reads work. A new visitor to the demo got "The TMS sandbox did not answer."
@@ -617,15 +629,15 @@ The brief says to go silent after STOP. The sample conversations expect one shor
 - `silent` (default) sends nothing after STOP.
 - `confirm_once` sends exactly one confirmation in the customer's language, and never during a human takeover.
 
-Either way Relay stops messaging at once, cancels unsent writes and waits for the TMS opt-out write (up to `EVAL_WRITE_DEADLINE_S`) before it answers. Nothing is sent after that.
+Either way Relay stops messaging at once, cancels unsent writes and waits for the TMS opt-out write (up to `EVAL_WRITE_DEADLINE_S`, or `EVAL_RATE_WAIT_S` when the TMS names a waiting time) before it answers. Nothing is sent after that.
 
 **Decided 2026-12-22:** the owner chose `confirm_once`. It is set as `RELAY_STOP_ACK` for Vercel Production, so the evaluator receives one confirmation after STOP and empty `messages` arrays after that. Local runs keep `silent` as the default. `test_confirm_once_acknowledges_exactly_once` (English and Hindi) and the acceptance suite cover `confirm_once`; `test_stop_is_silent_by_default` covers `silent`.
 
 ## Remaining risks
 
-1. **Scheduled work can lag.** Once deployed from main, GitHub Actions requests maintenance every five minutes on the production project. Jobs may run late or be skipped. Open chats and the desk also advance work. Keep a resident worker for strict time targets and continuous tenant polling.
-2. **Rules tuned on the samples.** 300/300 is agreement on the development set. On messages written separately and scored once before any tuning, the parser read 418 of 470 correctly in the ten newer languages (89%), and between 78 and 86 of 100 in English, Hinglish, Hindi and Tamil. Short everyday messages did better on the latest sets, 126 of 140 and 55 of 61 (90% each). Unseen phrasing usually ends in a clarifying question or a hand-off to the desk.
-3. **Shared operator token.** The desk spans all tenants with one bearer token. That token also books, returns and changes brand settings, and the record says "operator", not which one. The desk page swaps the token for a 12-hour session that scripts cannot read. Production still needs named operator identities and expiring customer links.
+1. **Scheduled work can lag.** GitHub Actions is asked for a pass every five minutes, but in the last days its runs were four to seven hours apart. While a chat or the desk is open, or a customer writes, the work goes on at once. With nobody there, a reminder can be hours late. `/healthz` and the desk show what is overdue, and the scheduled job fails when something stays late. For the 30-minute target run `python -m relay.worker` on a server.
+2. **Rules tuned on the samples.** 300/300 is agreement on the development set. Whole chats in new wording, scored once before any tuning: 173 of 208 (83%), then 46 of 52 (88%). On single messages written separately, the parser read 418 of 470 correctly in the ten newer languages (89%), and between 78 and 86 of 100 in English, Hinglish, Hindi and Tamil. Short everyday messages did better on the latest sets, 126 of 140 and 55 of 61 (90% each). Unseen phrasing usually ends in a clarifying question or a hand-off to the desk.
+3. **Shared operator token.** The desk spans all tenants with one bearer token. That token also books, returns and changes brand settings, and the record says "operator", not which one. An exception to a brand's rule asks for a name, which is typed and not proven. The desk page swaps the token for a 12-hour session that scripts cannot read. Production still needs named operator identities and expiring customer links.
 4. **Evaluator endpoints are public while enabled.** Each conversation uses its own TMS key and a bad key is refused, but conversations accumulate in the database. Disable `ENABLE_EVAL_ENDPOINTS` after the evaluation and apply a retention policy.
 5. **City on a moved address.** A labelled city, or one of 53 large cities in any of the scripts ("..., పుణె 411014"), replaces the original and appears in the confirmation. When nobody names a city, a PIN code that belongs to another large city alone corrects it. A smaller town without a label may keep the old city. Review ambiguous moves before confirming.
 6. **Languages typed in Latin letters.** Common words, their short forms and spellings by ear are covered. Rare words end in a clarifying question with a button for the team, or go to the model if it is on. A name that is also an everyday word can reach the model as that word.
@@ -666,4 +678,4 @@ To rehearse the Vercel runtime locally, start the fake TMS (`python -m relay.sim
   - quiet hours in IST. Reminders due inside them wait until they end. Equal start and end hours turn them off.
 - Raw chat text is retained in PostgreSQL. Address drafts and address write payloads are encrypted, as are tenant TMS keys.
 - **Check in TMS** reads the shipment. The verified percentage uses unique delivered shipments divided by unique shipments with a checked terminal status. A booking alone stays pending. Set `RELAY_TOTAL_COST_INR` only if the cost matches the checked cohort. The desk divides it by confirmed deliveries after NDR. Until it is set, the desk shows an estimate from stored use ([cost model](runbook.md#cost-model)). Neither is a measure of incremental savings.
-- Apply `alembic upgrade head` before starting the API and worker with Docker. On Vercel the function migrates itself on cold start. Revision 0004 adds the request window and the customer matching tag. Revision 0005 allows one platform-wide settings row per brand. Revision 0006 lets a resent customer message be recognised. Revision 0007 adds read marks, notification settings and notices. Revision 0008 adds the items of an order, the encrypted delivery person and the brand's picture address. Keep `RELAY_SECRET_KEY` stable: changing it makes stored keys and addresses unreadable.
+- Apply `alembic upgrade head` before starting the API and worker with Docker. On Vercel the function migrates itself on cold start. Revision 0004 adds the request window and the customer matching tag. Revision 0005 allows one platform-wide settings row per brand. Revision 0006 lets a resent customer message be recognised. Revision 0007 adds read marks, notification settings and notices. Revision 0008 adds the items of an order, the encrypted delivery person and the brand's picture address. Revisions 0009 to 0013 add calls, the import, languages on the desk and the test TMS. Revision 0014 adds the time of the last background pass and of the last look at a booked delivery. Keep `RELAY_SECRET_KEY` stable: changing it makes stored keys and addresses unreadable.

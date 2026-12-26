@@ -1,34 +1,27 @@
 # Discovery: Dellivery NDR rescue pilot
 
-Sources: client brief, kick-off transcript, pilot pack v1.1. Data figures come from `python3 -I tools/profile_pilot.py private/pilot` (aggregates only).
+Sources: client brief, kick-off transcript and pilot pack v1.1, read with `tools/profile_pilot.py` (totals only).
 
 ## Problem
 
-About 18% of COD shipments fail the first attempt. Each return (RTO) costs the brand ₹150–200, and brands are leaving over it. RTO is 31% today.
+About 18% of COD shipments fail the first attempt. A 40-person desk in Gurugram calls these customers from a spreadsheet, many of whom answer in Hinglish, Hindi or Tamil. It reaches about 35%, usually after the courier has marked the return. Each return (RTO) costs the brand ₹150–200, and brands are leaving over it. Calls one by one come too late. So Relay writes to every customer at once and leaves the desk the cases that need a person.
 
-## Today's process
-
-1. An attempt fails. The TMS lists it with the courier's reason.
-2. A 40-person desk in Gurugram calls customers from a spreadsheet. Many answer in Hinglish, Hindi or Tamil.
-3. It reaches about 35% of them, usually after the courier has marked the return.
-4. Depending on the answer, the desk arranges a new slot, asks for house number, landmark and PIN code, has a payment link sent, or marks the return. A PIN code is often wrong.
-
-Calls one after the other come too late for most parcels. So Relay writes to every customer at once and leaves the desk the cases that need a person.
+RTO is 31% today on the pilot brands. With 18% failing the first time, that can hardly mean all COD parcels. We read it as 31% of the parcels that failed at least once, and ask the client to confirm. On 2,000 such parcels, going to 24% means 140 fewer returns, or ₹21,000–28,000.
 
 ## Who needs what
 
-Customers look for a missed delivery where they look for every order: under **My orders** in the company's app, or in a message. They need one clear question in their language and a way to stop contact. Operators need a timeline, an exception queue and immediate takeover. Brand managers control allowed actions and wording. The ops head needs evidence that fewer parcels come back and that savings exceed costs.
+Customers look under **My orders** in the company's app, or in a message. They need one clear question in their language and a way to stop. Operators need a timeline, a queue of exceptions and takeover. Brand managers set the allowed actions and the wording. The ops head needs proof that fewer parcels come back for less than it saves.
 
 ## Where to start
 
-Of 2,000 failed attempts across ten brands, 38% were unreachable and 23% had address problems. Future delivery (14%), refusal (13%) and cash unavailable (12%) made up the rest. About half were second attempts. Deduplicate by tenant and NDR ID, then count final shipments by tenant and AWB. Language was absent on 31% of records, so adapt to the reply. Of 300 sample conversations, 21 had no reply and 11 required rejecting a PIN.
+Of 2,000 failed attempts across ten brands, 38% were unreachable and 23% had address problems: together 61%, so these two come first. Future delivery (14%), refusal (13%) and cash not ready (12%) made up the rest. Half were second attempts. 31% of records name no language, so Relay follows the reply.
 
 ## Pilot workflow and boundaries
 
-1. Poll the TMS. Show the missed order in the customer's app, where they can pick a new time, correct the address, switch to prepaid or return it. Open a private chat from the same order in English, Hinglish, Hindi or Tamil, and ask for the detail that this failure needs.
-2. Confirm the absolute date and slot in IST, corrected address and landmark, prepaid switch or return. Check PIN serviceability. Offer dates through day three, excluding Sundays. Never guarantee a delivery time, discount or refund.
-3. On confirmation, write once and verify against the TMS timeline. If a response is lost, reconcile using the same action reference. Hand uncertain results and a new time after a booking to the desk.
-4. Send at most one reminder, as a message or a call in the app. Close abusive conversations politely. Suppress further contact after STOP. The sample policy acknowledges STOP once. Agree on acknowledgement and quiet hours before rollout, since 38% of attempts occurred before 09:00 IST.
+1. Poll the TMS. The customer's app shows the missed order, where they pick a new time, correct the address, switch to prepaid or return it. A chat from the same order, in English, Hinglish, Hindi or Tamil, asks for the detail that this failure needs. Relay writes by itself only where the worker runs with the brand's TMS key (`RELAY_POLL_KEY`). Without it, as in the demo, an operator imports the list and starts the chats.
+2. Read the date and slot, address, prepaid switch or return back for a yes. Check the PIN code first. Offer dates through day three, excluding Sundays. Never guarantee a delivery time, discount or refund.
+3. On confirmation, write once and verify against the TMS timeline. If a reply is lost, look for the action's reference before sending again. Hand uncertain results and a new time after a booking to the desk.
+4. Send at most one reminder, as a message or a call in the app. Close abusive conversations politely. Suppress further contact after STOP. Agree on quiet hours before rollout, since 38% of attempts occurred before 09:00 IST.
 
 **Left out:** WhatsApp delivery, calls over the phone network, collecting payment, changes to the courier app. Payment links come from the TMS.
 
@@ -47,17 +40,24 @@ Of 2,000 failed attempts across ten brands, 38% were unreachable and 23% had add
 | The assistant misreads a date or takes a doubtful reply for a yes | Read the date back. Write only after a plain yes. Track wrong bookings daily |
 | Customers feel spammed, or are contacted after STOP | One reminder, then a person. STOP is decided by fixed rules, not by a model |
 | Personal data reaches an AI provider or a log | Mask names, numbers and addresses before any call. Log no message text |
-| Bookings rise but deliveries do not | Count a rescue only when the courier confirms delivery |
+
+## Who takes over, and how fast (proposed)
+
+| Case | Who | Within |
+| --- | --- | --- |
+| The customer wants a person, complains, or stays unclear | Desk agent on shift | 15 minutes in desk hours |
+| The TMS result stays uncertain, or another channel has booked | Shift lead, with the TMS owner | 30 minutes |
+| Wrong booking, message after STOP, personal data exposed | Ops head and engineer on call | At once. Automation for the brand pauses |
 
 ## Four-week decision
 
-Compare similar brands, reasons and attempt numbers with a manual-call control using equal follow-up windows. Confirm the client's 31% baseline denominator before claiming impact.
+Compare with a group called by hand: same brands, reasons and attempt numbers, equal time to follow up.
 
-- Target RTO below 24%. Divide returns by unique NDR shipments with a final status. Track pending shipments alongside the rate.
-- Target over 70% reattempt success. Divide deliveries following verified bookings by all verified bookings, including pending ones.
-- Aim for first outreach within 30 minutes and median verified resolution under two hours from the failed attempt. Track replies separately from outreach.
-- Divide messaging, model, infrastructure and operator costs by confirmed rescues. Flag above ₹10. Until deliveries are confirmed, show an estimate with its assumptions. Delivery after contact alone does not establish incremental impact.
+- RTO below 24%: returns divided by unique NDR shipments with a final status. Pending ones are shown beside it.
+- Re-attempt success over 70%: deliveries after verified bookings divided by all verified bookings, pending ones included.
+- First outreach within 30 minutes, median verified resolution under two hours. The clock starts at the failed attempt in the TMS, or at the import for a list imported by hand. Deliveries nobody has written to yet are counted too.
+- Cost under ₹10 per confirmed rescue: messages, models, hosting and desk time. A rescue counts once the TMS reports the delivery. Until then it is an estimate: ₹5.93 at three minutes of desk time per case with a person, ₹10.08 at six. The desk's time decides it.
 
 ## Week one
 
-Review wrong bookings, duplicate actions, messages after opt-out and PII incidents daily. Pause affected automation on any incident. Check stale feeds, reminder lag and throttling. Ask native speakers to review misread dates and short replies. Agree with the desk lead on handoff times and with the TMS owner on key retention.
+Every day: wrong bookings, double bookings, messages after STOP and personal data exposed, all with the target zero. Also late reminders, a stale feed, and misread replies with a native speaker.
