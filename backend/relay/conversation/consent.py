@@ -112,6 +112,8 @@ def agrees(p: Parsed, kind: str) -> bool:
     if m.at("questions") - m.at("neutral") - m.at("yes") or asks(m) or _covered(m, *_OPEN) - m.at(_BESIDE[kind]):
         return False
     said = [i for i, word in enumerate(m.words) if word != ","]
+    if kind == "prepaid" and m.has("no_online"):
+        return False
     if m.is_(said[-1], "particles") or (kind == "rto" and m.has("keep_order")):
         return False  # "haan toh ..." goes on
     known = _known(p, kind)

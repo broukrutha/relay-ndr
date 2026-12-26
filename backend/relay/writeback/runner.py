@@ -43,7 +43,7 @@ from typing import Any
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from relay.conversation.policy import SLOTS, has_passed
+from relay.conversation.policy import SLOTS, check_booking, has_passed
 from relay.core import audit
 from relay.core.clock import Clock, ist_now
 from relay.core.tenants import NO_CLIENT
@@ -183,7 +183,7 @@ def find_recorded(shipment: dict[str, Any], snap: dict[str, Any]) -> dict[str, A
     else:
         now, asked = shipment.get("address"), snap["payload"]
         holds = isinstance(now, dict) and str(now.get("pincode")) == str(asked["pincode"]) and all(
-            now.get(part) in (None, asked.get(part)) for part in ("line1", "landmark", "city"))
+            now.get(part) == asked.get(part) for part in ("line1", "landmark", "city"))
     for entry in reversed(shipment_timeline(shipment)) if holds else []:
         at = _entry_time(entry)
         if normalise(entry.get("event")) == event and at and sent <= at <= last + ANSWER_LOST_WITHIN:
@@ -530,6 +530,16 @@ class ActionRunner:
         found = find_recorded(shipment, snap)
         if found:
             return self._recorded(found)
+        if snap["kind"] == "address" and snap["first_sent_at"]:
+            # The PIN can cover thousands of addresses. A competing update in
+            # our send window must not be credited or overwritten on a guess.
+            current = shipment.get("address")
+            if not isinstance(current, dict) or str(current.get("pincode")) == str(snap["payload"]["pincode"]):
+                if any(normalise(e.get("event")) == "ADDRESS_UPDATED"
+                       and (at := _entry_time(e)) is not None and at >= snap["first_sent_at"]
+                       for e in shipment_timeline(shipment)):
+                    return Outcome("uncertain", error="address read-back inconclusive", escalate="address_conflict",
+                                   events=[("action.address_unconfirmed", {})])
         blocker = write_blocker(shipment)
         if blocker:
             return self._blocked(blocker)
@@ -561,6 +571,13 @@ class ActionRunner:
         retry_status = "uncertain" if previously_uncertain else "pending"
         blocker = self._begin_dispatch(snap, previously_uncertain)
         if blocker:
+            if blocker == "slot_expired":
+                events.append(("action.slot_expired", {}))
+                if previously_uncertain:
+                    return Outcome("uncertain", error=blocker, escalate="expired_unknown", events=events)
+                return Outcome("cancelled", error=blocker, events=events)
+            if blocker == "consent_changed":
+                return Outcome("uncertain", error=blocker, escalate=blocker, events=events)
             if blocker == "newer_attempt":
                 return self._blocked(blocker, events)
             if previously_uncertain:
@@ -662,6 +679,12 @@ class ActionRunner:
                 select(Ndr.id).where(Ndr.id == action.ndr_pk, Ndr.id == latest_attempt())
             ):
                 return "newer_attempt"
+            if action.escalated:
+                return "consent_changed"
+            if action.kind == "reattempt":
+                day = date.fromisoformat(action.payload["date"])
+                if check_booking(day, action.payload["slot"], ist_now(self.clock)):
+                    return "slot_expired"
             action.attempt_count += 1
             action.first_sent_at = action.first_sent_at or now
             action.last_attempt_at = action.updated_at = now
@@ -742,7 +765,8 @@ class ActionRunner:
                 audit.record(session, self.clock, kind="action.settled", status="failed", **ctx)
 
             log.info("action %s %s -> %s (attempt %s)", action.id, previous, action.status, action.attempt_count)
-            notify = action.status in ("acknowledged", "verified", "failed") or action.escalated
+            notify = (action.status in ("acknowledged", "verified", "failed") or action.escalated
+                      or (action.status == "cancelled" and outcome.error == "slot_expired"))
             if notify and self.on_settled is not None:
                 self.on_settled(session, action)
 

@@ -405,20 +405,69 @@ class Engine:
         whose ref is already stored is not processed again."""
         with self.sf() as db:
             row = db.execute(
-                select(Conversation.channel, Conversation.language).where(Conversation.id == conversation_id)
+                select(Conversation.channel, Conversation.language, Conversation.state).where(Conversation.id == conversation_id)
             ).one_or_none()
         if row is None or (row.channel == "demo" and channel is None):
             raise ConversationNotFound(conversation_id)  # practice chats are not open to the evaluator
-        if text.strip() and parse(text, ist_now(self.clock), row.language).stop:
+        incoming = parse(text, ist_now(self.clock), row.language) if text.strip() else None
+        if incoming and incoming.stop:
             # STOP first: an older write settled afterwards is recorded, but
             # its confirmation is never sent in reply to a STOP.
             replies = self._customer_turn(conversation_id, text, channel=channel, ref=ref, wait_s=wait_s)
             self._finish_open_writes(conversation_id)
             return replies
+        # Decide a correction under the conversation lock before retrying an
+        # older booking. A new message can revoke consent even during a 429.
+        if row.state == "booking" and incoming and self._revises_booking(incoming):
+            return self._customer_turn(conversation_id, text, channel=channel, ref=ref, wait_s=wait_s)
         recovered = self._finish_open_writes(conversation_id)
         if not text.strip():
             return recovered + self.silence(conversation_id)
         return recovered + self._customer_turn(conversation_id, text, channel=channel, ref=ref, wait_s=wait_s)
+
+    @staticmethod
+    def _revises_booking(p: Parsed) -> bool:
+        return bool(p.no or p.changes or p.date_negated or p.excludes or p.has_fields or
+                    p.other_time or p.slot_unavailable or intents.intent(p) == "rto")
+
+    def _revise_booking(self, session: Session, conv: Conversation, p: Parsed) -> bool:
+        """The caller holds the conversation lock. Return True for a desk review."""
+        if not self._revises_booking(p):
+            return False
+        action = session.scalar(
+            select(Action).where(
+                Action.conversation_id == conv.id, Action.kind == "reattempt",
+                Action.status.in_(("pending", "in_flight", "uncertain")),
+            ).with_for_update()
+        )
+        if not action:
+            return False
+        day, slot = action.payload["date"], action.payload["slot"]
+        if (p.has_fields and not (p.no or p.changes or p.date_negated or p.excludes or p.slot_unavailable)
+                and (not p.date or p.date.isoformat() == day) and p.slot in (None, slot)):
+            return False  # repeated choice or a repeated confirmation
+        now = self.clock.now()
+        ctx = dict(action_id=action.id, **self._ctx(conv))
+        action.updated_at, action.next_attempt_at = now, None
+        if action.status != "pending" and action.first_sent_at is not None:
+            # A dispatch may already have reached the courier. Preserve the
+            # evidence and any in-progress result, but never send a new POST.
+            action.escalated = action.customer_notified = True
+            action.last_error = "customer revised an unconfirmed booking"
+            audit.record(session, self.clock, kind="action.escalated", reason="consent_changed", **ctx)
+            self._escalate(session, conv, "consent_changed")
+            return True
+        # Pending means the request was never sent or explicitly declined.
+        # A worker doing its preflight read loses the lease here.
+        action.status, action.settled_at = "cancelled", now
+        action.lease_owner = action.lease_expires_at = None
+        audit.record(session, self.clock, kind="action.cancelled", reason="consent_changed", **ctx)
+        self._clear_proposal(session, conv, reason="consent_changed")
+        conv.state, conv.workflow, conv.draft = "collecting", "reattempt", {}
+        if p.slot and not p.date and not p.date_negated and not check_booking(date.fromisoformat(day), p.slot, ist_now(self.clock)):
+            conv.draft = {"date": day}
+        session.flush()
+        return False
 
     def _customer_turn(
         self, conversation_id: str, text: str, *, channel: str | None, ref: str | None, wait_s: float | None
@@ -520,6 +569,8 @@ class Engine:
                     self.calls.as_asked(session, conv, ndr)  # the operator sees it, and decides
                 self.alerts.customer_wrote(session, conv, message)
                 return []
+            elif conv.state == "booking" and self._revise_booking(session, conv, parsed):
+                return [self._say(session, conv, "handoff")]
             elif payment_data:
                 reply = self._say(session, conv, "no_payment_details")
                 self._schedule_followup(session, conv, ndr, now)
@@ -2035,6 +2086,13 @@ class Engine:
         if conv is None:
             return
         ctx = self._ctx(conv)
+        if action.status == "cancelled" and action.last_error == "slot_expired":
+            if conv.state == "booking" and self._can_message(conv):
+                self._clear_proposal(session, conv, reason="slot_expired")
+                conv.state, conv.workflow, conv.draft = "collecting", "reattempt", {}
+                self._say(session, conv, "ask_both", action_id=action.id)
+                self._schedule_followup(session, conv, session.get(Ndr, conv.ndr_pk), self.clock.now())
+            return
         if action.status in ("acknowledged", "verified"):
             if action.status == "acknowledged" and action.escalated:
                 # The TMS returned 2xx but the write never appeared in the
