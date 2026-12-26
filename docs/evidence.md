@@ -12,6 +12,9 @@ These results use a disposable PostgreSQL database, the FastAPI evaluator routes
 | Same cases with a lost response | **300/300** matched. The simulator dropped the first write response in 224 cases after applying the write. Each produced one expected timeline effect. Retries had to keep the original key, route and payload. |
 | Outcome mix | 97 re-attempts, 55 address corrections, 31 switches to prepaid, 26 returns and 15 opt-outs. The other 76 cases required no write. |
 | Cost model | 831 messages, 47 handoffs, 97 bookings and zero observed deliveries. At the assumed 70% completion rate, the estimate is ₹5.93 per rescue. Actual cost per delivery remains unknown. |
+| Full pilot import | **2,000/2,000** synthetic records stored with the 30/minute cap, two feed errors and a concurrent customer booking whose response was lost. One booking, 1,999 still awaiting contact, zero 429s from the simulator. |
+| Additional multilingual checks | **12/12** passed. Each of the four languages ran with a post-commit 500, a lost response and a 429. The test checks the date and slot, withdraws consent and advances a day. |
+| TMS response privacy | Invented private details in a nested receipt and a free-text rejection previously reached the desk. Both are now excluded. Retry-After accepts a number or HTTP date. |
 | Concurrent and stale updates | A second writer, a delayed timeline, a newer NDR, STOP during a read and concurrent maintenance are exercised by `test_booking_conflicts.py` and `test_operational_visibility.py`. |
 | Desk layout | Chromium with synthetic cases at 1440, 1220, 880, 390 and 320 CSS pixels. The queue fits the viewport and the history for a second attempt opens. |
 | Hosted TMS | **Blocked** during this check. The sandbox returned HTTP 500 on tenant creation before a synthetic shipment could be created. Earlier live results below refer to their own revisions. |
@@ -23,6 +26,7 @@ From `backend/`, point `RELAY_TEST_DATABASE_URL` at a disposable PostgreSQL data
 ```bash
 RELAY_SAMPLE_FILE=../private/pilot/sample_conversations.jsonl RELAY_MIN_ACCURACY=1 pytest -s tests/test_replay.py
 pytest tests/integration/test_booking_conflicts.py tests/integration/test_operational_visibility.py
+pytest tests/acceptance/test_delivery_drill.py tests/integration/test_feed.py::test_full_pilot_import_with_two_feed_errors_and_a_lost_booking_reply
 pytest tests/integration/test_eval_budget.py tests/integration/test_corrections_and_stop.py tests/integration/test_boundaries.py
 ```
 

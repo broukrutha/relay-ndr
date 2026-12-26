@@ -368,3 +368,38 @@ def test_keys_open_no_desk_when_the_evaluator_is_off(settings, sf, clock, transp
     app = create_app(replace(settings, enable_eval_endpoints=False), session_factory=sf, clock=clock, public_demo=True,
                      tms_transport=transport)
     assert TestClient(app).post(ACCOUNT, json={"tms_api_key": tenant_key}).status_code == 404
+
+
+def test_full_pilot_import_with_two_feed_errors_and_a_lost_booking_reply(
+    public, fill, desk, sf, fake, transport, clock, tenant_key,
+):
+    """One key serves the operator's bulk import and the customer's live turn."""
+    fake.rate_limit_per_minute = 30
+    items = fill(2000, language="en")
+    transport.add(FaultRule("GET", "/v1/ndr", Fault.ERROR_500_BEFORE, times=2))
+    for _ in range(35):
+        response = public.post(FEED, headers=desk)
+        if response.status_code == 503:
+            clock.advance(seconds=5)
+            continue
+        assert response.status_code == 200
+        page = response.json()
+        if page["read"] and page["wait_s"]:
+            break
+        clock.advance(seconds=page["wait_s"])
+    else:
+        pytest.fail("Import never yielded during pagination")
+    assert 0 < page["read"] < 2000
+    cid, _ = start(public, tenant_key, items[0]["awb"])
+    say(public, cid, "kal shaam")
+    transport.add(FaultRule("POST", "/reattempt", Fault.COMMIT_THEN_TIMEOUT))
+    say(public, cid, "haan ji")
+    clock.advance(seconds=60)
+    read(public, desk, clock)
+    stats = numbers(public, desk)
+    assert transport.injected == [Fault.ERROR_500_BEFORE, Fault.ERROR_500_BEFORE, Fault.COMMIT_THEN_TIMEOUT]
+    assert stored(sf) == {item["awb"] for item in items}
+    assert [b["slot"] for b in fake.bookings(tenant_key)] == ["evening"]
+    assert all(r.status != 429 for r in fake.request_log)
+    assert stats["outreach"]["awaiting"] == 1999 and stats["total"] == 1
+    assert stats["rescued_pct"] is None and stats["verified_reattempts"] == 1
