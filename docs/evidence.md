@@ -29,6 +29,14 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Whole chats with random answers in 12 languages: one language in each message, English in the desk's line, no remark in an address | Local script, 48 chats in each language | About 6,200 messages by Relay, no fault |
 | The same on the live site at `4031035` | New demo accounts, 20:34 UTC on 25 December: "nobody came", an address, a day, a landmark in 5 languages. A typed date in 3 languages | 5 / 5 and 3 / 3. Evaluator 32 / 32 |
 
+## The demo while the TMS sandbox is out (run on 2026-12-26)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| The sandbox itself | `POST /v1/sandbox/tenants`, `POST /v1/sandbox/ndr` and one booking on an own demo shipment, 07:03 to 07:15 UTC | HTTP 500 `INTERNAL` each time. Reads and `/health` answer 200. Relay marked the booking `uncertain` and did not call it booked |
+| All five changes, a second visit, an account that moves to the sandbox later, an account whose sandbox goes out, no wait of five tries for the next visitor, and the evaluator's key never reaching the stand-in | `pytest tests/integration/test_practice.py` | 29 passed |
+| Every button of the desk with a sandbox that refuses all writes | Local server, Chromium | 37 / 37 |
+
 ## The AI call always comes first (run on 2026-12-25)
 
 | Check | Command | Observed |

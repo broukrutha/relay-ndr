@@ -212,6 +212,7 @@ class Engine:
         self.tms_for_tenant = tms_for_tenant
         self.alerts = Alerts(sf, vault, clock, settings)
         self.calls = Calls(self)
+        self.sandbox_out_until: datetime | None = None  # the demo's own note, see ops/practice.py
         self.model_transport: httpx.BaseTransport | None = None  # tests put a stand-in here
         self.map_transport: httpx.BaseTransport | None = None
         self.speech_transport: httpx.BaseTransport | None = None  # and here

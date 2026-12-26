@@ -14,7 +14,7 @@ from uuid import UUID
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sqlalchemy import and_, case, false, or_, select
+from sqlalchemy import and_, case, exists, false, or_, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -168,6 +168,7 @@ def numbers(session: Session, desk: Desk) -> dict[str, Any]:
         **metrics.totals(session, desk.scope),
         "simulator": mode == "simulator",
         "tms_mode": mode,
+        "test_tms": desk.practice and bool(session.scalar(select(exists().where(Ndr.tenant_id == desk.tenant_id, Ndr.source == "test")))),
         "demo": desk.practice or settings.offers_test_shipments,
         "feed": feed.view(session, desk.tenant_id) if desk.practice and desk.tenant_id else None,
     }
