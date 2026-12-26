@@ -127,7 +127,7 @@ flowchart TD
     I -->|Still silent| J["Operations desk"]
 ```
 
-- **A lost reply never books twice.** The TMS may have accepted a write whose answer got lost. Relay looks for its own reference on the shipment timeline before it retries, always with the same key.
+- **A lost reply never books twice.** The TMS may have accepted a write whose answer got lost. Relay looks for its own reference on the shipment timeline before it retries, always with the same key. To watch it, choose **New test shipment** on the desk and tick **Lose the TMS's reply to the first change**.
 - **Only a plain yes changes a shipment.** "Yes, but call me first" gets a question, not a booking.
 - **Built-in rules read every message first**, and they alone decide STOP and yes. A [language model](docs/deploy-vercel.md#language-model) helps with messages the rules cannot read. It picks a meaning from a fixed list, and it may open the reply with one kind sentence. Relay checks that sentence and leaves it out if it states a fact, promises or asks anything. Names, streets, numbers and unknown words are hidden before anything is sent.
 - **The desk sees what needs a person first**, each case with its reason. **Ask Relay** answers questions about the queue and changes nothing.

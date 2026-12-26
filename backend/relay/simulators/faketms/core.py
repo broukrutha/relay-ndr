@@ -64,6 +64,9 @@ class LoggedRequest:
     at: datetime
 
 
+STORED = ("ndrs", "shipments", "idempotency", "bookings", "opt_outs")  # what an account keeps
+
+
 class FakeTmsCore:
     def __init__(self, clock: Clock, *, rate_limit_per_minute: int | None = None, awb_prefix: str = "SBX"):
         self.clock = clock
@@ -86,12 +89,13 @@ class FakeTmsCore:
 
     def load(self, api_key: str, state: dict[str, Any] | None) -> None:
         """An account as `dump` gave it, or a new one."""
-        self._tenants[api_key] = _Tenant(name="stored", **copy.deepcopy(state or {}))
+        kept = {name: copy.deepcopy(state[name]) for name in STORED} if state else {}
+        self._tenants[api_key] = _Tenant(name="stored", **kept)
 
     def dump(self, api_key: str) -> dict[str, Any]:
         """Everything about an account that must outlive this process, as JSON."""
         tenant = self._tenants[api_key]
-        return {name: getattr(tenant, name) for name in ("ndrs", "shipments", "idempotency", "bookings", "opt_outs")}
+        return {name: getattr(tenant, name) for name in STORED}
 
     def seed_ndr(self, api_key: str, ndr: dict[str, Any]) -> None:
         with self._lock:

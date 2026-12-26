@@ -51,6 +51,7 @@ def create(body: Scenario, request: Request, desk: Desk = Depends(visitor)) -> d
             body.reason,
             body.language,
             account=desk.tenant_id if desk.connected else None,
+            lose_reply=body.lose_reply,
             transport=request.app.state.tms_transport,
         )
     except practice.LimitReached as why:

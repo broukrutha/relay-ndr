@@ -17,7 +17,7 @@ from relay.conversation.engine import YES_OR_NO, Engine
 from relay.core.clock import IST, ist_now
 from relay.core.tenants import TenantKeyExpired
 from relay.db.models import Action, Conversation, Event, Message, Tenant
-from relay.integrations.tms.client import TmsError
+from relay.integrations.tms.client import TmsError, shipment_timeline
 from relay.integrations.tms.status import is_terminal, normalise
 from relay.writeback.runner import later_bookings, reference_of
 
@@ -42,17 +42,22 @@ def of(engine: Engine, conv: Conversation, action_id: UUID) -> dict[str, Any] | 
         if action is None or action.ndr_pk != conv.ndr_pk or action.kind != "reattempt":
             return None
         steps, agreed = _agreement(session, action)
+        unclear = session.scalar(select(Event.id).where(Event.action_id == action.id, Event.kind == "action.outcome_unknown").limit(1))
         tenant = session.get(Tenant, action.tenant_id)
         session.expunge_all()
     evidence, sent = action.evidence or {}, _booking(action.payload)
     recorded = _booking(evidence.get("timeline")) or _booking((evidence.get("response") or {}).get("next_attempt"))
     steps.append({
         "step": "sent", "at": action.first_sent_at, **_named(sent), "times": action.attempt_count, "reference": reference_of(action.payload),
+        "unclear": unclear is not None,
     })
     shipment = _in_the_tms(engine, tenant, action.awb)
     now, later = _booking((shipment or {}).get("next_attempt")), later_bookings(shipment or {}, action.payload, action.first_sent_at)
     status = normalise((shipment or {}).get("status"))
-    steps.append({"step": "tms", "at": engine.clock.now() if shipment else None, **_named(now), "status": status or None})
+    steps.append({
+        "step": "tms", "at": engine.clock.now() if shipment else None, **_named(now), "status": status or None,
+        "bookings": sum("REATTEMPT" in normalise(e.get("event", e.get("type"))) for e in shipment_timeline(shipment or {})),
+    })
 
     held = _booking(evidence.get("standing"))
     if action.status == "failed" and held:
@@ -152,7 +157,8 @@ def _report(action: Action, steps: list[dict[str, Any]], says: str, today: date)
             "agreed": f"Customer said yes, {at}",
             "chosen": f"Chosen by the customer on the order page, {at}: {what}",
             "entered": f"Entered by {step.get('by') or 'an operator'}, {at}: {what}",
-            "sent": f"Sent to the TMS, {at}, reference {step.get('reference')}: {what}" if at else "Not sent to the TMS yet",
+            "sent": f"Sent to the TMS, {at}, reference {step.get('reference')}: {what}" + (". No clear reply came back" if step.get("unclear") else "")
+            if at else "Not sent to the TMS yet",
             "tms": f"In the TMS, {at}: {what or (step.get('status') or 'no attempt').replace('_', ' ').lower()}" if at else "The TMS did not answer",
         }.get(step["step"])
 
