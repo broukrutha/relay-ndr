@@ -68,6 +68,15 @@ The 300 sample chats repeat themselves: they hold 130 different message sequence
 | Whole chats with random answers in 12 languages: one language in each message, English in the desk's line, no remark in an address | Local script, 48 chats in each language | About 6,200 messages by Relay, no fault |
 | The same on the live site at `4031035` | New demo accounts, 20:34 UTC on 25 December: "nobody came", an address, a day, a landmark in 5 languages. A typed date in 3 languages | 5 / 5 and 3 / 3. Evaluator 32 / 32 |
 
+## A missed booking is booked again (run on 2026-12-26)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| "That time has passed, which other day?" in 14 languages, 20 wordings in English and in English letters, a named day, a tapped day, a call, the order page, the desk, a case that waited for the team, a person who has the chat, a parcel delivered or booked elsewhere meanwhile, a lost reply, a double yes, silence | `pytest tests/integration/test_book_again.py` | 58 passed. On the version before, all 14 languages and all 20 wordings ended with the team |
+| What earlier tests expected: a person takes over | `pytest tests/integration/test_offer_has_passed.py` | Changed to the new rule, all passed |
+| The Telugu chat with taps on a day, a time and yes | Chromium, local server, the booked day moved back in the database and in the test TMS | 7 / 7 on a phone, 7 / 7 for a case that waited for the team, 7 / 7 on a computer. First run failed: only the database had been moved, the TMS still held a later booking, and Relay refused to book beside it |
+| The order page after the booked time, in 14 languages | Chromium, local server | 36 / 36, the form for a new time is open |
+
 ## The demo while the TMS sandbox is out (run on 2026-12-26)
 
 | Check | Command | Observed |

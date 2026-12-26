@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from relay.conversation.engine import ACTIVE_STATES, YES_OR_NO
+from relay.conversation.engine import ACTIVE_STATES, BECAUSE_BOOKED, YES_OR_NO
 from relay.conversation.languages import pack
 from relay.conversation.policy import SLOTS, eligible_dates, open_slots
 from relay.conversation.templates import format_date, render, slot_label
@@ -23,17 +23,19 @@ def yes_no(language: str) -> tuple[str, str]:
     return (added.understand["yes"][0], added.understand["no"][0]) if added else _YES_NO[language]
 
 
-def choices(conv: Conversation, asked: str | None, now_ist: datetime) -> list[dict[str, str]]:
-    """`asked` is the template of Relay's last message: the answers fit that question."""
+def choices(conv: Conversation, asked: str | None, now_ist: datetime, *, missed: bool = False) -> list[dict[str, str]]:
+    """`asked` is the template of Relay's last message: the answers fit that question.
+    `missed`: the booked time passed without a delivery, so a new day can be chosen at once."""
     language, state, draft = conv.language, conv.state, conv.draft or {}
     if conv.opted_out or conv.human_takeover:
         return []
+    missed = missed and (state == "resolved" or (state == "escalated" and conv.escalation_reason in BECAUSE_BOOKED))
     if state == "escalated":
         state = draft.get("was", state)  # no reply came: the question is still open to them
     stuck = conv.unclear_count and state != "escalated"  # a way out of a misunderstanding
     stuck = [_chip(render("team", language, now_ist))] if stuck else []
     time_next = state == "resolved" and asked in ("done_address", "done_prepaid") and draft.get("time_next")
-    if state == "escalated" and asked in ("with_team_day", "when", "ask_both"):  # Relay starts again from the day
+    if missed or (state == "escalated" and asked in ("with_team_day", "when", "ask_both")):  # Relay starts again from the day
         time_next, draft = True, {}
     if state not in ACTIVE_STATES and not time_next:
         return stuck if state == "resolved" and conv.workflow == "reattempt" else []

@@ -931,6 +931,8 @@ CORE: dict = {
         "sunday lo", "sunday le", "sunday liya", "sunday bhai", "sunday raha", "sunday rahe", "sunday ke",
         "early as possible", "earliest", "date of", "up to date", "till date", "to date", "due date", "same date", "which date",
         "what date", "kis date", "कब तक", "first time", "all of", "one more", "one day", "ek din", "एक दिन", "ஒரு நாள்",
+        # "நாளை" is tomorrow, and also "the day" as an object: "which day should I choose?"
+        "எந்த நாளை", "வேறு நாளை", "வேற நாளை", "வேறொரு நாளை", "இன்னொரு நாளை", "ஒரு நாளை", "அந்த நாளை",
     ],
     # ------------------------------------------------------------ clock times
     "hour_words": ["baje", "बजे", "மணி*", "o'clock", "oclock", "o clock", "hrs", "hours", "mani", "manikku", "maniku"],
@@ -1009,7 +1011,8 @@ CORE: dict = {
     # asking for something else: never a plain yes
     "change": [
         "change", "changing", "different", "another", "other", "else", "modify", "edit", "update", "badal*", "badlo", "badalna",
-        "dusra", "doosra", "aur koi", "चेंज", "बदल*", "दूसरा", "दूसरी", "மாத்த*", "மாற்ற*", "வேற", "வேறு", "மாத்து*", "மாற்று*",
+        "dusra", "doosra", "aur koi", "koi aur din", "koi aur time", "koi aur date", "aur kaunsa din", "aur konsa din", "aur kaun sa din",
+        "कोई और दिन", "कोई और समय", "कोई और टाइम", "कोई और तारीख", "और कौन सा दिन", "और कौनसा दिन", "चेंज", "बदल*", "दूसरा", "दूसरी", "மாத்த*", "மாற்ற*", "வேற", "வேறு", "மாத்து*", "மாற்று*",
         "mathi", "maathu", "vera",
     ],
     "no": [

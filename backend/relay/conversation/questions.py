@@ -207,6 +207,8 @@ def is_note(m: Message) -> bool:
         return True
     told = {start for name in FEELINGS for start, _ in m.spans(name)}
     for start, end in m.spans("receivers"):
+        if any(first == start and last > end for first, last in m.spans("change")):
+            continue  # "koi aur din", another day, not "koi aur", someone else
         if not told.isdisjoint(range(end, end + 3)):
             continue  # "my mother is in hospital", "a gift for my sister": told about them, not left with them
         clause = m.clause(start)

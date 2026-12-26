@@ -51,7 +51,7 @@ function order(o) {
   if (!o.changes.includes("reattempt")) choice = {};
   draw($("label"), stateLabel(d));
   draw($("state"), esc(stateLine(o)));
-  $("why").textContent = (d.state === "missed" ? words.noted[s.reason] : d.state === "late" && o.chat && !o.with_team && t("late_text")) || "";
+  $("why").textContent = (d.state === "missed" ? words.noted[s.reason] : d.state === "late" && o.chat && !o.with_team && !o.changes.includes("reattempt") && t("late_text")) || "";
   $("why").hidden = !$("why").textContent;
   if ($("summary").dataset.state !== d.state || !same) {
     $("summary").dataset.state = d.state;
@@ -72,7 +72,8 @@ function order(o) {
   $("unread").textContent = o.unread;
 
   $("changes").hidden = !o.changes.length;
-  const best = o.changes.includes(urgent[s.reason]) ? urgent[s.reason] : d.state === "missed" && o.changes.includes("reattempt") ? "reattempt" : "";
+  const again = d.state === "late" && o.changes.includes("reattempt"); // the booked time has passed
+  const best = !again && o.changes.includes(urgent[s.reason]) ? urgent[s.reason] : again || (d.state === "missed" && o.changes.includes("reattempt")) ? "reattempt" : "";
   const now = o.awb + " " + o.changes;
   for (const box of boxes) {
     box.hidden = !o.changes.includes(box.dataset.change);

@@ -116,16 +116,19 @@ def _booked(client, fake, tenant_key, clock, back, language="en"):
     "when will it come", "where is my order", "it did not come", "nobody came", "monday evening", "evening", "deliver it again",
     "can you change it", "still waiting", "no", "i never got it", "did it come?",
 ])
-def test_after_the_booked_day_a_person_takes_over(client, fake, tenant_key, sf, clock, text):
+def test_after_the_booked_day_relay_asks_for_a_new_one(client, fake, tenant_key, sf, clock, text):
     cid = _booked(client, fake, tenant_key, clock, "on Sunday")
     reply = " ".join(say(client, cid, text))
-    assert reply == f"{BOOKED} Our delivery team has your message and will reply here."
+    if text == "monday evening":
+        assert reply.startswith("Please confirm: re-delivery on Mon, 11 Jan (tomorrow), evening.")
+    else:
+        assert reply.startswith(f"{BOOKED} I'm sorry about that.") and "Tue, 12 Jan" in reply
     with sf() as db:
         conv = db.get(Conversation, cid)
-        assert (conv.state, conv.escalation_reason) == ("escalated", "booked_day_passed")
-        assert db.scalar(select(func.count()).select_from(Action).where(Action.conversation_id == cid)) == 1  # nothing is booked twice
+        assert (conv.state, conv.escalation_reason) == ("awaiting_confirmation" if text == "monday evening" else "collecting", None)
+        assert db.scalar(select(func.count()).select_from(Action).where(Action.conversation_id == cid)) == 1  # nothing is booked without a yes
     again = " ".join(say(client, cid, "when will it come"))
-    assert "is booked for" not in again and again != reply and BOOKED in again
+    assert "is booked for" not in again and again != reply
 
 
 @pytest.mark.parametrize("text, reply", [
@@ -160,7 +163,7 @@ def test_every_language_can_say_that_the_time_has_passed(clock, language):
     ("ur", "پارسل مل گیا", "ابھی تک نہیں ملا"),
 ])
 def test_it_came_and_it_did_not_come_in_every_language(client, fake, tenant_key, sf, clock, language, came, did_not):
-    for text, state in ((came, "resolved"), (did_not, "escalated")):
+    for text, state in ((came, "resolved"), (did_not, "collecting")):
         clock.set(FIRST)
         cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language=language)["awb"])
         say(client, cid, "9 january evening")
@@ -174,7 +177,7 @@ def test_it_came_and_it_did_not_come_in_every_language(client, fake, tenant_key,
 def test_a_return_begun_before_the_booked_day_and_answered_after_it(client, fake, tenant_key, sf, clock):
     clock.set(FIRST)
     for text, state, said in (
-        ("no", "escalated", f"{BOOKED} Our delivery team has your message and will reply here."),
+        ("no", "collecting", f"{BOOKED} I'm sorry about that. Please tell me a day"),
         ("hello", "awaiting_confirmation", "Return this parcel to the sender? Reply YES to confirm."),
         ("yes", "resolved", "Your return request is confirmed."),
     ):
@@ -188,20 +191,19 @@ def test_a_return_begun_before_the_booked_day_and_answered_after_it(client, fake
             assert db.get(Conversation, cid).state == state
 
 
-def test_a_late_yes_to_a_return_that_was_left_goes_to_the_team(engine, client, fake, tenant_key, sf, clock):
+def test_a_late_yes_to_a_return_that_was_left_returns_nothing(engine, client, fake, tenant_key, sf, clock):
     cid = _booked(client, fake, tenant_key, clock, "the same evening")
     say(client, cid, "cancel my order")
     clock.set(BACK["the evening after"])
     engine.maintain()  # nobody answered: the booking stands
     clock.set(BACK["on Sunday"])
-    assert " ".join(say(client, cid, "yes do it")) == f"{BOOKED} Our delivery team has your message and will reply here."
+    assert " ".join(say(client, cid, "yes do it")).startswith(f"{BOOKED} I'm sorry about that. Please tell me a day")
     with sf() as db:
-        assert db.get(Conversation, cid).escalation_reason == "booked_day_passed"
         assert [a.kind for a in db.scalars(select(Action).where(Action.conversation_id == cid))] == ["reattempt"]
 
 
 @pytest.mark.parametrize("slot, last_minute", [("morning", (11, 59)), ("afternoon", (15, 59)), ("evening", (19, 59))])
-def test_a_booked_time_is_over_when_its_part_of_the_day_ends(client, fake, tenant_key, sf, clock, slot, last_minute):
+def test_a_booked_time_is_over_when_its_part_of_the_day_ends(client, fake, tenant_key, clock, slot, last_minute):
     clock.set(FIRST)
     cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
     say(client, cid, f"tomorrow {slot}")
@@ -210,12 +212,9 @@ def test_a_booked_time_is_over_when_its_part_of_the_day_ends(client, fake, tenan
     clock.set(end)
     assert " ".join(say(client, cid, "where is my order")) == f"Your re-delivery is booked for Sat, 9 Jan (today), {slot}."
     clock.set(end + timedelta(minutes=1))
-    assert " ".join(say(client, cid, "where is my order")) == (
-        f"Your re-delivery was booked for Sat, 9 Jan (today), {slot}, and that time has passed. "
-        "Our delivery team has your message and will reply here."
+    assert " ".join(say(client, cid, "where is my order")).startswith(
+        f"Your re-delivery was booked for Sat, 9 Jan (today), {slot}, and that time has passed. I'm sorry about that. Please tell me a day"
     )
-    with sf() as db:
-        assert db.get(Conversation, cid).escalation_reason == "booked_day_passed"
 
 
 @pytest.mark.parametrize("text", ["i got the parcel", "mil gaya", "received it"])

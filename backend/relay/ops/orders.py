@@ -58,7 +58,7 @@ def orders(session: Session, engine: Engine, *where) -> list[dict[str, Any]]:
 
 
 def _order(engine: Engine, conv: Conversation, ndr: Ndr, actions: list[Action], brand, unread: int, ringing: bool) -> dict[str, Any]:
-    possible = resolve.customer_changes(conv, ndr, actions, brand)
+    possible = resolve.customer_changes(conv, ndr, actions, brand, ist_now(engine.clock))
     return {
         "id": conv.id,
         "awb": ndr.awb,

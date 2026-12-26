@@ -29,7 +29,7 @@ $("events").addEventListener("click", async (e) => {
 });
 function showProof({ steps, verdict, says, report }) {
   const right = steps.find((s) => s.day); // the first step that names a day: what was agreed
-  $("proofSays").className = verdict === "matches" ? "fits" : ["over", "open", "unknown"].includes(verdict) ? "" : "differs";
+  $("proofSays").className = verdict === "matches" ? "fits" : ["over", "open", "unknown", "lapsed"].includes(verdict) ? "" : "differs";
   $("proofSays").textContent = says;
   $("proofSteps").innerHTML = steps
     .map((s) => {

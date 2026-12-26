@@ -2,6 +2,18 @@
 
 Updated 26 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## A missed booking is booked again, 26 December
+
+A customer wrote in Telugu: "that time has passed, so which other day should I choose?" Relay repeated the old booking and passed the chat to the team. That was built on purpose, and it was wrong: another day is the one thing Relay can settle alone.
+
+- **Relay asks for a new day.** It says that the booked time has passed, apologises, shows the open days and times, and books after a yes. In the chat, in a call, on the order page and on the desk, in all 14 languages. The day buttons are there before the customer writes.
+- **Cases that already waited for the team because of this** are taken back when the customer writes, taps a day or answers a call. A complaint, or a chat a person has answered, stays with the person.
+- **Still one booking at a time.** The old one gets the status `lapsed` and stays in the record, where **How it was booked** says that nobody came. Relay reads the shipment again before it books: a parcel that was delivered meanwhile, or booked by another channel, is not booked again.
+- **The team is still asked** when the brand allows no new attempts, when the customer stays silent, or when the TMS never confirmed the old booking.
+- "Koi aur din do" was taken for a note to the courier, and the Tamil "எந்த நாளை" (which day) for "tomorrow". Both are read rightly now.
+
+Checked: **6,844** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In Chromium with a local server: the chat above in Telugu on a phone, the same for a case that waited for the team, and on a computer, 7 / 7 each, one standing booking in the TMS. The order page after the booked time in 14 languages 36 / 36. Desk buttons 37 / 37 and 40 / 40 on a phone.
+
 ## After an outside audit, 26 December
 
 An audit of the version of 25 December, made with a second AI assistant, named seven critical and six further points. All were reproduced first. All are fixed, except what needs help from the TMS or a server that never sleeps. The [verification record](evidence.md#an-outside-audit-point-by-point-run-on-2026-12-26) lists each with its test.

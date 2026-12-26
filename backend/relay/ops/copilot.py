@@ -10,6 +10,7 @@ from sqlalchemy import func, select
 from relay.conversation import intents
 from relay.conversation.lexicon import HINGLISH_MARKERS
 from relay.conversation.nlu import parse
+from relay.conversation.policy import is_over
 from relay.core.clock import ist_now
 from relay.db.models import Action, Conversation, Event, Message, Ndr, UsageRecord
 from relay.integrations import llm
@@ -129,7 +130,7 @@ def route(desk, q):
     return None
 
 
-def advice(db, c, n):
+def advice(db, c, n, now_ist):
     if c.opted_out:
         return "stop"
     if is_terminal(n.tms_status):
@@ -143,6 +144,8 @@ def advice(db, c, n):
         return "verify"
     if c.human_takeover or c.state == "escalated":
         return "agent"
+    if action and action.kind == "reattempt" and action.status == "verified" and is_over(action.payload, now_ist):
+        return "slot"  # the booked time has passed
     if action and action.status == "verified":
         return "verified"
     if c.state in resolve.FINISHED:
@@ -224,7 +227,7 @@ def answer(desk, body):
             else:
                 c = desk.find(db, cid)
                 n = db.get(Ndr, c.ndr_pk)
-                data.update(tail=n.awb[-4:], reason=n.reason_code, step=advice(db, c, n))
+                data.update(tail=n.awb[-4:], reason=n.reason_code, step=advice(db, c, n, ist_now(desk.engine.clock)))
                 if topic == "message":
                     data["meaning"] = meaning(db, c, desk.engine.clock)
     return data

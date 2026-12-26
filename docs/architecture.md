@@ -84,6 +84,8 @@ flowchart LR
 
 25. **An exception to a brand's rule has a name on it** (`relay/ops/resolve.py`). An operator can still make a change the brand has switched off, because a parcel with a broken address cannot wait for a settings meeting. The desk then asks who decides and why, from three reasons, and both stay in the record. Without them the server refuses. The name is typed, not proven: that needs named accounts.
 
+26. **A booking that nobody kept makes room for the next** (`Engine.lapse`). The database allows one live re-attempt per failed delivery, so a booking whose time has passed would block every new one. It gets the status `lapsed` when the customer comes back, not before, because until then the TMS may still report the delivery. Only a booking the TMS confirmed can lapse. An unclear one stays with a person, or the courier could be sent twice. The totals still count it as confirmed, since the TMS did confirm it.
+
 ## Write lifecycle
 
 ```
@@ -97,6 +99,7 @@ any unsettled + max attempts --> escalated (desk, with evidence)
 acknowledged + 8 timeline reads without a match --> escalated (desk; customer already told)
 uncertain + 8 failed timeline reads --> escalated (desk; never resent blind)
 pending + STOP --> cancelled
+acknowledged | verified + booked time over + customer comes back --> lapsed
 ```
 
 ## Conversation lifecycle
