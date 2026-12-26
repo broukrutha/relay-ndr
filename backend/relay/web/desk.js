@@ -46,8 +46,8 @@ const live = follow({
   apply,
   state(now, problem) {
     if (now === "refused") return signIn(problem);
-    $("status").textContent = { live: "Live", resting: "Live", lost: navigator.onLine ? "Reconnecting…" : "Offline" }[now];
-    $("status").className = now === "lost" ? "lost" : "live";
+    $("status").textContent = { live: "Live", resting: "Live", paused: "Paused. Tap to continue.", lost: navigator.onLine ? "Reconnecting…" : "Offline" }[now];
+    $("status").className = ["lost", "paused"].includes(now) ? "lost" : "live";
     $("error").hidden = now !== "lost" || !problem || !!queue;
     $("error").textContent = problem?.message || "";
     if (now !== "lost") out.retry();

@@ -320,8 +320,8 @@ const live = follow({
     if (!account.orders.length && !offered) add("CUSTOMER_NOT_REACHABLE");
   },
   state(now, problem) {
-    $("lost").hidden = !["lost", "refused"].includes(now);
-    $("lost").textContent = problem?.status ? problem.message : t(navigator.onLine ? "connecting" : "offline");
+    $("lost").hidden = !["lost", "refused", "paused"].includes(now);
+    $("lost").textContent = problem?.status ? problem.message : t(now === "paused" ? "paused" : navigator.onLine ? "connecting" : "offline");
   },
 });
 speak(language).then(() => live.start());

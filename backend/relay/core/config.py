@@ -146,6 +146,14 @@ class Settings:
         return self.tms_mode == "simulator" or (self.tms_mode == "sandbox" and self.sandbox_demo)
 
     @property
+    def page_pause_minutes(self) -> int:
+        """Without a worker the open pages do the waiting work, and each of their
+        looks keeps a free database awake. A page nobody has touched for this long,
+        enough to see the reminder and the hand-over to the team, asks no more
+        until somebody comes back. 0: a page never pauses."""
+        return self.reminder_after_minutes + self.escalate_after_minutes + 30 if self.serverless else 0
+
+    @property
     def practice_tms_url(self) -> str:
         """Practice shipments never touch a production TMS."""
         return SANDBOX_TMS_URL if self.tms_mode == "custom" else self.tms_base_url

@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select, text
+from sqlalchemy import event, func, select, text
 
 from relay.api.app import create_app
 from relay.core.capability import chat_key
@@ -278,6 +278,25 @@ def test_the_pulse_recovers_from_a_lost_connection_and_rests_without_listeners(s
     time.sleep(0.6)
     assert not pulse._running and "relay-pulse" not in {t.name for t in threading.enumerate() if not t.daemon}
     assert not _listen(pulse, lambda: None, seconds=0.3)  # and starts again
+
+
+def test_a_look_at_nothing_new_sends_almost_nothing(sf, chat, database_url):
+    """An open page looks three times a second. The free database counts what it
+    sends, and a hundred rows each time would use it up in 85 hours a month."""
+    cid, _ = chat
+
+    def write(times=1):
+        with sf.begin() as db:
+            for _ in range(times):
+                _event(db, cid)
+
+    write(LAST)
+    own, sent = make_session_factory(database_url), []  # nobody else looks through this one
+    event.listen(own.kw["bind"], "after_cursor_execute", lambda connection, cursor, *_: sent.append(cursor.rowcount))
+    pulse = Pulse(own, gap_s=0.02)
+    assert not _listen(pulse, lambda: None, seconds=0.5)
+    assert len(sent) > 8 and sum(sent) < LAST + 5 + len(sent)  # the rows once, then one line for each look
+    assert _listen(pulse, write)  # and a change is heard as before
 
 
 def test_eighty_open_chats_wait_on_one_connection(settings, database_url, transport, chat, engine):

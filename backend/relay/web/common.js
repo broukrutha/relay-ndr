@@ -201,19 +201,24 @@ const newRef = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) 
 /* ---- The live connection ----
    One request at a time. The server holds it until something on this page
    changes, then answers with the parts that did. A page in the background, or
-   one nobody has touched for a while, checks in now and then instead. */
+   one nobody has touched for a while, checks in now and then instead. Where every
+   look wakes a free database, a page left alone for hours pauses until somebody
+   comes back (Settings.page_pause_minutes). */
 const HOLD_S = 25;
 const IDLE_MS = 5 * 60 * 1000;
+const ALONE_MS = Number(document.body.dataset.pause) * 60 * 1000 || Infinity;
 function follow({ url, query, apply, state }) {
-  let since = "", turn = 0, timer = 0, failures = 0, held = null, touched = Date.now(), stopped = true;
+  let since = "", turn = 0, timer = 0, failures = 0, held = null, touched = Date.now(), stopped = true, paused = false;
   const resting = () => document.hidden || Date.now() - touched > IDLE_MS;
+  const alone = () => Date.now() - touched > ALONE_MS;
   async function look() {
     clearTimeout(timer);
     held?.abort();
     if (stopped) return;
     const mine = ++turn;
     const control = (held = new AbortController());
-    const wait = since && !resting() && !failures ? HOLD_S : 0; // after trouble, a quick look first
+    const wait = since && !resting() && !failures && !paused ? HOLD_S : 0; // after trouble or a pause, a quick look first
+    paused = false;
     const guard = setTimeout(() => control.abort(), (wait + 20) * 1000); // a line that died without a word
     const asked = performance.now();
     let pause = 0;
@@ -241,7 +246,10 @@ function follow({ url, query, apply, state }) {
       if (failures > 1 || !navigator.onLine) state("lost", e);
     } finally {
       clearTimeout(guard);
-      if (mine === turn && !stopped) timer = setTimeout(look, pause);
+      if (mine === turn && !stopped) {
+        if ((paused = alone())) state("paused");
+        else timer = setTimeout(look, pause);
+      }
     }
   }
   const awake = () => {
@@ -249,7 +257,7 @@ function follow({ url, query, apply, state }) {
     touched = Date.now();
     if (rested && !document.hidden) look();
   };
-  for (const kind of ["pointerdown", "keydown", "focus"]) addEventListener(kind, awake, { passive: true });
+  for (const kind of ["pointerdown", "pointermove", "keydown", "focus"]) addEventListener(kind, awake, { passive: true });
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) touched = Date.now();
     look();

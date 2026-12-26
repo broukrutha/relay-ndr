@@ -81,6 +81,7 @@
   "connecting": "Reconnecting…",
   "offline_queue": "You are offline. Your messages will be sent when you are back online.",
   "offline": "You are offline.",
+  "paused": "This page is paused. Tap to continue.",
   "no_answer": "We did not hear back. Please try again.",
   "wrong": "Something went wrong. Please try again.",
   "too_many": "Too many requests. Please wait a minute and try again.",
