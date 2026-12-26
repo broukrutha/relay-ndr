@@ -24,9 +24,10 @@ A customer said yes to a corrected address and the order stayed on "Confirming".
 
 - **The change goes through.** A demo order moves to Relay's own test TMS after the third refusal, inside the same reply. A case that got stuck before is solved on the desk with **Needs action** → **Check the TMS again**. The evaluator's key and accounts opened with a key never move.
 - **Clear words while waiting.** "I'm checking the request with the delivery team" is now "We're confirming this change with our courier system and will update you here as soon as it's confirmed", in all 14 languages.
+- **A PIN check that fails is tried five times.** Measured on the live site: 3 of 16 reads of the sandbox failed at first. With three tries about one address in 250 was answered with "send it again later", and the first live check of this version met that. Five tries, none begun after two seconds.
 - **Pictures.** T-shirt, face wash, earbuds, trimmer, pillow and lipstick have a sample photo too, so every product of the demo has one.
 
-Checked: **6,784** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In Chromium on a computer and a phone, with the local sandbox switched off between the first message and the yes: the address was confirmed 2.6 and 2.9 seconds after the yes, and the booking after it went through at once (7 / 7 each).
+Checked: **6,786** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In Chromium on a computer and a phone, with the local sandbox switched off between the first message and the yes: the address was confirmed 2.6 and 2.9 seconds after the yes, and the booking after it went through at once (7 / 7 each). Live since 08:45 UTC (`b971303`): an imported order of our own demo account, refused by the sandbox, had its new address confirmed 3.2 seconds after the yes and its delivery booked a second later (4 / 4). An order that had been stuck for two hours was confirmed one second after **Check the TMS again**.
 
 ## The demo opens while the TMS sandbox is out, 26 December
 
