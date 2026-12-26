@@ -52,7 +52,7 @@ from relay.ingestion.poller import upsert_ndr
 from relay.integrations.tms.client import TmsClient
 from relay.live import presence
 from relay.notifications.alerts import Alerts
-from relay.writeback.runner import SETTLED, STALE_PREFIX, ActionRunner
+from relay.writeback.runner import BOOKED_ELSEWHERE, SETTLED, STALE_PREFIX, ActionRunner
 
 log = logging.getLogger("relay.engine")
 
@@ -76,7 +76,7 @@ YES_OR_NO = (
     "propose", "only_slot", "instead", "reconfirm", "reminder_proposal", "confirm_address", "confirm_prepaid", "confirm_rto", "confirm_rto_booked",
 )
 # Still owed an answer by a person, whatever Relay settles meanwhile with the customer.
-OWED = ("complaint", "requested_agent", "says_arrived", "change_after_booking", "booked_day_passed", "brand_policy")
+OWED = ("complaint", "requested_agent", "says_arrived", "change_after_booking", BOOKED_ELSEWHERE, "booked_day_passed", "brand_policy")
 # The same question in other words, for when it would repeat Relay's last message exactly.
 IN_OTHER_WORDS = {
     "when": "ask_both", "ask_both": "when", "reconfirm": "propose", "propose": "reconfirm",
@@ -1944,10 +1944,12 @@ class Engine:
                 conv.state, conv.unclear_count = "resolved", 0
                 if action.kind in ("address", "prepaid"):
                     self._beside_a_booking(session, conv)
-                if owed == "complaint" or (owed in ("change_after_booking", "booked_day_passed") and action.kind != "rto"):
+                if owed == "complaint" or (owed in ("change_after_booking", BOOKED_ELSEWHERE, "booked_day_passed") and action.kind != "rto"):
                     self._escalate(session, conv, owed)  # the change does not answer it
                 else:
                     audit.record(session, self.clock, kind="conversation.resolved", action_id=action.id, **ctx)
+            if (action.evidence or {}).get("rival") and not conv.opted_out and conv.state != "escalated":
+                self._escalate(session, conv, BOOKED_ELSEWHERE)  # the TMS now has two: a person removes one
             if not action.customer_notified:
                 action.customer_notified = True
                 if self._can_message(conv) and action.kind != "reattempt":
@@ -1971,7 +1973,10 @@ class Engine:
                 conv.followup_due_at = None
                 audit.record(session, self.clock, kind="conversation.opted_out", source="tms", **ctx)
         elif action.status == "failed" or action.escalated:
-            if action.status == "failed" and (action.last_error or "").startswith(STALE_PREFIX):
+            standing = (action.evidence or {}).get("standing") if action.status == "failed" else None
+            if standing:
+                reason = BOOKED_ELSEWHERE
+            elif action.status == "failed" and (action.last_error or "").startswith(STALE_PREFIX):
                 reason = "shipment_state_changed"
             else:
                 reason = "write_failed" if action.status == "failed" else "write_unconfirmed"
@@ -1983,7 +1988,10 @@ class Engine:
                 by_desk = session.scalar(
                     select(Event.id).where(Event.action_id == action.id, Event.actor == "agent").limit(1)
                 )
-                if self._can_message(conv) and not by_desk:
+                if standing and self._can_message(conv) and not by_desk:
+                    day = date.fromisoformat(standing["date"])
+                    self._say(session, conv, "change_after_booking", action_id=action.id, date=day, slot=standing["slot"])
+                elif self._can_message(conv) and not by_desk:
                     self._say(
                         session,
                         conv,
