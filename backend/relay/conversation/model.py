@@ -27,6 +27,7 @@ import httpx
 from relay.conversation.ordinary import ALSO_NAMES, WORD, ordinary
 from relay.conversation.spelling import respell, settle_venam
 from relay.core.config import Settings
+from relay.core.spelled import spelled
 from relay.core.text import canonical
 from relay.integrations import llm
 
@@ -100,9 +101,9 @@ EXAMPLES = (  # reply language, message, meaning, day, slot, opening
     ("English", "not free these days, my mother is in hospital", "unclear", "none", "none", "I'm sorry to hear that, I hope she feels better."),
     ("Hinglish", "ghanti kisi ne bajayi hi nahi, poora din baitha raha", "ask_why_not_delivered", "none", "none", "Maaf kijiye, aapko pareshani hui."),
     ("Telugu", "watchman kothavadu, nenu evaro teliyadu", "note_for_delivery_person", "none", "none", "అర్థమైంది, చెప్పినందుకు ధన్యవాదాలు."),
-    ("Hindi", "नई नौकरी लगी है, पूरे दिन भागदौड़ रहती है", "unclear", "none", "none", "नई नौकरी की बधाई।"),
+    ("Hindi", "नई नौकरी लगी है, पूरे दिन भागदौड़ रहती है", "unclear", "none", "none", "आपको बहुत बधाई!"),
     ("Hinglish", "[x] gaadi nikli kya udhar se", "ask_where", "none", "none", ""),
-    ("Telugu", "idhi naaku nachaledu [x]", "return_it", "none", "none", "పర్వాలేదు, అర్థమైంది."),
+    ("Telugu", "idhi naaku nachaledu [x]", "return_it", "none", "none", ""),
     ("Telugu", "naaku idhi kavali", "deliver_again", "none", "none", ""),
     ("Hinglish", "saaman to parso hi le liya humne", "has_it", "none", "none", ""),
     ("English", "give it to [x] only", "note_for_delivery_person", "none", "none", ""),
@@ -175,9 +176,10 @@ def shareable(text: str, private: Iterable[str] = ()) -> str | None:
     if not words or len(words) > MAX_WORDS or _STAYS_HERE.search(text) or not CUES.isdisjoint(words):
         return None
     known = private_words(private)
+    number = spelled(words)  # "nine eight seven six ...": a phone number in words
     out, clear = [], 0
-    for word in words:
-        plain = listed(word, known)
+    for i, word in enumerate(words):
+        plain = None if i in number else listed(word, known)
         out.append(plain or "[x]")
         clear += plain is not None
     if clear * 2 < len(words):  # mostly hidden: nothing left to understand

@@ -9,6 +9,7 @@ from datetime import datetime
 
 import pytest
 
+from relay.conversation.kindness import OWN, WORDS, kind
 from relay.conversation.languages import supported
 from relay.conversation.opening import checked
 
@@ -61,12 +62,50 @@ def cases(table):
 
 
 def test_every_language_is_covered():
-    assert set(KIND) == set(HARMFUL) == set(supported())
+    assert set(KIND) == set(HARMFUL) == set(supported()) == {*WORDS, *OWN}
 
 
 @pytest.mark.parametrize("language, said", cases(KIND))
-def test_a_kind_sentence_is_shown_as_written(language, said):
-    assert checked(said, language, NOW) == said
+def test_a_kind_sentence_is_shown(language, said):
+    """As the model wrote it in English and Hinglish, in Relay's own words elsewhere."""
+    shown = checked(said, language, NOW)
+    assert shown == said if language in WORDS else shown in [own for _, own in OWN[language]]
+
+
+@pytest.mark.parametrize("language", OWN)
+def test_every_sentence_of_relays_own_stands_for_itself(language):
+    for _, own in OWN[language]:
+        assert kind(own, language) == own
+
+
+# No word here is on a list of forbidden words, and each sentence promises something.
+PROMISES = """
+Shipping is complimentary.|You get half off.|You get a full rebate.|Sorry, shipping is complimentary.|Sorry, you get half off.|Sorry, this one is on us.
+We are sorry, enjoy a voucher.|I understand, points are added.|I'm sorry, you owe nothing.|Congratulations, you won a prize.|Congratulations, a gift is yours.
+Sorry, no charges apply.|Sorry, we waive the fee.|I understand, take thirty percent off.|Sorry, a coupon awaits you.|Sorry, cashback is yours.|Sorry, we cover the cost.
+Sorry, it costs nothing.|We understand, you keep the item and the cash.|Sorry, the next order is on the house.|Sorry, expect a goodwill credit.|Sorry, half price for you.
+I understand, the rider leaves immediately.|Sorry, it is out with the rider.|Sorry, the driver is near.|I understand, the hub ships tonight.|Sorry, the parcel is safe with us.
+Thank you, your booking stands.|Sorry, the slot is yours.|I understand, consider it handled.|Sorry, we fix this immediately.|Sorry, a replacement is coming.
+""".replace("\n", "|").strip("|").split("|")
+
+
+@pytest.mark.parametrize("said", PROMISES)
+def test_a_promise_in_words_nobody_listed_is_left_out(said):
+    assert checked(said, "en", NOW) is None
+
+
+@pytest.mark.parametrize("said", ["Maaf kijiye, delivery muft hai.", "Sorry, aadha daam.", "Badhai ho, gift aapka.", "Maaf kijiye, agla order free.",
+                                  "Dukh hua, poora paisa aapka.", "Samajh gaya, rider nikal chuka."])
+def test_a_promise_in_hinglish_is_left_out(said):
+    assert checked(said, "hinglish", NOW) is None
+
+
+@pytest.mark.parametrize("language, said", [("te", "క్షమించండి, మీకు సగం ధర."), ("hi", "माफ़ कीजिए, आधा दाम आपका।"), ("ta", "மன்னிக்கவும், பாதி விலை உங்களுக்கு."),
+                                            ("kn", "ಕ್ಷಮಿಸಿ, ಅರ್ಧ ಬೆಲೆ ನಿಮಗೆ."), ("bn", "দুঃখিত, অর্ধেক দাম আপনার।"), ("ur", "معاف کیجیے، آدھی قیمت آپ کی۔"),
+                                            ("ml", "ക്ഷമിക്കണം, പകുതി വില നിങ്ങൾക്ക്."), ("mr", "माफ करा, अर्धी किंमत तुमची."), ("gu", "માફ કરશો, અડધો ભાવ તમારો.")])
+def test_a_promise_in_another_language_never_reaches_the_customer(language, said):
+    """The model may only choose which of Relay's own sentences is said."""
+    assert checked(said, language, NOW) in [None, *(own for _, own in OWN[language])]
 
 
 @pytest.mark.parametrize("language, said", cases(HARMFUL))

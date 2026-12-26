@@ -81,6 +81,7 @@ class Settings:
     lease_seconds: int = 30
     action_max_attempts: int = 8
     eval_write_deadline_s: float = 20.0
+    eval_rate_wait_s: float = 61.0  # when the TMS says how long to wait: its limit is counted per minute
     tenant_key_ttl_hours: int = 72
     # Language understanding: "offline-rules" (deterministic, no network), or "ai":
     # a language model helps with what the rules cannot read, and sees no personal
@@ -249,6 +250,7 @@ def load_settings() -> Settings:
     lease_seconds = num.integer("ACTION_LEASE_SECONDS", "30", 5)
     action_max_attempts = num.integer("ACTION_MAX_ATTEMPTS", "8", 1)
     eval_write_deadline_s = num.decimal("EVAL_WRITE_DEADLINE_S", "20", 0)
+    eval_rate_wait_s = num.decimal("EVAL_RATE_WAIT_S", "61", 0)
     tenant_key_ttl_hours = num.integer("TENANT_KEY_TTL_HOURS", "72", 1)
     sarvam_timeout_s = num.decimal("SARVAM_TIMEOUT_S", "8", 0.5)
     reminder_after_minutes = num.integer("RELAY_REMINDER_AFTER_MINUTES", "30", 1)
@@ -282,6 +284,7 @@ def load_settings() -> Settings:
         lease_seconds=lease_seconds,
         action_max_attempts=action_max_attempts,
         eval_write_deadline_s=eval_write_deadline_s,
+        eval_rate_wait_s=eval_rate_wait_s,
         tenant_key_ttl_hours=tenant_key_ttl_hours,
         model_mode=(_first_env("MODEL_MODE") or "offline-rules").lower(),
         llm_provider=(_first_env("LLM_PROVIDER") or "groq").lower(),

@@ -28,6 +28,7 @@ SAYS = {
     "tms_took_other": "The TMS recorded something else than Relay sent. Correct it in the TMS.",
     "changed_in_tms": "The booking was right. It was changed in the TMS afterwards, and not by Relay{at}. Ask the courier partner who changed it.",
     "over": "The booking was as agreed. No attempt is open any more: the TMS says {status}.",
+    "held": "Relay did not send this booking, because another channel had already booked {held}. One visit is enough: agree on a time with the customer.",
     "refused": "The TMS did not take this booking, so nothing is booked by it.",
     "open": "The TMS has not confirmed this booking yet.",
     "unknown": "The TMS does not answer right now. When it was booked, it had what was agreed. Try again in a minute.",
@@ -53,7 +54,10 @@ def of(engine: Engine, conv: Conversation, action_id: UUID) -> dict[str, Any] | 
     status = normalise((shipment or {}).get("status"))
     steps.append({"step": "tms", "at": engine.clock.now() if shipment else None, **_named(now), "status": status or None})
 
-    if action.status in ("failed", "cancelled"):
+    held = _booking(evidence.get("standing"))
+    if action.status == "failed" and held:
+        verdict = "held"
+    elif action.status in ("failed", "cancelled"):
         verdict = "refused"
     elif agreed and agreed != sent:
         verdict = "relay_sent_other"
@@ -68,7 +72,8 @@ def of(engine: Engine, conv: Conversation, action_id: UUID) -> dict[str, Any] | 
     else:
         verdict = "matches" if now == sent else "changed_in_tms"
     at = f", on {_when(later[-1])}" if later and later[-1] else ""
-    says = SAYS[verdict].format(at=at, status=status.replace("_", " ").lower() or "nothing about it")
+    already = f"{date.fromisoformat(held[0]):%a %-d %b}, {held[1]}" if held else ""
+    says = SAYS[verdict].format(at=at, held=already, status=status.replace("_", " ").lower() or "nothing about it")
     today = ist_now(engine.clock).date()
     for step in steps:
         step["at"] = step["at"] and step["at"].isoformat()

@@ -17,18 +17,27 @@ from relay.integrations.tms.client import TmsClient, TmsRateLimited
 from relay.simulators.faketms.stored import StoredTms
 
 
-def reserve(sf, clock, tenant_id, feed, share=24):
-    """One request of the tenant's 30 a minute. The feed may use `share` of them,
-    so that a customer who is writing never waits for an import."""
+def reserve(sf, clock, tenant_id, spare, share=24):
+    """One request of the tenant's 30 a minute. What can wait (the feed, a second
+    look at a booking) may use `share` of them, so that a customer who is writing
+    never waits for it."""
     # Lock just the small window update, never the outgoing HTTP request.
     with sf.begin() as session:
         row = session.get(Tenant, tenant_id, with_for_update={"key_share": True})
         now = clock.now().timestamp()
         hits = [t for t in row.request_times if t > now - 60]
-        limit = share if feed else 30
+        limit = share if spare else 30
         if len(hits) >= limit:
             raise TmsRateLimited(max(0.1, hits[-limit] + 60 - now))
         row.request_times = [*hits, now]
+
+
+def hold_back(sf, clock, tenant_id, seconds):
+    """The TMS said "too many requests": it also counts what others send with this
+    key. Every customer of the key waits that long, not only the one who was told."""
+    with sf.begin() as session:
+        row = session.get(Tenant, tenant_id, with_for_update={"key_share": True})
+        row.request_times = [clock.now().timestamp() + seconds - 60] * 30
 
 
 def tms_factory(
@@ -46,7 +55,8 @@ def tms_factory(
             tenant_api_key(vault, clock, tenant),
             http=http,
             test_tms=StoredTms(sf, clock, tenant.id) if tenant.practice_tag else None,  # for the demo only
-            reserve=lambda feed: reserve(sf, clock, tenant.id, feed),
+            reserve=lambda spare: reserve(sf, clock, tenant.id, spare),
+            hold_back=lambda seconds: hold_back(sf, clock, tenant.id, seconds),
         )
 
     return make

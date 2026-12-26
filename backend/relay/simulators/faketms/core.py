@@ -176,6 +176,7 @@ class FakeTmsCore:
             if self.timeline_lag_reads > 0 and any(e.get("event") == "REATTEMPT_SCHEDULED" for e in view["timeline"]):
                 self.timeline_lag_reads -= 1
                 view["timeline"] = [e for e in view["timeline"] if e.get("event") != "REATTEMPT_SCHEDULED"]
+                view |= {"status": "NDR", "next_attempt": None}
             return 200, {}, view
         m = re.fullmatch(r"/v1/pincodes/([^/]+)", path)
         if method == "GET" and m:

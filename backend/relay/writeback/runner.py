@@ -21,6 +21,9 @@ The rules, in plain words:
 6. After max attempts the action is escalated to the desk with its evidence.
    The same happens when the timeline cannot be read, or never shows an
    acknowledged write, after MAX_READ_CHECKS reads with growing backoff.
+7. The TMS books again whenever it is asked to, also beside a booking that
+   another channel made. So a re-attempt is sent only when the TMS holds none:
+   the same day and slot counts as done, another one goes to the desk.
 """
 
 from __future__ import annotations
@@ -31,15 +34,16 @@ import re
 import socket
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from dataclasses import dataclass, field, replace
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
+from relay.conversation.policy import has_passed
 from relay.core import audit
-from relay.core.clock import Clock
+from relay.core.clock import Clock, ist_now
 from relay.core.tenants import NO_CLIENT
 from relay.db.models import Action, Conversation, Tenant
 from relay.integrations.tms.client import (
@@ -51,7 +55,7 @@ from relay.integrations.tms.client import (
     TmsRejected,
     shipment_timeline,
 )
-from relay.integrations.tms.status import write_blocker
+from relay.integrations.tms.status import normalise, write_blocker
 
 log = logging.getLogger("relay.writeback")
 
@@ -64,13 +68,14 @@ BACKOFF_CAP_S = 60.0
 READ_BACKOFF_BASE_S = 5.0
 READ_BACKOFF_CAP_S = 600.0
 MAX_READ_CHECKS = 8
-RECONCILE_SKEW = timedelta(minutes=2)
 SAFE_RESPONSE_KEYS = ("status", "next_attempt", "payment_mode", "opted_out", "reattempt_id")
 # Consequential writes re-read the shipment before their first send: the live
 # TMS accepts a re-attempt even after RTO_CONFIRMED, so only this check stops a
 # late "yes" from undoing a return. Opt-out is never blocked.
 CHECKED_KINDS = ("reattempt", "address", "prepaid", "rto")
 STALE_PREFIX = "shipment changed: "
+RATE_LIMITED = "rate limited"  # how last_error ends when the TMS said to wait
+BOOKED_ELSEWHERE = "booked_elsewhere"
 
 
 @dataclass
@@ -133,7 +138,8 @@ def find_timeline_match(shipment: dict[str, Any], payload: dict[str, Any], sent_
        this action's reference.
     2. Fallback for TMS variants that drop notes: same date and slot, no note
        at all, recorded after our first send. An entry with someone else's
-       note, or an older identical slot, is never evidence.
+       note, or an older identical slot, is never evidence. (If the TMS clock
+       is behind and ours looks older, standing_booking finds it.)
     """
     ref = reference_of(payload)
     for entry in shipment_timeline(shipment):
@@ -148,7 +154,7 @@ def find_timeline_match(shipment: dict[str, Any], payload: dict[str, Any], sent_
         if note:
             continue  # another writer's re-attempt
         at = _entry_time(entry)
-        if at and sent_after and at >= sent_after - RECONCILE_SKEW:
+        if at and sent_after and at >= sent_after:
             return {**summary, "matched_by": "date_slot_after_send"}
     return None
 
@@ -166,6 +172,37 @@ def later_bookings(shipment: dict[str, Any], payload: dict[str, Any], sent_at: d
         if at is None or sent_at is None or at > sent_at:
             found.append(at)
     return found
+
+
+def rival_booking(shipment: dict[str, Any], payload: dict[str, Any], sent_at: datetime | None) -> dict[str, Any] | None:
+    """Another channel's re-attempt that arrived between our last look and our write.
+    The TMS has no way to book only if nobody else has, so this can be seen but not prevented."""
+    ref = str(reference_of(payload))
+    for entry in shipment_timeline(shipment):
+        if "REATTEMPT" not in str(entry.get("event", entry.get("type", ""))).upper():
+            continue
+        day, slot, note = _entry_fields(entry)
+        at = _entry_time(entry)
+        if ref not in note and at and sent_at and at >= sent_at and (day, slot) != (payload["date"], payload["slot"]):
+            return {"date": day, "slot": slot, "at": entry.get("at")}
+    return None
+
+
+def standing_booking(shipment: dict[str, Any], now_ist: datetime) -> dict[str, str] | None:
+    """The re-attempt the TMS holds for this shipment, whoever booked it, unless its time is over."""
+    if "REATTEMPT" not in normalise(shipment.get("status")):
+        return None
+    held = shipment.get("next_attempt") or {}
+    day, slot = held.get("date"), held.get("slot")
+    for entry in [] if day else reversed(shipment_timeline(shipment)):
+        if "REATTEMPT" in str(entry.get("event", entry.get("type", ""))).upper():
+            day, slot, _ = _entry_fields(entry)
+            break
+    try:
+        over = has_passed(date.fromisoformat(str(day)), slot, now_ist)
+    except ValueError:
+        return None
+    return None if over else {"date": str(day), "slot": str(slot)}
 
 
 class ActionRunner:
@@ -212,11 +249,13 @@ class ActionRunner:
             done += 1
         return done
 
-    def run_until_settled(self, action_id: uuid.UUID, deadline_s: float) -> Action:
+    def run_until_settled(self, action_id: uuid.UUID, deadline_s: float, limited_s: float = 0) -> Action:
         """Used on the synchronous path (chat/eval request): keep advancing the
-        action until it settles or the deadline passes. Waits use the clock,
-        so tests advance virtual time instead of sleeping."""
-        end = self.clock.now() + timedelta(seconds=deadline_s)
+        action until it settles or the deadline passes. When the TMS itself says
+        how long to wait (429), the end is known and `limited_s` holds instead.
+        Waits use the clock, so tests advance virtual time instead of sleeping."""
+        start = self.clock.now()
+        end, limited_end = (start + timedelta(seconds=s) for s in (deadline_s, max(deadline_s, limited_s)))
         while True:
             self.run_once(action_id)
             with self.sf() as session:
@@ -232,7 +271,7 @@ class ActionRunner:
             wait_until = action.next_attempt_at or (now + timedelta(milliseconds=200))
             if action.lease_owner and action.lease_owner != self.worker_id and action.lease_expires_at:
                 wait_until = min(action.lease_expires_at, now + timedelta(milliseconds=500))
-            if wait_until > end:
+            if wait_until > (limited_end if (action.last_error or "").endswith(RATE_LIMITED) else end):
                 return action
             self.clock.sleep(max(0.0, (wait_until - now).total_seconds()))
 
@@ -344,7 +383,7 @@ class ActionRunner:
                     shipment = client.get_shipment(snap["awb"])
                 except TmsRateLimited as exc:
                     return Outcome("uncertain", next_in_s=max(exc.retry_after, self._read_backoff(checks)),
-                                   error="reconcile rate limited", http_status=429, evidence=evidence)
+                                   error=f"reconcile {RATE_LIMITED}", http_status=429, evidence=evidence)
                 except TmsError as exc:
                     return Outcome("uncertain", next_in_s=self._read_backoff(checks),
                                    error=f"reconcile failed: {exc}"[:200], evidence=evidence)
@@ -357,6 +396,9 @@ class ActionRunner:
                     # Our write is not in the timeline and the shipment has since
                     # ended (or opted out): resending would act on a closed case.
                     return self._blocked(blocker, pre_events=[("action.reconciled_not_found", {})])
+                held = standing_booking(shipment, ist_now(self.clock))
+                if held:
+                    return self._held(held, snap["payload"], pre_events=[("action.reconciled_not_found", {})])
                 return self._send(snap, client, previously_uncertain=True,
                                   pre_events=[("action.reconciled_not_found", {})])
             return self._send(snap, client, previously_uncertain=True)
@@ -385,7 +427,7 @@ class ActionRunner:
         try:
             shipment = client.get_shipment(snap["awb"])
         except TmsRateLimited as exc:
-            return Outcome("pending", next_in_s=exc.retry_after, error="pre-write check rate limited",
+            return Outcome("pending", next_in_s=exc.retry_after, error=f"pre-write check {RATE_LIMITED}",
                            http_status=429, events=[("action.precheck_deferred", {"reason": "rate_limited"})])
         except TmsRejected as exc:
             return self._blocked(f"unreadable_http_{exc.status_code}")
@@ -401,7 +443,17 @@ class ActionRunner:
             return Outcome("verified", evidence={"source": "shipment_status", "status": status},
                            events=[("action.already_applied", {"status": status})])
         blocker = write_blocker(shipment)
-        return self._blocked(blocker) if blocker else None
+        if blocker:
+            return self._blocked(blocker)
+        held = standing_booking(shipment, ist_now(self.clock)) if snap["kind"] == "reattempt" else None
+        return self._held(held, snap["payload"]) if held else None
+
+    def _held(self, held: dict[str, str], payload: dict[str, Any], pre_events: list | None = None) -> Outcome:
+        """The TMS holds a booking that is not this write. Another one would send the courier twice."""
+        if (held["date"], held["slot"]) != (payload.get("date"), payload.get("slot")):
+            return replace(self._blocked(BOOKED_ELSEWHERE, pre_events), evidence={"standing": held})
+        return Outcome("verified", evidence={"source": "standing_booking", "standing": held},
+                       events=[*(pre_events or []), ("action.already_applied", held)])
 
     @staticmethod
     def _blocked(reason: str, pre_events: list | None = None) -> Outcome:
@@ -425,7 +477,7 @@ class ActionRunner:
                 return Outcome("failed", error=f"unknown action kind {snap['kind']}")
         except TmsRateLimited as exc:
             events.append(("action.rate_limited", {"retry_after_s": exc.retry_after}))
-            return Outcome(retry_status, next_in_s=exc.retry_after, error="rate limited", http_status=429, events=events)
+            return Outcome(retry_status, next_in_s=exc.retry_after, error=RATE_LIMITED, http_status=429, events=events)
         except TmsNotSent as exc:
             events.append(("action.not_sent", {"error": str(exc)}))
             return Outcome(retry_status, next_in_s=self._backoff(snap["attempt_count"]), error=str(exc), events=events)
@@ -459,7 +511,7 @@ class ActionRunner:
         checks = int(evidence.get("verify_checks", 0)) + 1
         evidence["verify_checks"] = checks
         try:
-            shipment = client.get_shipment(snap["awb"])
+            shipment = client.get_shipment(snap["awb"], spare=True)
         except TmsRateLimited as exc:
             return Outcome("acknowledged", next_in_s=max(exc.retry_after, self._read_backoff(checks)), evidence=evidence)
         except TmsError:
@@ -467,7 +519,12 @@ class ActionRunner:
         match = find_timeline_match(shipment, snap["payload"], snap["first_sent_at"])
         if match:
             evidence["timeline"] = match
-            return Outcome("verified", evidence=evidence, events=[("action.verified", {"entry": match})])
+            events = [("action.verified", {"entry": match})]
+            rival = match["matched_by"] == "reference" and rival_booking(shipment, snap["payload"], snap["first_sent_at"])
+            if rival:
+                evidence["rival"] = rival
+                events.append(("action.second_booking", rival))
+            return Outcome("verified", evidence=evidence, events=events)
         return Outcome("acknowledged", next_in_s=self._read_backoff(checks), evidence=evidence,
                        events=[("action.verify_pending", {"checks": checks})])
 

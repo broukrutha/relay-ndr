@@ -130,11 +130,12 @@ class TmsClient:
         transport: httpx.BaseTransport | None = None,
         timeout: float = 10.0,
         reserve=None,
+        hold_back=None,
         test_tms=None,
     ):
         """`http` is a client shared with other tenants: it stays open on close.
         `test_tms` answers for the shipments of a demo account that the sandbox did not take."""
-        self.reserve = reserve
+        self.reserve, self._hold_back = reserve, hold_back
         self._api_key, self._test_tms = api_key, test_tms
         self._base = base_url.rstrip("/")
         self._headers = {"Authorization": f"Bearer {api_key}", "Accept": "application/json"}
@@ -162,9 +163,10 @@ class TmsClient:
         params: dict[str, Any] | None = None,
         json: dict[str, Any] | None = None,
         idempotency_key: str | None = None,
+        spare: bool = False,
     ) -> httpx.Response:
         if self.reserve:
-            self.reserve(path=="/v1/ndr" and "page" in (params or {}))
+            self.reserve(spare or (path == "/v1/ndr" and "page" in (params or {})))
         is_write = method != "GET"
         headers = {**self._headers, "Idempotency-Key": idempotency_key} if idempotency_key else self._headers
         awb = (params or {}).get("awb") or path.removeprefix("/v1/shipments/")
@@ -180,7 +182,10 @@ class TmsClient:
 
         status = response.status_code
         if status == 429:
-            raise TmsRateLimited(_retry_after(response))
+            wait = _retry_after(response)
+            if self._hold_back:
+                self._hold_back(wait)
+            raise TmsRateLimited(wait)
         if 300 <= status < 400 or status >= 500:
             if is_write:
                 raise TmsAmbiguous(f"write outcome unknown (HTTP {status})", status)
@@ -191,8 +196,9 @@ class TmsClient:
             raise TmsRejected(status, _error_code(response))
         return response
 
-    def _read_ndrs(self, params: dict[str, Any]) -> Any:
+    def _read_ndrs(self, params: dict[str, Any], patience_s: float = 5) -> Any:
         # Only feed reads retry here. The durable runner owns all write retries.
+        # `patience_s` is how long a rate limit may take, all tries together.
         for attempt in range(3):
             try:
                 response = self._send("GET", "/v1/ndr", params=params)
@@ -201,8 +207,9 @@ class TmsClient:
                 except ValueError:
                     raise TmsUnavailable("invalid NDR response") from None
             except TmsRateLimited as exc:
-                if attempt == 2 or exc.retry_after > 5:
+                if attempt == 2 or exc.retry_after > patience_s:
                     raise
+                patience_s -= exc.retry_after
                 time.sleep(exc.retry_after)
             except (TmsUnavailable, TmsNotSent):
                 if attempt == 2:
@@ -227,11 +234,12 @@ class TmsClient:
         total = body.get("total") if isinstance(body, dict) else None
         return NdrPage(items=_items(body), next_page=_next_page(body), total=total if isinstance(total, int) else None)
 
-    def find_ndrs_by_awb(self, awb: str) -> list[dict[str, Any]]:
-        return _items(self._read_ndrs({"awb": awb}))
+    def find_ndrs_by_awb(self, awb: str, patience_s: float = 5) -> list[dict[str, Any]]:
+        return _items(self._read_ndrs({"awb": awb}, patience_s))
 
-    def get_shipment(self, awb: str) -> dict[str, Any]:
-        return self._object(f"/v1/shipments/{_seg(awb)}")
+    def get_shipment(self, awb: str, *, spare: bool = False) -> dict[str, Any]:
+        """`spare`: a read that can wait gives way when the key's minute is nearly used up."""
+        return self._object(f"/v1/shipments/{_seg(awb)}", spare=spare)
 
     def shipment_now(self, awb: str) -> dict[str, Any]:
         return self._while_someone_waits(lambda: self.get_shipment(awb))
@@ -252,9 +260,9 @@ class TmsClient:
                 time.sleep(0.2 * 2**attempt)
         raise AssertionError("unreachable")
 
-    def _object(self, path: str) -> dict[str, Any]:
+    def _object(self, path: str, *, spare: bool = False) -> dict[str, Any]:
         try:
-            body = self._send("GET", path).json()
+            body = self._send("GET", path, spare=spare).json()
         except ValueError:
             raise TmsUnavailable("Invalid TMS response") from None
         if not isinstance(body, dict):
