@@ -14,6 +14,7 @@ from relay.core.crypto import Vault
 from relay.core.tenants import tenant_api_key
 from relay.db.models import Tenant
 from relay.integrations.tms.client import TmsClient, TmsRateLimited
+from relay.simulators.faketms.stored import StoredTms
 
 
 def reserve(sf, clock, tenant_id, feed, share=24):
@@ -44,6 +45,7 @@ def tms_factory(
             settings.practice_tms_url if tenant.practice_tag else settings.tms_base_url,
             tenant_api_key(vault, clock, tenant),
             http=http,
+            test_tms=StoredTms(sf, clock, tenant.id) if tenant.practice_tag else None,  # for the demo only
             reserve=lambda feed: reserve(sf, clock, tenant.id, feed),
         )
 

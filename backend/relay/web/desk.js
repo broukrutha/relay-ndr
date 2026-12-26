@@ -227,7 +227,7 @@ function renderNumbers(n) {
   $("guide").hidden = !practice || !!pass;
   $("account").hidden = !pass;
   $("source").textContent =
-    ({ simulator: "Local simulator", sandbox: "TMS sandbox" }[n.tms_mode] || "Connected TMS") +
+    (n.test_tms ? "TMS sandbox, and Relay's own test TMS for shipments the sandbox did not take (numbers with RLT)" : { simulator: "Local simulator", sandbox: "TMS sandbox" }[n.tms_mode] || "Connected TMS") +
     ", times in IST" +
     (n.cost_per_rescue_inr == null ? "" : ", ₹" + n.cost_per_rescue_inr + " per rescued shipment");
   $("demo").hidden = !n.demo;
@@ -321,7 +321,7 @@ let quiet = 0;
 function renderCustomer() {
   clearTimeout(quiet);
   const { customer: c, shipment: s } = current;
-  const facts = [s.item, s.brand, s.payment_mode === "COD" && s.cod_amount ? "₹" + s.cod_amount.toLocaleString("en-IN") + " cash" : ""].filter(Boolean).join(", ");
+  const facts = [s.item, s.brand, s.payment_mode === "COD" && s.cod_amount ? "₹" + s.cod_amount.toLocaleString("en-IN") + " cash" : "", s.test_tms && "Relay's own test TMS"].filter(Boolean).join(", ");
   const where = c.typing ? "writing…" : c.online ? "in the chat now" : c.last ? "last here " + (dateOf(c.last) === dateOf(Date.now()) ? "" : dayName(dateOf(c.last)) + " ") + clock(c.last) : "";
   draw(
     $("customer"),
@@ -1028,7 +1028,7 @@ $("demo").onclick = () => {
 $("create").onsubmit = async (e) => {
   e.preventDefault();
   $("createGo").disabled = true;
-  $("createNote").textContent = "Creating it in the TMS sandbox…";
+  $("createNote").textContent = "Creating it…";
   $("createNote").classList.remove("bad");
   try {
     const made = await request(ops + "demo", { body: { reason: $("issue").value, language: $("lang").value }, timeout: 45000 });
@@ -1038,7 +1038,8 @@ $("create").onsubmit = async (e) => {
     tab = "all";
     offset = 0;
     open_(made.conversation_id);
-    toast("created in the TMS sandbox. Relay has written to the customer.", { strong: made.case.shipment.awb });
+    toast((made.case.shipment.test_tms ? "created in Relay's own test TMS, because the TMS sandbox takes no new shipments now." : "created in the TMS sandbox.") +
+      " Relay has written to the customer.", { strong: made.case.shipment.awb });
   } catch (err) {
     $("createNote").textContent = err.message;
     $("createNote").classList.add("bad");

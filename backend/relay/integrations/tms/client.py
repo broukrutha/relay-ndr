@@ -130,9 +130,12 @@ class TmsClient:
         transport: httpx.BaseTransport | None = None,
         timeout: float = 10.0,
         reserve=None,
+        test_tms=None,
     ):
-        """`http` is a client shared with other tenants: it stays open on close."""
+        """`http` is a client shared with other tenants: it stays open on close.
+        `test_tms` answers for the shipments of a demo account that the sandbox did not take."""
         self.reserve = reserve
+        self._api_key, self._test_tms = api_key, test_tms
         self._base = base_url.rstrip("/")
         self._headers = {"Authorization": f"Bearer {api_key}", "Accept": "application/json"}
         self._shared = http is not None
@@ -164,8 +167,10 @@ class TmsClient:
             self.reserve(path=="/v1/ndr" and "page" in (params or {}))
         is_write = method != "GET"
         headers = {**self._headers, "Idempotency-Key": idempotency_key} if idempotency_key else self._headers
+        awb = (params or {}).get("awb") or path.removeprefix("/v1/shipments/")
+        client = self._test_tms if self._test_tms and self._test_tms.holds(self._api_key, awb) else self._client
         try:
-            response = self._client.request(method, self._base + path, params=params, json=json, headers=headers)
+            response = client.request(method, self._base + path, params=params, json=json, headers=headers)
         except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout) as exc:
             raise TmsNotSent(f"{method}: not sent ({type(exc).__name__})") from None
         except httpx.TransportError as exc:

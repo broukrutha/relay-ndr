@@ -10,8 +10,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from relay.core.config import SANDBOX_TMS_URL
-from relay.db.models import Conversation, Tenant
-from relay.ops import practice
+from relay.db.models import Action, Conversation, Tenant, TestTms
+from relay.ops import feed, practice
+from relay.simulators.faketms.stored import StoredTms
 from relay.simulators.faketms.transport import Fault, FaultRule
 from tests.support.factories import practice_chat, seed_ndr, start
 
@@ -79,16 +80,119 @@ def test_the_sandbox_may_fail_a_few_times(public, transport, monkeypatch):
     assert public.post(BASE + "/demo", headers=A, json=NEW).status_code == 200
 
 
-def test_a_sandbox_that_is_down_is_said_so_and_leaves_nothing_behind(public, transport, monkeypatch, sf):
+@pytest.fixture
+def out(transport, monkeypatch):
+    """The sandbox refuses every write and still answers reads, as on 26 December."""
     monkeypatch.setattr("relay.integrations.tms.sandbox.time.sleep", lambda s: None)
-    transport.add(FaultRule("POST", "/sandbox/ndr", Fault.ERROR_500_BEFORE, times=99))
-    failed = public.post(BASE + "/demo", headers=A, json=NEW)
-    assert failed.status_code == 503 and "sandbox did not answer" in failed.json()["detail"]
-    assert public.get(BASE + "/conversations", headers=A).json()["counts"]["all"] == 0
-    transport.rules.clear()
-    assert public.post(BASE + "/demo", headers=A, json=NEW).status_code == 200
+    transport.add(FaultRule("POST", "", Fault.ERROR_500_BEFORE, times=10_000))
+
+
+@pytest.mark.parametrize(
+    "reason,turns,kind",
+    [
+        ("CUSTOMER_NOT_REACHABLE", ["tomorrow evening", "yes"], "reattempt"),
+        ("ADDRESS_ISSUE", ["Flat 9, Rose Street, near City Bakery, Pune 411014", "yes"], "address"),
+        ("COD_NOT_READY", ["send me a payment link", "yes"], "prepaid"),
+        ("CUSTOMER_REFUSED", ["return it", "yes"], "rto"),
+        ("CUSTOMER_NOT_REACHABLE", ["stop"], "opt_out"),
+    ],
+)
+def test_the_demo_works_while_the_sandbox_takes_no_writes(public, out, sf, reason, turns, kind):
+    cid, desk, read, send = practice_chat(public, reason, "en")
+    for turn in turns:
+        send(turn)
     with sf() as db:
-        assert db.scalar(select(func.count()).select_from(Tenant)) == 1  # the first tenant was kept
+        action = db.scalars(select(Action)).one()
+        assert (action.kind, action.status) == (kind, "verified")
+    case = public.get(f"{BASE}/conversations/{cid}", headers=desk).json()
+    assert case["shipment"]["test_tms"] and case["shipment"]["awb"].startswith("RLT")
+    assert public.post(f"{BASE}/conversations/{cid}/refresh", headers=desk).status_code == 200
+    assert public.get(BASE + "/metrics", headers=desk).json()["test_tms"]
+
+
+def test_a_demo_begun_without_the_sandbox_moves_there_when_it_answers(public, out, transport, fake, sf):
+    first, desk, _, send = practice_chat(public, "CUSTOMER_NOT_REACHABLE", "en")
+    transport.rules.clear()
+    second, _, _, send_two = practice_chat(public, "CUSTOMER_NOT_REACHABLE", "en")
+    for write in (send, send_two):  # the shipment made in the meantime is still there, and can still be booked
+        write("tomorrow evening")
+        assert write("yes")["delivery"]["state"] == "booked"
+    items = public.get(BASE + "/conversations", headers=desk).json()["items"]
+    assert {i["conversation_id"]: i["shipment"]["test_tms"] for i in items} == {first: True, second: False}
+    assert len([b for tenant in fake._tenants.values() for b in tenant.bookings]) == 1  # only the second is in the sandbox
+    with sf() as db:
+        assert db.scalar(select(func.count()).select_from(Tenant)) == 1
+
+
+def test_an_account_of_the_sandbox_goes_on_when_that_goes_out(public, fake, transport, monkeypatch, sf):
+    monkeypatch.setattr("relay.integrations.tms.sandbox.time.sleep", lambda s: None)
+    old, desk, _, _ = practice_chat(public, "CUSTOMER_NOT_REACHABLE", "en")
+    transport.add(FaultRule("POST", "/sandbox/ndr", Fault.ERROR_500_BEFORE, times=99))
+    new, _, _, send = practice_chat(public, "CUSTOMER_NOT_REACHABLE", "en")
+    send("tomorrow evening")
+    assert send("yes")["delivery"]["state"] == "booked"
+    assert public.get(BASE + "/conversations", headers=desk).json()["counts"]["all"] == 2
+    assert public.post(f"{BASE}/conversations/{old}/refresh", headers=desk).status_code == 200
+    with sf() as db:
+        assert db.scalar(select(func.count()).select_from(Tenant)) == 1
+
+
+def test_after_one_refusal_the_next_visitor_does_not_wait_for_five(public, out, transport, clock):
+    practice_chat(public, "CUSTOMER_NOT_REACHABLE", "en")
+    before = len(transport.injected)
+    practice_chat(public, "CUSTOMER_NOT_REACHABLE", "en", browser="b" * 32)
+    assert len(transport.injected) == before + 1
+
+
+def test_the_stand_in_keeps_its_promises_about_writes(sf, clock):
+    """As the TMS: one key, one booking, also with another payload; accounts are apart."""
+    one, two = StoredTms(sf, clock, "tenant-one"), StoredTms(sf, clock, "tenant-two")
+    awb = one.shipment("relay_test_x", "CUSTOMER_NOT_REACHABLE", "en")["awb"]
+
+    def book(tms, slot, key):
+        headers = {"Authorization": "Bearer relay_test_x", "Idempotency-Key": key}
+        body = {"date": "2027-01-09", "slot": slot, "note": "test"}
+        return tms.request("POST", f"http://test-tms/v1/shipments/{awb}/reattempt", json=body, headers=headers)
+
+    first = book(one, "evening", "k1")
+    again = book(StoredTms(sf, clock, "tenant-one"), "evening", "k1")
+    assert (first.status_code, first.json()) == (again.status_code, again.json()) and first.status_code < 300
+    assert book(one, "morning", "k1").json() == first.json()
+    assert book(two, "evening", "k2").status_code == 404
+    shipment = one.request("GET", f"http://test-tms/v1/shipments/{awb}", headers={"Authorization": "Bearer relay_test_x"}).json()
+    assert len([e for e in shipment["timeline"] if "REATTEMPT" in e["event"]]) == 1
+
+
+def test_old_test_shipments_are_removed(sf, clock, engine):
+    StoredTms(sf, clock, "tenant-one").shipment("relay_test_x", "CUSTOMER_NOT_REACHABLE", "en")
+    clock.advance(days=44)
+    feed.forget(engine)
+    with sf() as db:
+        assert db.get(TestTms, "tenant-one")
+    clock.advance(days=2)
+    feed.forget(engine)
+    with sf() as db:
+        assert db.get(TestTms, "tenant-one") is None
+
+
+def test_the_stand_in_has_failed_deliveries_to_load(public, out):
+    cid, desk, _, _ = practice_chat(public, "CUSTOMER_NOT_REACHABLE", "en")
+    fed = public.post(BASE + "/feed", headers=desk).json()
+    assert fed["state"] == "done" and fed["total"] >= 40
+
+
+def test_a_real_account_never_reaches_the_stand_in(public, client, fake, transport, tenant_key, out, sf):
+    """The evaluator's key and an account opened with a key go to the TMS, even for a number that looks like ours."""
+    ndr = seed_ndr(fake, tenant_key, language="en", awb="RLT0000001")
+    cid, _ = start(client, tenant_key, ndr["awb"])
+    for text in ("tomorrow evening", "yes"):
+        client.post(f"/api/eval/conversations/{cid}/messages", json={"text": text})
+    with sf() as db:
+        assert db.scalars(select(Action)).one().status == "uncertain"  # never "booked" without the TMS
+        assert db.scalar(select(func.count()).select_from(TestTms)) == 0
+    account = {"Authorization": "Bearer " + public.post(BASE + "/account", json={"tms_api_key": tenant_key}).json()["account"]}
+    failed = public.post(BASE + "/demo", headers=account, json=NEW)
+    assert failed.status_code == 503 and "sandbox did not answer" in failed.json()["detail"]
 
 
 def test_a_sandbox_that_was_reset_gives_a_new_tenant(public, fake, sf):

@@ -43,7 +43,7 @@ flowchart LR
 | Secrets | `relay/core/crypto.py`, `relay/core/tenants.py` | Tenant keys and customer PII encrypted at rest; tenant id = HMAC of key |
 | Privacy | `relay/core/privacy.py` | Log redaction filter (defence in depth; we never log text or bodies) |
 | Audit | `relay/core/audit.py`, `relay/ops/timeline.py` | Append-only events without PII; desk read model |
-| Practice desk | `relay/api/routes/preview.py`, `relay/integrations/tms/sandbox.py`, `relay/ops/practice.py` | A visitor's own test shipments in the TMS sandbox, through the same routes as the company desk. With a sandbox key, the account of that key and the chats the evaluator started in it |
+| Practice desk | `relay/api/routes/preview.py`, `relay/integrations/tms/sandbox.py`, `relay/ops/practice.py` | A visitor's own test shipments in the TMS sandbox, through the same routes as the company desk. With a sandbox key, the account of that key and the chats the evaluator started in it. While the sandbox takes no new shipments, `relay/simulators/faketms/stored.py` makes them, for these desks only (decision 21) |
 | Test doubles | `relay/simulators/faketms/` | Fake TMS with idempotency semantics, fault-injecting transport, standalone server |
 
 ## Key decisions (and why, in plain words)
@@ -114,6 +114,8 @@ Every path claims work through the same leased `SELECT … FOR UPDATE SKIP LOCKE
 ## Not built
 
 Webhook intake (`ndr.created`), outbound WhatsApp, calls over the phone network, scoped operator identities and expiring customer links, and a React build of the desk (the pages are plain HTML, CSS and JavaScript without a build step). See `docs/status.md`.
+
+21. **The demo does not depend on the sandbox being up** (`relay/simulators/faketms/stored.py`). On 26 December the sandbox answered HTTP 500 to every write while reads still worked, and a new visitor could not open the demo. A shipment the sandbox refuses is now made in Relay's own test TMS: the same fake TMS the tests use, with its state in one Postgres row for each demo account, because serverless instances share no memory. It is chosen by the shipment number (`RLT…`) and only for demo accounts. The evaluator's key and a company's TMS always reach the TMS itself, and there Relay keeps saying "we're confirming this" until the TMS answers. The desk names the test TMS on the case, in the message after creating a shipment and in the figures. The next shipment is tried in the sandbox again, and the account moves there without losing its cases.
 
 ## Live TMS findings that shaped the design (sandbox, 2026-12-21)
 

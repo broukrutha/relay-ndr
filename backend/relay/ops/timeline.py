@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from relay.core.clock import Clock
 from relay.db.models import Action, Conversation, Event, Message, Ndr
 from relay.ops.resolve import options
+from relay.simulators.faketms.stored import AWB as TEST_AWB
 
 
 def _ts(value) -> str | None:
@@ -55,6 +56,7 @@ def conversation_summary(conv: Conversation, ndr: Ndr, actions: list[Action]) ->
         },
         "shipment": {
             "awb": ndr.awb,
+            "test_tms": ndr.awb.startswith(TEST_AWB),  # made in the demo's stand-in for the sandbox
             "ndr_id": ndr.ndr_id,
             "brand": ndr.brand,
             "reason_code": ndr.reason_code,

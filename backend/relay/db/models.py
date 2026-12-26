@@ -60,6 +60,17 @@ class Tenant(Base):
     feed: Mapped[dict[str, Any] | None] = mapped_column(JsonType)
 
 
+class TestTms(Base):
+    """The test shipments of one demo account (simulators/faketms/stored.py)."""
+
+    __tablename__ = "test_tms"
+    __test__ = False  # not a test, whatever pytest makes of the name
+
+    account: Mapped[str] = mapped_column(String(40), primary_key=True)  # tenants.id
+    state: Mapped[dict[str, Any] | None] = mapped_column(JsonType)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class Ndr(Base):
     __tablename__ = "ndrs"
     __table_args__ = (

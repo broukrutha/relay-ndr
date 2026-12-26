@@ -26,6 +26,7 @@ behaviour not yet observed. This is not the real TMS.
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import re
@@ -64,8 +65,9 @@ class LoggedRequest:
 
 
 class FakeTmsCore:
-    def __init__(self, clock: Clock, *, rate_limit_per_minute: int | None = None):
+    def __init__(self, clock: Clock, *, rate_limit_per_minute: int | None = None, awb_prefix: str = "SBX"):
         self.clock = clock
+        self.awb_prefix = awb_prefix
         self.rate_limit_per_minute = rate_limit_per_minute
         self._tenants: dict[str, _Tenant] = {}
         self._lock = threading.RLock()
@@ -81,6 +83,15 @@ class FakeTmsCore:
         with self._lock:
             self._tenants[key] = _Tenant(name=name)
         return key
+
+    def load(self, api_key: str, state: dict[str, Any] | None) -> None:
+        """An account as `dump` gave it, or a new one."""
+        self._tenants[api_key] = _Tenant(name="stored", **copy.deepcopy(state or {}))
+
+    def dump(self, api_key: str) -> dict[str, Any]:
+        """Everything about an account that must outlive this process, as JSON."""
+        tenant = self._tenants[api_key]
+        return {name: getattr(tenant, name) for name in ("ndrs", "shipments", "idempotency", "bookings", "opt_outs")}
 
     def seed_ndr(self, api_key: str, ndr: dict[str, Any]) -> None:
         with self._lock:
@@ -299,8 +310,8 @@ class FakeTmsCore:
         n = len(tenant.ndrs) + 1
         suffix = secrets.token_hex(3).upper()
         ndr = {
-            "ndr_id": f"SBX-NDR-{suffix}{n:03d}",
-            "awb": f"SBX{suffix}{n:04d}",
+            "ndr_id": f"{self.awb_prefix}-NDR-{suffix}{n:03d}",
+            "awb": f"{self.awb_prefix}{suffix}{n:04d}",
             "reason_code": body.get("reason_code") or "CUSTOMER_NOT_REACHABLE",
             "brand": "Demo Store",
             "items": [{"sku": "TEST-KURTA-1", "name": "Test Kurta", "qty": 1}],

@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 from relay.bootstrap import reserve
 from relay.conversation.engine import Engine
 from relay.core.tenants import TenantKeyExpired
-from relay.db.models import Conversation, Event, Ndr, Tenant
+from relay.db.models import Conversation, Event, Ndr, Tenant, TestTms
 from relay.ingestion.poller import insert_page
 from relay.integrations.tms.client import NdrPage, TmsError, TmsRateLimited, TmsRejected
 
@@ -34,6 +34,7 @@ STEP_S = 1.5  # one request of the desk, so that its progress shows; the next on
 LEASE_S = 45.0  # a step that died gives way after this
 IMPORTS_A_DAY = 40  # accounts that may start one in 24 hours: 2,000 deliveries take about 2.3 MB
 KEEP = timedelta(hours=24)  # imported deliveries nobody was contacted about
+KEEP_TEST = timedelta(days=45)  # the demo's own test shipments, unused for this long
 CHATS_AT_ONCE = 20
 
 
@@ -202,7 +203,7 @@ def contact(engine: Engine, tenant_id: str, ids: list[uuid.UUID]) -> list[str]:
 
 
 def forget(engine: Engine) -> int:
-    """Imported deliveries nobody was contacted about are not kept."""
+    """Imported deliveries nobody was contacted about are not kept, nor old test shipments."""
     old = engine.clock.now() - KEEP
     with engine.sf.begin() as session:
         gone = session.execute(
@@ -211,6 +212,7 @@ def forget(engine: Engine) -> int:
                 ~exists().where(Event.ndr_pk == Ndr.id),
             )
         ).rowcount
+        session.execute(delete(TestTms).where(TestTms.updated_at < engine.clock.now() - KEEP_TEST))
         session.execute(
             update(Tenant)
             .where(Tenant.feed["started"].as_float() < old.timestamp(), Tenant.feed["busy"].as_float() < engine.clock.now().timestamp())

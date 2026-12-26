@@ -2,6 +2,14 @@
 
 Updated 26 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## The demo opens while the TMS sandbox is out, 26 December
+
+Since at least 07:03 UTC the organisers' sandbox answers HTTP 500 to every write: new accounts, new shipments and bookings. Reads work. A new visitor to the demo got "The TMS sandbox did not answer."
+
+- A shipment the sandbox refuses is now made in Relay's own test TMS, kept in the database, and the desk says so on the case. Its number starts with `RLT`. As soon as the sandbox makes shipments again, new ones go there.
+- **Not covered by this:** the evaluator routes use the evaluator's own key and always go to the real TMS. While that refuses a booking, Relay tells the customer it is being confirmed and keeps checking. It never says "booked".
+- Our own live checks opened most of the roughly 1,200 sandbox accounts of the last day and a half. Whether that has to do with the outage cannot be told from here. The check scripts now reuse accounts.
+
 ## An address holds only the address, 26 December
 
 A scan of whole chats with random answers in 12 languages found it: while Relay collected an address, "I was at home, nobody came" was taken as the street or the landmark in 10 of 14 languages, and "Mon, 11 Jan" replaced a house number that had been given. Relay always asked for a yes before it wrote anything, so no wrong address was written without one.
