@@ -76,6 +76,7 @@ The 300 sample chats repeat themselves: they hold 130 different message sequence
 | What earlier tests expected: a person takes over | `pytest tests/integration/test_offer_has_passed.py` | Changed to the new rule, all passed |
 | The Telugu chat with taps on a day, a time and yes | Chromium, local server, the booked day moved back in the database and in the test TMS | 7 / 7 on a phone, 7 / 7 for a case that waited for the team, 7 / 7 on a computer. First run failed: only the database had been moved, the TMS still held a later booking, and Relay refused to book beside it |
 | The order page after the booked time, in 14 languages | Chromium, local server | 36 / 36, the form for a new time is open |
+| Live site, `b6efd5e`, 09:57 UTC | An own demo order booked for 25 December evening, opened a day later on a phone screen, in Telugu | 5 / 5. Days offered after 1.2 s, booked 3.7 s after the yes, the old booking `lapsed`, the new one `verified` in Relay's own test TMS, because the sandbox still refused the write |
 
 ## The demo while the TMS sandbox is out (run on 2026-12-26)
 
