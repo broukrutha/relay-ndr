@@ -249,15 +249,16 @@ class TmsClient:
 
     @staticmethod
     def _while_someone_waits(read: Callable[[], dict[str, Any]]) -> dict[str, Any]:
-        """A customer or an operator waits for this read, and the live sandbox
-        injects transient 500s: retry twice, briefly, before telling them."""
-        for attempt in range(3):
+        """A customer or an operator waits for this read, and about one read in six fails
+        in the live sandbox: up to five quick tries before telling them, none after two seconds."""
+        begun = time.monotonic()
+        for attempt in range(5):
             try:
                 return read()
             except (TmsUnavailable, TmsNotSent):
-                if attempt == 2:
+                if attempt == 4 or time.monotonic() - begun > 2:
                     raise
-                time.sleep(0.2 * 2**attempt)
+                time.sleep(min(0.4, 0.2 * 2**attempt))
         raise AssertionError("unreachable")
 
     def _object(self, path: str, *, spare: bool = False) -> dict[str, Any]:

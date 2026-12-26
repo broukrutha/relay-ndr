@@ -223,7 +223,7 @@ def test_one_failed_pin_check_is_retried_while_the_customer_waits(client, fake, 
 
 def test_a_pin_check_that_keeps_failing_asks_again_and_writes_nothing(client, fake, transport, tenant_key, sf):
     cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, reason="ADDRESS_ISSUE", language="en")["awb"])
-    transport.add(FaultRule("GET", "/v1/pincodes/560034", Fault.ERROR_500_BEFORE, times=3))
+    transport.add(FaultRule("GET", "/v1/pincodes/560034", Fault.ERROR_500_BEFORE, times=5))
     say(client, cid, "Flat 12B, Test Lane 4, near Green Park Metro, 560034")
     say(client, cid, "yes")
     assert fake.writes("/address") == []

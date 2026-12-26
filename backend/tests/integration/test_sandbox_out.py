@@ -141,3 +141,12 @@ def test_a_real_account_never_moves(public, client, fake, transport, tenant_key,
         assert db.scalar(select(func.count()).select_from(TestTms)) == 0
         assert not db.scalars(select(Event).where(Event.kind == runner.MOVED)).first()
     assert not public.get(f"{BASE}/conversations/{cid}", headers=account).json()["shipment"]["test_tms"]
+
+
+@pytest.mark.parametrize("refused,reply", [(4, "Use this corrected address?"), (50, "couldn't check this PIN")])
+def test_a_pin_check_is_tried_five_times(public, transport, refused, reply):  # noqa: F811
+    """About one read in six fails in the live sandbox. The customer should not have to notice."""
+    _, _, _, send = practice_chat(public, "ADDRESS_ISSUE", "en")
+    transport.add(FaultRule("GET", "/411014", Fault.ERROR_500_BEFORE, times=refused))
+    assert reply in send(ADDRESS)["messages"][-1]["text"]
+    assert len(transport.injected) == min(refused, 5)
