@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 
+from relay.conversation.intents import keeps_address
 from relay.conversation.nlu import Message, Parsed
 from relay.conversation.questions import asks, is_note
 
@@ -65,6 +66,8 @@ def _note(m: Message) -> set[int]:
 
 def _says_yes(p: Parsed, kind: str) -> bool:
     m = p.message
+    if kind == "address" and keeps_address(m) == {"all"}:
+        return True  # "the address is correct" to "Use this corrected address?"
     if p.yes or kind != "rto" or p.changes or m.has("keep_order") or m.has("leave_it"):
         return p.yes
     # "yes, cancel the order": to a return, the "no" in it is the request itself
@@ -93,7 +96,10 @@ def _known(p: Parsed, kind: str) -> set[int]:
         known |= {i for mention in m.mentions for i in range(mention.start, mention.end) if mention.label != "now"}
     if kind in ("reattempt", "address"):
         known |= _note(m)
-    things = _covered(m, *_THINGS)
+        if keeps_address(m) == {"all"}:  # "yes, to the same address"
+            known |= _covered(m, "place_stands", "place_no_fault", "place_polite")
+    # "yes, send the parcel" agrees to no payment
+    things = _covered(m, "beside_things") - _covered(m, "parcel", "my_order") if kind == "prepaid" and not m.has("prepaid") else _covered(m, *_THINGS)
     if (m.at("do_it") | named) - things or len({m.words[i] for i in m.at("yes") - things}) > 1:
         known |= things
     return known

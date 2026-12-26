@@ -1,4 +1,4 @@
-"""Whole chats in wording Relay was not built for (tests/data/unseen_chats.txt and unseen_chats_2.txt).
+"""Whole chats in wording Relay was not built for (tests/data/unseen_chats.txt, _2 and _3).
 
 The chats were written before the fixes that followed from them, and the score of that first run is
 kept in docs/evidence.md. New wording goes to the end of a group, and never into the word lists first.
@@ -16,17 +16,18 @@ from relay.db.models import Action, Conversation, Message
 from tests.support.factories import say, seed_ndr, start
 
 DAYS = {"fri": "2027-01-08", "sat": "2027-01-09", "mon": "2027-01-11"}
-FILES = [Path(__file__).parents[1] / "data" / name for name in ("unseen_chats.txt", "unseen_chats_2.txt")]
+FILES = [Path(__file__).parents[1] / "data" / name for name in ("unseen_chats.txt", "unseen_chats_2.txt", "unseen_chats_3.txt")]
 
 
-def chats():
-    group = ""
-    for line in (line for file in FILES for line in file.read_text(encoding="utf-8").splitlines()):
+def read_chats(files: list[Path]) -> list:
+    group, chats = "", []
+    for line in (line for file in files for line in file.read_text(encoding="utf-8").splitlines()):
         if line.startswith("["):
             group = line.strip("[]")
         elif line and not line.startswith("#"):
             reason, language, turns, expected = line.split(" | ")
-            yield pytest.param(reason, language, turns.split(" >> "), expected, id=f"{group}-{language}-{turns[:60]}")
+            chats.append(pytest.param(reason, language, turns.split(" >> "), expected, id=f"{group}-{language}-{turns[:60]}"))
+    return chats
 
 
 def wrong(expected: str, writes: list, conv: Conversation, last_key: str | None) -> str | None:
@@ -57,7 +58,7 @@ def wrong(expected: str, writes: list, conv: Conversation, last_key: str | None)
     return None if kind == "nothing" or conv.state in ("collecting", "awaiting_confirmation") else f"state is {conv.state}"
 
 
-@pytest.mark.parametrize("reason,language,turns,expected", list(chats()))
+@pytest.mark.parametrize("reason,language,turns,expected", read_chats(FILES))
 def test_an_unseen_chat_ends_as_it_must(client, fake, sf, tenant_key, reason, language, turns, expected):
     ndr = seed_ndr(fake, tenant_key, reason=reason, language=language)
     cid, _ = start(client, tenant_key, ndr["awb"])

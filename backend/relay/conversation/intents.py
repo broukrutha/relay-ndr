@@ -7,10 +7,22 @@ leaves the process.
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING
+
+from relay.conversation.scripts import normalise
 
 if TYPE_CHECKING:
     from relay.conversation.nlu import Message, Parsed
+
+# English puts its "not" in front of what it denies, the other languages behind it.
+_NOT = frozenset("not isn't wasn't aren't don't doesn't didn't never".split())
+_SMALL = frozenset("the a my at to in on this that our is it".split())
+# "right opposite the bank" says where the house is, not that the address is right.
+_PLACED = frozenset("opposite opp behind next near beside side turn hand after before across in at there outside now away".split())
+# Tamil asks with the ending alone: "முகவரி சரியா" is a question, "முகவரி சரியா இருக்கு" is none.
+_ASKS = frozenset(map(normalise, "சரியா கரெக்டா ஓகேவா sariya sariyaa seriya correcta okva okeva".split()))
+_KEEPS = {"place_stands": "all", "place_no_fault": "all", "place_rest": "rest", "place_only": "rest", "place_add": "rest", "place_pin_stands": "pin"}
 
 
 def intent(parsed: Parsed) -> str | None:
@@ -26,7 +38,8 @@ def intent(parsed: Parsed) -> str | None:
         return "close_politely"
     if m.has("no_promise"):
         return "no_promise"
-    about_address = bool(m.at("address") - _not_known(m)) and not m.has("address_same") and not (m.has("at_fault") and not actionable)
+    same = [span for span in m.spans("address_same") if not _changes(m, *span)]
+    about_address = bool(m.at("address") - _not_known(m)) and not same and not (m.has("at_fault") and not actionable)
     if (
         any(not _names_place(m, *span) for span in m.spans("off_topic"))
         or (m.has("weather") and not dated and not m.has("missed_it") and not m.at("deliver_verbs") - m.at("weather"))
@@ -41,12 +54,13 @@ def intent(parsed: Parsed) -> str | None:
         return "handoff"
     if m.has("keep_order"):
         return "recognised"  # "don't cancel": the parcel is wanted
-    if (m.has("recognised") and not m.has("not_wanted")) or _ordered_by_family(m):
+    mistaken = m.has("by_mistake") and m.has("ordered") and not about_address
+    if (m.has("recognised") and not m.has("not_wanted")) or (_ordered_by_family(m) and not mistaken):
         return "recognised"
     if m.has("resend") and not (parsed.no or parsed.refuses or m.has("prohibit") or m.has("prepaid") or m.has("messages")):
         return "recognised"  # "send it again": the parcel is wanted
     not_today = _not_that_day(m)
-    if m.at("rto") - m.unchanged - m.at("not_received") - _asked_why(m) - not_today or parsed.refuses:
+    if m.at("rto") - m.unchanged - m.at("not_received") - _asked_why(m) - not_today or parsed.refuses or (mistaken and not dated):
         return "rto"
     weak = m.at("rto_weak") - m.at("say_again") - m.used - m.unchanged - _asked_why(m) - not_today
     if any(mention.label == "now" for mention in m.mentions):
@@ -146,6 +160,64 @@ def _not_known(m: Message) -> set[int]:
         i for i in m.at("address")
         if m.words[i] in ("पता", "ਪਤਾ", "پتہ", "پتا") and i and m.is_(i - 1, "no") and (i + 1 == len(m) or m.words[i + 1] in ends)
     }
+
+
+def keeps_address(m: Message) -> set[str]:
+    """What the customer calls right about the address on the order: "all" of it, the
+    "rest" beside the part they name, or its "pin". Nothing that they deny ("not
+    correct"), ask ("is it correct?") or want done ("correct it"), and nothing at all
+    when they live somewhere else now."""
+    said = [(name, start, end) for name in _KEEPS for start, end in m.spans(name)]
+    inside = {i for _, start, end in said for i in range(start, end)}
+    if not said or any(_elsewhere(m, i) for i in m.at("place_new") - inside):
+        return set()
+    parts = re.findall(r"([^,;.।!|\n?؟]+)([,;.।!|\n?؟]*)", m.text)
+    asked = {normalise(part) for part, end in parts if "?" in end or "؟" in end}
+    return {
+        _KEEPS[name] for name, start, end in said
+        if " ".join(m.words[i] for i in m.clause(start)) not in asked and not _taken_back(m, name, start, end)
+    }
+
+
+def _elsewhere(m: Message, i: int) -> bool:
+    """"We have moved", "my new flat". Not "we haven't moved", "a different day" or
+    "my office address is right"."""
+    if {m.word(i - 1), m.word(i - 2)} & {*_NOT, "haven't", "hasn't", "nothing"} or m.is_(i + 1, "no"):
+        return False
+    if m.is_(i + 1, "address"):
+        return not m.is_(i, "work")
+    return not m.is_(i + 1, "beside_things", "place_not")
+
+
+def _changes(m: Message, start: int, end: int) -> bool:
+    """"change my address, ok" and "address change ok": nothing in it stays the same."""
+    before = [i for i in range(m.clause(start).start, start) if m.words[i] not in _SMALL]
+    return bool(m.at("change") & {*before[-1:], *range(start, end)})
+
+
+def _taken_back(m: Message, name: str, start: int, end: int) -> bool:
+    clause = m.clause(start)
+    denied = m.at("no") | m.at("prohibit")
+    if name != "place_no_fault" and not denied.isdisjoint(range(start, end)):
+        return True
+    before = [i for i in range(clause.start, start) if m.words[i] not in _SMALL]
+    if (before and m.words[before[-1]] in _NOT) or any(clause.start <= first and last <= start for first, last in m.spans("prohibit")):
+        return True  # "not at the same address", "don't send it to the same address"
+    if any(m.words[i] in _NOT and m.is_(i + 1, "deliver_verbs") for i in before):
+        return True  # "don't deliver to the same address"
+    if name == "place_stands" and _changes(m, start, end):
+        return True
+    for i in range(end, min(end + 3, clause.stop)):
+        if m.is_(i, "place_is", "but"):
+            break
+        if i in denied and m.words[i] not in (*_NOT, "no") and not m.is_(i, "pin_is_wrong"):
+            return True  # "sahi nahi hai", but "pata sahi pin galat"
+    return (
+        (name not in ("place_only", "place_add") and m.end_of(end, "place_put_right") is not None)
+        or any(first in clause for first, _ in m.spans("place_in_doubt"))
+        or (m.words[end - 1] == "right" and m.word(end) in _PLACED)
+        or (end == clause.stop and m.words[end - 1] in _ASKS)
+    )
 
 
 def _names_place(m: Message, start: int, end: int) -> bool:

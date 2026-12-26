@@ -26,7 +26,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from relay.conversation import consent, intents, languages, model, questions, situation, spoken, templates
-from relay.conversation.address import address_fields
+from relay.conversation.address import address_fields, kept_fields
 from relay.conversation.calls import PERSON, Calls
 from relay.conversation.nlu import Parsed, parse
 from relay.conversation.opening import checked
@@ -94,7 +94,7 @@ OPENS = frozenset(
     "confirm_prepaid confirm_rto confirm_rto_booked handoff change_after_booking with_team with_team_again with_team_day already_booked was_booked "
     "anything_else".split()
 )
-OPENS_ITSELF = ("hello", "about", "welcome", "soon", "courier_known", "got_place", "no_links")  # leads that need no other opening
+OPENS_ITSELF = ("hello", "about", "welcome", "soon", "courier_known", "got_place", "no_links", "same_address")  # leads that need no other opening
 SAID_BETTER = ("unclear", "heard", "sorry", "no_problem")  # leads that the model's sentence replaces
 FLOW_INTENT = {"address": "address", "prepaid": "prepaid", "refusal": "rto", "rto": "rto"}  # the request each flow is about
 # What the address, payment and refusal flows ask, repeated after an answer to a question.
@@ -672,6 +672,13 @@ class Engine:
         if intent == "handoff" and ndr.courier_enc and intents.wants_courier_number(parsed):
             intent = None  # the name and number are in the chat
         named_time = parsed.has_fields or parsed.slot_any or parsed.day_any or (parsed.other_time and not parsed.past_day)
+        kept = self._kept_address(conv, ndr, parsed, text) if intent in (None, "recognised", "address") else None
+        if kept:
+            intent = "address"
+        elif kept is not None and conv.workflow == "address":
+            return self._address_stands(session, conv, ndr, parsed)
+        elif kept is not None and intent == "address":
+            intent = None  # "nothing is wrong with my address"
         wanted = intent == "recognised"  # "my order, where is it?" also says that the order is theirs
         agreed = conv.state == "awaiting_confirmation" and consent.agrees(parsed, conv.workflow or "reattempt")
         topic = None if (intent and not wanted) or named_time or agreed else self._topic(conv, parsed, text)
@@ -738,14 +745,14 @@ class Engine:
             flow = "reattempt"  # "to my office", then "tomorrow afternoon at home then"
             conv.workflow, conv.state, conv.draft = flow, "collecting", {}
         if flow == "address" and intent != "rto":
-            return self._address(session, conv, ndr, parsed, text)
+            return self._address(session, conv, ndr, parsed, text, kept)
         if intent == "address" and flow != "address":
             if "address" in self._live_kinds(session, conv):  # corrected once already
                 self._escalate(session, conv, "wrote_again")
                 return "handoff", {}, None
             conv.workflow, conv.state, conv.draft = "address", "collecting", {}
             self._clear_proposal(session, conv, reason="address_change")
-            return self._address(session, conv, ndr, parsed, text)
+            return self._address(session, conv, ndr, parsed, text, kept)
         if (parsed.has_fields or parsed.soon) and intent != "rto":
             if flow != "reattempt":
                 conv.workflow, conv.state, conv.draft = "reattempt", "collecting", {}
@@ -1150,8 +1157,8 @@ class Engine:
         so that a yes or a day still fits. Asked twice, a person answers."""
         draft = dict(conv.draft or {})
         told = list(draft.get("told", ()))
-        if disputed and not session.scalar(select(Event.id).where(Event.conversation_id == conv.id, Event.kind == "attempt.disputed").limit(1)):
-            audit.record(session, self.clock, kind="attempt.disputed", **self._ctx(conv))  # the desk sees it
+        if disputed:
+            self._record_dispute(session, conv)
         if disputed and topic in told and "disputed" not in told:
             # "nobody called me", then "I was home all day": the reason was given, nothing was asked
             conv.draft = {**draft, "told": [*told, "disputed"]}
@@ -1313,7 +1320,38 @@ class Engine:
         )
         return ("confirm_address", kwargs, None) if kind == "address" else self._question(session, conv, kind)
 
-    def _address(self, session, conv, ndr, parsed, text):
+    def _kept_address(self, conv: Conversation, ndr: Ndr, p: Parsed, text: str) -> dict[str, Any] | None:
+        """The address on the order with the parts that this message corrects, {} when all
+        of it stands, and None when the message says nothing about it (kept_fields in address.py)."""
+        order = (self.vault.decrypt_json(ndr.pii_enc) if ndr.pii_enc else {}).get("address") or {}
+        # A corrected address that is up for a yes is no longer the one on the order.
+        reads = conv.state in ("opened", "collecting") or (conv.state == "awaiting_confirmation" and conv.workflow != "address")
+        if not reads or not all(order.get(part) for part in ("line1", "city", "pincode")):
+            return None
+        sealed = (conv.draft or {}).get("sealed") if conv.workflow == "address" else None
+        known = self.vault.decrypt_json(sealed) if sealed else {}
+        m = p.message
+        return kept_fields(text, known, order, intents.keeps_address(m), begun=conv.workflow == "address", moved=m.has("place_new"))
+
+    def _address_stands(self, session: Session, conv: Conversation, ndr: Ndr, p: Parsed):
+        """"The address is right, nobody came": there is nothing to correct, so the way
+        on is a new delivery to the same address. The desk sees what the customer says."""
+        audit.record(session, self.clock, kind="address.stands", **self._ctx(conv))
+        missed = p.message.has("nobody_came") or questions.says_nobody_came(p.message)
+        if missed:
+            self._record_dispute(session, conv)
+        conv.workflow, conv.state, conv.draft, conv.unclear_count = "reattempt", "collecting", {}, 0
+        timed = p.has_fields or p.other_time or p.slot_any or p.day_any or p.soon
+        key, values, action_id = self._decide(session, conv, ndr, p) if timed else ("ask_both", {}, None)
+        return key, {**values, "lead": [*([("sorry", {})] if missed else []), ("same_address", {})]}, action_id
+
+    def _record_dispute(self, session: Session, conv: Conversation) -> None:
+        """The courier noted an attempt, the customer says nobody came. The desk sees it, once."""
+        if not session.scalar(select(Event.id).where(Event.conversation_id == conv.id, Event.kind == "attempt.disputed").limit(1)):
+            audit.record(session, self.clock, kind="attempt.disputed", **self._ctx(conv))
+
+    def _address(self, session, conv, ndr, parsed, text, kept=None):
+        """`kept`: the address read from "the rest is right, only the PIN code is ..."."""
         from relay.integrations.tms.client import TmsError, TmsNotSent, TmsRateLimited, TmsUnavailable
 
         if not self._permitted(session, conv, ndr, "address"):
@@ -1336,7 +1374,7 @@ class Engine:
             return "address", {}, None
         original = self.vault.decrypt_json(ndr.pii_enc) if ndr.pii_enc else {}
         city = (original.get("address") or {}).get("city")
-        known, (fields, missing) = fields, address_fields(text, fields, city)
+        known, (fields, missing) = fields, address_fields("", kept, None) if kept else address_fields(text, fields, city)
         conv.draft = {"sealed": self.vault.encrypt_json(fields)}
         if missing:
             conv.unclear_count = conv.unclear_count + 1 if fields == (known or {"city": city}) else 0

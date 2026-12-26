@@ -274,3 +274,200 @@ def test_a_named_city_is_never_overruled():
 def test_a_landmark_named_after_a_city_stays_whole():
     fields, _ = address_fields("Flat 7, Rose Lane, near Bank of Baroda 390001", {}, "Vadodara")
     assert fields["landmark"] == "Bank of Baroda" and fields["city"] == "Vadodara"
+
+
+# (as typed, the street line, the landmark, the city): labels and politeness belong to neither.
+AS_TYPED = [
+    ("Flat 9, Rose Villa, near SBI bank, pin code is 411014", "Flat 9, Rose Villa", "SBI bank", "Pune"),
+    ("Flat 9, Rose Villa, near SBI bank, my pin code is 411014", "Flat 9, Rose Villa", "SBI bank", "Pune"),
+    ("Flat 9, Rose Villa, near SBI bank and the pin code is 411014", "Flat 9, Rose Villa", "SBI bank", "Pune"),
+    ("Flat 9, Rose Villa, near SBI bank, Pin code number is 411014", "Flat 9, Rose Villa", "SBI bank", "Pune"),
+    ("Flat 9, Rose Villa, near SBI bank, 411014 is my pin code", "Flat 9, Rose Villa", "SBI bank", "Pune"),
+    ("Flat 9, Rose Villa, near SBI bank, pincode - 411014", "Flat 9, Rose Villa", "SBI bank", "Pune"),
+    ("Flat 9, Rose Villa, near SBI bank, mera pin code 411014 hai", "Flat 9, Rose Villa", "SBI bank", "Pune"),
+    ("Flat 9, Rose Villa, SBI bank ke paas, pin code hai 411014", "Flat 9, Rose Villa", "SBI bank", "Pune"),
+    ("Flat 9, Rose Villa, near SBI bank, मेरा पिन कोड 411014 है", "Flat 9, Rose Villa", "SBI bank", "Pune"),
+    ("फ्लैट 9, रोज़ विला, स्टेट बैंक के पास, पिन कोड है 411014", "फ्लैट 9, रोज़ विला", "स्टेट बैंक", "Pune"),
+    ("பிளாட் 9, ரோஸ் வில்லா, ஸ்டேட் பேங்க் பக்கத்துல, என் பின்கோடு 411014", "பிளாட் 9, ரோஸ் வில்லா", "ஸ்டேட் பேங்க்", "Pune"),
+    ("My pin code is 411014, flat 9, Rose Villa, near SBI bank", "flat 9, Rose Villa", "SBI bank", "Pune"),
+    ("House number is 9, Rose Villa, near SBI bank, pin code is 411014", "House number 9, Rose Villa", "SBI bank", "Pune"),
+    ("My house number is 9, street is MG Road, landmark is SBI bank, pin code is 411014", "house number 9, MG Road", "SBI bank", "Pune"),
+    ("My flat number is 9, building name is Rose Villa, landmark SBI bank and pin 411014", "flat number 9, Rose Villa", "SBI bank", "Pune"),
+    ("House no 9, street MG Road, landmark: SBI bank, city Pune, pin: 411014", "House no 9, street MG Road", "SBI bank", "Pune"),
+    ("Flat no: 9, Building: Rose Villa, Street: MG Road, Landmark: SBI bank, City: Pune, Pincode: 411014", "Flat no 9, Rose Villa, MG Road", "SBI bank", "Pune"),
+    ("flat 9 rose villa near sbi bank pune 411014 please deliver here", "flat 9 rose villa", "sbi bank", "Pune"),
+    ("flat 9 rose villa near sbi bank pune 411014 thanks", "flat 9 rose villa", "sbi bank", "Pune"),
+    ("I stay at flat 9, Rose Villa which is near SBI bank, pin 411014", "flat 9, Rose Villa", "SBI bank", "Pune"),
+    ("mera ghar flat 9, rose villa mein hai, sbi bank ke paas, pin 411014", "flat 9, rose villa", "sbi bank", "Pune"),
+    ("Flat 9\nRose Villa\nMG Road\nNear SBI bank\nPune 411014", "Flat 9, Rose Villa, MG Road", "SBI bank", "Pune"),
+    ("#9, Rose Villa, MG Road, near SBI bank, Pune - 411014", "#9, Rose Villa, MG Road", "SBI bank", "Pune"),
+    ("B-204, Sunrise Apartments, Baner Road, opp. SBI bank, Pune 411045", "B-204, Sunrise Apartments, Baner Road", "opp SBI bank", "Pune"),
+    ("204/B Sunrise Apartments Baner Road opposite SBI bank Pune 411045", "204/B Sunrise Apartments Baner Road", "opposite SBI bank", "Pune"),
+    ("Naya address: B 204, Sunrise Apartments, SBI bank ke saamne, Pune, 411045", "B 204, Sunrise Apartments", "SBI bank ke saamne", "Pune"),
+    ("mera naya address hai B 204 Sunrise Apartments, SBI bank ke saamne, Pune 411045", "B 204 Sunrise Apartments", "SBI bank ke saamne", "Pune"),
+    ("नया पता: मकान नंबर 12, गांधी नगर, शिव मंदिर के पास, पिन 411045", "मकान नंबर 12, गांधी नगर", "शिव मंदिर", "Pune"),
+    ("मेरा नया पता है मकान नंबर 12, गांधी नगर, शिव मंदिर के पास, पिन 411045", "मकान नंबर 12, गांधी नगर", "शिव मंदिर", "Pune"),
+    ("என் புது முகவரி 12, காந்தி நகர், முருகன் கோவில் அருகில், 411045", "12, காந்தி நகர்", "முருகன் கோவில்", "Pune"),
+    ("புது அட்ரஸ்: கதவு எண் 12, காந்தி தெரு, முருகன் கோவில் பக்கத்துல, 411045", "கதவு எண் 12, காந்தி தெரு", "முருகன் கோவில்", "Pune"),
+    ("door no 12, Gandhi street, Murugan kovil pakkathula, Chennai 600017", "door no 12, Gandhi street", "Murugan kovil", "Chennai"),
+    ("It's flat 9 in Rose Villa, near SBI bank, Pune 411014", "flat 9 in Rose Villa", "SBI bank", "Pune"),
+    ("Please use this address: flat 9, Rose Villa, near SBI bank, Pune 411014", "flat 9, Rose Villa", "SBI bank", "Pune"),
+    ("Deliver to flat 9, Rose Villa, near SBI bank, Pune 411014", "flat 9, Rose Villa", "SBI bank", "Pune"),
+    ("Correct address is 12 MG Road, near SBI bank, Pune 411014", "12 MG Road", "SBI bank", "Pune"),
+    ("the address should be 12 MG Road, near SBI bank, Pune 411014", "12 MG Road", "SBI bank", "Pune"),
+    ("we have shifted to 12 MG Road, near SBI bank, Pune 411014", "12 MG Road", "SBI bank", "Pune"),
+    ("my new address is 12 MG Road, near SBI bank, Pune 411014", "12 MG Road", "SBI bank", "Pune"),
+    ("12 MG Road near SBI bank Pune 411014", "12 MG Road", "SBI bank", "Pune"),
+    ("hno 12 gandhi nagar shiv mandir ke paas pune 411014", "hno 12 gandhi nagar", "shiv mandir", "Pune"),
+    ("House 12, 2nd floor, Gandhi Nagar, near Shiv Mandir, Pune 411014, phone 9876543210", "House 12, 2nd floor, Gandhi Nagar", "Shiv Mandir", "Pune"),
+    ("Flat 9, Rose Villa, near SBI bank, Pune, Maharashtra 411014", "Flat 9, Rose Villa", "SBI bank", "Pune"),
+    ("Flat 9, Rose Villa, near SBI bank, Pune, Maharashtra, India - 411014", "Flat 9, Rose Villa", "SBI bank", "Pune"),
+    ("Flat 9,Rose Villa,near SBI bank,Pune,411014", "Flat 9, Rose Villa", "SBI bank", "Pune"),
+    ("flat9 rose villa near sbi bank 411014", "flat9 rose villa", "sbi bank", "Pune"),
+    ("FLAT 9, ROSE VILLA, NEAR SBI BANK, PUNE 411014", "FLAT 9, ROSE VILLA", "SBI BANK", "Pune"),
+    ("Flat 9, Rose Villa (near SBI bank), Pune 411014", "Flat 9, Rose Villa", "SBI bank", "Pune"),
+    ("Address is: Flat 9, Rose Villa, landmark - SBI bank, pincode - 411014", "Flat 9, Rose Villa", "SBI bank", "Pune"),
+    ("Flat 9, Rose Villa, landmark is SBI bank, 411014", "Flat 9, Rose Villa", "SBI bank", "Pune"),
+    ("9 Rose Villa, MG Road. SBI bank is nearby. 411014", "9 Rose Villa, MG Road", "SBI bank", "Pune"),
+    ("ok my address is Flat 9, Rose Villa, near SBI bank, Pune 411014 ok", "Flat 9, Rose Villa", "SBI bank", "Pune"),
+    ("bhai mera ghar B-14 Shanti Nagar me hai, hanuman mandir ke paas, pin 411014", "B-14 Shanti Nagar", "hanuman mandir", "Pune"),
+    ("ghar no 14 hai, shanti nagar, hanuman mandir ke paas, pin code 411014 h", "ghar no 14, shanti nagar", "hanuman mandir", "Pune"),
+    ("sahi pata ye hai - makan no 14, shanti nagar, hanuman mandir ke pass, 411014", "makan no 14, shanti nagar", "hanuman mandir", "Pune"),
+    ("address wrong hai bhai, 14 Shanti Nagar, Hanuman Mandir ke saamne, pincode 411014 hai", "14 Shanti Nagar", "Hanuman Mandir ke saamne", "Pune"),
+    ("bhaiya address likho: 14/2 Shanti Nagar, near Hanuman mandir, Pune 411014", "14/2 Shanti Nagar", "Hanuman mandir", "Pune"),
+    ("मेरा पता है 14 शांति नगर, हनुमान मंदिर के पास, पिन 411014", "14 शांति नगर", "हनुमान मंदिर", "Pune"),
+    ("सही पता लिखिए, फ्लैट 302, सनराइज़ अपार्टमेंट, एसबीआई बैंक के सामने, 411014", "फ्लैट 302, सनराइज़ अपार्टमेंट", "एसबीआई बैंक के सामने", "Pune"),
+    ("हम बी-14 शांति नगर में रहते हैं, हनुमान मंदिर के पास, 411014", "बी-14 शांति नगर", "हनुमान मंदिर", "Pune"),
+    ("कृपया नया पता नोट करें: 14 शांति नगर, लैंडमार्क हनुमान मंदिर, पिन 411014", "14 शांति नगर", "हनुमान मंदिर", "Pune"),
+    ("அட்ரஸ் தப்பு, சரியான அட்ரஸ் 14 சாந்தி நகர், முருகன் கோவில் அருகில், 411014", "14 சாந்தி நகர்", "முருகன் கோவில்", "Pune"),
+    ("நான் 14, சாந்தி நகர்ல இருக்கேன், முருகன் கோவில் பக்கத்துல, 411014", "14, சாந்தி நகர்ல", "முருகன் கோவில்", "Pune"),
+    ("புது முகவரி: பிளாட் 302, சன்ரைஸ் அபார்ட்மெண்ட்ஸ், லேண்ட்மார்க் எஸ்பிஐ பேங்க், 411014", "பிளாட் 302, சன்ரைஸ் அபார்ட்மெண்ட்ஸ்", "எஸ்பிஐ பேங்க்", "Pune"),
+    ("address thappu, 14 shanthi nagar, murugan kovil kitta, pin 411014", "14 shanthi nagar", "murugan kovil", "Pune"),
+    ("No.14, Shanthi Nagar, 2nd Cross Street, near Murugan Temple, Pune-411014", "No 14, Shanthi Nagar, 2nd Cross Street", "Murugan Temple", "Pune"),
+    ("Shop no 14, Shanti Market, near bus stand, Pune 411014", "Shop no 14, Shanti Market", "bus stand", "Pune"),
+    ("C/o Ramesh, 14 Shanti Nagar, near Hanuman Mandir, Pune 411014", "C/o Ramesh, 14 Shanti Nagar", "Hanuman Mandir", "Pune"),
+    ("the correct one is 1402 Lodha Heights, near Phoenix Mall, 411014", "1402 Lodha Heights", "Phoenix Mall", "Pune"),
+    ("Hi, my correct address is 1402, Lodha Heights, near Phoenix Mall, Pune 411014. Please deliver tomorrow", "1402, Lodha Heights", "Phoenix Mall", "Pune"),
+    # Names that begin with an ordinary word stay whole.
+    ("please deliver to Good Luck Apartments, 14 MG Road, near SBI bank, 411014", "Good Luck Apartments, 14 MG Road", "SBI bank", "Pune"),
+    ("My Home Avatar, flat 1402, near SBI bank, 411014", "My Home Avatar, flat 1402", "SBI bank", "Pune"),
+    ("New Colony, house 14, near SBI bank, 411014", "New Colony, house 14", "SBI bank", "Pune"),
+    ("14, New Town, near SBI bank, 411014", "14, New Town", "SBI bank", "Pune"),
+    ("M. G. Road, 14, near SBI bank, 411014", "M. G. Road, 14", "SBI bank", "Pune"),
+]
+
+
+@pytest.mark.parametrize(("text", "line1", "landmark", "city"), AS_TYPED)
+def test_an_address_as_people_type_it(text, line1, landmark, city):
+    fields, missing = address_fields(text, {}, "Pune")
+    assert missing is None
+    assert (fields["line1"], fields["landmark"], fields["city"].title()) == (line1, landmark, city)
+
+
+def test_the_answer_to_which_landmark_may_be_a_whole_new_street_line():
+    order = {"line1": "House 42, Test Street 7", "city": "Testpur", "pincode": "560034"}
+    fields, _ = address_fields("gate no 4, SBI ke paas", order, "Testpur")
+    assert (fields["line1"], fields["landmark"]) == ("House 42, Test Street 7", "gate no 4, SBI")
+    fields, _ = address_fields("44 Lake View Road, near the water tank, Bengaluru", order, "Testpur")
+    assert (fields["line1"], fields["landmark"], fields["city"]) == ("44 Lake View Road", "the water tank", "Bengaluru")
+
+
+PIN_IS_RIGHT = [
+    "pin code is wrong, it should be 411014",
+    "the pin is wrong. should be 411014",
+    "wrong pin, 411014 is correct",
+    "wrong pin code! 411014 is the right one",
+    "pin is incorrect, please use 411014",
+    "the pincode you have is wrong its 411014",
+    "pincode galat hai, 411014 hona chahiye",
+    "pincode galat likha hai, sahi 411014 hai",
+    "pin code galat hai 411014 hai",
+    "pin galat hai bhai 411014 karo",
+    "pincode galat hai, 411014 sahi hai",
+    "पिन कोड ग़लत लिखा है, 110017 होना चाहिए",
+    "पिन कोड गलत है, सही 110017 है",
+    "पिन गलत है 110017 होना चाहिए",
+    "पिन कोड गलत है, 110017 कर दीजिए",
+    "पिनकोड गलत है, 110017 सही है",
+    "पिन कोड गलत लिखा था, 110017 है",
+    "பின்கோடு தப்பு, 411014 தான் சரி",
+    "பின்கோடு தப்பா இருக்கு, 411014 வரணும்",
+    "பின் நம்பர் தப்பு. சரியானது 411014",
+    "பின்கோடு தவறு, 411014 என்பதே சரி",
+    "பின்கோடு தவறாக உள்ளது, 411014 ஆக இருக்க வேண்டும்",
+    "பின்கோடு தப்பு 411014 போடுங்க",
+    "pincode thappu, 411014 thaan correct",
+    "pincode tappu undi, 411014 correct",
+    "పిన్ కోడ్ తప్పు, 411014 సరైనది",
+    "pin wrong hai, right pin is 411014",
+    "the pin was entered wrong, 411014 is my pin",
+    "pin 411014, the one on the label is wrong",
+    "wrong pin on the label. 411014",
+]
+PIN_IS_DENIED = [
+    "411014 is wrong",
+    "411014 is not my pin",
+    "pin code 411014 is wrong",
+    "411014 galat hai",
+    "pincode 411014 galat hai",
+    "पिन कोड 411014 गलत है",
+    "411014 सही नहीं है",
+    "411014 होना चाहिए नहीं",
+    "பின்கோடு 411014 தப்பு",
+    "411014 தவறு",
+    "411014 சரி இல்ல",
+    "my pin is not 411014",
+    "411014 nahi hai mera pin",
+]
+
+
+@pytest.mark.parametrize("text", PIN_IS_RIGHT)
+def test_the_right_pin_is_kept_beside_a_word_for_wrong(text):
+    pin = "110017" if "110017" in text else "411014"
+    assert address_fields(text, {}, "Pune")[0].get("pincode") == pin
+
+
+@pytest.mark.parametrize("text", PIN_IS_DENIED)
+def test_a_denied_pin_is_not_kept(text):
+    assert "pincode" not in address_fields(text, {}, "Pune")[0]
+
+
+KNOWN = {"line1": "14, Rose Lane", "city": "Testpur", "pincode": "411014"}
+# Everyday words, and still places: the answer to "What landmark is nearby?"
+SIGHTS = {
+    ("near {}", "{}", "landmark is {}", "{} ke paas"): [
+        "bus stand", "bus stop", "railway station", "petrol pump", "govt school", "the school", "hospital", "gym", "garden", "salon", "auto stand", "the corner",
+        "new building", "college gate", "main gate", "police station", "post office", "ration shop", "water tank", "check post",
+    ],
+    ("{} के पास", "{}", "लैंडमार्क {}"): [
+        "बस स्टैंड", "रेलवे स्टेशन", "स्कूल", "सरकारी स्कूल", "अस्पताल", "चाय की दुकान", "कॉलेज", "गेट", "मंदिर", "राशन की दुकान", "मेन गेट", "बड़ा पेड़",
+    ],
+    ("{} பக்கத்துல", "{}", "லேண்ட்மார்க் {}"): [
+        "பஸ் ஸ்டாண்ட்", "பள்ளி", "ஸ்கூல்", "மருத்துவமனை", "டீ கடை", "காலேஜ்", "மார்க்கெட்", "கேட்", "கோவில்", "ரேஷன் கடை", "பெரிய மரம்",
+    ],
+    ("{}",): ["బడి", "హాస్పిటల్", "ಶಾಲೆ", "ಆಸ್ಪತ್ರೆ", "സ്കൂൾ", "ആശുപത്രി", "शाळा", "হাসপাতাল", "સ્કૂલ", "ਸਕੂਲ", "ସ୍କୁଲ", "হাস্পতাল", "اسکول"],
+}
+
+
+@pytest.mark.parametrize(("frame", "place"), [(frame, one) for frames, many in SIGHTS.items() for frame in frames for one in many])
+def test_an_everyday_place_is_a_landmark(frame, place):
+    fields, missing = address_fields(frame.format(place), KNOWN, "Testpur")
+    assert missing is None
+    assert fields == {**KNOWN, "landmark": place}
+
+
+@pytest.mark.parametrize("place", ["gate 2", "building no 5", "1 MG Road signal", "shop no 4 ke saamne"])
+def test_a_landmark_may_have_a_number(place):
+    assert address_fields(place, KNOWN, "Testpur") == ({**KNOWN, "landmark": place}, None)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "which landmark?", "landmark matlab?", "landmark kya hota hai", "what do you mean by landmark", "koi landmark nahi hai", "same landmark", "well, I don't know",
+        "I am in the garden", "abhi office mein hoon", "hotel me hu abhi", "मैं ऑफिस में हूँ", "मैं अस्पताल में हूँ", "நான் ஸ்கூல்ல இருக்கேன்", "office band hai",
+        "shop is closed on sunday", "दुकान बंद है", "post kar do", "bank holiday hai",
+    ],
+)
+def test_talk_about_a_place_is_no_landmark(text):
+    assert address_fields(text, KNOWN, "Testpur") == (KNOWN, "landmark")

@@ -286,6 +286,12 @@ class Message:
             earlier = [m for m in found if m.kind == "date" and m.end <= start and m.value]
             if earlier:
                 add(start, end, "date", "that_day", max(earlier, key=lambda m: m.start).value)
+        for start, end in self.spans("next_day"):  # "we are back on sunday, the next day is fine"
+            earlier = [m for m in found if m.kind == "date" and m.end <= start and m.value]
+            if earlier:  # over "day after" in "the day after that"
+                found = [m for m in found if m.kind != "date" or m.end <= start or m.start >= end]
+                taken["date"] -= set(range(start, end))
+                add(start, end, "date", "next_day", max(earlier, key=lambda m: m.start).value + timedelta(days=1))
         for m in found:  # "kal" is both: "kal se wait kar raha hoon" is since yesterday
             started = self.is_(m.end, "since") or self.is_(m.end - 1, "from_day")
             if m.label == "tomorrow" and started and any(self.is_(i, "waiting") for i in self.clause(m.start)):

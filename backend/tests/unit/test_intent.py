@@ -82,6 +82,19 @@ def test_intent(text, expected):
     assert classify(text) == expected
 
 
+@pytest.mark.parametrize(
+    "text",
+    ["my son ordered it by mistake", "bete ne galti se order kar diya", "बेटे ने गलती से ऑर्डर कर दिया", "என் பையன் தெரியாம ஆர்டர் பண்ணிட்டான்"],
+)
+def test_an_order_made_by_mistake_goes_back(text):
+    assert classify(text) == "rto"
+
+
+def test_the_next_day_counts_from_the_day_they_name():
+    parsed = parse("we are back on Sunday, the next day is fine", NOW, "en")
+    assert parsed.date.isoformat() == "2027-01-11"
+
+
 def test_abuse_closes_even_with_a_date():
     assert classify("you idiots, come tomorrow morning") == "close_politely"
 

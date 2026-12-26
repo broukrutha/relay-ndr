@@ -466,11 +466,12 @@ function renderRecord() {
   const asked = d.timeline.filter((e) => e.kind === "action.requested");
   const source = new Map(asked.map((e) => [e.action_id, e.actor === "agent" ? "Made by an operator. " : e.detail.via === "app" ? "Chosen by the customer on the order page. " : ""]));
   const notes = d.timeline.filter((e) => e.kind === "customer.note").map((e) => d.messages.find((m) => m.id === e.detail.message)?.text);
+  const said = {"attempt.disputed": "Nobody came or called", "address.stands": "The address is right"};
   const facts = {
     "Customer's note": [...new Set(notes)].filter(Boolean).join("\n"),
     "Delivery issue": reasons[d.shipment.reason_code] || human(d.shipment.reason_code.toLowerCase()),
     "Courier's note": d.shipment.courier_remark,
-    "Customer says": d.timeline.some((e) => e.kind === "attempt.disputed") && "Nobody came or called",
+    "Customer says": Object.keys(said).filter((kind) => d.timeline.some((e) => e.kind === kind)).map((kind) => said[kind]).join(". "),
     "Delivery person": d.courier && [d.courier.name + (d.courier.example ? " (sample name)" : ""), d.courier.phone && phone(d.courier.phone)].filter(Boolean).join(", "),
     Attempt: d.shipment.attempt_no,
     Payment: d.shipment.payment_mode === "COD" ? "Cash on delivery" + (d.shipment.cod_amount ? ", ₹" + d.shipment.cod_amount.toLocaleString("en-IN") : "") : d.shipment.payment_mode && human(d.shipment.payment_mode.toLowerCase()),

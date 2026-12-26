@@ -100,3 +100,33 @@ def test_a_day_after_a_change_of_place_books_that_day(chat):
     assert say("deliver to another address")[0].workflow == "address"
     conv, asks, _, reply = say("Monday 11 January morning at home then")
     assert conv.workflow == "reattempt" and asks == "propose", reply
+
+
+@pytest.mark.parametrize(
+    ("language", "talk"),
+    [
+        ("en", "i shifted house"), ("en", "we have moved"), ("en", "I have a new address now"), ("en", "yes the old one is wrong"),
+        ("hinglish", "ghar badal liya hai humne"), ("hinglish", "hum shift ho gaye"), ("hinglish", "address purana hai"),
+        ("hi", "हमने घर बदल लिया है"), ("hi", "पता बदल गया है"), ("hi", "वो पुराना पता है"),
+        ("ta", "முகவரி மாறிடுச்சு"), ("ta", "நாங்க வீடு மாறிட்டோம்"), ("ta", "அது பழைய அட்ரஸ்"), ("ta", "adhu pazhaya address"),
+        ("te", "మేము ఇల్లు మారాము"), ("te", "మా అడ్రస్ మారింది"), ("kn", "ನಾವು ಮನೆ ಬದಲಾಯಿಸಿದ್ದೇವೆ"), ("kn", "ವಿಳಾಸ ಬದಲಾಗಿದೆ"), ("ml", "ഞങ്ങൾ വീട് മാറി"), ("ml", "വിലാസം മാറി"),
+        ("mr", "आम्ही घर बदललं आहे"), ("mr", "पत्ता बदलला आहे"), ("bn", "আমরা বাড়ি বদলেছি"), ("bn", "ঠিকানা বদলে গেছে"), ("gu", "અમે ઘર બદલ્યું છે"), ("gu", "સરનામું બદલાયું છે"),
+        ("pa", "ਅਸੀਂ ਘਰ ਬਦਲ ਲਿਆ ਹੈ"), ("pa", "ਪਤਾ ਬਦਲ ਗਿਆ ਹੈ"), ("or", "ଆମେ ଘର ବଦଳାଇଛୁ"), ("or", "ଠିକଣା ବଦଳିଗଲାଣି"), ("as", "আমি ঘৰ সলনি কৰিছোঁ"), ("as", "ঠিকনা সলনি হৈছে"),
+        ("ur", "ہم نے گھر بدل لیا ہے"), ("ur", "پتہ بدل گیا ہے"),
+    ],
+)  # fmt: skip
+def test_talk_about_moving_is_no_part_of_the_address_that_follows(chat, language, talk):
+    say = chat(language)
+    conv, asks, _, reply = say(talk)
+    assert (conv.workflow, asks) == ("address", "address"), reply
+    conv, asks, fields, reply = say("14, Rose Lane, near Star Bakery, 411014")
+    assert (fields, asks) == ({"line1": "14, Rose Lane", "landmark": "Star Bakery"}, "confirm_address"), reply
+
+
+def test_a_street_and_a_locality_that_came_first_are_kept(chat):
+    say = chat()
+    say("Rose Lane, 411014")
+    assert say("Flat 12, Lake View Apartments, near Star Bakery")[2] == {"line1": "Flat 12, Lake View Apartments, Rose Lane", "landmark": "Star Bakery"}
+    say = chat()
+    say("Koramangala")
+    assert say("flat 12, 2nd floor")[2] == {"line1": "flat 12, 2nd floor, Koramangala"}

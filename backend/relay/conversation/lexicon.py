@@ -972,6 +972,13 @@ CORE: dict = {
         "எக்ஸாம்*", "இன்டர்வியூ*", "மீட்டிங்*", "டியூட்டி*", "பூஜை*", "ஆபிஸ் இருக்கு*", "வேலை இருக்கு*", "kalyanam", "visesham",
     ],
     # the day named just before: "saturday I'm away, that day won't work"
+    # the day behind the one just named: "we are back on Sunday, the next day is fine"
+    "next_day": [
+        "next day", "day after that", "following day", "agle din", "uske dusre din", "uske next day", "अगले दिन", "उसके दूसरे दिन", "அடுத்த நாள்*", "மறுநாள்*", "மறு நாள்*",
+        "adutha naal", "marunaal", "మరుసటి రోజు*", "తర్వాతి రోజు*", "మర్నాడు*", "marusati roju", "ಮರುದಿನ*", "ಮಾರನೇ ದಿನ*", "ಮಾರನೆಯ ದಿನ*", "marudina", "പിറ്റേ ദിവസ*",
+        "പിറ്റേന്ന്*", "അടുത്ത ദിവസ*", "pitte divasam", "pittennu", "दुसऱ्या दिवशी*", "dusrya divshi", "બીજા દિવસ*", "બીજે દિવસ*", "bije divse", "পরের দিন*", "পরদিন*", "porer din",
+        "ਅਗਲੇ ਦਿਨ", "ପରଦିନ*", "পিছদিনা*", "اگلے دن",
+    ],
     "that_day": ["that day", "that date", "us din", "uss din", "usi din", "us tareekh", "उस दिन", "उसी दिन", "उस तारीख", "அன்னிக்கு*",
                  "அன்னைக்கு*", "அன்று", "அந்த நாள்*", "அந்த தேதி*", "annikku", "annaikku"],
     # "I have been waiting since morning"
@@ -1419,6 +1426,14 @@ CORE: dict = {
     ],
 }
 
+# An address, or a part of it, that is as it should be.
+_RIGHT = ("right", "correct", "perfect", "fine", "ok", "okay", "same", "accurate", "unchanged")
+_SAHI = ("sahi", "sahee", "sahi hi", "theek", "thik", "wahi", "wohi", "barabar", "barobar")
+_PARTS_OF_ADDRESS = (
+    "pin", "pincode", "pin code", "landmark", "house number", "house no", "flat number", "flat no", "door number", "door no",
+    "ghar ka number", "flat ka number", "makan number",
+)
+
 # What the customer is asking for. Same syntax; "a ~ b" allows words between.
 CORE |= {
     "abuse": [
@@ -1498,12 +1513,104 @@ CORE |= {
         "to my office instead",
 ],
     # mentions an address without changing it
+    # "my son ordered it by mistake": the parcel is known, and not wanted
+    "by_mistake": [
+        "by mistake", "mistakenly", "accidentally", "by accident", "galti se", "galati se", "गलती से", "ग़लती से", "தெரியாம*", "தவறுதலா*", "தவறுதலாக*", "theriyama", "thavaruthala",
+        "పొరపాటున*", "porapatuna", "ತಪ್ಪಾಗಿ*", "tappagi", "അബദ്ധത്തിൽ*", "abadhathil", "चुकून*", "chukun", "ભૂલથી*", "bhulthi", "ভুল করে*", "bhul kore", "ਗਲਤੀ ਨਾਲ*", "galti naal",
+        "ଭୁଲରେ*", "bhulre", "ভুলতে*", "غلطی سے",
+    ],
     "address_same": [
         "same address", "address ~ same", "address ~ correct", "address ~ right", "address ~ fine", "address ~ ok", "address ~ sahi",
         "address ~ theek", "address ~ wahi", "usi address", "wahi address", "isi address", "पता नहीं", "पता है", "पता था", "पता चल*",
         "पता लग*", "पता कर*", "पता ~ सही", "पता ~ वही", "पता ~ ठीक", "वही पता", "उसी पते", "इसी पते", "एड्रेस ~ सही", "एड्रेस ~ वही",
         "एड्रेस ~ ठीक", "एड्रेस ~ सेम", "அதே முகவரி*", "அதே அட்ரஸ்*", "முகவரி ~ சரி", "முகவரி ~ சரிதான்", "அட்ரஸ் ~ சரி", "அட்ரஸ் ~ சரிதான்",
         "அட்ரஸ் ~ ஓகே", "அட்ரஸ் ~ அதே*", "முகவரி ~ அதே*",
+    ],
+    # The address on the order is right: all of it, all but the part they name, or the PIN code.
+    # intents.keeps_address() reads these lists and leaves out "not correct", "is it correct?"
+    # and "correct it". The names start with "place", so their words count as no ordinary talk.
+    "place_stands": [
+        *(f"{place} ~ {right}" for place in ("address*", "location") for right in (*_RIGHT, *_SAHI, "sari", "sariya*", "seri")),
+        *(f"pata {how}{right}" for how in ("", "to ", "toh ", "bhi ", "bilkul ", "ekdum ", "to bilkul ", "toh bilkul ") for right in (*_SAHI, "same", "correct", "ok")),
+        *(f"{same} {place}" for same in ("same", "wahi", "wohi", "usi", "isi", "yahi") for place in ("address*", "location", "pata", "pate")),
+        *(f"{given} ~ {right} address" for given in ("gave", "given", "entered", "typed", "put", "wrote") for right in ("right", "correct", "full", "complete")),
+        *(f"{given} {how}address" for given in ("already gave", "already given", "already sent", "already shared") for how in ("", "my ", "the ", "you my ", "you the ", "full ", "my full ")),
+        *(f"{it} {right} address" for it in ("is the", "is my", "have the", "have my", "that's the", "that's my") for right in ("right", "correct")),
+        *(f"{right} address {it}" for right in ("sahi", "correct", "right") for it in ("hai", "diya*", "di hai", "dala*", "daala*", "likha*", "only")),
+        *(f"{place} ~ {right}" for place in ("पता", "एड्रेस*", "अड्रेस*", "ऐड्रेस*", "लोकेशन") for right in ("सही", "ठीक", "वही", "सेम", "करेक्ट", "ओके", "दुरुस्त")),
+        *(f"{same} {place}" for same in ("वही", "उसी", "इसी", "यही", "सेम") for place in ("पता", "पते", "एड्रेस*", "अड्रेस*", "ऐड्रेस*")),
+        "सही पता है", "सही पता दिया*", "सही पता डाला*", "सही पता लिखा*", "सही एड्रेस दिया*",
+        "everything is right", "everything is correct", "all correct", "all is correct", "all are correct", "sab sahi hai", "sab theek hai", "sab thik hai",
+        "सब सही है", "सब ठीक है", "எல்லாம் சரிதான்*", "எல்லாம் சரியா*",
+        *(f"{place} ~ {right}" for place in ("முகவரி*", "அட்ரஸ்*", "அட்ரெஸ்*", "விலாச*", "லொகேஷன்*") for right in ("சரி*", "கரெக்ட்*", "ஓகே*", "அதே*", "correct", "ok", "same")),
+        *(f"அதே {place}" for place in ("முகவரி*", "அட்ரஸ்*", "அட்ரெஸ்*", "விலாச*", "address*")), "adhe address*", "athe address*",
+    ],
+    "place_no_fault": [  # the "not" in these denies nothing
+        *(f"{nothing} ~ address*" for nothing in (
+            "nothing wrong", "nothing is wrong", "nothing's wrong", "no problem", "no problems", "no issue", "no issues", "no mistake", "no mistakes", "no error", "no change",
+        )),
+        *(f"address* ~ {nothing}" for nothing in (
+            "not wrong", "isn't wrong", "not incorrect", "nothing wrong", "no mistake", "no problem", "no issue", "no error", "no change", "not changed", "hasn't changed",
+            "galat nahi", "galti nahi", "problem nahi", "dikkat nahi", "kami nahi", "gadbad nahi", "issue nahi", "nahi badla*",
+            "thappu illa*", "thappilla*", "tappu illa*", "thavaru illa*", "problem illa*", "maarala*",
+        )),
+        *(f"{leave} ~ address*" for leave in ("don't change", "do not change", "no need to change", "need not change")),
+        *(f"address* {leave}" for leave in ("change mat*", "change nahi kar*", "mat badal*", "badalna nahi")), "पता मत बदल*", "पता नहीं बदलना", "एड्रेस मत बदल*",
+        *(f"{place} ~ {nothing}" for place in ("pata", "pate") for nothing in ("galat nahi", "galti nahi", "problem nahi", "dikkat nahi", "kami nahi", "gadbad nahi")),
+        *(f"{place} ~ {fault} नहीं" for place in ("पता", "पते", "एड्रेस*", "अड्रेस*", "ऐड्रेस*")
+          for fault in ("गलत", "ग़लत", "गलती", "ग़लती", "दिक्कत", "समस्या", "परेशानी", "प्रॉब्लम", "कमी", "गड़बड़")),
+        *(f"{place} ~ {nothing}" for place in ("முகவரி*", "அட்ரஸ்*", "அட்ரெஸ்*", "விலாச*") for nothing in (
+            "தப்பு* இல்ல*", "தவறு* இல்ல*", "தப்பில்ல*", "தவறில்ல*", "பிரச்சன* இல்ல*", "பிரச்சினை* இல்ல*", "பிராப்ளம் இல்ல*", "மாறல*", "மாறவில்லை*",
+        )),
+    ],
+    "place_rest": [
+        *(f"{rest} ~ {right}" for rest in ("rest", "everything else", "all else", "remaining", "other details", "baaki", "baki", "bakki") for right in (*_RIGHT, *_SAHI, "as it is")),
+        *(f"{same} {place}" for same in ("same", "right", "correct") for place in ("building", "society", "street", "area", "house", "apartment")),
+        *(f"बाकी ~ {right}" for right in ("सही", "ठीक", "वही", "सेम", "करेक्ट", "ओके")),
+        *(f"{rest} ~ {right}" for rest in ("மத்த*", "மற்ற*", "மீதி*") for right in ("சரி*", "அதே*", "கரெக்ட்*", "ஓகே*")),
+    ],
+    "place_only": [  # the one part they correct, so the rest stands
+        *(f"{only} {part}" for only in ("only", "just", "only the", "just the", "only my", "just my", "sirf", "bas", "keval") for part in _PARTS_OF_ADDRESS),
+        *(f"{part} mattum*" for part in _PARTS_OF_ADDRESS),
+        *(f"{only} {part}" for only in ("सिर्फ", "सिर्फ़", "बस", "केवल", "फक्त") for part in ("पिन", "पिनकोड", "पिन कोड", "लैंडमार्क", "लँडमार्क", "मकान नंबर", "फ्लैट नंबर", "घर का नंबर")),
+        *(f"{part} மட்டும்*" for part in ("பின்", "பின்கோடு*", "பின் கோடு*", "பின்கோட்*", "பின் நம்பர்*", "லேண்ட்மார்க்*", "லேண்ட் மார்க்*", "வீட்டு எண்*", "வீட்டு நம்பர்*", "கதவு எண்*", "பிளாட் நம்பர்*")),
+    ],
+    "place_add": [  # a landmark beside the address on the order
+        *(f"{add} {the}landmark" for add in ("add", "note", "note down", "put", "mention", "include", "write") for the in ("", "a ", "the ", "my ", "this ", "one ")),
+        *(f"landmark {add}" for add in ("add*", "likh*", "daal*", "dal do", "dal dijiye", "note*", "jod*", "podu*", "potu*", "serth*", "serkk*")),
+        *(f"लैंडमार्क {add}" for add in ("जोड़*", "लिख*", "डाल*", "ऐड*", "एड*", "नोट*")),
+        *(f"{part} {add}" for part in ("லேண்ட்மார்க்*", "லேண்ட் மார்க்*", "மட்டும்") for add in ("சேர்*", "போடு*", "எழுது*", "எழுதி*")),
+    ],
+    "place_polite": [  # may follow any of these phrases and belongs to it
+        "please", "plz", "pls", "hai", "he", "h", "is", "it", "to", "do", "de do", "dijiye", "dijiyega", "dena", "lo", "lena", "lijiye", "kar", "karo", "kardo", "na", "ji", "bhai", "too", "also",
+        "है", "दीजिए", "दीजिये", "दो", "देना", "लो", "लेना", "लीजिए", "लीजिये", "कर", "करो", "जी", "भी", "भाई", "प्लीज़", "प्लीज", "pannunga", "pannidunga", "ங்க", "பண்ணுங்க*", "கொள்ளுங்க*", "விடுங்க*",
+    ],
+    "place_pin_stands": [
+        *(f"{pin} ~ {right}" for pin in ("pin", "pincode", "pin code") for right in (*_RIGHT, *_SAHI)),
+        *(f"{same} {pin}" for same in ("same", "wahi", "wohi") for pin in ("pin", "pincode", "pin code")),
+        *(f"{pin} ~ {right}" for pin in ("पिन", "पिनकोड", "पिन कोड") for right in ("सही", "ठीक", "वही", "सेम", "ओके")), "वही पिन", "वही पिनकोड", "वही पिन कोड",
+        *(f"{pin} ~ {right}" for pin in ("பின்", "பின்கோடு*", "பின் கோடு*", "பின்கோட்*") for right in ("சரி*", "அதே*", "கரெக்ட்*", "ஓகே*")),
+        "அதே பின்", "அதே பின்கோடு*", "அதே பின் கோடு*", "அதே பின்கோட்*",
+    ],
+    # Right behind such words they make a request of them: "address sahi karo", "properly".
+    "place_put_right": [
+        "kar*", "kijiye*", "kijie*", "likho*", "likhna*", "bata*", "daal*", "se", "karo", "कर*", "कीजिए*", "कीजिये*", "लिखो*", "लिखिए*", "लिखना*", "बता*", "डाल*", "से",
+        "செய்*", "செஞ்சு*", "பண்ணு*", "பண்ண*", "பாரு*", "பார்*", "ஆக்கு*", "எழுது*", "pannu*", "panna*", "seiyu*", "paaru*",
+    ],
+    # In the same clause they leave it open: "check that the address is right".
+    "place_in_doubt": [
+        "check*", "verify*", "ensure", "make sure", "if", "whether", "hope*", "get", "make", "set", "or not", "don't think", "not sure", "don't know", "doubt*",
+        "is my address", "is the address", "is this address", "is address", "was my address", "was the address",
+        *(f"{kya}{place}" for kya in ("kya ", "kya mera ", "kya yeh ", "kya ye ") for place in ("address*", "pata")),
+        *(f"{kya}{place}" for kya in ("क्या ", "क्या मेरा ", "क्या यह ", "क्या ये ") for place in ("पता", "एड्रेस*", "अड्रेस*", "ऐड्रेस*")),
+        "agar", "dekho", "dekh lo", "dekhiye", "dekh lijiye", "ya nahi", "अगर", "चेक", "देखो", "देखिए", "देख लो", "देख लीजिए", "या नहीं",
+        "செக்*", "பாருங்க*", "பாத்து*", "பார்த்து*",
+    ],
+    # They live elsewhere now, so the address on the order is right no longer.
+    "place_new": [
+        "new", "moved", "shifted", "shifting", "relocated", "changed", "another", "different", "office", "shop", "naya", "nayi", "naye", "shift ho*",
+        "badal gay*", "badal gaya", "badal gya", "badla hai", "dusra", "dusre", "doosra", "doosre", "नया", "नए", "नये", "शिफ्ट*", "बदल गय*", "बदल गए", "दूसरा", "दूसरे", "ऑफिस", "दुकान",
+        "புது*", "புதிய*", "மாறி*", "மாறிட்ட*", "மாத்திட்ட*", "வேற", "வேறு", "ஆபீஸ்*", "ஆபிஸ்*", "அலுவலக*", "கடை*", "pudhu", "puthu", "maari*",
     ],
     "handoff": [
         "transfer me to", "transfer the call", "call centre*", "call center*", "helpline*", "toll free",
@@ -1796,7 +1903,72 @@ CORE |= {
     "place_house": ["flat", "house", "door", "plot", "hno", "h.no", "h no", "apt", "#", "मकान", "फ्लैट", "வீட்டு", "வீடு", "பிளாட்", "கதவு"],
     "place_number": ["no.", "no", "number", "num", "नंबर", "नम्बर", "நம்பர்", "எண்"],
     # before the landmark: "near Star Bakery"
-    "place_near": ["near to", "near by", "nearby", "near", "nr", "close to", "opposite", "landmark", "पास में", "அருகில்"],
+    "place_near": [
+        "near to", "near by", "nearby", "near", "nr", "close to", "opposite", "landmark", "land mark", "पास में", "लैंडमार्क", "लैंड मार्क", "लैण्डमार्क",
+        "लेंडमार्क", "அருகில்", "லேண்ட்மார்க்", "லேண்ட் மார்க்", "லாண்ட்மார்க்", "லேன்ட்மார்க்",
+    ],
+    # what a landmark is often called after: with one of these, "near the school" names a
+    # landmark although every word in it is an ordinary one
+    "place_sights": [
+        "stand", "stop", "depot", "gym", "garden", "salon", "saloon", "parlour", "parlor", "corner", "building", "bldg", "post office", "check post", "lamp post", "checkpost", "gate", "school*",
+        "college*", "hospital*", "clinic*", "temple*", "church*", "mosque*", "market*", "shop", "store", "station*", "signal", "circle", "ground", "hall",
+        "tank", "tower", "office", "bank", "hotel", "police", "petrol", "medical", "park", "junction", "crossing",
+        "mandir", "masjid", "dukan", "dukaan", "maidan", "nadi", "kirana", "kiraana", "chauraha", "nukkad", "thana", "adda", "aspatal", "haspatal", "bazar", "bazaar",
+        "kadai", "kovil", "koil", "maram", "palli", "gudi", "badi",
+        "दुकान*", "स्कूल*", "विद्यालय", "कॉलेज*", "अस्पताल*", "हॉस्पिटल*", "क्लिनिक", "दफ्तर", "दफ़्तर", "ऑफिस", "ऑफ़िस", "गेट", "स्टैंड", "स्टेशन", "अड्डा", "अड्डे",
+        "बैंक", "होटल", "बाज़ार", "बाजार", "थाना", "चौराहा", "चौराहे", "मैदान", "पेड़", "बिल्डिंग", "टावर", "शाळा", "शाळे*", "दवाखाना", "रुग्णालय",
+        "பள்ளி", "பள்ளிக்கூட*", "ஸ்கூல்", "காலேஜ்", "கல்லூரி*", "மருத்துவமனை*", "ஆஸ்பத்திரி*", "கிளினிக்", "கடை", "மார்க்கெட்", "சந்தை", "கேட்", "ஸ்டாண்ட்", "ஸ்டாப்",
+        "நிலையம்", "ஸ்டேஷன்", "ஆபீஸ்", "ஆபிஸ்", "பேங்க்", "வங்கி", "ஹோட்டல்", "மரம்", "மண்டபம்",
+        "బడి", "పాఠశాల", "స్కూల్", "కాలేజీ", "కాలేజ్", "ఆసుపత్రి", "ఆస్పత్రి", "హాస్పిటల్", "షాప్", "దుకాణం", "కొట్టు", "గేట్", "స్టాండ్", "స్టేషన్", "బ్యాంక్", "హోటల్", "ఆఫీస్",
+        "ಶಾಲೆ", "ಸ್ಕೂಲ್", "ಕಾಲೇಜ್", "ಕಾಲೇಜು", "ಆಸ್ಪತ್ರೆ", "ಅಂಗಡಿ", "ಗೇಟ್", "ಸ್ಟ್ಯಾಂಡ್", "ನಿಲ್ದಾಣ", "ಸ್ಟೇಷನ್", "ಬ್ಯಾಂಕ್", "ಹೋಟೆಲ್", "ಆಫೀಸ್",
+        "സ്കൂൾ", "കോളേജ്", "ആശുപത്രി", "കട", "ഗേറ്റ്", "സ്റ്റാൻഡ്", "സ്റ്റേഷൻ", "ബാങ്ക്", "ഹോട്ടൽ", "ഓഫീസ്",
+        "স্কুল", "কলেজ", "হাসপাতাল", "দোকান", "গেট", "স্ট্যান্ড", "স্টেশন", "ব্যাংক", "ব্যাঙ্ক", "হোটেল", "অফিস", "বিদ্যালয়", "হাস্পতাল", "চিকিৎসালয়", "ষ্টেণ্ড", "ষ্টেচন", "বেংক", "অফিচ",
+        "શાળા", "સ્કૂલ", "કોલેજ", "હોસ્પિટલ", "દવાખાનું", "દુકાન", "ગેટ", "સ્ટેન્ડ", "સ્ટેશન", "બેંક", "હોટેલ", "હોટલ", "ઓફિસ",
+        "ਸਕੂਲ", "ਕਾਲਜ", "ਹਸਪਤਾਲ", "ਦੁਕਾਨ", "ਗੇਟ", "ਅੱਡਾ", "ਅੱਡੇ", "ਸਟੇਸ਼ਨ", "ਬੈਂਕ", "ਹੋਟਲ", "ਦਫ਼ਤਰ",
+        "ସ୍କୁଲ", "କଲେଜ", "ହସ୍ପିଟାଲ", "ଡାକ୍ତରଖାନା", "ଦୋକାନ", "ଗେଟ", "ଷ୍ଟାଣ୍ଡ", "ଷ୍ଟେସନ", "ବ୍ୟାଙ୍କ", "ହୋଟେଲ", "ଅଫିସ",
+        "اسکول", "سکول", "کالج", "ہسپتال", "اسپتال", "دکان", "گیٹ", "اڈہ", "اڈا", "اسٹیشن", "بینک", "ہوٹل", "دفتر",
+    ],
+    # with one of these the same words tell where the customer is, and name no landmark: "main school mein hoon"
+    "place_talks": [
+        "i", "i'm", "im", "we", "we're", "he", "she", "they", "you", "am", "can't", "cannot", "go", "going", "went", "gone", "come", "coming", "came", "hu", "hoon", "hun", "hoo", "hum",
+        "ham", "jana", "jaana", "ja", "raha", "rahi", "rahe", "gaya", "gayi", "gaye", "aaya", "aayi", "मैं", "हम", "हूँ", "हूं", "जाना", "जा", "रहा", "रही", "रहे", "गया", "गई", "गयी",
+        "गए", "आया", "kar", "karo", "kardo", "karna", "band", "closed", "open", "timing", "holiday", "which", "what", "same", "kya", "matlab", "pick", "pickup", "बंद", "कर", "करो", 
+        "क्या", "मतलब", "छुट्टी", "நான்", "நாங்க", "நாங்கள்", "இருக்கேன்", "இருக்கோம்", "இருக்கிறேன்", "போறேன்", "போகணும்", "போயிருக்*", "naan", "nanga", "iruken", "irukken", "irukkom", "poren",
+    ],
+    # words that announce an address: "my new address is 12 MG Road", "we live at 12 MG Road"
+    "place_address": [
+        "address", "adress", "addres", "addr", "location", "pata", "patta", "mukavari", "mugavari", "vilasam", "पता", "पते", "एड्रेस", "अड्रेस", "ऐड्रेस", "முகவரி", "அட்ரஸ்", "அட்ரெஸ்",
+        "விலாசம்",
+    ],
+    "place_announces": [
+        "live", "living", "stay", "staying", "reside", "residing", "shifted", "moved", "relocated", "deliver", "send", "use", "bhejo", "bhej", "bhejna", "bhejiye",
+        "भेजो", "भेजना", "भेजिए", "भेजिएगा", "அனுப்புங்க", "அனுப்பு", "write", "note", "update", "likho", "likhiye", "likhna", "लिखो", "लिखिए", "लिखें", "लिखना", "नोट", "अपडेट",
+        "எழுதுங்க", "eluthunga", "podunga", "போடுங்க",
+    ],
+    # what may stand between such a word and the address, or in front of it
+    "place_says": [
+        "is", "are", "was", "should", "be", "will", "to", "at", "in", "on", "into", "as", "follows", "below", "now", "the", "this", "that", "it", "it's", "its", "here", "please",
+        "hai", "he", "h", "hain", "ye", "yeh", "yah", "yahan", "par", "pe", "me", "mein", "ab", "है", "हैं", "ये", "यह", "यहाँ", "यहां", "पर", "में", "अब", "இது", "இதுதான்", "இப்போ",
+        "down", "karo", "kar", "karna", "kare", "karen", "kijiye", "do", "dijiye", "dena", "करो", "कर", "करें", "करना", "कीजिए", "दो", "दें", "दीजिए", "பண்ணுங்க", "pannunga",
+    ],
+    # who speaks, and politeness: "bhai mera ghar B-14 Shanti Nagar", "हम बी-14 में रहते हैं"
+    "place_speaks": [
+        "i", "we", "my", "our", "mera", "meri", "mere", "hamara", "hamari", "hamare", "mai", "hum", "ham", "bhai", "bhaiya", "bhaiyya", "sir", "madam", "mam", "ma'am", "ji", "hi", "hii",
+        "hello", "hey", "please", "plz", "pls", "kindly", "ok", "okay", "yes", "haan", "ha", "no", "sorry", "ghar", "home", "मेरा", "मेरी", "मेरे", "हमारा", "हमारी", "हमारे", "मैं", "हम",
+        "भाई", "भैया", "जी", "नमस्ते", "हैलो", "कृपया", "हाँ", "हां", "सॉरी", "घर", "என்", "என்னோட", "எங்க", "எங்கள்", "நான்", "நாங்க", "நாங்கள்", "சார்", "மேடம்", "வணக்கம்", "en", "ennoda",
+        "enga", "naan", "nanga", "anna", "veedu", "வீடு", "சரியான", "புது", "புதிய", "sariyana", "pudhu", "puthu",
+    ],
+    # behind an address: "Shanti Nagar me rehte hain", "சாந்தி நகர்ல இருக்கேன்"
+    "place_lives": [
+        "rehta", "rehti", "rehte", "rahta", "rahti", "rahte", "रहता", "रहती", "रहते", "இருக்கேன்", "இருக்கோம்", "இருக்கிறேன்", "இருக்கிறோம்", "வசிக்கிறேன்", "வசிக்கிறோம்", "irukken",
+        "iruken", "irukkom", "irukom",
+    ],
+    # the word itself, in every script: with it, a landmark is added to the address on the order
+    "place_landmark": [
+        "landmark*", "land mark*", "लैंडमार्क*", "लैंड मार्क*", "लँडमार्क*", "लॅंडमार्क*", "லேண்ட்மார்க்*", "லேண்ட் மார்க்*", "ల్యాండ్‌మార్క్*", "ల్యాండ్ మార్క్*",
+        "ಲ್ಯಾಂಡ್‌ಮಾರ್ಕ್*", "ಲ್ಯಾಂಡ್ ಮಾರ್ಕ್*", "ലാൻഡ്മാർക്ക്*", "ലാൻഡ് മാർക്ക്*", "ল্যান্ডমার্ক*", "লেণ্ডমাৰ্ক*", "લેન્ડમાર્ક*", "લૅન્ડમાર્ક*", "ਲੈਂਡਮਾਰਕ*", "ଲ୍ୟାଣ୍ଡମାର୍କ*",
+        "ଲ୍ୟାଣ୍ଡ ମାର୍କ*", "لینڈ مارک", "لینڈمارک",
+    ],
     # after the landmark: "Star Bakery ke paas"
     "place_beside": [
         "ke paas", "ke pas", "ke pass", "ke aas paas", "ke aaspaas", "ke nazdeek", "ke nazdik", "ke najdeek", "ke najdik", "ke kareeb",
@@ -1939,7 +2111,7 @@ CORE |= {
     ],
     "beside_payment": [
         "i'll pay online", "i will pay online", "i can pay online", "i want to pay online", "pay now", "i will pay now", "i'll pay now", "pay it online",
-        "prepaid", "switch", "switch it", "change it", "change to prepaid", "change to online", "change it to prepaid", "change it to online", "switch to online", "switch it to online", "switch to prepaid", "pay by", "pay with", "pay through", "pay via", "i'll pay", "i will pay", "badal do", "badal dijiye", "बदल दो", "बदल दीजिए", "மாத்துங்க*", "மாத்திடுங்க*", "மாற்றுங்க*", "make it prepaid", "convert to prepaid", "send me the link", "send the link", "send link", "send me link",
+        "prepaid", "switch", "switch it", "change it", "change to prepaid", "change to online", "change it to prepaid", "change it to online", "switch to online", "switch it to online", "switch to prepaid", "pay by", "pay with", "pay through", "pay via", "i'll pay", "i will pay", "badal do", "badal dijiye", "बदल दो", "बदल दीजिए", "மாத்துங்க*", "மாத்திடுங்க*", "மாற்றுங்க*", "make it prepaid", "convert to prepaid", "send it", "send", "send me", "send it to me", "send that", "send me the link", "send the link", "send link", "send me link",
         "share the link", "share link", "through", "via", "using", "by", "i will use", "i'll use",
         "online kar dunga", "online kar dungi", "online kardunga", "online kardungi", "online kar denge", "online karunga", "online karungi", "online de dunga",
         "online de dungi", "online pay kar dunga", "online pay kar dungi", "pay kar dunga", "pay kar dungi", "payment kar dunga", "payment kar dungi",
