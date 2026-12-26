@@ -24,7 +24,7 @@ On the first request the app reads its settings, applies database migrations und
 
 ## 2. Add a PostgreSQL database (Neon)
 
-1. Open the project → **Storage** → **Create Database** and choose **Neon** from the Marketplace. The free plan is enough for evaluation.
+1. Open the project → **Storage** → **Create Database** and choose **Neon** from the Marketplace. The free plan is enough for evaluation. See [what the free plans allow](#what-the-free-plans-allow).
 2. Pick AWS Asia Pacific (Singapore). `vercel.json` pins the function to Singapore (`sin1`), which is close to Indian customers. Keeping the database in the same region avoids a long round trip on every query. If your database is elsewhere, change `regions` in `vercel.json` to match.
 3. Connect the database to the project for **Production** and **Preview**.
 
@@ -172,7 +172,7 @@ Relay sends an email only to an address whose owner typed in the code, only whil
 **Customers can answer these emails.** Each email carries a reply address that belongs to one chat (`name+r…@gmail.com`). Relay looks into the mailbox with the same user and password, through `imap.gmail.com`, and handles an answer like a message typed in the chat. Two things must fit: the secret part of the address, and a sender who confirmed that address with a code.
 
 - Relay reads the address lines of new mail and opens only what was sent to such an address. It changes and deletes nothing in the mailbox. Still, use an account made for this.
-- It looks every 10 seconds while someone has a page open, otherwise with the maintenance run every five minutes, and only within three days after an email went to a customer.
+- It looks every 10 seconds while someone has a page open, otherwise with the next maintenance run, and only within three days after an email went to a customer.
 - Quoted text, signatures and automatic replies are left out.
 - With another provider set `IMAP_HOST`. Without it, and without Gmail, emails carry no reply address.
 
@@ -181,11 +181,11 @@ Relay sends an email only to an address whose owner typed in the code, only whil
 Locally `python -m relay.worker` retries writes, reconciles uncertain ones and sends the single silence reminder. Vercel keeps no process running, so the same work runs from four places, all using the same leased database claims. Concurrent passes therefore cannot send a write twice.
 
 1. **Start of every customer turn.** Before reading a new message, Relay finishes any earlier write in that conversation that is still unconfirmed, using the same key and payload, with timeline reconciliation first. Whatever that settlement tells the customer leads the reply.
-2. **While any chat or desk is open.** Open pages hold a request, and a small maintenance pass runs beside it every two seconds per instance.
+2. **While any chat or desk is open.** Open pages hold a request, and a small maintenance pass runs beside it every two seconds per instance. A page that nobody has touched for two hours pauses. That is long enough for the reminder after 30 minutes and the hand-over an hour later.
 3. **When a page closes.** The page says so, and Relay first sends what is due within the next eight seconds. A customer who asks for a person and closes the page still alerts the desk.
-4. **`/api/cron/tick`.** Vercel Cron calls it once a day (`17 3 * * *` UTC), the most frequent schedule the Hobby plan allows. For timely 30-minute reminders while nobody has a page open, have an uptime monitor or scheduled job call it every few minutes with `Authorization: Bearer <OPS_TOKEN>` or `Bearer <CRON_SECRET>`.
+4. **`/api/cron/tick`.** Vercel Cron calls it once a day (`17 3 * * *` UTC), the most frequent schedule the Hobby plan allows. For timely 30-minute reminders while nobody has a page open, have an uptime monitor or scheduled job call it with `Authorization: Bearer <OPS_TOKEN>` or `Bearer <CRON_SECRET>`.
 
-The evaluator waits up to 20 seconds for an unknown write outcome (`EVAL_WRITE_DEADLINE_S`), or up to 61 seconds for a known rate-limit delay (`EVAL_RATE_WAIT_S`). Keep time for network I/O inside the 120-second host limit. An unfinished dispatch returns HTTP 503 with `Retry-After`. Retry the same turn on that conversation after the delay. Acknowledged changes can continue verification in the worker.
+The evaluator waits up to 45 seconds for an unknown write outcome (`EVAL_WRITE_DEADLINE_S`), or up to 61 seconds for a known rate-limit delay (`EVAL_RATE_WAIT_S`). One request to the TMS may take five seconds (`TMS_TIMEOUT_S`). Together that stays inside the 120-second host limit. An unfinished dispatch returns HTTP 503 with `Retry-After`. Retry the same turn on that conversation after the delay. Acknowledged changes can continue verification in the worker.
 
 **Release check.** Revision `0015` follows the demo and maintenance migrations and adds the nullable `tenants.tms_retry_at` column for shared cooldowns. Verify the schema revision on `/healthz` before smoke tests. For strict opt-out set `RELAY_STOP_ACK=silent`. Only enable `ENABLE_EVAL_ENDPOINTS=true` on the evaluation deployment. The scheduled maintenance workflow also calls `/api/cron/github` with a short-lived identity. Verify that it runs on the main branch. An inactive schedule can delay reminders and final status checks while the app is idle.
 
@@ -194,6 +194,8 @@ The evaluator waits up to 20 seconds for an unknown write outcome (`EVAL_WRITE_D
 A schedule in GitHub Actions can run late. For example, three production runs started at 21:38, 01:44 and 07:49 UTC on 25–26 December. A successful run tells you that one pass completed. Check the age of the last pass on `/healthz` too.
 
 For a pilot with a continuously running worker, use `python -m relay.worker` with the same database, TMS URL and keys as the API. For a serverless pilot with an available Linux host, the optional [timer](../deploy/relay-maintenance.timer) and [service](../deploy/relay-maintenance.service) call the existing authenticated endpoint every two minutes. This second option uses only a maintenance credential. The timer is inactive until installed and enabled.
+
+**Not with a free database.** A call every two minutes never lets it sleep, and a free Neon database would be used up after about 16 days of a month. Use a paid one, or set `OnUnitActiveSec=30min`.
 
 1. Set a separate `CRON_SECRET` on the deployment and confirm the final HTTPS hostname. The endpoint processes real reminders, pending writes and notifications. Start on a test deployment with synthetic data.
 2. On a host with systemd credential support and curl at `/usr/bin/curl`, create a root-only `/etc/relay/maintenance.curl` with mode `0600`. Place these two lines in it using a secure editor. Replace both placeholders. Keep this file outside the repository.
@@ -213,6 +215,18 @@ systemctl list-timers relay-maintenance.timer
 ```
 
 4. Check `systemctl status relay-maintenance.service` and `background.last_pass_s` on `/healthz`. With a healthy timer the age should normally be under three minutes. Verify one reminder and then one handoff for an unanswered test shipment. If `background.behind` stays true, inspect the overdue counts before retrying. To stop the timer use `sudo systemctl disable --now relay-maintenance.timer`.
+
+## What the free plans allow
+
+Read on 26 December 2026 from the [Neon plans](https://neon.com/docs/introduction/plans) and the [Vercel Hobby plan](https://vercel.com/docs/plans/hobby). When a monthly limit is used up, the site stops until the next month or an upgrade.
+
+| Limit a month | What uses it | What keeps Relay inside it |
+| --- | --- | --- |
+| Neon: 100 CU-hours, which is 400 hours awake at the smallest size. It sleeps after five minutes without a query | Every open page, every customer turn, the schedule | A page that nobody has touched for two hours pauses. The schedule asks twice an hour, which is at most 34 CU-hours a month |
+| Neon: 5 GB sent | Open pages | A look that finds nothing new reads one line. A desk in use costs about 6 MB an hour (59 MB before 26 December, measured on a local server) |
+| Vercel: 4 hours of CPU time and 1 million calls | Requests that do something. Waiting costs no CPU time | 22 minutes of heavy testing used 21 seconds of CPU time and 309 calls |
+
+Look at **Usage** in both dashboards once a week while the site has to stay up, and close desk tabs you no longer need. Neon's pay-per-use plan has no fixed fee and lifts its limits.
 
 ## Troubleshooting
 

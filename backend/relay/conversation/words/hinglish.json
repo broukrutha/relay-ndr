@@ -81,6 +81,7 @@
   "connecting": "Dobara connect ho raha hai…",
   "offline_queue": "Aap offline hain. Jo message likhenge, internet aate hi chale jayenge.",
   "offline": "Aap offline hain.",
+  "paused": "Yeh page ruka hua hai. Aage badhne ke liye tap karein.",
   "no_answer": "Jawab nahi mila. Dobara try karein.",
   "wrong": "Kuch gadbad ho gayi. Dobara try karein.",
   "too_many": "Bahut saare message ek saath aa gaye. Ek minute rukkar dobara try karein.",

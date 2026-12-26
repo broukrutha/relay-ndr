@@ -27,15 +27,13 @@ def test_resolution_after_dropped_response(
     transport.add(FaultRule("POST", "/" + path, Fault.COMMIT_THEN_TIMEOUT))
     done = say(client, cid, confirm)
     assert done and say(client, cid, confirm) == done  # a second yes hears the outcome again and writes nothing
-    calls = fake.writes("/" + path)
-    if path == "rto":
-        # Terminal read-back proves a return. No retry is necessary.
-        assert len(calls) == 1
-        with sf() as db:
-            assert db.scalar(select(Action)).evidence == {"source": "shipment_status", "status": "RTO_CONFIRMED"}
-    else:
-        assert len(calls) == 2 and calls[0].idempotency_key == calls[1].idempotency_key
+    assert len(fake.writes("/" + path)) == 1  # the shipment shows the change: nothing is sent again
     with sf() as db:
+        evidence = db.scalar(select(Action)).evidence
+        if path == "rto":
+            assert evidence == {"source": "shipment_status", "status": "RTO_CONFIRMED"}
+        else:
+            assert evidence["source"] == "shipment_record" and set(evidence["entry"]) == {"event", "at"}
         assert db.get(Conversation, cid).state == "resolved"
         if path == "address":
             assert "Main Road" not in str(db.scalar(select(Action)).payload)
@@ -229,7 +227,7 @@ def test_one_failed_pin_check_is_retried_while_the_customer_waits(client, fake, 
 
 def test_a_pin_check_that_keeps_failing_asks_again_and_writes_nothing(client, fake, transport, tenant_key, sf):
     cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, reason="ADDRESS_ISSUE", language="en")["awb"])
-    transport.add(FaultRule("GET", "/v1/pincodes/560034", Fault.ERROR_500_BEFORE, times=5))
+    transport.add(FaultRule("GET", "/v1/pincodes/560034", Fault.ERROR_500_BEFORE, times=10))
     say(client, cid, "Flat 12B, Test Lane 4, near Green Park Metro, 560034")
     say(client, cid, "yes")
     assert fake.writes("/address") == []

@@ -27,14 +27,14 @@ from sqlalchemy.orm import sessionmaker
 log = logging.getLogger("relay.live")
 
 LAST = 100
-LOOK = text(
-    f"""
+_ROWS = f"""
     (SELECT 'e' || id AS mark, conversation_id FROM events ORDER BY id DESC LIMIT {LAST})
     UNION ALL
     SELECT 'p' || conversation_id || changed_at, conversation_id FROM presence
     WHERE changed_at > now() - interval '15 seconds'
-    """
-)
+"""
+LOOK = text(_ROWS)
+SAME = text(f"SELECT md5(string_agg(mark, ',' ORDER BY mark)) FROM ({_ROWS}) AS look")  # one line instead of all the rows
 OWNERS = text("SELECT id, tenant_id, channel FROM conversations WHERE id = ANY(:ids)")
 
 
@@ -78,6 +78,7 @@ class Pulse:
         self._nudge = threading.Event()
         self._running = False
         self._known: set[str] | None = None  # None until the first look has finished
+        self._sum: str | None = None  # of the rows in _known, or of slightly older ones
 
     # -- for pages --------------------------------------------------------------
     @contextmanager
@@ -131,9 +132,12 @@ class Pulse:
             pass
 
     def _look(self, connection) -> None:
+        known, total = self._known, connection.scalar(SAME)
+        if known is not None and total == self._sum:
+            return
         rows = connection.execute(LOOK).all()
         marks = {mark for mark, _ in rows}
-        known = self._known
+        self._sum = total
         if known is None:
             with self._lock:
                 self._known = marks

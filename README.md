@@ -46,7 +46,7 @@ Everything marked Done runs on the live link. The [evidence page](docs/evidence.
 | M4 Write-back and timeline | Done | Re-attempt, address, prepaid, return and opt-out. Before a booking Relay looks at what the TMS already holds. Open any case on the desk: the shipment record beside the chat lists every step, also of earlier attempts |
 | M5 Operations desk | Done | Live list, filters, chat with an English line below other languages, takeover, contacted out of all failed deliveries, resolved, rescued %, time to resolve, overdue work, and who says nobody came. Start chats from the imported list, one or 20 at a time |
 | M6 Safety | Done | Personal details hidden from models and logs, no promises of money, STOP in every language |
-| G1 Evaluation and cost | Done | 300 of 300 sample conversations. Estimated cost per rescued shipment on the desk under **Pilot numbers and targets** |
+| G1 Evaluation and cost | Done | 300 of 300 sample conversations. Estimated cost per rescued shipment on the desk under **Pilot targets** |
 | G2 Brand settings | Done | Tone, allowed actions, languages and reminder timing under **Brand settings**. An operator's exception needs a name and a reason |
 | Bonus: PIN code check | Done | Before an address is offered back to the customer |
 | Bonus: Tamil and Hindi script | Done | And ten more Indian languages. Not yet reviewed by native speakers |
@@ -110,7 +110,7 @@ Open only when `ENABLE_EVAL_ENDPOINTS=true`. Both routes use the same engine as 
 
 Every TMS call of a conversation uses the key supplied with it. The key is stored encrypted with an expiry, and there is no shared fallback. An empty `messages` list means that Relay stayed silent on purpose, for example after STOP or during a takeover. An empty `text` counts as silence from the customer: one reminder, then the desk.
 
-If the TMS is still unavailable, a pending dispatch returns HTTP 503 with `Retry-After`. Retry the turn on the **same conversation**. Relay reuses the saved action, payload and idempotency key. The default wait for an unknown outcome is 20 seconds. A known rate-limit delay can use up to 61 seconds.
+When the TMS fails or loses its answer, Relay reads the shipment, tries again with the same key and answers with the result. With almost a third of all requests failing and half of all changes left unanswered, 40 of 40 simulated chats end with their change made once ([test](backend/tests/integration/test_lost_answers.py)). Only a TMS that stays out for longer than 45 seconds gets the evaluator an HTTP 503 with `Retry-After`. Retry the turn on the **same conversation**: Relay reuses the saved action, payload and key.
 
 ### Check a lost reply
 
@@ -135,9 +135,9 @@ flowchart TD
     I -->|Still silent| J["Operations desk"]
 ```
 
-- **A lost reply never books twice.** The TMS may have accepted a write whose answer got lost. Relay looks for its own reference on the shipment timeline before it retries, always with the same key. To watch it, choose **New test shipment** on the desk and tick **Lose the TMS's reply to the first change**.
+- **A lost reply never books twice.** The TMS may have accepted a write whose answer got lost. Relay looks for its own reference on the shipment timeline before it retries, always with the same key. An address, a payment link, a return and an opt-out are read back from the shipment in the same way. To watch it, choose **New test shipment** on the desk and tick **Lose the TMS's reply to the first change**.
 - **Only a plain yes changes a shipment.** "Yes, but call me first" gets a question, not a booking.
-- **Built-in rules read every message first**, and they alone decide STOP and yes. A [language model](docs/deploy-vercel.md#language-model) helps with messages the rules cannot read. It picks a meaning from a fixed list, and it may open the reply with one kind sentence. Relay checks that sentence and leaves it out if it states a fact, promises or asks anything. Names, streets, numbers and unknown words are hidden before anything is sent.
+- **Built-in rules read every message first**, and they alone decide STOP and yes. A [language model](docs/deploy-vercel.md#language-model) helps with messages the rules cannot read. It picks a meaning from a fixed list, and it may pick one of ten kind openings, such as "I'm so sorry for your loss." Every word a customer reads is Relay's own text. Names, streets, numbers and unknown words are hidden before anything is sent.
 - **The desk sees what needs a person first**, each case with its reason. **Ask Relay** answers questions about the queue and changes nothing.
 
 ## Accuracy and cost
@@ -153,7 +153,7 @@ A booking is only a promise to try again. The desk counts a shipment as rescued 
 
 | Where | Model | What it may do |
 | --- | --- | --- |
-| Customer chat | GPT-OSS 120B on Groq, with Sarvam 105B standing in | Choose a meaning for a message the rules cannot read, and offer one kind sentence to open the reply, which Relay checks. It never confirms a change, and every fact in a reply is Relay's own text |
+| Customer chat | GPT-OSS 120B on Groq, with Sarvam 105B standing in | Choose a meaning for a message the rules cannot read, and one of ten kind openings for the reply. It never confirms a change, and every word in a reply is Relay's own text |
 | Desk, **Ask Relay** | The same models | Choose one of eight reports. They see no desk records |
 | Desk, English below a customer's message | The same models, Sarvam first | Say in English what the customer wrote. Names, numbers and unknown words are hidden before it leaves and put back on the desk. A message that may hold an address is not sent |
 | Desk, an operator's English message | The same models, Sarvam first | Put it into the customer's language, and the other model says in English what the result says. The operator reads that and sends it, or does not. Hidden in the same way |
@@ -168,7 +168,7 @@ A booking is only a promise to try again. The desk counts a shipment as rescued 
 | 23 Dec | Everyday messages, live updates, notifications, the Sarvam reading. ChatGPT Codex reviewed the brief against the repository and added speech privacy guards, outcome tracking, the no-login demo and the desk Copilot |
 | 24 Dec | The customer app, the current design, playing 32 customers through the evaluator routes, cost per rescued shipment, voice calls in the app, the import of the TMS feed, spelling mistakes, Groq in the customer chat |
 | 25 Dec | The current look of all pages, "call me" and "I got the parcel", addresses in every script, exact location, answers by email, the check of the courier's note, a look at [how other companies do it](docs/market.md), a call that broke on "Hello" (found in the live error log), quicker first answers, a person's call only after Relay's, the address from the current location, English replies in the customer's language, the proof of a booking, a guide for visitors with a local start that needs no key, and Ola Maps as an optional second map |
-| 26 Dec | An outside audit of the code, reproduced point by point: no visit booked beside another channel's, opt-outs and corrections in ordinary words, an evaluator that waits for the TMS, 260 chats in new wording, results of deliveries read by itself. A demo that works while the sandbox is out. A booking that nobody kept is booked again by Relay, where it used to go to the team |
+| 26 Dec | An outside audit of the code, reproduced point by point: no visit booked beside another channel's, opt-outs and corrections in ordinary words, an evaluator that waits for the TMS, 260 chats in new wording, results of deliveries read by itself. A demo that works while the sandbox is out. A booking that nobody kept is booked again by Relay, where it used to go to the team. A second round on stale bookings, opt-outs during a write and proof of what the TMS did. Forty chats against a TMS that fails and loses its answers. Open pages that let a free database sleep |
 
 **What the AI got wrong, and how it was found**
 

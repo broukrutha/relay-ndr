@@ -1,6 +1,7 @@
 [Unit]
 Description=Check Relay's delivery queue every two minutes
 
+# Every two minutes never lets a free database sleep: use 30min there.
 [Timer]
 OnBootSec=1min
 OnUnitActiveSec=2min

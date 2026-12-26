@@ -80,8 +80,8 @@ const live = follow({
   apply: (news) => news.chat && show(news.chat),
   state(now, problem) {
     if (now === "refused") return nothing(problem);
-    $("lost").hidden = now !== "lost";
-    $("lost").textContent = t(navigator.onLine ? "connecting" : "offline_queue");
+    $("lost").hidden = !["lost", "paused"].includes(now);
+    $("lost").textContent = t(now === "paused" ? "paused" : navigator.onLine ? "connecting" : "offline_queue");
     if (now !== "lost") out.retry();
   },
 });

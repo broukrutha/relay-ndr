@@ -2,7 +2,9 @@
 
 import re
 import tomllib
+from collections import Counter
 from dataclasses import replace
+from pathlib import Path
 from unittest.mock import ANY
 from urllib.parse import urljoin
 
@@ -36,6 +38,19 @@ def test_pages_and_their_files_load(public):
                     assert public.get(urljoin(file, inner)).status_code == 200, inner
 
 
+def test_no_two_scripts_of_a_page_declare_the_same_name(public):
+    """The browser refuses the whole second script, and with it every button it runs."""
+    folder = Path(pages.__file__).parents[2] / "web"
+    for path in ("/", "/desk", "/chat", "/guide"):
+        names = Counter()
+        for file in re.findall(r'<script src="/assets/([\w/.]+)', public.get(path).text):
+            code = (folder / file).read_text(encoding="utf-8")
+            names.update(re.findall(r"^(?:const|let|class|(?:async )?function)\s+([\w$]+)", code, re.M))
+            for several in re.findall(r"^(?:const|let)\s*[{\[]([^}\]=]*)[}\]]\s*=", code, re.M):
+                names.update(re.findall(r"([\w$]+)\s*(?:,|$)", several))
+        assert not [name for name, times in names.items() if times > 1], path
+
+
 def test_the_chat_page_gets_its_words_in_every_language(client):
     for code in languages.supported():
         book = client.get(f"/chat/words/{code}")
@@ -43,6 +58,20 @@ def test_the_chat_page_gets_its_words_in_every_language(client):
         assert book.json()["text"]["send"]
     assert client.get("/chat/words/xx").status_code == 404
     assert f'data-version="{pages.version()}"' in client.get("/chat").text  # a new wording gets a new address
+
+
+def test_a_page_nobody_uses_lets_a_free_database_sleep(settings, sf, clock):
+    """Without a worker the pages do the waiting work, so an open page waits long
+    enough to see the reminder and the hand-over. After that it asks no more
+    until somebody comes back. With a worker of its own a desk stays live."""
+    def rests(app_settings):
+        app = TestClient(create_app(app_settings, session_factory=sf, clock=clock, public_demo=True))
+        return {re.search(r'data-pause="(\d+)"', app.get(path).text)[1] for path in ("/", "/desk", "/ops", "/chat")}
+
+    assert rests(settings) == {"0"}
+    free = replace(settings, serverless=True)
+    (minutes,) = map(int, rests(free))
+    assert free.reminder_after_minutes + free.escalate_after_minutes < minutes <= 120
 
 
 def test_the_demo_is_only_offered_where_it_is_switched_on(client, public):

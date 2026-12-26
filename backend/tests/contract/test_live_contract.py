@@ -166,12 +166,12 @@ def test_lookup_retries_transient_failures_before_opening(client, fake, tenant_k
     assert delays == [0.25, 2]
 
 
-def test_lookup_stops_after_three_failures(client, fake, tenant_key, transport):
-    transport.add(FaultRule("GET", "/ndr", Fault.ERROR_500_BEFORE, times=4))
+def test_lookup_gives_up_after_six_failures(client, fake, tenant_key, transport):
+    transport.add(FaultRule("GET", "/ndr", Fault.ERROR_500_BEFORE, times=7))
     awb = seed_ndr(fake, tenant_key)["awb"]
     result = client.post("/api/eval/conversations", json={"awb": awb, "tms_api_key": tenant_key})
     assert result.status_code == 503
-    assert len(transport.injected) == 3
+    assert len(transport.injected) == 6
 
 
 def test_synthetic_ndr_http_route_is_readable_by_engine(fake, clock, tenant_key, client):

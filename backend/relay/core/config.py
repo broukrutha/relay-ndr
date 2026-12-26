@@ -77,10 +77,10 @@ class Settings:
     # may show the chat inside their pages.
     app_key: str | None = field(default=None, repr=False)
     app_origins: tuple[str, ...] = ()
-    tms_timeout_s: float = 10.0
+    tms_timeout_s: float = 5.0  # the sandbox answers in under a second; a lost answer costs all of it
     lease_seconds: int = 30
     action_max_attempts: int = 8
-    eval_write_deadline_s: float = 20.0
+    eval_write_deadline_s: float = 45.0  # a request then ends inside a minute, whatever the TMS does
     eval_rate_wait_s: float = 61.0  # when the TMS says how long to wait: its limit is counted per minute
     tenant_key_ttl_hours: int = 72
     # Language understanding: "offline-rules" (deterministic, no network), or "ai":
@@ -144,6 +144,14 @@ class Settings:
         """The company desk may create test shipments in the local simulator, or in
         the TMS sandbox when RELAY_SANDBOX_DEMO allows it. Never in a production TMS."""
         return self.tms_mode == "simulator" or (self.tms_mode == "sandbox" and self.sandbox_demo)
+
+    @property
+    def page_pause_minutes(self) -> int:
+        """Without a worker the open pages do the waiting work, and each of their
+        looks keeps a free database awake. A page nobody has touched for this long,
+        enough to see the reminder and the hand-over to the team, asks no more
+        until somebody comes back. 0: a page never pauses."""
+        return self.reminder_after_minutes + self.escalate_after_minutes + 30 if self.serverless else 0
 
     @property
     def practice_tms_url(self) -> str:
@@ -246,10 +254,10 @@ def load_settings() -> Settings:
     if stop_ack not in STOP_ACK_MODES:
         problems.append(f"RELAY_STOP_ACK must be one of {', '.join(STOP_ACK_MODES)}")
 
-    tms_timeout_s = num.decimal("TMS_TIMEOUT_S", "10", 0.5)
+    tms_timeout_s = num.decimal("TMS_TIMEOUT_S", "5", 0.5)
     lease_seconds = num.integer("ACTION_LEASE_SECONDS", "30", 5)
     action_max_attempts = num.integer("ACTION_MAX_ATTEMPTS", "8", 1)
-    eval_write_deadline_s = num.decimal("EVAL_WRITE_DEADLINE_S", "20", 0)
+    eval_write_deadline_s = num.decimal("EVAL_WRITE_DEADLINE_S", "45", 0)
     eval_rate_wait_s = num.decimal("EVAL_RATE_WAIT_S", "61", 0)
     tenant_key_ttl_hours = num.integer("TENANT_KEY_TTL_HOURS", "72", 1)
     sarvam_timeout_s = num.decimal("SARVAM_TIMEOUT_S", "8", 0.5)

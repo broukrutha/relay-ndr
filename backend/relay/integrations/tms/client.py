@@ -214,10 +214,10 @@ class TmsClient:
             raise TmsRejected(status, _error_code(response))
         return response
 
-    def _read_ndrs(self, params: dict[str, Any], patience_s: float = 5) -> Any:
+    def _read_ndrs(self, params: dict[str, Any], patience_s: float = 5, tries: int = 3) -> Any:
         # Only feed reads retry here. The durable runner owns all write retries.
         # `patience_s` is how long a rate limit may take, all tries together.
-        for attempt in range(3):
+        for attempt in range(tries):
             try:
                 response = self._send("GET", "/v1/ndr", params=params)
                 try:
@@ -225,14 +225,14 @@ class TmsClient:
                 except ValueError:
                     raise TmsUnavailable("invalid NDR response") from None
             except TmsRateLimited as exc:
-                if attempt == 2 or exc.retry_after > patience_s:
+                if attempt == tries - 1 or exc.retry_after > patience_s:
                     raise
                 patience_s -= exc.retry_after
                 self.clock.sleep(exc.retry_after)
             except (TmsUnavailable, TmsNotSent):
-                if attempt == 2:
+                if attempt == tries - 1:
                     raise
-                self.clock.sleep(0.25 * 2**attempt)
+                self.clock.sleep(min(2, 0.25 * 2**attempt))
 
     def _write(self, path: str, payload: dict[str, Any], idempotency_key: str) -> WriteResult:
         response = self._send("POST", path, json=payload, idempotency_key=idempotency_key)
@@ -252,8 +252,8 @@ class TmsClient:
         total = body.get("total") if isinstance(body, dict) else None
         return NdrPage(items=_items(body), next_page=_next_page(body), total=total if isinstance(total, int) else None)
 
-    def find_ndrs_by_awb(self, awb: str, patience_s: float = 5) -> list[dict[str, Any]]:
-        return _items(self._read_ndrs({"awb": awb}, patience_s))
+    def find_ndrs_by_awb(self, awb: str, patience_s: float = 5, tries: int = 3) -> list[dict[str, Any]]:
+        return _items(self._read_ndrs({"awb": awb}, patience_s, tries))
 
     def get_shipment(self, awb: str, *, spare: bool = False) -> dict[str, Any]:
         """`spare`: a read that can wait gives way when the key's minute is nearly used up."""

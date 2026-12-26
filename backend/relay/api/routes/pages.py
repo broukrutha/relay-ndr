@@ -94,7 +94,8 @@ def page(request: Request, name: str, frames: tuple[str, ...] = (), **values: st
         html = html.replace("{{" + part + "}}", (WEB / "parts" / f"{part}.html").read_text(encoding="utf-8"))
     html = re.sub(r"\{\{i-([a-z]+)\}\}", r'<svg class="icon" aria-hidden="true"><use href="#i-\1"></use></svg>', html)
     data = json.dumps(language_list(), ensure_ascii=False).replace("<", "\\u003c")
-    for key, value in {"version": version(), "languages": data, "words": words("en"), **values}.items():
+    pause = str(request.app.state.settings.page_pause_minutes)
+    for key, value in {"version": version(), "languages": data, "words": words("en"), "pause": pause, **values}.items():
         html = html.replace("{{" + key + "}}", value)
     return HTMLResponse(html, headers=headers)
 
