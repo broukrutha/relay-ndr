@@ -41,7 +41,7 @@ from relay.conversation.engine import TEST_CHANNELS, ConversationNotFound, Engin
 from relay.core import audit
 from relay.core.capability import chat_path
 from relay.core.tenants import TenantKeyExpired
-from relay.db.models import Action, Call, Conversation, Message, Ndr, Presence, Tenant
+from relay.db.models import Action, Call, Conversation, Event, Message, Ndr, Presence, Tenant
 from relay.db.session import snapshot
 from relay.integrations.tms.client import TmsError
 from relay.live import presence
@@ -50,6 +50,7 @@ from relay.live.updates import MAX_WAIT_S, follow, note_presence
 from relay.ops import background, brief, copilot, feed, interpreter, metrics, outcomes, parcel, proof, resolve
 from relay.ops.timeline import conversation_summary, conversation_view
 from relay.ops.where import around
+from relay.writeback.runner import MOVED
 
 
 @dataclass(frozen=True)
@@ -179,7 +180,10 @@ def numbers(session: Session, desk: Desk) -> dict[str, Any]:
         "overdue": background.overdue(session, desk.engine.clock.now(), desk.scope),
         "simulator": mode == "simulator",
         "tms_mode": mode,
-        "test_tms": desk.practice and bool(session.scalar(select(exists().where(Ndr.tenant_id == desk.tenant_id, Ndr.source == "test")))),
+        "test_tms": desk.practice and bool(session.scalar(select(or_(
+            exists().where(Ndr.tenant_id == desk.tenant_id, Ndr.source == "test"),
+            exists().where(Event.tenant_id == desk.tenant_id, Event.kind == MOVED),
+        )))),
         "demo": desk.practice or settings.offers_test_shipments,
         "feed": feed.view(session, desk.tenant_id) if desk.practice and desk.tenant_id else None,
     }

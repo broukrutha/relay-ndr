@@ -61,6 +61,8 @@ log = logging.getLogger("relay.writeback")
 
 CLAIMABLE = ("pending", "in_flight", "uncertain", "acknowledged")
 SETTLED = ("acknowledged", "verified", "failed", "cancelled")
+MOVED = "shipment.moved_to_test_tms"  # a demo shipment that the sandbox no longer takes changes for
+REFUSED_FOR_GOOD = 3  # sends with the same key. The sandbox also fails now and then while it works
 BACKOFF_BASE_S = 1.0
 BACKOFF_CAP_S = 60.0
 # Timeline reads (verification and reconciliation) back off on their own count
@@ -483,6 +485,11 @@ class ActionRunner:
             return Outcome(retry_status, next_in_s=self._backoff(snap["attempt_count"]), error=str(exc), events=events)
         except TmsAmbiguous as exc:
             events.append(("action.outcome_unknown", {"error": str(exc), "http_status": exc.status_code}))
+            refused = (exc.status_code or 0) >= 500 and snap["attempt_count"] >= REFUSED_FOR_GOOD
+            if refused and client.move_to_test_tms(snap["awb"]):  # demo shipments only
+                there = self._execute("reconcile", snap, client)  # a write the sandbox did make came along
+                there.events = [*events, (MOVED, {}), *there.events]
+                return there
             return Outcome("uncertain", next_in_s=self._backoff(snap["attempt_count"]), error=str(exc),
                            http_status=exc.status_code, events=events)
         except TmsRejected as exc:

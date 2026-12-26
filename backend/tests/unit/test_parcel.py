@@ -7,6 +7,7 @@ import pytest
 from relay.db.models import Ndr
 from relay.ingestion.poller import listed
 from relay.ops import parcel
+from relay.simulators.faketms import synthetic
 
 GOODS = Path(parcel.__file__).resolve().parents[1] / "web" / "goods"
 
@@ -15,7 +16,9 @@ GOODS = Path(parcel.__file__).resolve().parents[1] / "web" / "goods"
     "name, kind",
     [
         ("Kurta", "kurta"), ("Test Kurta", "kurta"), ("Cotton bedsheet, double", "bedsheet"), ("Running shoes, size 8", "shoes"),
-        ("Copper water bottle, 900 ml", "bottle"), ("Trimmer", None), ("Shoebox", None), ("", None), (None, None),
+        ("Copper water bottle, 900 ml", "bottle"), ("Cotton T-shirt", "tshirt"), ("Test T-shirt", "tshirt"), ("Face wash", "facewash"),
+        ("Test Face Wash", "facewash"), ("Wireless earbuds", "earbuds"), ("Trimmer", "trimmer"), ("Pillow", "pillow"),
+        ("Lipstick", "lipstick"), ("Pillow covers", None), ("Shoebox", None), ("Dress shirt", None), ("", None), (None, None),
     ],
 )
 def test_a_product_name_picks_its_sample_photo(name, kind):
@@ -26,6 +29,10 @@ def test_every_sample_photo_exists_and_is_credited():
     credits = (GOODS / "CREDITS.txt").read_text()
     assert {p.stem for p in GOODS.glob("*.webp")} == set(parcel._SAMPLES)
     assert all(f"{kind}.webp" in credits for kind in parcel._SAMPLES)
+
+
+def test_every_product_of_the_local_simulator_has_a_photo():
+    assert all(parcel.sample_photo(name) for name in synthetic.ITEMS)
 
 
 def test_a_brand_photo_is_found_by_sku():

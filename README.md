@@ -69,7 +69,7 @@ Everything marked Done runs on the live link. The [evidence page](docs/evidence.
 
 ### Try it in three minutes
 
-1. Open the missed order, pick a day and a time, and confirm. The page shows the booking once the TMS has it. This order is real in the TMS sandbox; the others on the page are samples. If the sandbox takes no new shipments, Relay makes the order in its own test TMS instead, and the desk says so: the number starts with `RLT`.
+1. Open the missed order, pick a day and a time, and confirm. The page shows the booking once the TMS has it. This order is real in the TMS sandbox; the others on the page are samples. If the sandbox takes no new shipments, Relay makes the order in its own test TMS instead, and the desk says so: the number starts with `RLT`. An order the sandbox did make goes on there too, if the sandbox later refuses its changes.
 2. Choose **Add a test order** for another reason, such as an address problem, cash not ready or a refusal.
 3. Choose **Chat with us** and write as a customer would: `kal nahi, parso shaam ko`. A change agreed in the chat shows on the order page behind it.
 4. Open the **Operations desk** in a second window. Take over, reply, or choose **Reschedule**, and watch the customer's side update.

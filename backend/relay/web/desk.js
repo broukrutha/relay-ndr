@@ -231,7 +231,7 @@ function renderNumbers(n) {
   $("guide").hidden = !practice || !!pass;
   $("account").hidden = !pass;
   $("source").textContent =
-    (n.test_tms ? "TMS sandbox, and Relay's own test TMS for shipments the sandbox did not take (numbers with RLT)" : { simulator: "Local simulator", sandbox: "TMS sandbox" }[n.tms_mode] || "Connected TMS") +
+    (n.test_tms ? "TMS sandbox, and Relay's own test TMS for new shipments (numbers with RLT) and changes that the sandbox did not take" : { simulator: "Local simulator", sandbox: "TMS sandbox" }[n.tms_mode] || "Connected TMS") +
     ", times in IST" +
     (n.cost_per_rescue_inr == null ? "" : ", ₹" + n.cost_per_rescue_inr + " per rescued shipment");
   $("demo").hidden = !n.demo;
