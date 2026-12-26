@@ -116,3 +116,45 @@ def test_worker_isolates_unavailable_writes(engine, monkeypatch, caplog):
     assert process_due(engine) == 3
     assert "writes failed" in caplog.text
     assert "synthetic personal information" not in caplog.text
+
+
+def test_worker_and_scheduled_pass_clear_a_backlog_without_duplicate_contact(
+    make_app, settings, fake, tenant_key, engine, clock, sf,
+):
+    """A late schedule can coincide with a second timer and an open desk."""
+    from fastapi.testclient import TestClient
+
+    from relay.ops import background
+    from relay.worker import process_due
+
+    with TestClient(make_app(settings, cron_secret="test-cron-secret")) as client:
+        cases = []
+        for i in range(10):
+            ndr = seed_ndr(fake, tenant_key, language="en", phone=f"9000000{i:03}")
+            cid, _ = start(client, tenant_key, ndr["awb"])
+            cases.append(cid)
+        stopped = cases.pop()
+        engine.handle_customer_message(stopped, "STOP")
+        clock.advance(minutes=126)
+        assert client.get("/healthz").json()["background"]["overdue"]["reminders"] == 9
+
+        def run(i):
+            if i == 0:
+                process_due(engine)
+            elif i == 1:
+                background.run(engine, max_actions=5, budget_s=5)
+            else:
+                response = client.post("/api/cron/tick", headers={"Authorization": "Bearer test-cron-secret"})
+                assert response.status_code == 200
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(run, range(4)))
+            assert not client.get("/healthz").json()["background"]["behind"]
+            clock.advance(minutes=61)
+            list(pool.map(run, range(4)))
+
+    with sf() as db:
+        reminded = db.scalars(select(Message.conversation_id).where(Message.template == "reminder")).all()
+        assert sorted(reminded) == sorted(cases)
+        assert all(db.get(Conversation, cid).escalation_reason == "no_reply" for cid in cases)
+        assert db.get(Conversation, stopped).opted_out

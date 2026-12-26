@@ -114,6 +114,8 @@ Return rate and cost per rescue need three to four weeks, because a parcel needs
 
 ## Idle maintenance
 
+For the pilot, use a continuously running worker or the [optional two-minute timer](deploy-vercel.md#keeping-reminders-on-time-when-nobody-has-the-app-open) if GitHub scheduling lags. Monitor the time between passes as well as the result of each pass.
+
 The production workflow in `.github/workflows/maintenance.yml` requests a pass every five minutes once on main. It uses a short-lived GitHub identity scoped to the workflow, project, branch, event and audience. It has no checkout step or desk access. Scheduled runs can be delayed. Verify the response counts for actions, followups, notices and outcomes. Zero is normal when nothing is due.
 
 **The email "Relay maintenance: run failed"** means that a pass was made and changes or reminders are still more than ten minutes late, or that the site did not answer. Open [/healthz](https://relay-ndr.vercel.app/healthz): `background` shows the seconds since the last pass, how many are late and the age of the oldest. Open the desk: under the safety figures, **Overdue** counts the same for its cases. If the TMS is out, wait: the changes go out when it answers. Otherwise start Actions → Relay maintenance → Run workflow on main.
