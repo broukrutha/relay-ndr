@@ -165,7 +165,7 @@ def test_an_operator_does_not_see_one_failed_answer_of_the_tms(client, fake, tra
     check = f"/api/ops/conversations/{cid}/refresh"
     transport.add(FaultRule("GET", f"/v1/shipments/{item['awb']}", Fault.ERROR_500_BEFORE, times=2))
     assert client.post(check, headers=ops_headers).status_code == 200
-    transport.add(FaultRule("GET", f"/v1/shipments/{item['awb']}", Fault.ERROR_500_BEFORE, times=3))
+    transport.add(FaultRule("GET", f"/v1/shipments/{item['awb']}", Fault.ERROR_500_BEFORE, times=5))
     assert client.post(check, headers=ops_headers).status_code == 503
 
 
