@@ -421,7 +421,11 @@ CORE: dict = {
       "delivery boy kitta ~ sollunga",
     ],
     "school": ["school", "schools", "skool", "स्कूल*", "ஸ்கூல்*", "பள்ளி*"],
-    "routine_morning": ["first thing in the day", "early in the day", "before school"],
+    "routine_morning": [
+        "first thing in the day", "early in the day", "before school", "first thing on", "first thing tomorrow", "first thing today",
+        "first thing monday", "first thing tuesday", "first thing wednesday", "first thing thursday", "first thing friday",
+        "first thing saturday", "first thing kal",
+    ],
     "routine_afternoon": ["after having lunch", "after eating lunch", "after school"],
     "routine_evening": [
       "post office hours", "post work", "post office hrs", "after office hours", "leaving office", "leave office",
@@ -487,6 +491,7 @@ CORE: dict = {
       "aaye hi nahi*", "aaya hi nahi*", "aap nahi aaye", "log nahi aaye", "आए ही नहीं*", "आया ही नहीं*",
       "யாரும் வரவே*", "yaarume varala*", "யாருமே வரல*",
       "never ~ called me", "never even called", "never got ~ call", "didn't get ~ call", "nobody called",
+      "did nobody ~ call", "did nobody ~ call me", "did no one ~ call", "did no one ~ call me", "why didn't ~ call", "why didn't ~ call me",
       "no one called", "didn't even call", "without calling", "koi call nahi", "call nahi aaya*", "phone nahi aaya*",
       "boy didn't call", "boy didn't ~ call", "courier didn't ~ call", "he didn't ~ call", "they didn't ~ call", "you didn't ~ call", "didn't call me",
       "did not call me", "hasn't called", "haven't called", "not called me", "call nahi kiya*", "call nahi ki*", "phone nahi kiya*", "कॉल नहीं किया*",
@@ -1253,6 +1258,8 @@ CORE: dict = {
         "don't sms", "don't spam", "don't ping", "stop messaging", "stop messages", "stop message", "stop texting",
         "stop contacting", "stop bothering", "stop disturbing", "stop spamming", "stop pinging", "stop notifications",
         "no more messages", "no more message", "no more texts", "no more sms", "no messages please", "no message please",
+        "enough with ~ messages", "enough of ~ messages", "enough with ~ texts", "enough of ~ texts", "mat likh* mujhe", "mujhe mat likh*",
+        "mujhe ~ mat likh*", "dobara mat likh*",
         "cancel messages", "cancel notifications", "block me", "blacklist me", "don't call or message", "don't call or text",
         "don't call and message", "don't call me or message", "don't call me or text", "don't call or whatsapp",
         "pareshan karna band", "परेशान करना बंद", "அன்சப்ஸ்கிரைப்*", "अनसब्सक्राइब", "remove ~ my number", "delete ~ my number",
@@ -1514,6 +1521,7 @@ CORE |= {
         "who can help me", "want a person", "need a person", "want an agent", "need an agent", "need someone to call",
         "talk to ~ team", "speak to ~ team", "talk with ~ team", "speak with ~ team", "talk to me", "speak to me",
         "agent chahiye", "insaan chahiye", "koi madad kar*", "koi help kar*", "koi aadmi ~ baat", "koi insaan ~ baat",
+        "give me someone", "give me somebody", "get me someone", "get me somebody",
         "get me a person", "get me a human", "give me a person", "a person please", "anyone ~ talk to", "someone ~ talk to",
         "anybody ~ talk to", "somebody ~ talk to", "want to talk", "need to talk", "wanna talk", "want to speak", "need to speak",
         # they want a number to call: a person can help, Relay cannot call or be called
