@@ -16,7 +16,7 @@ An audit of the version of 25 December, made with a second AI assistant, named s
 
 Checked: **6,762** tests passed and 1 skipped (the private replay, run separately, **300 / 300**).
 
-Live since 08:00 UTC (`d33dfcc`): figures, overdue work and import seen on the desk without a page error, a booking, an address and a return by new visitors in Relay's own test TMS (3 / 3), the scheduled job with its new alert step, health with nothing overdue. **Not checked live:** bookings through the evaluator routes, because the sandbox still refused every write at 08:05 UTC.
+Live since 08:12 UTC (`3e43d97`): a new visitor's test shipment lost the TMS's reply, was booked within two seconds, and the TMS held one booking (5 / 5). Live since 08:00 UTC (`d33dfcc`): figures, overdue work and import seen on the desk without a page error, a booking, an address and a return by new visitors in Relay's own test TMS (3 / 3), the scheduled job with its new alert step, health with nothing overdue. **Not checked live:** bookings through the evaluator routes, because the sandbox still refused every write at 08:05 UTC.
 
 ## The demo opens while the TMS sandbox is out, 26 December
 
