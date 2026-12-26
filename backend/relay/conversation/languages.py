@@ -24,6 +24,7 @@ from relay.conversation.lexicon import (
     CORE,
     DEVANAGARI_MARKERS,
     ENGLISH_COMMON,
+    HINDI_FUTURE,
     HINGLISH_MARKERS,
     ROMAN_ENDINGS,
     ROMAN_MARKERS,
@@ -207,7 +208,7 @@ def typed_in_roman(tokens: list[str], hint: str | None) -> tuple[str | None, boo
     Hindi; whether that is sure). "repu madhyanam" is Telugu; "naale" alone is
     Kannada or Malayalam, so the conversation goes on in the language it is in."""
     found = {
-        code: {t for t in tokens if t in words or (code in ROMAN_ENDINGS and ROMAN_ENDINGS[code].search(t))}
+        code: {t for t in tokens if t in words or (code in ROMAN_ENDINGS and ROMAN_ENDINGS[code].search(t) and not HINDI_FUTURE.search(t))}
         for code, words in _roman_markers().items()
     }
     # "yaar" is Tamil for "who", and "mate" in every other language.
@@ -224,7 +225,7 @@ def typed_in_roman(tokens: list[str], hint: str | None) -> tuple[str | None, boo
     # English grammar (or, beside a language of the south, Hinglish) speaks
     # against it. "order", "evening" and "please" are used in every language.
     plain = ENGLISH_COMMON if leading[0] in NORTHERN else ENGLISH_COMMON | HINGLISH_MARKERS
-    others = [t for t in tokens if t in plain and t not in found[leading[0]]]
+    others = [t for t in tokens if (t in plain or HINDI_FUTURE.search(t)) and t not in found[leading[0]]]
     # A short word does not move a chat from Gujarati to Marathi. "teliyadu" is Telugu and nothing else.
     certain = any(len(t) >= 6 for t in found[leading[0]])
     return leading[0], most >= 2 or not (others or (hint in REGIONAL and not certain))

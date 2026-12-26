@@ -109,7 +109,7 @@ Return rate and cost per rescue need three to four weeks, because a parcel needs
 ## Three largest remaining risks
 
 1. **Two writers.** A lost reply is safe. But another system that books in the same second as Relay makes a second booking, because the TMS has no conditional write. Relay sees it and tells the desk. Ask the TMS owner for one.
-2. **Unseen phrasings.** The 300 samples were used during development. Whole chats in new wording were right in 173 of 208 cases at first, and in 46 of 52 of a second set. Expect one chat in six to eight to need one more question or a person. No native speaker has reviewed the wording.
+2. **Unseen phrasings.** The 300 samples were used during development. Ordinary chats in new wording were right in 173 of 208 cases at first, then in 46 of 52 and 63 of 71 of two later sets. Expect one chat in six to nine to need one more question or a person. No native speaker has reviewed the wording.
 3. **Operational access.** One shared desk token spans all tenants, and customer chat links do not expire. Both are fine for a supervised pilot and not for production.
 
 ## Idle maintenance

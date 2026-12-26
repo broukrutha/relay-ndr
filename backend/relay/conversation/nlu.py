@@ -19,6 +19,7 @@ never code.
 from __future__ import annotations
 
 import re
+from bisect import bisect_left
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
@@ -32,6 +33,7 @@ from relay.conversation.lexicon import (
     ENGLISH_STRONG,
     FRIENDLY,
     HINDI_ALONE,
+    HINDI_FUTURE,
     HINGLISH_MARKERS,
     PLACE_JOINERS,
     PLACE_WORDS,
@@ -56,6 +58,8 @@ _ROUTINES = {
     "meal": {"after": "afternoon", "before": "morning"},
     "dinner": {"after": "night", "before": "evening"},
 }
+_ALL = frozenset("any all anyday anytime anything everything everyday whenever".split())
+_RATHER = frozenset("best better prefer preferred preferable preferably ideal ideally".split())
 _PRESENCE = ("not_after", "not_before", "no", "not_past")
 _DAY = re.compile(r"\d{1,2}")
 _NUMERIC_DATE = re.compile(r"(\d{1,2})([/.-])(\d{1,2})(?:\2(\d{4}|\d{2}))?")
@@ -221,12 +225,13 @@ class Message:
 
     def clause(self, index: int) -> range:
         """The tokens between the commas around `index`."""
-        start, end = index, index
-        while start > 0 and self.words[start - 1] != ",":
-            start -= 1
-        while end < len(self) and self.words[end] != ",":
-            end += 1
-        return range(start, end)
+        after = bisect_left(self._commas, index)
+        end = self._commas[after] if after < len(self._commas) else max(index, len(self))
+        return range(self._commas[after - 1] + 1 if after else 0, end)
+
+    @cached_property
+    def _commas(self) -> list[int]:
+        return [i for i, word in enumerate(self.words) if word == ","]
 
     def _number_words(self) -> dict[int, float]:
         """"paanch" -> 5, "अढ़ाई" -> 2.5, "saadhe 5" -> 5.5 (on the last token)."""
@@ -268,7 +273,7 @@ class Message:
             add(start, end, "date", "explicit", value)
         for start, (end, name) in named.items():
             label, _, index = name.partition(":")
-            if name in _RELATIVE:
+            if name in _RELATIVE and not self._any_day_after(start, end):
                 add(start, end, "date", name, today + timedelta(days=_RELATIVE[name]))
             elif name == "yesterday":
                 add(start, end, "date", name, None)
@@ -286,6 +291,12 @@ class Message:
             earlier = [m for m in found if m.kind == "date" and m.end <= start and m.value]
             if earlier:
                 add(start, end, "date", "that_day", max(earlier, key=lambda m: m.start).value)
+        for start, end in self.spans("next_day"):  # "we are back on sunday, the next day is fine"
+            earlier = [m for m in found if m.kind == "date" and m.end <= start and m.value]
+            if earlier:  # over "day after" in "the day after that"
+                found = [m for m in found if m.kind != "date" or m.end <= start or m.start >= end]
+                taken["date"] -= set(range(start, end))
+                add(start, end, "date", "next_day", max(earlier, key=lambda m: m.start).value + timedelta(days=1))
         for m in found:  # "kal" is both: "kal se wait kar raha hoon" is since yesterday
             started = self.is_(m.end, "since") or self.is_(m.end - 1, "from_day")
             if m.label == "tomorrow" and started and any(self.is_(i, "waiting") for i in self.clause(m.start)):
@@ -295,6 +306,11 @@ class Message:
         found += self._times(taken["date"] | taken["slot"] | decoys, found)
         found += self._routines([m for m in found if m.kind == "slot"])
         return sorted(found, key=lambda m: m.start)
+
+    def _any_day_after(self, start: int, end: int) -> bool:
+        """The "day after" of "any day after 5 pm" is not the day after tomorrow."""
+        any_day = any(s <= start < e for s, e in self.spans("any_day")) or self.word(start - 1) in ("each", "every", "one", "some")
+        return any_day and self.words[start:end] == ["day", "after"]
 
     def _routines(self, said: list[Mention]) -> list[Mention]:
         """"after work", "office jaane se pehle", "భోజనం తర్వాత": a part of the day
@@ -477,9 +493,10 @@ class Message:
             if first is None:
                 continue
             after, before = self._relation(start, end)
-            if not any(m.kind == "date" for m in days) and any(self.is_(j, "leaves_home") for j in self.clause(start)):
+            clause = self.clause(start)
+            if not any(m.kind == "date" for m in days) and any(j in clause for j in self.at("leaves_home")):
                 continue  # "I leave for work at 9" is no wish for 9
-            if before[0] and last is None and first[1] is None and 8 <= first[0] < 11 and any(self.is_(j, "job") for j in self.clause(start)):
+            if before[0] and last is None and first[1] is None and 8 <= first[0] < 11 and any(j in clause for j in self.at("job")):
                 first = (first[0], "pm")  # "I work till 9": nobody comes home from work at 9 am
             if before[0] and (self._busy_until(start, before[1]) or self._home_by(start, before[1])):
                 after, before = (True, before[1], before[2]), (False, end, start)
@@ -617,7 +634,7 @@ class Message:
                 if told:  # "today I am out whole day, tomorrow evening ok" without the comma
                     units.append(Unit([mention]))
                     continue
-                if mention.kind not in {m.kind for m in previous.mentions} and all(
+                if mention.kind not in {m.kind for m in previous.mentions} and not self._all_but(mention.start) and all(
                     self.is_(i, "filler", "hour_at", "but") and self.word(i) not in ("so", "if", ",") for i in gap
                 ):
                     previous.mentions.append(mention)
@@ -692,6 +709,22 @@ class Message:
             i += 1
         return True
 
+    def _all_but(self, start: int) -> bool:
+        """"Any day but Monday", "anything but the morning": all except that one. Not "any day but Monday
+        is best", nor "I can't do any day but Monday", nor "any day but in the evening"."""
+        i = start - 1
+        while i > 0 and self.words[i] in ("on", "in", "the"):
+            i -= 1
+        if i < 1 or self.words[i] != "but":
+            return False
+        clause = self.clause(start)
+        if any(self.is_(j, "no", "not_before") for j in clause if j < i) or any(self.words[j] in _RATHER for j in clause if j > start):
+            return False
+        what = self.words[i - 1]
+        if what in ("day", "days", "anyday", "everyday") and any(m.start == start and m.kind == "slot" for m in self.mentions):
+            return False
+        return what in _ALL or (what in ("day", "days", "time", "slot", "slots") and self.word(i - 2) in ("any", "all", "every"))
+
     def _after_verb(self, index: int) -> str | None:
         """"kal aana" asks for the day, "kal aana mat" and "kal aana possible nahi" rule it out."""
         i = index + 1
@@ -716,6 +749,8 @@ class Message:
         past = False
         if self.word(unit.start - 1) == "since":
             return "past"
+        if self._all_but(unit.start):
+            return "negated"
         if self.is_(unit.start - 1, "softeners") and (
             self.word(unit.start - 2) == "," or len(self.at("softeners")) > 1
         ):
@@ -828,9 +863,10 @@ class Message:
 
     @cached_property
     def wants_soon(self) -> bool:
-        """"fast", "jaldi bhejo", "need it urgently", but not "no hurry", "jaldi
-        batao" (tell me quickly) or "how soon can you come?"."""
-        soon = self.at("soon")
+        """"fast", "jaldi bhejo", "need it urgently", but not "no hurry", "jaldi batao" (tell me
+        quickly), "the delivery boy was in a hurry" or "how soon can you come?"."""
+        past = self.at("past")
+        soon = {i for i in self.at("soon") if not any(abs(i - j) <= 3 for j in past & set(self.clause(i)))}
         if not soon or self.has("sooner_later") or (self.at("questions") - self.at("neutral")):
             return False
         if any(self.is_(i, "no", "not_after", "not_before", "prohibit") and not self.is_(i, "neutral") for i in range(len(self))):
@@ -909,7 +945,8 @@ class Message:
             return (*(d for d in days if d < day), day)
         if self.is_(mention.end, "hour_before_post") or lead == "before":
             return tuple(d for d in days if d < day) or (day,)
-        if self.is_(mention.end, "from_day") or self.is_(last, "from_day") or lead in ("from", "starting"):
+        begins = lead in ("from", "starting") and self.word(mention.start - 2) not in ("apart", "aside")
+        if self.is_(mention.end, "from_day") or self.is_(last, "from_day") or begins:
             return (day, *(d for d in days if d > day))
         return (day,)
 
@@ -1114,7 +1151,7 @@ def _latin_language(text: str, words: list[str], hint: str | None) -> tuple[str 
     code, sure = languages.typed_in_roman(tokens, hint)
     if code:
         return (code if sure else None), code
-    hindi = [t for t in tokens if t in HINGLISH_MARKERS]
+    hindi = [t for t in tokens if t in HINGLISH_MARKERS or HINDI_FUTURE.search(t)]
     if "hai" in hindi and re.search(r"\bhe\b", text.lower()):
         hindi.remove("hai")  # "what time will he come" is English
         tokens = ["he" if t == "hai" else t for t in tokens]
@@ -1123,7 +1160,8 @@ def _latin_language(text: str, words: list[str], hint: str | None) -> tuple[str 
         clear = {t for t in hindi if t not in own}
         if hint not in languages.NORTHERN and "hoon" in tokens and {"main", "mein", "me"} & set(tokens):
             clear.add("hoon")  # "main office me hu"
-        if len(clear) < (2 if hint in languages.NORTHERN and (hint == "ur" or not clear & HINDI_ALONE) else 1):
+        alone = clear & HINDI_ALONE or any(HINDI_FUTURE.search(t) for t in clear)
+        if len(clear) < (2 if hint in languages.NORTHERN and (hint == "ur" or not alone) else 1):
             return None, None
     if hindi and not (set(hindi) <= FRIENDLY and set(tokens) & (ENGLISH_STRONG | ENGLISH_COMMON)):  # "bring it yaar" is English
         return "hinglish", None

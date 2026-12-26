@@ -77,3 +77,24 @@ def test_a_doubtful_face_is_not_a_yes(text):
 @pytest.mark.parametrize("text", ["yes 😊", "ok 👍", "haan 🙏", "yes ❤️"])
 def test_a_friendly_one_is(text):
     assert all(consent.agrees(parse(text, NOW, "en"), kind) for kind in KINDS)
+
+
+@pytest.mark.parametrize(
+    ("kind", "language", "text", "agrees"),
+    [
+        ("prepaid", "en", "yes, send it", True),
+        ("prepaid", "en", "yes send me the link", True),
+        ("prepaid", "hinglish", "haan bhejo link", True),
+        ("prepaid", "en", "yes, send the parcel", False),  # the parcel is no payment link
+        ("prepaid", "en", "yes, send my order again", False),
+        ("address", "en", "the address is correct", True),
+        ("address", "hinglish", "address sahi hai", True),
+        ("address", "hi", "पता सही है", True),
+        ("address", "ta", "முகவரி சரியா இருக்கு", True),
+        ("address", "en", "the address is not correct", False),
+        ("address", "en", "is the address correct?", False),
+        ("reattempt", "en", "yes, to the same address", True),
+    ],
+)
+def test_what_belongs_to_a_yes_depends_on_what_was_asked(kind, language, text, agrees):
+    assert consent.agrees(parse(text, NOW, language), kind) == agrees

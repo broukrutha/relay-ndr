@@ -92,6 +92,7 @@ def send(body: ChatInput, cid: str = Depends(require_chat), engine: Engine = Dep
         body.text,
         channel="voice" if body.dictated else "chat",
         ref=body.ref,
+        seen=body.seen,
         wait_s=engine.settings.chat_write_deadline_s,
     )
     return answer(pack({"chat": _view(engine, cid)}))

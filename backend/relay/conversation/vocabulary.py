@@ -17,6 +17,7 @@ When two entries overlap, the longest one wins ("day after tomorrow" is not
 from __future__ import annotations
 
 import re
+from bisect import bisect_left, bisect_right
 from collections.abc import Iterable, Mapping
 from functools import cache
 
@@ -89,8 +90,8 @@ class Tokens:
 
     def span(self, match: re.Match[str]) -> tuple[int, int]:
         """Token range covered by a regex match."""
-        start = sum(1 for s in self._starts if s <= match.start()) - 1
-        end = sum(1 for s in self._starts if s < match.end())
+        start = bisect_right(self._starts, match.start()) - 1
+        end = bisect_left(self._starts, match.end())
         return max(start, 0), max(end, start + 1)
 
     def spans(self, pattern: re.Pattern[str]) -> list[tuple[int, int]]:

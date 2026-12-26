@@ -11,14 +11,14 @@ from __future__ import annotations
 # Everyday words that the word lists do not hold, by language.
 COMMON = frozenset(
     # English
-    "able about actually after again ago all almost already also always and another anyone anything anyway arrive arriving ask asked asking at "
+    "able about across actually after again ago all almost already also always and another anyone anything anyway anywhere arrive arriving ask asked asking at "
     "away back bad because been before being best better big bit both boy bring brother busy but by came check child close come comes coming "
-    "contact could daughter day days did does doing done door down each early either else every everyone everything explain family far fast "
+    "contact could daughter day days did does doing done door down each early either else every everyone everything everywhere explain family far fast "
     "father feel few find fine finish first for forgot free friend from function gate get gets getting give given gives go goes going gone got "
     "guard guy had happen happened happening has have having he her here hers him his hope hospital hour hours husband if ill in inform inside "
     "into is issue it its job join just keep kept know last late later leave leaving left less let like little long look lot made make man many "
     "marriage matter may maybe me mean meet meeting might mine minute minutes month more most mother much must my need neighbor neighbour never "
-    "new next nobody none not nothing now of off office often old on once one only open or other our out outside over own parents people person "
+    "new next nobody none not nothing now nowhere of off office often old on once one only open or other our out outside over own parents people person "
     "phone pick picked place plan possible problem put quick quickly ready really reach reached reason receive received relative remember rest "
     "return ring rings same say saying says see seen send sending sent she shift should shop sick sir sister sleep sleeping slow so some someone "
     "something son soon sorry speak start started stay still stuff such sure take taken takes taking talk tell than thank that the their them "
@@ -39,7 +39,7 @@ COMMON = frozenset(
     "delivered delivering delivery demand department depends desk details didn't difference different difficult dinner dirty disappointed discuss "
     "doctor doesn't don't door doors doubt dozen dress drink drive driver driving drop dropped drops dry due during duty ear early earlier "
     "easily easy eat eaten eating effort elder electricity emergency empty end ends engaged enjoy enough enquiry enter entire envelope error "
-    "evening event eventually ever everybody exact exactly exam exams except exchange excuse expect expected expecting expensive experience "
+    "evening evenings event eventually ever everybody exact exactly exam exams except exchange excuse expect expected expecting expensive experience "
     "extra eye face fact fail failed fair fake fall false fashion father's fault favour fed feeling fellow festival fever few fight figure fill "
     "final finally finding fingers finished finishes fire five fix fixed flight floor folks follow food foolish foot force forced forever forget "
     "form forward found four fresh fridge friday fridays friends front full fully fun function funeral funny further future game garden gave "

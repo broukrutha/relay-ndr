@@ -506,6 +506,12 @@ _T: dict[str, dict[str, str]] = {
         "hi": "कोई बात नहीं।",
         "ta": "பரவாயில்லை.",
     },
+    "same_address": {
+        "en": "We'll keep the same address.",
+        "hinglish": "Address wahi rahega.",
+        "hi": "पता वही रहेगा।",
+        "ta": "அதே முகவரியை வைத்துக்கொள்கிறோம்.",
+    },
     "heard": {
         "en": "Thanks for letting me know.",
         "hinglish": "Batane ke liye shukriya.",

@@ -77,7 +77,7 @@ A review of commit `0ad7874`, made with a second AI assistant, listed seven crit
 
 **Not taken over:** the review also proposed a choice of fixed kind sentences in place of the model's own (the list of allowed words does the same and keeps the chat natural), a loop of several hours in the scheduled job, and calls over the phone network.
 
-## 260 chats in wording Relay was not built for (run on 2026-12-26)
+## 371 chats in wording Relay was not built for (run on 2026-12-26)
 
 The 300 sample chats repeat themselves: they hold 130 different message sequences. So whole chats were written without a look at Relay's word lists, scored once, and only then used to fix what was wrong. Reproduce: `pytest tests/acceptance/test_unseen_chats.py`.
 
@@ -85,12 +85,54 @@ The 300 sample chats repeat themselves: they hold 130 different message sequence
 | --- | --- | --- |
 | First set: 208 chats in 8 groups (corrections, days, address, conditions, STOP, not a STOP, promises, a person) | **173 of 208 (83%)**. 4 of the 35 were wrong expectations in the test, 31 real misses | 208 of 208 |
 | Second set: 52 chats, written after the first was fixed | **46 of 52 (88%)** | 52 of 52 |
+| Third set: 71 chats, written in the evening, for all five failure reasons and the four languages of the brief | **63 of 71 (89%)** | 71 of 71 |
+| Fourth set: 40 chats of customers who want two things, "I'll pay online, bring it tomorrow evening" | **2 of 40 (5%)** | 40 of 40 |
 
 - **The first scores are the honest ones.** The later ones only show that the fixes hold.
+- The fourth set tests one ability that was missing: Relay did the first thing and forgot the second. The other three sets are ordinary chats.
+- The 8 misses of the third set: "the address is right, nobody came" (2), a wrong PIN code together with a new house number (2), "the rest of the address is right", "the next day" after a Sunday, a yes with "send me the link", and an order made by mistake.
 - Of the 6 misses in the second set, 4 ended in a question or with the team and nothing was written. Two were opt-outs that got a question instead of silence. None of the six booked or changed anything wrong.
 - One sentence of the first set was reworded after scoring, because it happened to equal a sentence of the private samples.
 - Written by the author's coding assistant, not by customers and not by native speakers.
 - What cannot be written as a list of messages is in the ordinary tests: lost replies and 500s (`test_writeback.py`), the request limit (`test_evaluator_waits.py`), simultaneous confirmations, takeover and silence.
+
+## Two wishes in one message (run on 2026-12-26)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| The payment and a time, an address and a time, a time and then the payment, all three at once, "yes, and bring it tomorrow morning". A no to one of them, cash after all, a Sunday, "not tomorrow", silence, a complaint, a person who takes over. In 14 languages where the wording matters | `pytest tests/integration/test_two_wishes.py` | 127 passed. Each change is read back and needs a yes of its own |
+| "Tomorrow", said at half past midnight | The same file | Relay asks which day is meant when its turn comes. **Found in a browser at 00:48 IST:** the wish was dropped there, while every test passed, because the test clock says 10:30 |
+| A yes written before Relay's newest question was on the screen, or sent as an answer to an older email | The same file, `pytest tests/integration/test_answers_by_email.py` | It changes nothing, the question is asked again |
+| "No cash right now. Come on Monday evening" | The same file, `pytest tests/acceptance/test_acceptance.py -k test_21` | The evening is booked and nobody is asked to pay online. **Found by the full check before the release:** the first version read "no cash" as a wish to pay online |
+| An evaluator that repeats its yes after a lost answer | `pytest tests/integration/test_recovery.py` | It hears the outcome again. Also found by the full check: the first version only asked for the day |
+| Both wishes in a voice call | `pytest tests/integration/test_calls.py -k two_wishes` | Heard in one sentence, asked one after the other, both in the TMS |
+| Random conversations, now with two wishes and with answers that come too early | `RELAY_FUZZ_RUNS=60 pytest tests/integration/test_fuzz.py` with three seeds | 180 conversations. One stopped at a rule of the test, which did not know a booking that was replaced after its time. The rule was corrected and the conversation passed. 120 more with two other seeds on the final code: all passed |
+| The page | Chromium, phone and computer, local server | Payment, then the evening. Two quick yeses: the second one booked nothing. The same in Telugu with an address. **How it was booked** shows the first message, what was read back and the yes to it |
+
+## An address that is right, and addresses as people type them (run on 2026-12-26)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| "The address is correct, nobody came" | `pytest tests/acceptance/test_same_address.py` | The address stays and Relay asks for a day. Before, it asked for the whole address again |
+| Newly typed addresses with "H.No", "pin code is", "near", a state, "please deliver to" | `pytest tests/unit/test_address.py` | Label words were left in 30 of 52 street lines before, in none now |
+| A whole sentence around the address: "we shifted last week, now at 301 Orchid Towers, ...", "12 MG Road is wrong, it is 21 MG Road, ...", "aap 22, Gandhi Road par aa jao, ..." | 66 sentences in the four languages of the brief, written for this check. 37 of this kind are in the same file | Street line and landmark exact in 21 of 66 on the version before, in 60 now. The other six keep an extra word such as "house" |
+| 153 ways to begin ("that's", "send it to", "bhai ye lo", "என்னோட அட்ரஸ்"), each with four ways to write the house number | The same file has 284 of them | 234 of 612 exact before, 609 now |
+| Names and labels made of everyday words: "Flat 3, 12 Old Airport Road", "Old No 5, New No 7", "Pocket 4", "My Home Bhooja" | 34 in the same file | Kept whole. **Found while testing:** the first rule for old addresses cut "Old Airport Road" and "Room 45", so it was replaced |
+| Messages of 4,000 characters without meaning | Ten kinds in the same file | Under 0.5 seconds each, where some took 4. The slowest kind found, "(1)(1)(1)", takes 1.3 |
+| Answers to "which landmark is near you?", written after the rule for them | Local script, whole engine | 76 of 97 right on the version before, **93 of 97** at the first try of the new one, 96 of 97 now |
+| Every sentence of the tests, sent as the answer to the landmark question | Local script, 3,205 sentences | 222 were stored as a landmark before, 82 now, and most of these name a place |
+
+## A TMS that fails and loses its replies (simulation, run on 2026-12-26)
+
+40 chats each time through the evaluator routes, against the simulated TMS. "Wrong" means that the TMS does not hold what the chat agreed on at the end, for example a booking, a return or an opt-out that is missing. A smaller run of this is a permanent test: `pytest tests/integration/test_lost_answers.py`.
+
+| The TMS | Before | Now |
+| --- | --- | --- |
+| 30% of requests fail, half of the changes get no reply | 226 answers, 54 times HTTP 503, 24 wrong | 300 answers, no 503, 0 wrong |
+| No change gets a reply | 160 answers, 140 times HTTP 503, 40 wrong | 300 answers, no 503, 0 wrong |
+| Half of all requests fail | not measured | 285 answers, 9 times HTTP 503, 8 wrong, longest answer 58 seconds |
+
+A page that nobody uses stops asking after 120 minutes, so that the free database can sleep: 44 / 44 checks in Chromium. A desk in use sent 59 MB an hour before and about 6 MB now.
 
 ## An address holds only the address (run on 2026-12-26)
 
@@ -679,7 +721,7 @@ An earlier full run passed 8 of 9 scenarios. The sandbox injected a 500 on the P
 | | Upgrade of the live schema (0004 to 0006) and its rollback keep every row; an older build serves a newer schema | `test_the_production_upgrade_and_its_rollback_keep_every_row`, `test_an_older_build_serves_the_schema_a_newer_build_applied`; the documented downgrade command run on a scratch database | PASS |
 | | Deployment instructions and runbook | `docs/deploy-vercel.md`, `docs/runbook.md`, `docs/local-demo.md` | PASS (written) |
 | | Public Vercel deployment | Anonymous browser, health check, both evaluator POST routes and sandbox shipment GET | PASS on 25 Dec 2026 for `e6dae9d` |
-| | Docker image build | `docker compose build` | UNTESTED here (no Docker daemon in this environment) |
+| | Docker image build | `git clone`, then `docker compose up --build` without a `.env` file | PASS on 25 and 26 Dec 2026: the app opens and a test order can be booked without any key |
 
 ## Historical live evidence (earlier revision, 2026-12-21)
 

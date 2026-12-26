@@ -30,6 +30,7 @@
     "noted": "കുറിച്ചുവെച്ചു. ഞങ്ങളുടെ ഡെലിവറി ടീമിന് ഇത് നിങ്ങളുടെ ഓർഡറിനൊപ്പം കാണാം.",
     "sorry": "ഇതിൽ ഞങ്ങൾ ഖേദിക്കുന്നു.",
     "no_problem": "സാരമില്ല.",
+    "same_address": "വിലാസം അതുതന്നെ ആയിരിക്കും.",
     "heard": "അറിയിച്ചതിന് നന്ദി.",
     "kind_unwell": "ഇത് കേട്ടതിൽ വിഷമമുണ്ട്. എല്ലാം വേഗം ശരിയാകട്ടെ.",
     "kind_loss": "നിങ്ങളുടെ നഷ്ടത്തിൽ ഞങ്ങൾ അനുശോചിക്കുന്നു.",
@@ -523,6 +524,38 @@
       "അതേ വിലാസ*", "അതേ അഡ്രസ്*", "അതെ അഡ്രസ്*", "അഡ്രസ് ~ ശരിയാണ്", "അഡ്രസ്സ് ~ ശരിയാണ്", "വിലാസം ~ ശരിയാണ്",
       "അഡ്രസ് ~ അതുതന്നെ*", "അഡ്രസ് ~ അത് തന്നെ*", "പഴയ അഡ്രസ്*", "പഴയ വിലാസ*"
     ],
+    "place_stands": [
+      "വിലാസ* ~ ശരിയാണ്*", "വിലാസ* ~ ശരിയാ", "വിലാസ* ~ ശരി", "വിലാസ* ~ ശരിയായ*", "വിലാസ* ~ കറക്റ്റ്*",
+      "വിലാസ* ~ കറക്ട്*", "വിലാസ* ~ ഓക്കെ*", "വിലാസ* ~ അതുതന്നെ*", "വിലാസ* ~ അത് തന്നെ*", "അഡ്രസ്* ~ ശരിയാണ്*",
+      "അഡ്രസ്* ~ ശരിയാ", "അഡ്രസ്* ~ ശരി", "അഡ്രസ്* ~ ശരിയായ*", "അഡ്രസ്* ~ കറക്റ്റ്*", "അഡ്രസ്* ~ കറക്ട്*",
+      "അഡ്രസ്* ~ ഓക്കെ*", "അഡ്രസ്* ~ അതുതന്നെ*", "അഡ്രസ്* ~ അത് തന്നെ*", "അഡ്രസ്സ്* ~ ശരിയാണ്*", "അഡ്രസ്സ്* ~ ശരിയാ",
+      "അഡ്രസ്സ്* ~ ശരി", "അഡ്രസ്സ്* ~ ശരിയായ*", "അഡ്രസ്സ്* ~ കറക്റ്റ്*", "അഡ്രസ്സ്* ~ കറക്ട്*", "അഡ്രസ്സ്* ~ ഓക്കെ*",
+      "അഡ്രസ്സ്* ~ അതുതന്നെ*", "അഡ്രസ്സ്* ~ അത് തന്നെ*", "അതേ വിലാസ*", "അതേ അഡ്രസ്*", "അതേ അഡ്രസ്സ്*"
+    ],
+    "place_no_fault": [
+      "വിലാസ* ~ തെറ്റില്ല*", "വിലാസ* ~ തെറ്റല്ല*", "വിലാസ* ~ തെറ്റൊന്നുമില്ല*", "വിലാസ* ~ തെറ്റ് ഇല്ല*",
+      "വിലാസ* ~ കുഴപ്പമില്ല*", "വിലാസ* ~ കുഴപ്പം ഇല്ല*", "വിലാസ* ~ പ്രശ്നമില്ല*", "വിലാസ* ~ മാറിയിട്ടില്ല*",
+      "അഡ്രസ്* ~ തെറ്റില്ല*", "അഡ്രസ്* ~ തെറ്റല്ല*", "അഡ്രസ്* ~ തെറ്റൊന്നുമില്ല*", "അഡ്രസ്* ~ തെറ്റ് ഇല്ല*",
+      "അഡ്രസ്* ~ കുഴപ്പമില്ല*", "അഡ്രസ്* ~ കുഴപ്പം ഇല്ല*", "അഡ്രസ്* ~ പ്രശ്നമില്ല*", "അഡ്രസ്* ~ മാറിയിട്ടില്ല*",
+      "അഡ്രസ്സ്* ~ തെറ്റില്ല*", "അഡ്രസ്സ്* ~ തെറ്റല്ല*", "അഡ്രസ്സ്* ~ തെറ്റൊന്നുമില്ല*", "അഡ്രസ്സ്* ~ തെറ്റ് ഇല്ല*",
+      "അഡ്രസ്സ്* ~ കുഴപ്പമില്ല*", "അഡ്രസ്സ്* ~ കുഴപ്പം ഇല്ല*", "അഡ്രസ്സ്* ~ പ്രശ്നമില്ല*",
+      "അഡ്രസ്സ്* ~ മാറിയിട്ടില്ല*"
+    ],
+    "place_rest": [
+      "ബാക്കി* ~ ശരിയാണ്*", "ബാക്കി* ~ ശരിയാ", "ബാക്കി* ~ ശരി", "ബാക്കി* ~ ശരിയായ*", "ബാക്കി* ~ കറക്റ്റ്*",
+      "ബാക്കി* ~ കറക്ട്*", "ബാക്കി* ~ ഓക്കെ*", "ബാക്കി* ~ അതുതന്നെ*", "ബാക്കി* ~ അത് തന്നെ*"
+    ],
+    "place_only": [
+      "പിൻ മാത്രം*", "പിൻ കോഡ് മാത്രം*", "പിൻകോഡ് മാത്രം*", "ലാൻഡ്മാർക്ക് മാത്രം*", "ലാൻഡ് മാർക്ക് മാത്രം*",
+      "വീട്ടു നമ്പർ മാത്രം*", "ഫ്ലാറ്റ് നമ്പർ മാത്രം*"
+    ],
+    "place_pin_stands": [
+      "പിൻ ~ ശരിയാണ്*", "പിൻ ~ ശരി", "പിൻ ~ കറക്റ്റ്*", "പിൻ ~ അതുതന്നെ*", "പിൻ കോഡ് ~ ശരിയാണ്*", "പിൻ കോഡ് ~ ശരി",
+      "പിൻ കോഡ് ~ കറക്റ്റ്*", "പിൻ കോഡ് ~ അതുതന്നെ*", "പിൻകോഡ് ~ ശരിയാണ്*", "പിൻകോഡ് ~ ശരി", "പിൻകോഡ് ~ കറക്റ്റ്*",
+      "പിൻകോഡ് ~ അതുതന്നെ*", "അതേ പിൻ*"
+    ],
+    "place_put_right": ["ആക്ക*", "ചെയ്യ*", "നോക്ക*", "എഴുത*"],
+    "place_new": ["പുതിയ*", "മാറി*", "വേറെ", "വേറൊരു", "ഓഫീസ*", "ഓഫീസി*"],
     "help": ["സഹായ*", "ഹെൽപ്*"],
     "thanks": ["നന്ദി*", "താങ്ക്സ്*", "താങ്ക്യൂ*"],
     "handoff": [
@@ -620,7 +653,8 @@
       "രാവിലെ", "ഉച്ചയ്ക്ക്", "വൈകുന്നേരം", "വൈകിട്ട്", "ഡെലിവറി*", "അയക്കൂ", "അയയ്ക്കൂ", "കൊറിയർ*", "ഫോൺ*", "കോൾ*",
       "തീയതി*"
     ],
-    "place_aside": ["ഓ", "ഓഹ്", "സോറി", "ക്ഷമിക്കണം", "അതെ", "ശരി", "ഓക്കെ", "അയ്യോ"],
+    "place_aside": ["ഓ", "ഓഹ്", "സോറി", "ക്ഷമിക്കണം", "അതെ", "ശരി", "ഓക്കെ", "അയ്യോ", "ഓഹോ", "ഓ സോറി"],
+    "place_says": ["അത്", "ഇത്"],
     "place_is": ["ആണ്"],
     "place_wrong": ["തെറ്റ്", "തെറ്റാണ്", "അഡ്രസ്", "വിലാസം"],
     "place_phone": ["എന്റെ", "ഫോൺ", "മൊബൈൽ", "നമ്പർ", "കോൾ", "ചെയ്യൂ", "വിളിക്കൂ"],
@@ -637,6 +671,29 @@
     "delivery_talk": ["പണ*", "പൈസ*", "കാശ്*", "ക്യാഷ്*", "പേയ്മെന്റ്*", "ചാർജ്*", "സമയ*", "ടൈം*", "കൊറിയർ*"]
   },
   "roman": {
+    "place_stands": [
+      "address* ~ sheriyanu", "address* ~ sheriyaanu", "address* ~ sheri", "address* ~ shariyanu",
+      "address* ~ shariyaanu", "address* ~ shari", "address* ~ sariyanu", "address* ~ sariyaanu",
+      "address* ~ athu thanne", "address* ~ athuthanne", "vilasam ~ sheriyanu", "vilasam ~ sheriyaanu",
+      "vilasam ~ sheri", "vilasam ~ shariyanu", "vilasam ~ shariyaanu", "vilasam ~ shari", "vilasam ~ sariyanu",
+      "vilasam ~ sariyaanu", "vilasam ~ athu thanne", "vilasam ~ athuthanne", "athe address*"
+    ],
+    "place_no_fault": [
+      "address* ~ thettilla", "address* ~ thettalla", "address* ~ thettonnumilla", "address* ~ kuzhappamilla",
+      "address* ~ kuzhappam illa", "address* ~ preshnamilla", "address* ~ maariyittilla", "vilasathil ~ thettilla",
+      "vilasathil ~ thettalla", "vilasathil ~ thettonnumilla", "vilasathil ~ kuzhappamilla",
+      "vilasathil ~ kuzhappam illa", "vilasathil ~ preshnamilla", "vilasathil ~ maariyittilla"
+    ],
+    "place_rest": [
+      "baaki ~ sheriyanu", "baaki ~ sheri", "baaki ~ shariyanu", "baaki ~ shari", "baaki ~ athu thanne",
+      "bakki ~ sheriyanu", "bakki ~ sheri", "bakki ~ shariyanu", "bakki ~ shari", "bakki ~ athu thanne",
+      "baakki ~ sheriyanu", "baakki ~ sheri", "baakki ~ shariyanu", "baakki ~ shari", "baakki ~ athu thanne"
+    ],
+    "place_only": [
+      "pin mathram", "pin maathram", "pincode mathram", "pincode maathram", "landmark mathram", "landmark maathram"
+    ],
+    "place_put_right": ["aakk*", "cheyy*", "nokk*", "ezhuth*"],
+    "place_new": ["puthiya", "vere", "veroru"],
     "place_beside": ["aduthu", "aduth", "adutthu", "aduttu", "sameepam"],
     "place_side": ["ethirvasham", "ethirvashath", "ethirvasathu", "ethire", "pinnil", "purakil", "pirakil", "munnil", "munpil", "mukalil", "thazhe"],
     "past_times": ["minjannu", "mininjannu", "miniyannu"],

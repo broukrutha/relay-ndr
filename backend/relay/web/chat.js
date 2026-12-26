@@ -64,8 +64,8 @@ const alerts = notifications({ base: () => home, scope: () => cid, button: $("be
 const fit = growing($("input"), $("composer"));
 const end = atTheEnd($("scroll"), $("end"), $("newest"));
 const out = outbox({
-  async deliver({ text, ref, dictated }) {
-    const answer = await request(home, { body: { text, ref, dictated } });
+  async deliver({ text, ref, dictated, seen }) {
+    const answer = await request(home, { body: { text, ref, dictated, seen } });
     typed.again();
     if (answer) show(answer.chat);
   },
@@ -225,7 +225,8 @@ function controls() {
   const quiet = stopped || filling || out.of(cid).length;
   const offered = quiet ? [] : chat.choices;
   const place = !quiet && !calling && chat.asks_place && canPlace && !chat.messages.some((m) => placeCard(m.text) || /\bDIGIPIN\b/.test(m.text)) ? '<button class="choice" type="button" data-place>' + icon("i-pin") + t("use_here") + "</button>" : "";
-  if (draw($("choices"), place + offered.map((c) => '<button class="choice" type="button" data-text="' + esc(c.text) + '">' + esc(c.label) + "</button>").join("")))
+  const answers = offered.map((c) => '<button class="choice" type="button" data-text="' + esc(c.text) + '">' + esc(c.label) + "</button>").join("");
+  if (draw($("choices"), offered.length > 1 ? answers + place : place + answers)) // "Is this address right?": yes and no come first
     [...$("choices").children].forEach((el, i) => enter(el, {}, { delay: 80 + i * 40 }));
   $("choices").hidden = !offered.length && !place;
   const useful = chat.waiting_for_team || chat.human_takeover || ["booked", "confirming"].includes(chat.delivery.state);
@@ -238,7 +239,7 @@ function send(text, spoken = false) {
   if (!text || !chat || chat.opted_out) return;
   playing?.stop();
   if (dialer.live) return dialer.say(text);
-  out.add(cid, text, { dictated: spoken });
+  out.add(cid, text, { dictated: spoken, seen: lastId(chat) });
 }
 $("stream").onclick = (e) => {
   const again = e.target.closest("[data-again]")?.dataset.again;

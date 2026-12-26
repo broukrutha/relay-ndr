@@ -1,0 +1,62 @@
+# A fourth set, written in the night of 26 December in the four languages of the brief: a customer
+# who wants two things. "I'll pay online, bring it tomorrow evening." Both must happen, each after its
+# own yes, whatever order they are asked in. Written before anything was changed for it.
+# The notes at the top of unseen_chats.txt apply.
+
+[payment and time in one message]
+COD_NOT_READY | en | I'll pay online, you can bring it tomorrow evening >> yes >> yes | prepaid + book sat evening
+COD_NOT_READY | en | Didn't have cash on me. Can I pay by card online and get it on Monday morning? >> Yes >> Yes | prepaid + book mon morning
+COD_NOT_READY | hinglish | online pay kar dunga, kal shaam ko bhej do >> haan >> haan | prepaid + book sat evening
+COD_NOT_READY | hinglish | cash nahi tha bhai. UPI se de dunga, somvar subah bhejna >> haan ji >> haan | prepaid + book mon morning
+COD_NOT_READY | hi | ऑनलाइन पेमेंट कर दूँगा, कल शाम को भेजिए >> हाँ >> हाँ | prepaid + book sat evening
+COD_NOT_READY | hi | नकद नहीं है, मैं यूपीआई से दे दूँगी। सोमवार दोपहर को ले आइए >> जी हाँ >> हाँ | prepaid + book mon afternoon
+COD_NOT_READY | ta | ஆன்லைன்ல பணம் கட்டுறேன், நாளைக்கு சாயங்காலம் கொண்டு வாங்க >> ஆமா >> ஆமா | prepaid + book sat evening
+COD_NOT_READY | ta | கையில காசு இல்ல. யுபிஐ பண்ணிடுறேன், திங்கட்கிழமை காலைல அனுப்புங்க >> சரி >> சரி | prepaid + book mon morning
+
+[the yes names a time]
+COD_NOT_READY | en | can I pay online instead? >> Yes, and send it tomorrow evening please >> yes | prepaid + book sat evening
+COD_NOT_READY | hinglish | online pay karunga >> haan, kal shaam ko bhej dena >> haan | prepaid + book sat evening
+COD_NOT_READY | hi | ऑनलाइन पेमेंट करना है >> हाँ, और कल सुबह भेज दीजिए >> हाँ | prepaid + book sat morning
+COD_NOT_READY | ta | ஆன்லைன்ல கட்டலாமா? >> ஆமா, நாளைக்கு காலைல அனுப்புங்க >> ஆமா | prepaid + book sat morning
+
+[a time in place of the yes]
+COD_NOT_READY | en | I want to pay online >> tomorrow evening works for me >> yes >> yes | prepaid + book sat evening
+COD_NOT_READY | hinglish | main online payment karungi >> kal dopahar theek rahega >> haan >> haan | prepaid + book sat afternoon
+
+[the time first, then the payment]
+CUSTOMER_NOT_REACHABLE | en | Tomorrow evening please >> I'd like to pay online too >> yes >> yes | prepaid + book sat evening
+CUSTOMER_NOT_REACHABLE | hinglish | kal shaam ko bhejo >> aur main online pay karunga >> haan >> haan | prepaid + book sat evening
+CUSTOMER_NOT_REACHABLE | hi | कल शाम को भेज दीजिए >> और मैं ऑनलाइन पेमेंट करूँगा >> हाँ >> हाँ | prepaid + book sat evening
+CUSTOMER_NOT_REACHABLE | ta | நாளைக்கு சாயங்காலம் வாங்க >> ஆன்லைன்ல பணம் கட்டிடுறேன் >> ஆமா >> ஆமா | prepaid + book sat evening
+
+[another reason, both in one message]
+CUSTOMER_NOT_REACHABLE | en | I missed the call. Monday evening, and I'll pay online >> yes >> yes | prepaid + book mon evening
+CUSTOMER_NOT_REACHABLE | hinglish | call miss ho gaya, kal subah bhej do, online pay kar dunga >> haan >> haan | prepaid + book sat morning
+FUTURE_DELIVERY_REQUESTED | hi | सोमवार शाम को भेजिए, पैसे ऑनलाइन दे दूँगा >> हाँ >> हाँ | prepaid + book mon evening
+FUTURE_DELIVERY_REQUESTED | ta | திங்கட்கிழமை காலைல அனுப்புங்க, பணம் ஆன்லைன்ல கட்டுறேன் >> ஆமா >> ஆமா | prepaid + book mon morning
+
+[the address with a time]
+ADDRESS_ISSUE | en | My address is 14, Rose Lane, near SBI bank, Pune 411014. Deliver it tomorrow evening >> yes >> yes | address line1=14, Rose Lane landmark=SBI bank pincode=411014 + book sat evening
+ADDRESS_ISSUE | en | tomorrow morning at 14, Rose Lane, opposite City Hospital, Pune 411014 >> yes >> yes | address line1=14, Rose Lane landmark=City Hospital pincode=411014 + book sat morning
+CUSTOMER_NOT_REACHABLE | en | tomorrow evening at my new address: 14, Rose Lane, near SBI bank, Pune 411014 >> yes >> yes | address line1=14, Rose Lane landmark=SBI bank pincode=411014 + book sat evening
+ADDRESS_ISSUE | hinglish | Sahi pata: 14, Gulab Gali, SBI bank ke paas, Pune 411014. kal shaam ko bhej dena >> haan >> haan | address line1=14, Gulab Gali landmark=SBI bank pincode=411014 + book sat evening
+ADDRESS_ISSUE | hi | सही पता 14, गुलाब गली, एसबीआई बैंक के पास, पुणे 411014 है। कल शाम को भेजिए >> हाँ >> हाँ | address line1=14, गुलाब गली landmark=एसबीआई बैंक pincode=411014 + book sat evening
+ADDRESS_ISSUE | ta | சரியான முகவரி: 14, ரோஜா தெரு, முருகன் கோவில் பக்கத்துல, சென்னை 600020. நாளைக்கு காலைல வாங்க >> ஆமா >> ஆமா | address line1=14, ரோஜா தெரு landmark=முருகன் கோவில் pincode=600020 + book sat morning
+
+[a time while the address is open]
+ADDRESS_ISSUE | en | 14, Rose Lane, 411014 >> tomorrow evening is ok >> near SBI bank >> yes >> yes | address line1=14, Rose Lane landmark=SBI bank pincode=411014 + book sat evening
+ADDRESS_ISSUE | hinglish | 14, Gulab Gali, 411014 >> kal shaam ko theek hai >> SBI bank ke paas >> haan >> haan | address line1=14, Gulab Gali landmark=SBI bank pincode=411014 + book sat evening
+ADDRESS_ISSUE | hi | 14, गुलाब गली, 411014 >> कल शाम ठीक है >> एसबीआई बैंक के पास >> हाँ >> हाँ | address line1=14, गुलाब गली landmark=एसबीआई बैंक pincode=411014 + book sat evening
+ADDRESS_ISSUE | ta | 14, ரோஜா தெரு, 600020 >> நாளைக்கு சாயங்காலம் ஓகே >> முருகன் கோவில் பக்கத்துல >> ஆமா >> ஆமா | address line1=14, ரோஜா தெரு landmark=முருகன் கோவில் pincode=600020 + book sat evening
+
+[a PIN code with a digit missing]
+ADDRESS_ISSUE | en | House 7, Rose Street, Pune 41101, opposite Metro Station >> 411014 >> yes | address line1=House 7, Rose Street landmark=Metro Station city=Pune pincode=411014
+ADDRESS_ISSUE | hinglish | Makaan 7, Gulab Gali, Pune 41101, mandir ke paas >> 411014 >> haan | address line1=Makaan 7, Gulab Gali landmark=mandir city=Pune pincode=411014
+ADDRESS_ISSUE | hi | मकान 7, गुलाब गली, पुणे 41101, मंदिर के पास >> 411014 >> हाँ | address line1=मकान 7, गुलाब गली landmark=मंदिर city=पुणे pincode=411014
+ADDRESS_ISSUE | ta | வீடு 7, ரோஜா தெரு, சென்னை 60002, கோவில் பக்கத்துல >> 600020 >> ஆமா | address line1=வீடு 7, ரோஜா தெரு landmark=கோவில் city=சென்னை pincode=600020
+
+[one of the two is declined]
+COD_NOT_READY | en | I'll pay online, bring it tomorrow evening >> no, cash is fine >> yes | book sat evening
+COD_NOT_READY | hinglish | online pay kar dunga, kal shaam bhejna >> nahi cash de dunga >> haan | book sat evening
+ADDRESS_ISSUE | en | 14, Rose Lane, near SBI bank, Pune 411014, tomorrow evening >> yes >> no, Monday morning >> yes | address line1=14, Rose Lane landmark=SBI bank pincode=411014 + book mon morning
+ADDRESS_ISSUE | en | 14, Rose Lane, near SBI bank, Pune 411014, tomorrow evening >> yes >> no thanks | address line1=14, Rose Lane landmark=SBI bank pincode=411014

@@ -89,7 +89,7 @@ def topic(parsed: Parsed) -> str | None:
         return "where"
     if m.has("thanks"):
         return "thanks"
-    if m.has("greeting"):
+    if m.at("greeting") - _only(m):
         rest = [i for i in spoken if not m.is_(i, "greeting", "vocatives", "filler")]
         if len(rest) <= (0 if asked else 2):
             return "greeting"
@@ -112,6 +112,12 @@ def _on_the_line(m: Message, spoken: list[int]) -> str | None:
             return "wait"
     later = any(end - start > 1 for start, end in m.spans("goodbye"))  # "I will talk to you later"
     return "goodbye" if later or (m.has("goodbye") and only("goodbye")) else None
+
+
+def _only(m: Message) -> set[int]:
+    """The "hi" of "cash hi dunga", I will only pay cash, greets nobody."""
+    before = ("greeting", "vocatives", "filler", "yes")
+    return {i for i, word in enumerate(m.words) if word == "hi" and i and m.words[i - 1] != "," and not m.is_(i - 1, *before)}
 
 
 def _back_then(m: Message) -> set[int]:
@@ -145,15 +151,17 @@ def tells(parsed: Parsed) -> bool:
     return sum(ordinary(respell(word)) for word in words) * 4 >= len(words) * 3
 
 
-def only_a_time(parsed: Parsed) -> bool:
-    """"Monday, 11 January", "kal shaam 6 baje": a day or a time in words, and nothing else.
-    "9" and "11/1" may be house numbers, "12 Morning Star Apartments" is an address."""
+def only_a_time(parsed: Parsed, beside: tuple[str, ...] = (), unknown: int = 0) -> bool:
+    """"Monday, 11 January", "kal shaam 6 baje": a day or a time in words, and nothing else
+    but the words of the lists in `beside` and as many others as `unknown` says. "9" and "11/1"
+    may be house numbers, "12 Morning Star Apartments" is an address."""
     m = parsed.message
     said = {i for i, word in enumerate(m.words) if word != ","}
     time = {i for mention in m.mentions for i in range(mention.start, mention.end)} | m.used
+    time |= {i for name in ("soon", "any_day") if name in beside for i in m.at(name)}
     in_words = any(word.isalpha() or not word.isascii() for word in (m.words[i] for i in time & said) if not word.isdigit())
-    beside = {i for name in ("hour_words", "hour_at", "day_marks", "filler", "vocatives", "deliver_verbs", "aux", "home", "beside_booking") for i in m.at(name)}
-    return in_words and said <= time | beside
+    lists = ("hour_words", "hour_at", "day_marks", "filler", "vocatives", "deliver_verbs", "aux", "home", "beside_booking", *beside)
+    return in_words and len(said - time - {i for name in lists for i in m.at(name)}) <= unknown
 
 
 def says_nobody_came(m: Message) -> bool:

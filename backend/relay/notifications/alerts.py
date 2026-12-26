@@ -59,6 +59,7 @@ READ_MAIL = timedelta(seconds=10)  # between two looks into the mailbox
 MAIL_REST = timedelta(minutes=5)  # after the mail server refused
 ANSWERS_FOR = timedelta(days=3)  # after the last email to a customer
 LONGEST_ANSWER = 4000  # as in the chat
+NOTICE = re.compile(r"relay-notice-(\d{1,18})@")  # which of Relay's emails an answer belongs to
 WATCHING = timedelta(seconds=45)  # an operator with the case on screen needs no alert
 
 _ADDRESS = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9._%+'-]{0,62}[A-Za-z0-9_%+-])?@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}")
@@ -373,7 +374,7 @@ class Alerts:
                     out.text,
                     heading=out.title,
                     footer=practice + (phrase("mail_footer", out.language) if customer else "You asked for desk alerts."),
-                    reference=f"relay-notice-{out.notice_id}",
+                    reference=f"relay-notice-{out.notice_id}",  # NOTICE finds it in the answer
                     url=out.url,
                     label=phrase("mail_open", out.language) if customer else "Open the case",
                     unsubscribe=self.stop_link(out.subscription_id),
@@ -623,10 +624,10 @@ class Alerts:
     def _reply_tag(self, subscription_id: str) -> str:
         return "r" + self.vault.fingerprint("mail-answers:" + subscription_id)[:20]
 
-    def read_answers(self, take: Callable[[str, str, str], object]) -> int:
+    def read_answers(self, take: Callable[[str, str, str, int | None], object]) -> int:
         """Read new mail when somebody may have answered, and hand every answer to
-        `take(conversation, text, ref)`. The same mail always has the same `ref`,
-        so it counts once however often it is read."""
+        `take(conversation, text, ref, seen)`. The same mail always has the same `ref`,
+        so it counts once however often it is read. `seen` is the message they answered."""
         now = self.clock.now()
         if self.inbox is None or (self._mail_due and now < self._mail_due):
             return 0
@@ -654,7 +655,7 @@ class Alerts:
             log.warning("the mailbox cannot be read: %s", type(problem).__name__)
         return taken
 
-    def _take(self, tag: str, mail: EmailMessage, take: Callable[[str, str, str], object]) -> int:
+    def _take(self, tag: str, mail: EmailMessage, take: Callable[[str, str, str, int | None], object]) -> int:
         """Two locks: the secret address Relay's emails are answered to, and the
         address of the sender, which has to be the one that was confirmed with a code."""
         who = self.vault.fingerprint("email:" + self._mailbox(sender(mail)))
@@ -669,5 +670,9 @@ class Alerts:
         if not text:
             return 0
         ref = "mail-" + self.vault.fingerprint("mail:" + str(mail.get("Message-ID") or mail.get("Date", "")))[:40]
-        take(scope.removeprefix("chat:"), text[:LONGEST_ANSWER], ref)
+        case, notice = scope.removeprefix("chat:"), NOTICE.search(str(mail.get("In-Reply-To", "")))
+        with self.sf() as session:
+            shown = select(Notice.message_id).where(Notice.id == int(notice[1]), Notice.conversation_id == case) if notice else None
+            seen = session.scalar(shown) if shown is not None else None
+        take(case, text[:LONGEST_ANSWER], ref, seen)
         return 1

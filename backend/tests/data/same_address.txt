@@ -1,0 +1,153 @@
+# The address on the order is right, or only one part of it changes. Written on 26 December for the
+# fix that followed from unseen_chats_3.txt, so a score on these chats is no fair measure of Relay.
+# The notes at the top of unseen_chats.txt apply. The order's own address in the tests is
+# "House 42, Test Street 7, Testpur 110042", without a landmark: the TMS has no field for one there.
+# "asks <template>" is what Relay must ask for at the end, and that nothing was changed.
+
+[stays]
+ADDRESS_ISSUE | en | The address is correct, your guy never came >> tomorrow evening >> yes | book sat evening
+ADDRESS_ISSUE | en | My address is absolutely right. Nobody came. Deliver on Monday morning >> yes | book mon morning
+ADDRESS_ISSUE | en | There is nothing wrong with the address >> tomorrow morning >> yes | book sat morning
+ADDRESS_ISSUE | en | There's no problem with my address, he just didn't come >> tomorrow morning >> yes | book sat morning
+ADDRESS_ISSUE | en | Same address only. Send it tomorrow afternoon >> yes | book sat afternoon
+ADDRESS_ISSUE | en | No, the address is right >> monday morning >> yes | book mon morning
+ADDRESS_ISSUE | en | Yes the address is right >> monday morning >> yes | book mon morning
+ADDRESS_ISSUE | en | My address is correct, why did nobody come? >> tomorrow evening >> yes | book sat evening
+ADDRESS_ISSUE | en | I gave the correct address when I ordered >> tomorrow evening >> yes | book sat evening
+ADDRESS_ISSUE | en | the address isn't wrong >> tomorrow evening >> yes | book sat evening
+ADDRESS_ISSUE | en | Deliver to the same address tomorrow evening >> yes, same address | book sat evening
+ADDRESS_ISSUE | hinglish | address toh sahi hai bhai, delivery boy aaya hi nahi >> kal subah >> haan | book sat morning
+ADDRESS_ISSUE | hinglish | pata bilkul theek hai >> kal shaam >> haan | book sat evening
+ADDRESS_ISSUE | hinglish | address same hai, kal shaam ko bhej do >> haan | book sat evening
+ADDRESS_ISSUE | hinglish | address me koi galti nahi hai, somvaar dopehar ko bhejo >> haan | book mon afternoon
+ADDRESS_ISSUE | hinglish | maine sahi address diya tha order karte waqt >> kal subah >> haan | book sat morning
+ADDRESS_ISSUE | hinglish | wahi address hai, kal sham >> haan | book sat evening
+ADDRESS_ISSUE | hi | पता तो ठीक है >> सोमवार सुबह >> हाँ | book mon morning
+ADDRESS_ISSUE | hi | पते में कोई गलती नहीं है, कल दोपहर को भेजिए >> हाँ | book sat afternoon
+ADDRESS_ISSUE | hi | एड्रेस वही है, लड़का आया ही नहीं >> कल शाम >> जी हाँ | book sat evening
+ADDRESS_ISSUE | hi | पता गलत नहीं है >> कल शाम >> जी हाँ | book sat evening
+ADDRESS_ISSUE | ta | முகவரி சரியாத்தான் இருக்கு >> நாளை காலை >> ஆமா | book sat morning
+ADDRESS_ISSUE | ta | அட்ரஸ்ல எந்த தப்பும் இல்ல, நாளைக்கு சாயங்காலம் அனுப்புங்க >> ஆமா | book sat evening
+ADDRESS_ISSUE | ta | address correct dhan, yaarum varala >> naalaikku kaalai >> aama | book sat morning
+ADDRESS_ISSUE | ta | அதே முகவரிதான் >> திங்கள் மதியம் >> சரி | book mon afternoon
+ADDRESS_ISSUE | te | అడ్రస్ కరెక్ట్ గానే ఉంది, ఎవరూ రాలేదు >> రేపు సాయంత్రం >> అవును | book sat evening
+ADDRESS_ISSUE | te | address correct ey, evaru raledu >> repu udayam >> avunu | book sat morning
+ADDRESS_ISSUE | kn | ವಿಳಾಸ ಸರಿಯಾಗಿದೆ, ಯಾರೂ ಬರಲಿಲ್ಲ >> ನಾಳೆ ಸಂಜೆ >> ಹೌದು | book sat evening
+ADDRESS_ISSUE | kn | address sari ide >> nale sanje >> haudu | book sat evening
+ADDRESS_ISSUE | ml | വിലാസം ശരിയാണ്, ആരും വന്നില്ല >> നാളെ വൈകുന്നേരം >> അതെ | book sat evening
+ADDRESS_ISSUE | ml | address sheriyanu >> naale vaikunneram >> athe | book sat evening
+ADDRESS_ISSUE | mr | पत्ता बरोबर आहे, कोणी आलंच नाही >> उद्या संध्याकाळी >> हो | book sat evening
+ADDRESS_ISSUE | mr | patta barobar aahe >> udya sandhyakali >> ho | book sat evening
+ADDRESS_ISSUE | gu | સરનામું બરાબર છે, કોઈ આવ્યું નહીં >> કાલે સાંજે >> હા | book sat evening
+ADDRESS_ISSUE | bn | ঠিকানা ঠিক আছে, কেউ আসেনি >> কাল সন্ধ্যায় >> হ্যাঁ | book sat evening
+ADDRESS_ISSUE | pa | ਪਤਾ ਸਹੀ ਹੈ, ਕੋਈ ਨਹੀਂ ਆਇਆ >> ਕੱਲ੍ਹ ਸ਼ਾਮ >> ਹਾਂ | book sat evening
+ADDRESS_ISSUE | or | ଠିକଣା ଠିକ ଅଛି, କେହି ଆସିନାହାନ୍ତି >> କାଲି ସନ୍ଧ୍ୟା >> ହଁ | book sat evening
+ADDRESS_ISSUE | as | ঠিকনা ঠিকেই আছে, কোনো অহা নাই >> কাইলৈ সন্ধিয়া >> হয় | book sat evening
+ADDRESS_ISSUE | ur | پتہ صحیح ہے، کوئی نہیں آیا >> کل شام >> جی ہاں | book sat evening
+ADDRESS_ISSUE | en | The address is correct: House 42, Test Street 7, Testpur 110042. Nobody came >> tomorrow evening >> yes | book sat evening
+ADDRESS_ISSUE | en | Rest is same, pin is 110042 >> tomorrow evening >> yes | book sat evening
+ADDRESS_ISSUE | en | 110042 >> the rest is right >> tomorrow evening >> yes | book sat evening
+ADDRESS_ISSUE | en | the address is right >> I told you the address is right >> tomorrow evening >> yes | book sat evening
+ADDRESS_ISSUE | en | same address, different day please >> tomorrow evening >> yes | book sat evening
+ADDRESS_ISSUE | en | My office address is correct, nobody came >> monday morning >> yes | book mon morning
+
+[other reasons]
+CUSTOMER_NOT_REACHABLE | en | my address is correct, nobody came. come tomorrow evening >> yes | book sat evening
+CUSTOMER_NOT_REACHABLE | en | nothing is wrong with my address >> tomorrow morning >> yes, to the same address | book sat morning
+CUSTOMER_NOT_REACHABLE | hinglish | address sahi hai, kal subah aana >> haan | book sat morning
+CUSTOMER_REFUSED | en | I never refused. The address is correct, come tomorrow evening >> yes | book sat evening
+CUSTOMER_NOT_REACHABLE | en | The pin code is wrong, it should be 411014. Rest is same >> near Joggers Park >> yes | address pincode=411014 line1=House 42, Test Street 7 landmark=Joggers Park
+CUSTOMER_NOT_REACHABLE | en | please add a landmark: opposite SBI bank >> yes | address landmark=opposite SBI bank line1=House 42, Test Street 7 pincode=110042
+CUSTOMER_NOT_REACHABLE | hinglish | landmark add kar do, SBI bank ke saamne >> haan | address landmark=SBI bank ke saamne line1=House 42, Test Street 7 pincode=110042
+CUSTOMER_NOT_REACHABLE | hinglish | ghar ka number 302 hai, 203 nahi >> SBI bank ke paas >> haan | address line1=House 302, Test Street 7 landmark=SBI bank pincode=110042
+CUSTOMER_NOT_REACHABLE | en | My pin code is 110042 >> tomorrow evening >> yes | book sat evening
+CUSTOMER_NOT_REACHABLE | en | House number is 42, tomorrow evening >> yes | book sat evening
+CUSTOMER_NOT_REACHABLE | en | tomorrow evening >> yes to the same address | book sat evening
+FUTURE_DELIVERY_REQUESTED | en | monday morning, same address >> yes | book mon morning
+
+[one part]
+ADDRESS_ISSUE | en | The address is right but the pin code is wrong. It is 411014 >> near Joggers Park >> yes | address pincode=411014 line1=House 42, Test Street 7 landmark=Joggers Park
+ADDRESS_ISSUE | en | Everything else is fine, just the pincode should be 411014 >> near Joggers Park >> yes | address pincode=411014 line1=House 42, Test Street 7
+ADDRESS_ISSUE | en | Rest of the address is fine, only the landmark is missing: near Joggers Park >> yes | address landmark=Joggers Park line1=House 42, Test Street 7 pincode=110042
+ADDRESS_ISSUE | en | only the house number is wrong, it's 302 >> near Joggers Park >> yes | address line1=House 302, Test Street 7 pincode=110042
+ADDRESS_ISSUE | en | The address is correct but please add the landmark, behind City Mall >> yes, that's correct | address landmark=behind City Mall line1=House 42, Test Street 7 pincode=110042
+ADDRESS_ISSUE | en | Flat 9, Rose Villa, near SBI bank >> same pin >> yes | address line1=Flat 9, Rose Villa landmark=SBI bank pincode=110042
+ADDRESS_ISSUE | en | Flat 9, Rose Villa, near SBI bank >> pin is correct already >> The address is correct | address line1=Flat 9, Rose Villa landmark=SBI bank pincode=110042
+ADDRESS_ISSUE | hinglish | address sahi hai bas landmark add karo, SBI bank ke saamne >> haan | address landmark=SBI bank ke saamne line1=House 42, Test Street 7
+ADDRESS_ISSUE | hinglish | near Star Bakery >> baaki sab sahi hai >> haan | address landmark=Star Bakery line1=House 42, Test Street 7 pincode=110042
+ADDRESS_ISSUE | hinglish | sirf pin galat hai >> 411014 >> SBI bank ke paas >> haan | address pincode=411014 line1=House 42, Test Street 7 landmark=SBI bank
+ADDRESS_ISSUE | hi | बाकी पता सही है, बस पिन 411014 है >> स्टेट बैंक के सामने >> हाँ | address pincode=411014 line1=House 42, Test Street 7 landmark=स्टेट बैंक
+ADDRESS_ISSUE | hi | पता सही है, बस लैंडमार्क जोड़ दीजिए, शिव मंदिर के पास >> हाँ, पता सही है | address landmark=शिव मंदिर line1=House 42, Test Street 7 pincode=110042
+ADDRESS_ISSUE | ta | மத்த அட்ரஸ் சரிதான், பின்கோடு மட்டும் 411014 >> பிள்ளையார் கோவில் பக்கத்துல >> ஆமா | address pincode=411014 line1=House 42, Test Street 7 landmark=பிள்ளையார் கோவில்
+ADDRESS_ISSUE | ta | முகவரி சரிதான், லேண்ட்மார்க் மட்டும் சேர்த்துக்கோங்க, அரசு பள்ளி பக்கத்துல >> முகவரி சரிதான் | address landmark=அரசு பள்ளி line1=House 42, Test Street 7 pincode=110042
+
+[one part, by its name]
+CUSTOMER_NOT_REACHABLE | en | The house number is 24 not 42 >> near SBI bank >> yes | address line1=House 24, Test Street 7 landmark=SBI bank pincode=110042
+CUSTOMER_NOT_REACHABLE | en | please change the house number from 42 to 24 >> near SBI bank >> yes | address line1=House 24, Test Street 7 landmark=SBI bank
+CUSTOMER_NOT_REACHABLE | en | my house number is wrong >> 24 >> near SBI bank >> yes | address line1=24, Test Street 7 landmark=SBI bank pincode=110042
+CUSTOMER_NOT_REACHABLE | en | tomorrow evening >> the pin code is wrong, it is 411014 >> near SBI bank >> yes | address line1=House 42, Test Street 7 landmark=SBI bank pincode=411014
+CUSTOMER_NOT_REACHABLE | en | tomorrow evening >> yes but add a landmark, near SBI bank >> yes | address line1=House 42, Test Street 7 landmark=SBI bank pincode=110042
+CUSTOMER_NOT_REACHABLE | en | change my address >> landmark is SBI bank >> Flat 9, Rose Villa, Pune 411014 >> yes | address line1=Flat 9, Rose Villa landmark=SBI bank pincode=411014
+ADDRESS_ISSUE | en | the address is right >> landmark is near SBI bank >> yes | address line1=House 42, Test Street 7 landmark=SBI bank pincode=110042
+ADDRESS_ISSUE | en | the pin code is wrong >> 411014 >> near SBI bank >> yes | address line1=House 42, Test Street 7 landmark=SBI bank pincode=411014
+ADDRESS_ISSUE | en | the pin code is wrong, it is 411014 >> Flat 9, Rose Villa >> near SBI bank >> yes | address line1=Flat 9, Rose Villa landmark=SBI bank pincode=411014
+ADDRESS_ISSUE | en | landmark is missing >> near SBI bank >> yes | address line1=House 42, Test Street 7 landmark=SBI bank pincode=110042
+ADDRESS_ISSUE | en | the address is right, just 24 instead of 42 >> near SBI bank >> yes | address line1=House 24, Test Street 7 landmark=SBI bank
+ADDRESS_ISSUE | hinglish | makaan number 24 hai 42 nahi, baaki sab sahi hai >> SBI bank ke paas >> haan | address line1=House 24, Test Street 7 landmark=SBI bank
+ADDRESS_ISSUE | hinglish | pin galat hai >> 411014 >> Flat 9, Rose Villa, SBI bank ke paas >> haan | address line1=Flat 9, Rose Villa landmark=SBI bank pincode=411014
+ADDRESS_ISSUE | hi | मकान नंबर 24 है, 42 नहीं। बाकी सब सही है >> स्टेट बैंक के पास >> हाँ | address line1=House 24, Test Street 7 landmark=स्टेट बैंक
+ADDRESS_ISSUE | hi | पिन कोड गलत है, सही 411014 है >> स्टेट बैंक के पास >> हाँ | address line1=House 42, Test Street 7 landmark=स्टेट बैंक pincode=411014
+ADDRESS_ISSUE | ta | வீட்டு எண் 24, 42 இல்ல. மத்தது எல்லாம் சரி >> அரசு பள்ளி பக்கத்துல >> ஆமா | address line1=House 24, Test Street 7 landmark=அரசு பள்ளி
+ADDRESS_ISSUE | ta | பின்கோடு தப்பு, 411014 தான் சரி >> அரசு பள்ளி பக்கத்துல >> ஆமா | address line1=House 42, Test Street 7 landmark=அரசு பள்ளி pincode=411014
+
+[must ask]
+ADDRESS_ISSUE | en | please correct my address | asks address
+ADDRESS_ISSUE | en | the address is not correct | asks address
+ADDRESS_ISSUE | en | I don't think the address is right | asks address
+ADDRESS_ISSUE | en | Is my address correct? | asks address
+ADDRESS_ISSUE | en | please check if my address is correct | asks address
+ADDRESS_ISSUE | en | the address is right but we have moved | asks address
+ADDRESS_ISSUE | en | My address is right opposite SBI bank | asks address
+ADDRESS_ISSUE | hinglish | address sahi karo | asks address
+ADDRESS_ISSUE | hinglish | address sahi nahi hai | asks address
+ADDRESS_ISSUE | hinglish | address theek se likho bhai | asks address
+ADDRESS_ISSUE | hinglish | address theek kar do | asks address
+ADDRESS_ISSUE | hinglish | kya address sahi hai | asks address
+ADDRESS_ISSUE | hi | पता सही नहीं है | asks address
+ADDRESS_ISSUE | hi | पता सही कर दीजिए | asks address
+ADDRESS_ISSUE | ta | முகவரி சரி இல்ல | asks address
+ADDRESS_ISSUE | ta | அட்ரஸ் சரி பண்ணுங்க | asks address
+ADDRESS_ISSUE | te | అడ్రస్ కరెక్ట్ కాదు | asks address
+ADDRESS_ISSUE | te | అడ్రస్ కరెక్ట్ చేయండి | asks address
+ADDRESS_ISSUE | kn | ವಿಳಾಸ ಸರಿ ಇಲ್ಲ | asks address
+ADDRESS_ISSUE | ml | വിലാസം ശരിയല്ല | asks address
+ADDRESS_ISSUE | mr | पत्ता बरोबर नाही | asks address
+ADDRESS_ISSUE | gu | સરનામું બરાબર નથી | asks address
+ADDRESS_ISSUE | bn | ঠিকানা ঠিক নেই | asks address
+ADDRESS_ISSUE | bn | ঠিকানা ঠিক করুন | asks address
+ADDRESS_ISSUE | pa | ਪਤਾ ਸਹੀ ਨਹੀਂ ਹੈ | asks address
+ADDRESS_ISSUE | or | ଠିକଣା ଠିକ ନାହିଁ | asks address
+ADDRESS_ISSUE | as | ঠিকনা ঠিক নহয় | asks address
+ADDRESS_ISSUE | ur | پتہ صحیح نہیں ہے | asks address
+ADDRESS_ISSUE | en | only the pin code is wrong | asks pin_missing
+ADDRESS_ISSUE | en | only the landmark is missing | asks landmark
+ADDRESS_ISSUE | en | The correct address is Rose Villa, MG Road, near SBI bank | asks address
+CUSTOMER_NOT_REACHABLE | en | deliver to my office near SBI bank | asks address
+CUSTOMER_NOT_REACHABLE | en | my new address has pin 411014 | asks address
+ADDRESS_ISSUE | en | please change my address ok | asks address
+CUSTOMER_NOT_REACHABLE | en | please change my address ok | asks address
+ADDRESS_ISSUE | en | don't send it to the same address | asks address
+ADDRESS_ISSUE | en | same address but the house number is wrong | asks house
+ADDRESS_ISSUE | en | the address was correct before, now I moved | asks address
+ADDRESS_ISSUE | en | the address is right there on the parcel, read it | asks address
+ADDRESS_ISSUE | en | House 42, Test Street 7 >> 110042 >> yes | asks landmark
+ADDRESS_ISSUE | hinglish | isi pate par mat bhejna | asks address
+ADDRESS_ISSUE | hi | पता सही नहीं लिखा है | asks address
+ADDRESS_ISSUE | ta | முகவரி சரியா | asks address
+ADDRESS_ISSUE | ta | அதே முகவரிக்கு அனுப்பாதீங்க | asks address
+
+[new address]
+ADDRESS_ISSUE | hinglish | sahi address bhej raha hu: flat 9, Rose Villa, SBI bank ke paas, 411014 >> haan | address line1=flat 9, Rose Villa landmark=SBI bank pincode=411014
+ADDRESS_ISSUE | en | The correct address is Flat 9, Rose Villa, near SBI bank, Pune 411014 >> yes | address line1=Flat 9, Rose Villa landmark=SBI bank pincode=411014
+ADDRESS_ISSUE | en | This address is not right, use Flat 9, Rose Villa, near SBI bank, Pune 411014 >> yes | address line1=Flat 9, Rose Villa landmark=SBI bank pincode=411014
+CUSTOMER_NOT_REACHABLE | en | Change my address to Flat 9, Rose Villa, near SBI bank, Pune 411014 >> yes | address line1=Flat 9, Rose Villa landmark=SBI bank pincode=411014
