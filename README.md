@@ -42,7 +42,7 @@ Everything marked Done runs on the live link. The [evidence page](docs/evidence.
 | --- | --- | --- |
 | M1 Discovery note | Done | [docs/discovery.md](docs/discovery.md), two pages |
 | M2 TMS client | Done | Choose **Import** on the desk: 2,000 failed deliveries arrive page by page, inside 30 requests a minute, and pages that fail are asked for again. One `Idempotency-Key` per write: [`integrations/tms`](backend/relay/integrations/tms) |
-| M3 Conversation agent | Done | The app's chat, in 14 languages. One conversation per failure reason, PIN check, landmark, **Use my current location**, switch to prepaid, read-back, one reminder |
+| M3 Conversation agent | Done | The app's chat, in 14 languages. One conversation per failure reason, PIN check, landmark, **Use my current location**, switch to prepaid, read-back, one reminder. Two wishes in one message are done one after the other |
 | M4 Write-back and timeline | Done | Re-attempt, address, prepaid, return and opt-out. Before a booking Relay looks at what the TMS already holds. Open any case on the desk: the shipment record beside the chat lists every step, also of earlier attempts |
 | M5 Operations desk | Done | Live list, filters, chat with an English line below other languages, takeover, contacted out of all failed deliveries, resolved, rescued %, time to resolve, overdue work, and who says nobody came. Start chats from the imported list, one or 20 at a time |
 | M6 Safety | Done | Personal details hidden from models and logs, no promises of money, STOP in every language |
@@ -71,7 +71,7 @@ Everything marked Done runs on the live link. The [evidence page](docs/evidence.
 
 1. Open the missed order, pick a day and a time, and confirm. The page shows the booking once the TMS has it. This order is real in the TMS sandbox; the others on the page are samples. If the sandbox takes no new shipments, Relay makes the order in its own test TMS instead, and the desk says so: the number starts with `RLT`. An order the sandbox did make goes on there too, if the sandbox later refuses its changes.
 2. Choose **Add a test order** for another reason, such as an address problem, cash not ready or a refusal.
-3. Choose **Chat with us** and write as a customer would: `kal nahi, parso shaam ko`. A change agreed in the chat shows on the order page behind it.
+3. Choose **Chat with us** and write as a customer would: `kal nahi, parso shaam ko`. On an order where the cash was missing, try `I'll pay online, bring it tomorrow evening`. A change agreed in the chat shows on the order page behind it.
 4. Open the **Operations desk** in a second window. Take over, reply, or choose **Reschedule**, and watch the customer's side update.
 5. Choose **Start AI call** on the desk. The customer's side comes to the front in its own window and rings. Answer and say when you will be at home, in any of the 14 languages. Allow the microphone, or choose **Type instead**. **Back to the desk** returns. Decline a second call: the desk then offers **Call manually** as well, with a short brief above it.
 6. Choose **Import** on the desk. All 2,000 take about two minutes, because the TMS allows 30 requests a minute. Then choose **View** and contact customers from the list. They are sandbox customers, so nobody gets a message.
@@ -142,7 +142,7 @@ flowchart TD
 
 ## Accuracy and cost
 
-- **Accuracy:** 300 of 300 labelled conversations end in the right action with the right details. They were used during development, so expect less on messages nobody has seen: of 208 whole chats in new wording 173 were right at first, and 46 of 52 in a second set. All 260 are now permanent tests. [Every score](docs/evidence.md).
+- **Accuracy:** 300 of 300 labelled conversations end in the right action with the right details. They were used during development, so expect less on messages nobody has seen: of 208 whole chats in new wording 173 were right at first, 46 of 52 in a second set and 63 of 71 in a third. Of 40 customers who wanted two things in one message only 2 got both. All 371 are now permanent tests. [Every score](docs/evidence.md).
 - **Cost per rescued shipment:** about **₹5.93**, an estimate from the same 300 conversations: 831 messages at the WhatsApp price, 47 cases that need a person for three minutes, and 97 re-attempts of which 70% are assumed to be delivered. The desk time is the larger part: at six minutes a case it would be ₹10.08. [Prices and formula](docs/runbook.md#cost-model).
 
 A booking is only a promise to try again. The desk counts a shipment as rescued when the TMS reports the delivery.
@@ -168,7 +168,7 @@ A booking is only a promise to try again. The desk counts a shipment as rescued 
 | 23 Dec | Everyday messages, live updates, notifications, the Sarvam reading. ChatGPT Codex reviewed the brief against the repository and added speech privacy guards, outcome tracking, the no-login demo and the desk Copilot |
 | 24 Dec | The customer app, the current design, playing 32 customers through the evaluator routes, cost per rescued shipment, voice calls in the app, the import of the TMS feed, spelling mistakes, Groq in the customer chat |
 | 25 Dec | The current look of all pages, "call me" and "I got the parcel", addresses in every script, exact location, answers by email, the check of the courier's note, a look at [how other companies do it](docs/market.md), a call that broke on "Hello" (found in the live error log), quicker first answers, a person's call only after Relay's, the address from the current location, English replies in the customer's language, the proof of a booking, a guide for visitors with a local start that needs no key, and Ola Maps as an optional second map |
-| 26 Dec | An outside audit of the code, reproduced point by point: no visit booked beside another channel's, opt-outs and corrections in ordinary words, an evaluator that waits for the TMS, 260 chats in new wording, results of deliveries read by itself. A demo that works while the sandbox is out. A booking that nobody kept is booked again by Relay, where it used to go to the team. A second round on stale bookings, opt-outs during a write and proof of what the TMS did. Forty chats against a TMS that fails and loses its answers. Open pages that let a free database sleep |
+| 26 Dec | An outside audit of the code, reproduced point by point: no visit booked beside another channel's, opt-outs and corrections in ordinary words, an evaluator that waits for the TMS, 371 chats in new wording, results of deliveries read by itself. A demo that works while the sandbox is out. A booking that nobody kept is booked again by Relay, where it used to go to the team. A second round on stale bookings, opt-outs during a write and proof of what the TMS did. Forty chats against a TMS that fails and loses its answers. Open pages that let a free database sleep. "The address is right, nobody came", an address inside a sentence, and two wishes in one message |
 
 **What the AI got wrong, and how it was found**
 
@@ -178,6 +178,7 @@ A booking is only a promise to try again. The desk counts a shipment as rescued 
 - Prepaid was still offered when a brand had switched it off. A check of each brand setting against the TMS sandbox found it.
 - A landmark was read in only 60 of 188 ways to write it, and "పుణె" was no city. Playing five failure reasons in 14 languages on the live site found both. Now it is 186 of 188.
 - "Yes, call me first before you book it" was booked, and "please opt me out" was missed, although 300 of 300 samples passed. A second AI assistant's audit found both. The samples hold only 130 different message sequences, so chats in new wording are now scored before anything is fixed.
+- Two new rules were too eager: "no cash right now, come on Monday" was asked to pay online, and "Old Airport Road" lost its name. The full test run and a list of street names caught both before the release.
 - The Groq key was used by the desk only, and after a booking the chat gave one sentence to every message. The author found both by chatting on a phone.
 
 No customer data from the pilot pack was given to an outside model by Relay. The pack is not in this repository or its history.

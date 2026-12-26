@@ -86,6 +86,8 @@ flowchart LR
 
 26. **A booking that nobody kept makes room for the next** (`Engine.lapse`). The database allows one live re-attempt per failed delivery, so a booking whose time has passed would block every new one. It gets the status `lapsed` when the customer comes back, not before, because until then the TMS may still report the delivery. Only a booking the TMS confirmed can lapse. An unclear one stays with a person, or the courier could be sent twice. The totals still count it as confirmed, since the TMS did confirm it.
 
+27. **Two wishes, one change at a time** (`relay/conversation/wishes.py`). "I'll pay online, bring it tomorrow evening" asks for two changes. Relay settles one, keeps the other in the conversation's draft, and offers it right after the first is made or turned down. Each change has its own question, its own yes and its own row in the outbox, so a yes to the payment never books a day. The time is read again when its turn comes, because "tomorrow" may be over by then. The page tells Relay which message was on the screen, so a quick second yes does not answer a question the customer has not seen. **The other way** would be one question for both. That saves a message, but a "no" would leave open which of the two was meant.
+
 ## Write lifecycle
 
 ```

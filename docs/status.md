@@ -8,6 +8,20 @@ The [recovery evidence](evidence.md#recovery-checks-26-december-2026) covers los
 
 This branch uses schema `0015` and keeps the two evaluator success responses unchanged. A pending dispatch returns HTTP 503 with `Retry-After` if the wait expires (45 seconds since the evening of 26 December). The desk reports first contact from the failed delivery, including overdue cases that have no chat. Calendar checks use IST. Deployment settings and the earlier production results below are separate from these branch checks.
 
+## Two wishes in one message, 26 December
+
+"I'll pay online, bring it tomorrow evening." Relay changed the payment and then asked for a day, although it had been told one. Of 40 new chats like this 2 got both things.
+
+- **Both are done, one after the other.** Relay settles the payment or the address first, then offers the time it was told. Each change is read back and needs its own yes. In any order, in all 14 languages, in the chat, in a call and by email. After a no to the first thing the second one is still offered.
+- **A yes answers what the customer had seen.** Two quick yeses used to be safe because nothing followed the first one. Now the page tells Relay which message was on the screen, and an email answer names the email. A yes that is older than the question is asked again.
+- **"The address is right, nobody came"** leads to a new delivery to the same address. Relay used to ask for the whole address again. The desk shows what the customer says about the courier's note.
+- **Addresses as people type them.** The place is found inside a sentence: "we shifted last week, now at 301 Orchid Towers". When a message names the old address and the new one, the new one counts. "H.No", "pin code is" or a state stay out of the street line, a PIN code with a missing digit is asked for again, and a sentence is no longer stored as a landmark. Of 66 such sentences 21 were read exactly before, 60 are now.
+- **"No cash right now, come on Monday evening"** is a wish for Monday, not for an online payment.
+- **A TMS that fails or keeps silent.** An address, a payment link, a return and an opt-out are read back from the shipment when their reply is lost, as bookings already were. 40 chats with 30% of the requests failing and half of the replies lost end right, where 24 changes were missing before.
+- **The free plans last.** Open pages ask for much less, and stop after two hours without use, so the database can sleep. Used since 21 December: about 6 of the 100 computing hours of a month.
+
+Checked: **8,450** tests passed and 2 skipped (the private replay, run separately, **300 / 300**). In Chromium on a phone and a computer with a local server: two wishes in English and Telugu, two quick yeses, and the proof of the booking. The night was tested by accident: at 00:48 IST "tomorrow" can mean two days, and there the second wish was lost at first. The [verification record](evidence.md#two-wishes-in-one-message-run-on-2026-12-26) has the commands. **Not checked:** the new wording by a native speaker, and two wishes in a call with real speech.
+
 ## A missed booking is booked again, 26 December
 
 A customer wrote in Telugu: "that time has passed, so which other day should I choose?" Relay repeated the old booking and passed the chat to the team. That was built on purpose, and it was wrong: another day is the one thing Relay can settle alone.
@@ -30,7 +44,7 @@ An audit of the version of 25 December, made with a second AI assistant, named s
 - **Understanding.** A yes with "call me first", opt-outs in ordinary words, corrected PIN codes, numbers written in words, promises in the model's sentence.
 - **Evaluator.** When the TMS asks to wait, Relay waits and answers with the result, for up to 61 seconds. The function may run 120 seconds.
 - **Desk.** Contacted counts against all failed deliveries. Overdue work, the results of booked deliveries, earlier attempts of the same parcel, and a name and reason for an exception to a brand's rule.
-- **New wording.** 260 chats written without a look at the word lists: 173 of 208 and 46 of 52 right at first, all of them now.
+- **New wording.** 260 chats written without a look at the word lists: 173 of 208 and 46 of 52 right at first, all of them now. A third set followed in the evening: 63 of 71.
 
 - **A lost reply can be watched.** A test shipment can lose the TMS's reply to its first change. **How it was booked** then says that no clear reply came back, how often Relay sent it, and how many bookings the TMS holds. Only the demo's own test TMS can do this.
 
@@ -650,7 +664,6 @@ See [the verification record](evidence.md) for commands, the rubric map and earl
 
 | Item | Why | What closes it |
 | --- | --- | --- |
-| Docker image build | No Docker daemon in this environment | `docker compose build` on a machine with Docker |
 | Notifications on real devices | This environment reaches no push service and no Gmail server | On production: switch on **Updates** on a phone, enter an email address, close the chat and reply from the desk |
 | Native-language wording | No native-speaker review in any language except English | Review `relay/conversation/templates.py`, `lexicon.py`, `stop_words.py`, `packs/*.json` and `words/*.json` |
 | Live models with the new instructions | Sarvam read 18 of 24 new messages right on 24 December, with the instructions of that day. Groq answered 5 stories in 14 languages and then reached the free plan's limit per minute, so its reading is measured on few messages | Repeat after each change to the instructions: write unusual messages in a practice chat and compare the desk's record |
@@ -671,7 +684,7 @@ Either way Relay stops messaging at once, cancels unsent writes and waits for th
 ## Remaining risks
 
 1. **Scheduled work can lag.** GitHub Actions is asked for a pass twice an hour, but in the last days its runs were four to seven hours apart. While a chat or the desk is open, or a customer writes, the work goes on at once. With nobody there, a reminder can be hours late. `/healthz` and the desk show what is overdue, and the scheduled job fails when something stays late. For the 30-minute target run `python -m relay.worker` on a server.
-2. **Rules tuned on the samples.** 300/300 is agreement on the development set. Whole chats in new wording, scored once before any tuning: 173 of 208 (83%), then 46 of 52 (88%). On single messages written separately, the parser read 418 of 470 correctly in the ten newer languages (89%), and between 78 and 86 of 100 in English, Hinglish, Hindi and Tamil. Short everyday messages did better on the latest sets, 126 of 140 and 55 of 61 (90% each). Unseen phrasing usually ends in a clarifying question or a hand-off to the desk.
+2. **Rules tuned on the samples.** 300/300 is agreement on the development set. Whole chats in new wording, scored once before any tuning: 173 of 208 (83%), 46 of 52 (88%) and 63 of 71 (89%). Of 40 chats with two wishes in one message only 2 were right before Relay learned to do both. On single messages written separately, the parser read 418 of 470 correctly in the ten newer languages (89%), and between 78 and 86 of 100 in English, Hinglish, Hindi and Tamil. Short everyday messages did better on the latest sets, 126 of 140 and 55 of 61 (90% each). Unseen phrasing usually ends in a clarifying question or a hand-off to the desk.
 3. **Shared operator token.** The desk spans all tenants with one bearer token. That token also books, returns and changes brand settings, and the record says "operator", not which one. An exception to a brand's rule asks for a name, which is typed and not proven. The desk page swaps the token for a 12-hour session that scripts cannot read. Production still needs named operator identities and expiring customer links.
 4. **Evaluator endpoints are public while enabled.** Each conversation uses its own TMS key and a bad key is refused, but conversations accumulate in the database. Disable `ENABLE_EVAL_ENDPOINTS` after the evaluation and apply a retention policy.
 5. **City on a moved address.** A labelled city, or one of 53 large cities in any of the scripts ("..., పుణె 411014"), replaces the original and appears in the confirmation. When nobody names a city, a PIN code that belongs to another large city alone corrects it. A smaller town without a label may keep the old city. Review ambiguous moves before confirming.
