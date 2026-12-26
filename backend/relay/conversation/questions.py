@@ -8,11 +8,14 @@ decides anything: after an answer the engine repeats its open question.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from typing import TYPE_CHECKING, Any
 
+from relay.conversation.address import address_in
 from relay.conversation.ordinary import WORD, ordinary
+from relay.conversation.scripts import normalise
 from relay.conversation.spelling import respell
+from relay.conversation.vocabulary import Tokens
 from relay.core.text import canonical
 
 if TYPE_CHECKING:
@@ -249,18 +252,62 @@ _WHOSE = re.compile(r"\S+(?:র|ৰ|च्या|ના|ന്റെ|യുട�
 _THEIR_HOUSE = re.compile(r"(?:ಮನೆ(?:ಗೆ|ಗೇ|ಗೇನೆ)|വീട്ടി\S*|বাড়ি\S*|বাড়ী\S*|বাসা\S*|ঘৰ\S*|ঘর\S*|घरी|ઘરે?|ଘର\S*)$")
 
 
-def another_house(m: Message) -> bool:
-    """"haan, papa ke ghar bhej do", "deliver it to my brother's house", "அப்பா வீட்டுக்கு அனுப்புங்க": not the
-    address of this parcel. "Papa ghar pe honge" is at home, and the neighbour is next door."""
+# Where the customer is or was, in front of the place ("we are at ...", "I went to ...") and behind it ("... ke ghar hoon").
+_IS_AT = re.compile(
+    r"\b(?:(?:i'm|im|am|we're|are|he's|she's|is|was|were|been|stay|stays|stayed|staying|live|lives|living|reside|residing|located|stuck)"
+    r"(?: (?:right|now|currently|presently|still|all|both|already|here|just|out|back|living|staying|stuck|sitting))* (?:at|in)"
+    r"|(?:went|gone|going|came|reached|visiting|visited)(?: (?:back|out|over|down|up))*(?: (?:to|at))?)(?: [^ ,]+){0,4} $"
+)
+_IS_THERE = re.compile(
+    r"(?<!\S)(?:h[ou]+n|hu|hain|tha|thi|gay[aie]|gai|aay[aie]|aaye|reh(?:ta|ti|te)|ruk[aie]|rahung[ai]|rahenge|iru(?:k|n)\S*|poyi\S*|ponen|unna\S*|vell\S*|"
+    r"हूँ|हूं|हैं|था|थी|थे|गया|गई|गयी|गए|गये|आया|आई|आयी|आए|आये|रहत[ाीे]|रुक[ाीे]|आहे\S*|आहोत|होत[ोेीा]|गेल\S*|आल[ोेीा]\S*|राहत\S*|"
+    r"இருக்\S*|இருந்\S*|இருப்\S*|போய\S*|போயி\S*|போன\S*|போற\S*|வந்திரு\S*|ఉన్న\S*|ఉంటా\S*|వెళ్\S*|వచ్చా\S*|ಇದ್ದ\S*|ಇದೀ\S*|ಇದ್ದೇ\S*|ಹೋಗ\S*|ಹೋದ\S*|ಬಂದ\S*|"
+    r"ആണ്|ആയിരുന്ന\S*|പോയ\S*|പോകു\S*|വന്ന\S*|താമസ\S*|আছ\S*|আছিল\S*|ছিল\S*|থাক\S*|গেছ\S*|গিয়\S*|গিয়\S*|এসেছ\S*|গৈ\S*|আহিছ\S*|"
+    r"છું|છીએ|હત[ોીા]|ગયો|ગઈ|ગયા|રહ\S*|ਹਾਂ|ਸੀ|ਸਨ|ਗਿਆ|ਗਈ|ਗਏ|ਆਇਆ|ਆਈ|ਆਏ|ਰਹਿੰਦ\S*|ଅଛ\S*|ଥିଲ\S*|ଯାଇ\S*|ଗଲ\S*|ରହ\S*|ଆସିଛ\S*|"
+    r"ہوں|ہیں|تھا|تھی|تھے|گیا|گئی|گئے|آیا|آئی|آئے|رہت[اےی])(?!\S)"
+)
+_THERE = re.compile(
+    r"(?:there|here|w?ah[ai]+n?|vahan|vahin|yaha+n?|yahin?|udhar|idhar|ange\S*|inge\S*|akkad\S*|ikkad\S*|वहाँ|वहां|वहीं|उधर|यहाँ|यहां|यहीं|इधर|"
+    r"तिथे\S*|तिकडे\S*|इथे\S*|इकडे\S*|அங்க\S*|இங்க\S*|అక్కడ\S*|ఇక్కడ\S*|ಅಲ್ಲಿ\S*|ಇಲ್ಲಿ\S*|അവിടെ\S*|അങ്ങോട്ട\S*|ഇവിടെ\S*|ഇങ്ങോട്ട\S*|"
+    r"সেখানে\S*|ওখানে\S*|এখানে\S*|তালৈ|তাতে\S*|ইয়ালৈ|ইয়াতে\S*|ત્યાં\S*|અહીં\S*|ਉੱਥੇ|ਉਥੇ|ਇੱਥੇ|ਇਥੇ|ସେଠା\S*|ଏଠା\S*|وہاں|وہیں|یہاں|یہیں)$"
+)
+
+
+def _houses(m: Message) -> Iterator[int]:
+    """Where somebody else's house is named: "papa ke ghar", "my brother's house", "அப்பா வீட்டுக்கு"."""
     for i in (i for i, word in enumerate(m.words) if m.is_(i, "family") or word.removesuffix("'s").removesuffix("s") in _RELATIVES):
         word, after = m.word(i), m.word(i + 1)
         if after in ("ke", "ka", "के", "का", "ਦੇ", "کے", "ના") and (_HOUSE.match(m.word(i + 2)) or m.word(i + 2) in ("ਘਰ", "گھر", "ઘરે", "ઘર")):
-            return True
-        if after in ("ఇంటికి", "ఇంటికే") or (_WHOSE.match(word) and _THEIR_HOUSE.match(after)):
-            return True
-        if _HOUSE.match(after) and (word.endswith("s") or any(m.word(j) in _TO_A_HOUSE for j in (i - 2, i - 1))):
-            return True
-        if after.startswith("வீட்டுக்கு") or (after.startswith("வீட்") and any(m.words[j].endswith("ேன்") for j in m.clause(i))):
+            yield i
+        elif after in ("ఇంటికి", "ఇంటికే") or (_WHOSE.match(word) and _THEIR_HOUSE.match(after)):
+            yield i
+        elif _HOUSE.match(after) and (word.endswith("s") or any(m.word(j) in _TO_A_HOUSE for j in (i - 2, i - 1))):
+            yield i
+        elif after.startswith("வீட்டுக்கு") or (after.startswith("வீட்") and any(m.words[j].endswith("ேன்") for j in m.clause(i))):
+            yield i
+
+
+def another_house(m: Message) -> bool:
+    """"haan, papa ke ghar bhej do", "deliver it to my brother's house", "அப்பா வீட்டுக்கு அனுப்புங்க": not the
+    address of this parcel. "Papa ghar pe honge" is at home, and the neighbour is next door."""
+    return any(True for _ in _houses(m))
+
+
+def sent_elsewhere(m: Message) -> bool:
+    """The parcel goes to somebody else's house, or to a street of another address that comes without its PIN code.
+    A place where they only are or were does not count: "we are at my sister's place, send it on the 16th"."""
+    ahead = [end for _, end in m.spans("call_ahead")]  # "ask him to call before coming" sends nothing
+    verbs = sorted(i for i in m.at("deliver_verbs") if not any(end <= i <= end + 2 for end in ahead))
+    if not verbs:
+        return False
+    street = Tokens(normalise(address_in(m.text, sent=True))).words[:2]
+    places = [*_houses(m), *([next((i for i in range(len(m)) if m.words[i : i + 2] == street), 0)] if street else [])]
+    if places and any(_THERE.match(m.word(j)) for i in verbs for j in range(i - 4, i + 5)):
+        return True  # "I'm at my sister's place, send it there"
+    for place in places:
+        before = max((i for i in verbs if i < place), default=-1)
+        after = min((i for i in verbs if i > place), default=len(m))
+        if not (_IS_AT.search(" ".join([*m.words[before + 1 : place], ""])) or _IS_THERE.search(" ".join(m.words[place:after]))):
             return True
     return False
 

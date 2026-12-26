@@ -454,20 +454,21 @@ def _without(text: str, *names: str) -> str:
 _STOREY = frozenset(canonical(word) for word in "floor block मंजिल मजला ब्लॉक மாடி".split())
 
 
-def holds_address(text: str, *, sent: bool = False) -> bool:
-    """A place to deliver to, whatever is said around it: "send it to 14 Rose Lane, near SBI bank, Pune 411014".
+def address_in(text: str, *, sent: bool = False) -> str:
+    """The house and street to deliver to, whatever is said around it: "send it to 14 Rose Lane, near SBI bank, Pune 411014".
     A PIN code alone names an area: a house number or a street has to stand beside it. Without a PIN code
     only a house number in a street counts, and only when the parcel is `sent` there: "2nd floor" is a note."""
     whole = bool(PIN.search(canonical(text)))
     if not (whole or sent):
-        return False
+        return ""
     p, fields = _patterns(), address_fields(text, {}, None)[0]
     line = fields.get("line1") or fields.get("street") or ""
     if not whole:
         streets = {canonical(street.group()).lower() for street in p.street_word.finditer(line)} - _STOREY
-        return "line1" in fields and bool(streets) and not _only_number(line) and not p.sight_last.search(line)
+        return line if "line1" in fields and streets and not _only_number(line) and not p.sight_last.search(line) else ""
     named = re.match(r"\W*\d+[-/]?\w?\b", line) and any(not ordinary(w) for w in _words(line))  # "5B Rose Villa"
-    return bool(fields.get("pincode")) and not _only_number(line) and bool(named or p.house.search(line) or p.street_word.search(line) or p.firm.search(line))
+    known = named or p.house.search(line) or p.street_word.search(line) or p.firm.search(line)
+    return line if fields.get("pincode") and not _only_number(line) and known else ""
 
 
 def kept_fields(text: str, known: dict, order: dict, keeps: set[str], *, begun: bool, moved: bool) -> dict | None:

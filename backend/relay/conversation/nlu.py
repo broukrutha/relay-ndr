@@ -27,7 +27,7 @@ from functools import cached_property, lru_cache
 from typing import Any
 
 from relay.conversation import languages, optout, speak
-from relay.conversation.address import holds_address
+from relay.conversation.address import address_in
 from relay.conversation.lexicon import (
     CORE,
     ENDS_A_NAME,
@@ -235,10 +235,9 @@ class Message:
     @cached_property
     def elsewhere(self) -> bool:
         """They name another place for the parcel: a whole address, or somebody else's house."""
-        from relay.conversation.questions import another_house
+        from relay.conversation.questions import sent_elsewhere
 
-        sent = self.has("deliver_verbs")
-        return holds_address(self.text, sent=sent) or (sent and another_house(self))
+        return bool(address_in(self.text)) or sent_elsewhere(self)
 
     @cached_property
     def _commas(self) -> list[int]:

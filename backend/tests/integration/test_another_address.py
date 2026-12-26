@@ -8,7 +8,7 @@ from __future__ import annotations
 import pytest
 from sqlalchemy import select
 
-from relay.conversation.address import holds_address
+from relay.conversation.address import address_in
 from relay.db.models import Action
 from tests.support.factories import ADDRESS_LINE, PINCODE, say, seed_ndr, start
 
@@ -212,4 +212,47 @@ def test_a_floor_a_gate_or_a_time_is_no_other_address(client, fake, tenant_key, 
 
 @pytest.mark.parametrize("text", ["411014", "my pin code is 411014", "order 411014, monday evening", "OTP 411014 for 2 parcels", "call 411014 at 5", "bring it to Pune 411014", "flat 14", "14 Rose Lane"])
 def test_what_is_no_address_by_itself(text):
-    assert not holds_address(text)
+    assert not address_in(text)
+
+
+HERE_NOW = [
+    ("en", "we are at my sister's place for her engagement and i missed the call. please send it on monday evening"),
+    ("en", "I'm at Flat 12B, Test Lane 4, near Green Park Metro. bring it on monday evening"),
+    ("en", "i went to my brother's house, so bring it on monday evening"),
+    ("en", "we're all at my parents house till sunday, deliver on monday evening"),
+    ("en", "i was staying at my brother's house deliver it on monday evening"), ("en", "im at my moms house right now. can you come on monday evening"),
+    ("hinglish", "didi ke ghar gayi thi, somvaar shaam ko bhej do"), ("hinglish", "abhi papa ke ghar pe hoon, somvaar shaam ko bhej dena"),
+    ("hinglish", "Flat 12B, Test Lane 4 mein rehta hoon, somvaar shaam ko bhej do"),
+    ("hi", "मैं दीदी के घर हूँ, सोमवार शाम को भेज दीजिए"), ("hi", "मम्मी के घर गई थी, सोमवार शाम को भेज दो"),
+    ("ta", "அக்கா வீட்டுக்கு போயிருந்தேன், திங்கட்கிழமை மாலை அனுப்புங்க"), ("ta", "அக்கா வீட்ல இருக்கேன், திங்கட்கிழமை மாலை அனுப்புங்க"),
+    ("te", "అక్క ఇంటికి వెళ్ళాను, సోమవారం సాయంత్రం పంపండి"), ("mr", "ताईच्या घरी गेलो होतो, सोमवारी संध्याकाळी पाठवा"),
+    ("bn", "দিদির বাড়িতে আছি, সোমবার সন্ধ্যায় পাঠান"), ("gu", "બહેનના ઘરે છું, સોમવારે સાંજે મોકલો"), ("pa", "ਭੈਣ ਦੇ ਘਰ ਗਿਆ ਸੀ, ਸੋਮਵਾਰ ਸ਼ਾਮ ਨੂੰ ਭੇਜੋ"),
+]  # fmt: skip
+
+
+@pytest.mark.parametrize(("language", "says"), HERE_NOW)
+def test_where_they_are_is_not_where_the_parcel_goes(client, fake, tenant_key, sf, language, says):
+    _chat(client, fake, tenant_key, "CUSTOMER_NOT_REACHABLE", language, says, "yes")
+    assert _written(sf) == ["reattempt"]
+
+
+def test_a_number_and_a_flat_told_to_the_courier_change_nothing(client, fake, tenant_key):
+    says = "Courier never called me. I'm at Flat 12B, Test Lane 4, near Green Park Metro. Ask him to call before coming"
+    [reply] = _chat(client, fake, tenant_key, "CUSTOMER_NOT_REACHABLE", "en", says)
+    assert "PIN" not in reply[-1] and "address" not in reply[-1]
+
+
+@pytest.mark.parametrize(
+    ("language", "says"),
+    [
+        ("en", "I'm at my sister's place, send it there on monday evening"), ("en", "i'm at 14 Rose Lane near SBI bank, please deliver here"),
+        ("en", "i was at home but now deliver to my brother's house"), ("en", "we are at my sister's place so bring it here on monday evening"),
+        ("en", "my office is shut. i am out of town, send it to my brother's house"), ("hinglish", "papa ke ghar hoon, wahin bhej do"),
+        ("hinglish", "main ghar pe nahi hoon, bhai ke ghar bhej do"), ("hi", "मैं दीदी के घर हूँ, वहीं भेज दीजिए"),
+        ("ta", "அக்கா வீட்ல இருக்கேன், அங்க அனுப்புங்க"), ("te", "నాన్న ఇంటికి పంపండి, నేను అక్కడే ఉన్నాను"),
+    ],
+)  # fmt: skip
+def test_send_it_there_is_another_address(client, fake, tenant_key, sf, language, says):
+    [reply] = _chat(client, fake, tenant_key, "CUSTOMER_NOT_REACHABLE", language, says)
+    assert _written(sf) == []
+    assert any(word in reply[-1] for word in ("address", "PIN", "पता", "पिन", "முகவரி", "பின்", "పిన్"))
