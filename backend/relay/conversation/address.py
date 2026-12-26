@@ -363,7 +363,9 @@ def _words(text: str) -> list[str]:
 def _only_number(line: str) -> bool:
     """"flat 302", "it's 302, not 203": a house number, and no street. "Free after 6"
     says something else, although every word in it is an ordinary one."""
-    return any(c.isdigit() for c in line) and not _patterns().hour.search(line) and not _words(_without(line, *_ABOUT_A_NUMBER))
+    if len(line) > 200 or not any(c.isdigit() for c in line):  # longer than any way to say one number
+        return False
+    return not _patterns().hour.search(line) and not _words(_without(line, *_ABOUT_A_NUMBER))
 
 
 def _is_name(text: str) -> bool:
@@ -403,10 +405,14 @@ def _renumbered(line: str, said: str) -> str | None:
     said = _AFTERTHOUGHT.sub("", said)
     numbers = list(_NUMBER.finditer(said))
     near = 60  # characters on either side of a number that say it is the old one
-    old = [n for n in numbers if p.not_this.search(said[max(0, n.start() - near) : n.start()]) or p.not_that.match(said[n.end() : n.end() + near])]
-    new = [n[0] for n in numbers if n not in old]
-    if len(new) != 1:
-        return "" if new else None
+    old, new = [], []
+    for n in numbers:
+        is_old = p.not_this.search(said[max(0, n.start() - near) : n.start()]) or p.not_that.match(said[n.end() : n.end() + near])
+        (old if is_old else new).append(n)
+        if len(new) > 1:
+            return ""
+    if not new:
+        return None
     in_line = list(_NUMBER.finditer(line))
     house = p.house.search(line)
     place = (
@@ -414,7 +420,8 @@ def _renumbered(line: str, said: str) -> str | None:
         or next((m for m in in_line if house and m.end() >= house.end()), None)
         or next((m for m in in_line if not p.street_word.search(line[: m.start()].rsplit(",", 1)[-1])), None)
     )
-    return f"{line[: place.start()]}{new[0]}{line[place.end() :]}" if place else f"{new[0]}, {line}"
+    number = new[0][0]
+    return f"{line[: place.start()]}{number}{line[place.end() :]}" if place else f"{number}, {line}"
 
 
 @cache
@@ -425,7 +432,11 @@ def _listed(name: str) -> re.Pattern[str]:
 
 def _without(text: str, *names: str) -> str:
     """The text without the phrases of these lists; the rest stays as it was typed."""
-    words = [(token, m.start(), m.end()) for m in re.finditer(r"[^\s,;:.।!?؟()]+|[,;:.।!?؟()]", text) for token in (normalise(m[0]).split() or [","])]
+    words, read = [], {}  # a word that comes again is normalised once: a message may repeat one 2,000 times
+    for m in re.finditer(r"[^\s,;:.।!?؟()]+|[,;:.।!?؟()]", text):
+        if m[0] not in read:
+            read[m[0]] = normalise(m[0]).split() or [","]
+        words += [(token, m.start(), m.end()) for token in read[m[0]]]
     tokens = Tokens(" ".join(word for word, _, _ in words))
     polite, gone = tokens.covered(_listed("place_polite")), set()
     for name in names:
