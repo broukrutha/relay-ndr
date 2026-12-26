@@ -27,11 +27,13 @@
       <a id="guide" href="/guide" target="_blank" hidden>How to try it</a>
       <button type="button" id="account" hidden>Leave this TMS account</button>
       <span id="status" aria-live="polite"></span>
-      <button class="button" id="askRelay" type="button" aria-haspopup="dialog">{{i-chat}}Ask Relay</button>
-      <button class="button" id="bell" aria-label="Alerts" hidden>{{i-bell}}<span class="long">Alerts</span></button>
-      <button class="button" id="brandsbtn" aria-label="Brand settings" hidden>Brand<span class="long">&nbsp;settings</span></button>
-      <button class="button" id="demo" aria-label="New test shipment" hidden>New<span class="long">&nbsp;test shipment</span></button>
-      <button class="button" id="exit" hidden>Sign out</button>
+      <div class="desk-tools">
+        <button class="button" id="askRelay" aria-label="Ask Relay" type="button" aria-haspopup="dialog">{{i-chat}}Ask Relay</button>
+        <button class="button" id="bell" aria-label="Alerts" hidden>{{i-bell}}<span class="long">Alerts</span></button>
+        <button class="button" id="brandsbtn" aria-label="Brand settings" hidden>Brand<span class="long">&nbsp;settings</span></button>
+        <button class="button" id="demo" aria-label="New test shipment" hidden>New<span class="long">&nbsp;test shipment</span></button>
+        <button class="button" id="exit" hidden>Sign out</button>
+      </div>
     </header>
     <div id="error" role="alert" hidden></div>
 
@@ -69,7 +71,7 @@
           <dl id="safetyList"></dl>
         </details>
         <details id="pilot">
-          <summary>Pilot targets</summary>
+          <summary id="pilotSummary">Pilot targets</summary>
           <dl id="pilotRates"></dl>
         </details>
         <p id="subtitle"><span id="source"></span></p>
