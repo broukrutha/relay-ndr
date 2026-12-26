@@ -13,7 +13,9 @@ from relay.api.deps import get_engine
 from relay.api.schemas import ChatInput, LanguageInput, PresenceInput, Where
 from relay.conversation import languages
 from relay.conversation.engine import Engine
+from relay.conversation.nlu import parse
 from relay.core.capability import chat_key
+from relay.core.clock import ist_now
 from relay.db.models import Conversation, Message
 from relay.live import presence
 from relay.live.updates import MAX_WAIT_S, answer, follow, note_presence, pack
@@ -83,7 +85,11 @@ def send(body: ChatInput, cid: str = Depends(require_chat), engine: Engine = Dep
             Message.created_at > engine.clock.now() - timedelta(minutes=1),
         )
         if session.scalar(lately) >= MESSAGES_PER_MINUTE:
-            raise HTTPException(429, detail="That is a lot of messages. Wait a minute, then write again.")
+            # A contact withdrawal must reach the same durable STOP handler
+            # even when the conversation has exhausted its message allowance.
+            conv = session.get(Conversation, cid)
+            if not conv or conv.opted_out or not parse(body.text, ist_now(engine.clock), conv.language).stop:
+                raise HTTPException(429, detail="That is a lot of messages. Wait a minute, then write again.")
     engine.handle_customer_message(
         cid,
         body.text,

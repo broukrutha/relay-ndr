@@ -205,6 +205,17 @@ def _city_before_pin(text: str) -> tuple[str, str]:
     return text, ""
 
 
+# Resolve explicit replacements before removing conversational clauses.
+# Serviceability cannot decide between two otherwise valid PINs.
+_REJECTED = r"(?:is (?:wrong|incorrect)|wrong|incorrect|nahi[n]?|galat(?: hai)?|गलत(?: है)?|नहीं|இல்லை|தவறு)"
+_REPLACE_PIN = re.compile(
+    rf"({PIN.pattern})\s+{_REJECTED}[\s,;:.।-]+(?:(?:use|try|correct(?: pin)?(?: is)?)\s+)?"
+    rf"({PIN.pattern})(?:\s+(?:सही है|sahi hai|is correct))?", re.I,
+)
+_NOT_PIN = re.compile(rf"({PIN.pattern})\s*[,;]?\s+(?:not|instead of)\s+({PIN.pattern})", re.I)
+_BAD_PIN = re.compile(rf"(?:{PIN.pattern})\s+{_REJECTED}(?!\w)|\bnot\s+(?:{PIN.pattern})", re.I)
+
+
 def address_fields(text: str, previous: dict, city: str | None) -> tuple[dict, str | None]:
     """Merge a partial correction into `previous`. Returns the fields and the
     template key of what is still missing (None when the address is complete)."""
@@ -212,7 +223,11 @@ def address_fields(text: str, previous: dict, city: str | None) -> tuple[dict, s
     data = dict(previous)
     if city:
         data.setdefault("city", city)
-    text = _address_only(canonical(text), city or data.get("city"))
+    text = _NOT_PIN.sub(r"\1", _REPLACE_PIN.sub(r"\2", canonical(text)))
+    if len(set(PIN.findall(text))) > 1 or _BAD_PIN.search(text):
+        data.pop("pincode", None)
+        return data, "pin"
+    text = _address_only(text, city or data.get("city"))
     if p.wrong.search(text):  # "the address is wrong. It is Flat 9, ..."
         text = re.sub(r"^.*?(?:[।.]\s+(?:it is |it's |its )?|address:\s*)", "", text, count=1, flags=re.I)
     pin = PIN.search(text)

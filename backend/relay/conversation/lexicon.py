@@ -1247,6 +1247,10 @@ CORE: dict = {
     ],
     # ================================================================= STOP
     "stop_always": [
+        "opt me out", "opt us out", "never ever text", "never ever message", "never ever contact",
+        "withdraw my consent to contact", "withdraw consent to contact", "revoke my consent to receive messages",
+        "withdraw my consent to receive messages", "revoke my consent to contact", "remove me from your list",
+        "संपर्क नहीं करना", "संपर्क ना करें", "दोबारा संपर्क मत", "தொடர்பு கொள்ள வேண்டாம்", "தொடர்பு கொள்ளாதீர்கள்",
         "unsubscribe", "un subscribe", "opt out", "optout", "opting out", "opted out", "dnd", "take me off", "take us off",
         "remove me", "remove my number", "remove my no", "remove my name", "delete my number", "stopall", "stop all",
         "don't message", "never message", "don't text", "never text", "don't contact", "never contact", "don't whatsapp",
@@ -1276,6 +1280,8 @@ CORE: dict = {
     "stop_word": ["stop", "stopp", "स्टॉप", "स्टाप", "स्टोप", "ஸ்டாப்", "ஸ்டொப்"],
     # "stop" that is a place, an idiom or a delivery instruction
     "stop_decoys": [
+        "don't opt me out", "don't opt us out", "don't unsubscribe", "don't want to opt out",
+        "don't remove me", "don't withdraw my consent", "don't revoke my consent",
         "bus stop", "metro stop", "tempo stop", "auto stop", "petrol stop", "school stop", "last stop", "next stop", "first stop",
         "tram stop", "train stop", "rickshaw stop", "stop by", "stop at", "stop over", "stop near", "stop outside", "stop in front",
         "don't stop", "never stop", "non stop", "nonstop", "can't stop", "won't stop", "without stop", "stop wasting",
