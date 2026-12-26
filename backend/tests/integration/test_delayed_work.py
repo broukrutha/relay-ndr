@@ -1,13 +1,26 @@
 """Clock-based checks of the idle serverless path. No queue or TMS credentials."""
 
 import asyncio
+import tomllib
 from datetime import timedelta
+from pathlib import Path
 
 from sqlalchemy import select
 
 from relay.db.models import Conversation, Message
 from relay.ops import background, wakeups
 from tests.support.factories import say, seed_ndr, start
+
+
+def test_vercel_subscriber_and_http_build_install_the_same_runtime():
+    root = Path(__file__).resolve().parents[3]
+    config = tomllib.loads((root / "pyproject.toml").read_text())
+    pins = (root / "requirements.txt").read_text().splitlines()
+    assert config["project"]["dependencies"] == [
+        line.strip() for line in pins if line.strip() and not line.startswith("#")
+    ]
+    assert config["tool"]["vercel"]["subscribers"] == [{"entrypoint": "relay_jobs"}]
+    assert "vercel-queue" in {pin.split("==")[0] for pin in config["project"]["dependencies"]}
 
 
 def test_delayed_work_is_private_and_rearmed_after_silence(engine, fake, tenant_key, client, clock, sf, monkeypatch):
