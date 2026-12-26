@@ -27,6 +27,7 @@ import httpx
 from relay.conversation.ordinary import ALSO_NAMES, WORD, ordinary
 from relay.conversation.spelling import respell, settle_venam
 from relay.core.config import Settings
+from relay.core.spelled import spelled
 from relay.core.text import canonical
 from relay.integrations import llm
 
@@ -175,9 +176,10 @@ def shareable(text: str, private: Iterable[str] = ()) -> str | None:
     if not words or len(words) > MAX_WORDS or _STAYS_HERE.search(text) or not CUES.isdisjoint(words):
         return None
     known = private_words(private)
+    number = spelled(words)  # "nine eight seven six ...": a phone number in words
     out, clear = [], 0
-    for word in words:
-        plain = listed(word, known)
+    for i, word in enumerate(words):
+        plain = None if i in number else listed(word, known)
         out.append(plain or "[x]")
         clear += plain is not None
     if clear * 2 < len(words):  # mostly hidden: nothing left to understand

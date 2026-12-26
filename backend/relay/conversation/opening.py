@@ -5,7 +5,9 @@ times do I tell you"), the model may answer that with a few kind words. Relay's
 own text follows and carries every fact. `checked` lets the sentence through
 only when it can do no harm: in the customer's language, short, and with
 nothing about a day, money, the delivery, or what anyone did or will do.
-Whatever fails is left out, and the reply is Relay's own text as always.
+What is left must be made of kind words only, or is said in Relay's own words
+(kindness.py). Whatever fails is left out, and the reply is Relay's own text
+as always.
 """
 
 from __future__ import annotations
@@ -15,6 +17,7 @@ import unicodedata
 from datetime import datetime
 
 from relay.conversation import languages
+from relay.conversation.kindness import kind
 from relay.conversation.nlu import detect_language, parse
 from relay.conversation.scripts import script_counts
 from relay.core.text import canonical
@@ -76,6 +79,9 @@ def checked(said: object, language: str, now: datetime, before: str = "") -> str
         return None
     read = parse(meant, now, language)
     if read.stop or read.refuses or read.speak or read.message.mentions or any(read.message.has(name) for name in _NOT_ITS_PLACE):
+        return None
+    text = kind(text, language)
+    if text is None:
         return None
     text = text[0].upper() + text[1:]
     text = text if text[-1] in _ENDS else text.rstrip(" ,-") + _FULL_STOP.get(language, ".")

@@ -18,6 +18,7 @@ def make_session_factory(database_url: str, *, serverless: bool = False) -> sess
     engine = create_engine(
         database_url,
         pool_pre_ping=True,
+        hide_parameters=True,  # an error never quotes the values of a row
         pool_size=3 if serverless else 10,
         max_overflow=7 if serverless else 10,
         pool_recycle=300 if serverless else -1,

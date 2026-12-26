@@ -2,7 +2,8 @@
 
 Policy: the application never logs message text or request bodies. This
 filter is a second line of defence that masks phone numbers, pincodes,
-emails and long digit runs if one slips into a log record.
+emails and long digit runs, also spelled out in words, if one slips into a
+log record or into the text of an exception.
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ from __future__ import annotations
 import logging
 import re
 
+from relay.core.spelled import ROW, short_row_after
 from relay.core.text import canonical
 
 _PATTERNS = [
@@ -19,6 +21,7 @@ _PATTERNS = [
     (re.compile(r"(?:\+?91[\s-]?)?(?<!\d)[6-9]\d{4}[\s-]?\d{5}(?!\d)"), "<phone>"),
     (re.compile(r"(?<!\d)\d{6}(?!\d)"), "<pincode>"),
     (re.compile(r"(?<!\d)\d{7,}(?!\d)"), "<digits>"),
+    (ROW, "<digits>"),
     (re.compile(r"(?i)bearer\s+[\w.\-~+/]+=*"), "Bearer <redacted>"),
 ]
 
@@ -85,6 +88,12 @@ _SECRET_FIELDS = tuple(
         (rf"{_EXPIRY}\D{{0,8}}", r"\d{1,2}\s*/\s*\d{2,4}", ""),
     )
 )
+# "my OTP is four five six seven"
+_SPELLED_SECRETS = (
+    short_row_after(rf"(?:{_CVV}|{_OTP})\D{{0,16}}?"),
+    short_row_after(rf"(?:(?:{_UPI}|{_CARD}|{_ATM}){_OF}{_PIN}|\bm[\s-]?pin\b)\D{{0,12}}?"),
+    short_row_after(rf"{_CARD}[\s-]?(?:number|no|num|नंबर|नम्बर)?\D{{0,12}}?(?={ROW.pattern.removeprefix('(?i)')})"),
+)
 
 
 def _luhn(digits: str) -> bool:
@@ -117,7 +126,13 @@ def mask_payment_data(text: str) -> tuple[str, bool]:
     for pattern in _SECRET_FIELDS:
         out, count = pattern.subn(lambda m: f"{m['before']}[removed]{m['after']}", out)
         found = found or count > 0
+    for pattern in _SPELLED_SECRETS:
+        out, count = pattern.subn(lambda m: f"{m['before']}[removed]", out)
+        found = found or count > 0
     return (out, True) if found else (typed, False)
+
+
+_FORMATTER = logging.Formatter()
 
 
 class RedactingFilter(logging.Filter):
@@ -128,6 +143,11 @@ class RedactingFilter(logging.Filter):
             message = str(record.msg)
         record.msg = redact(message)
         record.args = None
+        if record.exc_info and not record.exc_text:
+            record.exc_text = _FORMATTER.formatException(record.exc_info)
+        for part in ("exc_text", "stack_info"):  # a database error quotes the values it was given
+            if getattr(record, part, None):
+                setattr(record, part, redact(getattr(record, part)))
         return True
 
 
@@ -135,7 +155,9 @@ def configure_logging(level: int = logging.INFO) -> None:
     root = logging.getLogger()
     if not any(isinstance(f, RedactingFilter) for f in root.filters):
         root.addFilter(RedactingFilter())
-    for handler in root.handlers:
+    # The web server prints an unhandled exception through its own logger.
+    servers = [logging.getLogger(name) for name in ("uvicorn", "uvicorn.error", "uvicorn.access")]
+    for handler in [*root.handlers, *(h for server in servers for h in server.handlers)]:
         if not any(isinstance(f, RedactingFilter) for f in handler.filters):
             handler.addFilter(RedactingFilter())
     root.setLevel(level)
