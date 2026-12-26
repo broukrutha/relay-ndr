@@ -36,18 +36,18 @@ Of 2,000 failed attempts in the sample, **1,219 were a missed contact or an addr
 
 ## Feature status
 
-The table describes the pilot. The [verification record](docs/evidence.md) separates earlier live checks from local checks of the recovery changes. Smoke-test a release against the sandbox before relying on the hosted link.
+Everything marked Done runs on the live link. The [evidence page](docs/evidence.md) has the command and the observed result for each row.
 
 | Item | Status | Where to see it |
 | --- | --- | --- |
 | M1 Discovery note | Done | [docs/discovery.md](docs/discovery.md), two pages |
 | M2 TMS client | Done | Choose **Import** on the desk: 2,000 failed deliveries arrive page by page, inside 30 requests a minute, and pages that fail are asked for again. One `Idempotency-Key` per write: [`integrations/tms`](backend/relay/integrations/tms) |
 | M3 Conversation agent | Done | The app's chat, in 14 languages. One conversation per failure reason, PIN check, landmark, **Use my current location**, switch to prepaid, read-back, one reminder |
-| M4 Write-back and timeline | Done | Re-attempt, address, prepaid, return and opt-out. Open any case on the desk: the shipment record beside the chat lists every step |
-| M5 Operations desk | Done | Live list, filters, chat with an English line below other languages, takeover, contacted, resolved, rescued %, time to resolve, and who says nobody came. Start chats from the imported list, one or 20 at a time |
+| M4 Write-back and timeline | Done | Re-attempt, address, prepaid, return and opt-out. Before a booking Relay looks at what the TMS already holds. Open any case on the desk: the shipment record beside the chat lists every step, also of earlier attempts |
+| M5 Operations desk | Done | Live list, filters, chat with an English line below other languages, takeover, contacted out of all failed deliveries, resolved, rescued %, time to resolve, overdue work, and who says nobody came. Start chats from the imported list, one or 20 at a time |
 | M6 Safety | Done | Personal details hidden from models and logs, no promises of money, STOP in every language |
-| G1 Evaluation and cost | Done | 300 of 300 sample conversations. Estimated cost per rescued shipment on the desk under **Pilot targets** |
-| G2 Brand settings | Done | Tone, allowed actions, languages and reminder timing under **Brand settings** |
+| G1 Evaluation and cost | Done | 300 of 300 sample conversations. Estimated cost per rescued shipment on the desk under **Pilot numbers and targets** |
+| G2 Brand settings | Done | Tone, allowed actions, languages and reminder timing under **Brand settings**. An operator's exception needs a name and a reason |
 | Bonus: PIN code check | Done | Before an address is offered back to the customer |
 | Bonus: Tamil and Hindi script | Done | And ten more Indian languages. Not yet reviewed by native speakers |
 | Bonus: outbound voice call | Done, inside the app | Relay rings the customer's open app in place of the reminder, when the customer writes "call me", or when the desk chooses **Start AI call**, also after a booking. The customer speaks or types, and the same rules apply as in the chat. No phone line is connected |
@@ -69,7 +69,7 @@ The table describes the pilot. The [verification record](docs/evidence.md) separ
 
 ### Try it in three minutes
 
-1. Open the missed order, pick a day and a time, and confirm. The page shows the booking once the TMS has it. This order is real in the TMS sandbox; the others on the page are samples.
+1. Open the missed order, pick a day and a time, and confirm. The page shows the booking once the TMS has it. This order is real in the TMS sandbox; the others on the page are samples. If the sandbox takes no new shipments, Relay makes the order in its own test TMS instead, and the desk says so: the number starts with `RLT`. An order the sandbox did make goes on there too, if the sandbox later refuses its changes.
 2. Choose **Add a test order** for another reason, such as an address problem, cash not ready or a refusal.
 3. Choose **Chat with us** and write as a customer would: `kal nahi, parso shaam ko`. A change agreed in the chat shows on the order page behind it.
 4. Open the **Operations desk** in a second window. Take over, reply, or choose **Reschedule**, and watch the customer's side update.
@@ -101,7 +101,7 @@ Every setting is explained in [.env.example](.env.example). For a public deploym
 
 ## Evaluator API
 
-Open only when `ENABLE_EVAL_ENDPOINTS=true`. Both routes use the same engine as the customer chat and the desk, and each reply waits for any write-back it triggers.
+Open only when `ENABLE_EVAL_ENDPOINTS=true`. Both routes use the same engine as the customer chat and the desk, and each reply waits for any write-back it triggers. If the TMS asks to wait because its limit of 30 requests a minute is used up, Relay waits too, for up to 61 seconds, and then answers with the result.
 
 | Route | Body | Response |
 | --- | --- | --- |
@@ -110,7 +110,13 @@ Open only when `ENABLE_EVAL_ENDPOINTS=true`. Both routes use the same engine as 
 
 Every TMS call of a conversation uses the key supplied with it. The key is stored encrypted with an expiry, and there is no shared fallback. An empty `messages` list means that Relay stayed silent on purpose, for example after STOP or during a takeover. An empty `text` counts as silence from the customer: one reminder, then the desk.
 
-The write budget defaults to 40 seconds (`EVAL_WRITE_DEADLINE_S`). If a TMS cooldown exceeds the available wait or dispatch is still pending, the evaluator returns HTTP 503 with `Retry-After`. Keep the conversation ID, wait, and repeat the same turn. The stored action keeps its original key. A TMS acknowledgement can precede the timeline entry. The worker keeps checking the entry in that case.
+If the TMS is still unavailable, a pending dispatch returns HTTP 503 with `Retry-After`. Retry the turn on the **same conversation**. Relay reuses the saved action, payload and idempotency key. The default wait for an unknown outcome is 20 seconds. A known rate-limit delay can use up to 61 seconds.
+
+### Check a lost reply
+
+On the [demo desk](https://relay-ndr.vercel.app/desk), choose **New test shipment** and **Lose the TMS's reply to the first change**. Ask for a valid slot in the customer chat, then confirm it. Open the shipment record and **How it was booked**. Check the agreed slot against the timeline and count the effective bookings. This exercise uses the demo's test TMS. An evaluator's key always uses the configured TMS.
+
+[Recovery checks](docs/evidence.md#recovery-checks-26-december-2026) include a separate run against the hosted sandbox, two replays of the 300 labelled conversations and a synthetic 2,000-event import. [The runbook](docs/runbook.md) explains how to investigate a wrong booking and measure the pilot.
 
 ## How a case runs
 
@@ -129,15 +135,15 @@ flowchart TD
     I -->|Still silent| J["Operations desk"]
 ```
 
-- **Lost replies.** Relay checks for its own booking reference and reuses the stored key on retries. It defers an occupied slot with unclear ownership and stops if another booking or a newer failed attempt has superseded the request.
+- **A lost reply never books twice.** The TMS may have accepted a write whose answer got lost. Relay looks for its own reference on the shipment timeline before it retries, always with the same key. To watch it, choose **New test shipment** on the desk and tick **Lose the TMS's reply to the first change**.
 - **Only a plain yes changes a shipment.** "Yes, but call me first" gets a question, not a booking.
-- **Built-in rules read every message first**, and they alone decide STOP and yes. A [language model](docs/deploy-vercel.md#language-model) helps with messages the rules cannot read. It selects a meaning and an optional opening from approved choices. Customer replies use locally reviewed wording. Names, streets, numbers and unknown words are hidden before anything is sent.
+- **Built-in rules read every message first**, and they alone decide STOP and yes. A [language model](docs/deploy-vercel.md#language-model) helps with messages the rules cannot read. It picks a meaning from a fixed list, and it may open the reply with one kind sentence. Relay checks that sentence and leaves it out if it states a fact, promises or asks anything. Names, streets, numbers and unknown words are hidden before anything is sent.
 - **The desk sees what needs a person first**, each case with its reason. **Ask Relay** answers questions about the queue and changes nothing.
 
 ## Accuracy and cost
 
-- **Evaluator replay** matched 300/300 development cases normally and 300/300 with the first successful write response dropped in all 224 writing cases. Each writing case produced one expected simulator timeline change. The pack has 130 distinct customer-turn sequences. [Reproduce the checks](docs/evidence.md#recovery-checks-26-december-2026).
-- **Cost per rescued shipment:** about **₹5.93**, an estimate from the same 300 conversations: 831 messages at the WhatsApp price, 47 cases that need a person for three minutes, and 97 re-attempts of which 70% are assumed to be delivered. The desk time is the larger part. [Prices and formula](docs/runbook.md#cost-model).
+- **Accuracy:** 300 of 300 labelled conversations end in the right action with the right details. They were used during development, so expect less on messages nobody has seen: of 208 whole chats in new wording 173 were right at first, and 46 of 52 in a second set. All 260 are now permanent tests. [Every score](docs/evidence.md).
+- **Cost per rescued shipment:** about **₹5.93**, an estimate from the same 300 conversations: 831 messages at the WhatsApp price, 47 cases that need a person for three minutes, and 97 re-attempts of which 70% are assumed to be delivered. The desk time is the larger part: at six minutes a case it would be ₹10.08. [Prices and formula](docs/runbook.md#cost-model).
 
 A booking is only a promise to try again. The desk counts a shipment as rescued when the TMS reports the delivery.
 
@@ -147,7 +153,7 @@ A booking is only a promise to try again. The desk counts a shipment as rescued 
 
 | Where | Model | What it may do |
 | --- | --- | --- |
-| Customer chat | GPT-OSS 120B on Groq, with Sarvam 105B standing in | Choose a meaning for an unclear message and an optional opening from a fixed list. It never confirms a change, and every fact in a reply is Relay's own text |
+| Customer chat | GPT-OSS 120B on Groq, with Sarvam 105B standing in | Choose a meaning for a message the rules cannot read, and offer one kind sentence to open the reply, which Relay checks. It never confirms a change, and every fact in a reply is Relay's own text |
 | Desk, **Ask Relay** | The same models | Choose one of eight reports. They see no desk records |
 | Desk, English below a customer's message | The same models, Sarvam first | Say in English what the customer wrote. Names, numbers and unknown words are hidden before it leaves and put back on the desk. A message that may hold an address is not sent |
 | Desk, an operator's English message | The same models, Sarvam first | Put it into the customer's language, and the other model says in English what the result says. The operator reads that and sends it, or does not. Hidden in the same way |
@@ -162,13 +168,16 @@ A booking is only a promise to try again. The desk counts a shipment as rescued 
 | 23 Dec | Everyday messages, live updates, notifications, the Sarvam reading. ChatGPT Codex reviewed the brief against the repository and added speech privacy guards, outcome tracking, the no-login demo and the desk Copilot |
 | 24 Dec | The customer app, the current design, playing 32 customers through the evaluator routes, cost per rescued shipment, voice calls in the app, the import of the TMS feed, spelling mistakes, Groq in the customer chat |
 | 25 Dec | The current look of all pages, "call me" and "I got the parcel", addresses in every script, exact location, answers by email, the check of the courier's note, a look at [how other companies do it](docs/market.md), a call that broke on "Hello" (found in the live error log), quicker first answers, a person's call only after Relay's, the address from the current location, English replies in the customer's language, the proof of a booking, a guide for visitors with a local start that needs no key, and Ola Maps as an optional second map |
+| 26 Dec | An outside audit of the code, reproduced point by point: no visit booked beside another channel's, opt-outs and corrections in ordinary words, an evaluator that waits for the TMS, 260 chats in new wording, results of deliveries read by itself. A demo that works while the sandbox is out. A booking that nobody kept is booked again by Relay, where it used to go to the team |
 
 **What the AI got wrong, and how it was found**
 
 - "Yes, I know" to "Return this parcel?" returned it. The author's own set of 208 replies found it. The rule now accepts only a plain yes, and 927 replies in 14 languages are permanent tests.
+- After a booked time had passed, "which other day should I choose?" was passed to a person. A Telugu chat on the live site showed it. Relay now offers the open days itself.
 - After a corrected address, a customer who named a day was passed to a person. Playing 32 customers on the live site found it.
 - Prepaid was still offered when a brand had switched it off. A check of each brand setting against the TMS sandbox found it.
 - A landmark was read in only 60 of 188 ways to write it, and "పుణె" was no city. Playing five failure reasons in 14 languages on the live site found both. Now it is 186 of 188.
+- "Yes, call me first before you book it" was booked, and "please opt me out" was missed, although 300 of 300 samples passed. A second AI assistant's audit found both. The samples hold only 130 different message sequences, so chats in new wording are now scored before anything is fixed.
 - The Groq key was used by the desk only, and after a booking the chat gave one sentence to every message. The author found both by chatting on a phone.
 
 No customer data from the pilot pack was given to an outside model by Relay. The pack is not in this repository or its history.

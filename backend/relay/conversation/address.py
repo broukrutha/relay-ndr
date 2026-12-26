@@ -86,6 +86,13 @@ class _Patterns:
         # Long numbers are phone or order numbers, unless they are typed as the PIN.
         self.long_digits = compiled(rf"({_IN}(?:{pin})\D{{0,3}}\d{{7,}})|(?<!\d)\d{{7,}}(?!\d)")
         self.bad_pin = compiled(rf"(?:{_IN}(?:{pin})\s*[:=-]?\s*)?\d{{5,}}(?!\d)")
+        # Two PIN codes, one of them taken back: "500085 is wrong, use 500081".
+        between = rf"(?:\s*(?:is|was|hai|tha|the|pin|code|pincode|a|an|my|it's|its|है|था|பின்|కోడ్|పిన్)(?![^{_EDGE}]))*"
+        self.pin_wrong = compiled(rf"(?<!\d)[1-9]\d{{5}}(?!\d){between}[\s,:-]*(?:{_any('pin_is_wrong')}){_OUT}(?!\s+(?:address|pata|पता)(?![^{_EDGE}]))(?:\s*(?:{_any('place_is')}){_OUT})?")
+        self.pin_no = compiled(rf"(?<!\d)[1-9]\d{{5}}(?!\d){between}[\s,:-]*(?:{_any('pin_is_not')}){_OUT}(?:\s*(?:{_any('place_is')}){_OUT})?")
+        self.pin_not = compiled(rf"{_IN}(?:{_any('pin_not_this')}){_OUT}(?:\s+(?:pin|code|pincode|was|is|the|i|gave|said|typed)(?![^{_EDGE}]))*[\s:-]*[1-9]\d{{5}}(?!\d)")
+        right, pin_code = _any("pin_is_right"), r"(?:\s+(?:pin|code|pincode|is|one|hai|the|पिन|कोड|है|பின்|కోడ్|పిన్))*"
+        self.pin_right = compiled(rf"{_IN}(?:{right}){_OUT}{pin_code}[\s:-]*([1-9]\d{{5}})(?!\d)|(?<!\d)([1-9]\d{{5}})(?!\d){between}\s+(?:{right}){_OUT}")
         # A phone number, with its "my number is", is never part of an address.
         self.phone = compiled(
             rf"(?:{_IN}(?:{phone}){_OUT}[\s.:-]*){{0,6}}(?:\+?91[\s-]?)?(?<!\d)[6-9]\d{{4}}[\s-]?\d{{5}}(?!\d)"
@@ -100,7 +107,10 @@ _SHORT = re.compile(r"\b(opp|nr|no|apt|bldg|adj)\.\s*(?=\w)", re.I)
 _SAYS_SO = re.compile(r"^(?:[^\d,;\n]*?address:|(?:[^\d,;\n]*?\s)?(?:it is|it's|its)\s+(?:in\s|at\s)?)\s*", re.I)
 
 # Ordinary words that name a landmark, beside the words for a place in the lists.
-_LANDMARKS = frozenset("stop office bank station gate hotel shop tower police petrol hall".split())
+_LANDMARKS = frozenset(
+    "stop office bank station gate hotel shop tower police petrol hall mandir college dukan dukaan ground kirana kiraana clinic nadi "
+    "signal medical store".split()
+)
 
 
 @lru_cache(maxsize=1)
@@ -190,6 +200,30 @@ def _address_only(text: str, city: str | None) -> str:
     return text if len(kept) == len(clauses) else ",".join(kept).strip(" ,")
 
 
+def _one_pin(text: str) -> tuple[str, bool]:
+    """The message without the PIN codes the customer takes back, and whether the
+    code is now unsettled. "500085 is wrong, use 500081" and "411014 not 411015"
+    name one code; "500085 or 500081" names none, so Relay asks."""
+    p = _patterns()
+    if len(set(PIN.findall(text))) < 2:
+        for pattern in (p.pin_wrong, p.pin_no, p.pin_not):
+            rejected = pattern.search(text)
+            if rejected and (pattern is p.pin_wrong or not text[rejected.end():].strip(" .!,।")):
+                return pattern.sub(" ", text), True
+        return text, False
+    settled = {code for pair in p.pin_right.findall(p.pin_not.sub(" ", p.pin_wrong.sub(" ", text))) for code in pair if code}
+    if len(settled) == 1:
+        text = re.sub(rf"(?<!\d)(?!{next(iter(settled))})[1-9]\d{{5}}(?!\d)", " ", text)
+    for pattern in (p.pin_wrong, p.pin_not, p.pin_no):  # the plainest first
+        for match in reversed(list(pattern.finditer(text))):
+            rest = f"{text[: match.start()]} , {text[match.end() :]}"
+            if PIN.search(rest) and len(set(PIN.findall(text))) > 1:
+                text = rest
+    if len(set(PIN.findall(text))) == 1:
+        return text, False
+    return PIN.sub(" ", text), True
+
+
 def _city_before_pin(text: str) -> tuple[str, str]:
     """("... City Hospital 411014", "Pune") for "... City Hospital Pune 411014": the
     last word before the PIN code is the city when the code belongs to it."""
@@ -205,17 +239,6 @@ def _city_before_pin(text: str) -> tuple[str, str]:
     return text, ""
 
 
-# Resolve explicit replacements before removing conversational clauses.
-# Serviceability cannot decide between two otherwise valid PINs.
-_REJECTED = r"(?:is (?:wrong|incorrect)|wrong|incorrect|nahi[n]?|galat(?: hai)?|गलत(?: है)?|नहीं|இல்லை|தவறு)"
-_REPLACE_PIN = re.compile(
-    rf"({PIN.pattern})\s+{_REJECTED}[\s,;:.।-]+(?:(?:use|try|correct(?: pin)?(?: is)?)\s+)?"
-    rf"({PIN.pattern})(?:\s+(?:सही है|sahi hai|is correct))?", re.I,
-)
-_NOT_PIN = re.compile(rf"({PIN.pattern})\s*[,;]?\s+(?:not|instead of)\s+({PIN.pattern})", re.I)
-_BAD_PIN = re.compile(rf"(?:{PIN.pattern})\s+{_REJECTED}(?!\w)|\bnot\s+(?:{PIN.pattern})", re.I)
-
-
 def address_fields(text: str, previous: dict, city: str | None) -> tuple[dict, str | None]:
     """Merge a partial correction into `previous`. Returns the fields and the
     template key of what is still missing (None when the address is complete)."""
@@ -223,13 +246,12 @@ def address_fields(text: str, previous: dict, city: str | None) -> tuple[dict, s
     data = dict(previous)
     if city:
         data.setdefault("city", city)
-    text = _NOT_PIN.sub(r"\1", _REPLACE_PIN.sub(r"\2", canonical(text)))
-    if len(set(PIN.findall(text))) > 1 or _BAD_PIN.search(text):
-        data.pop("pincode", None)
-        return data, "pin"
-    text = _address_only(text, city or data.get("city"))
+    text = _address_only(canonical(text), city or data.get("city"))
     if p.wrong.search(text):  # "the address is wrong. It is Flat 9, ..."
         text = re.sub(r"^.*?(?:[।.]\s+(?:it is |it's |its )?|address:\s*)", "", text, count=1, flags=re.I)
+    text, unsettled = _one_pin(text)
+    if unsettled:
+        data.pop("pincode", None)
     pin = PIN.search(text)
     invalid = False
     text, named = _city_before_pin(_SAYS_SO.sub("", text))

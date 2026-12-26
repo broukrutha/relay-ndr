@@ -12,8 +12,9 @@ are assumed 09-12 / 12-16 / 16-20 IST; the brief names the slots, not hours.
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from datetime import date, datetime, timedelta
+from typing import Any
 
 SLOTS = ("morning", "afternoon", "evening")
 # Assumed hours; the TMS only names the slots.
@@ -40,6 +41,11 @@ def has_passed(day: date | None, slot: str | None, now_ist: datetime) -> bool:
     if day is None or day > now_ist.date():
         return False
     return day < now_ist.date() or now_ist.hour >= SLOT_END_HOUR.get(slot, 24)
+
+
+def is_over(booking: Mapping[str, Any], now_ist: datetime) -> bool:
+    """`has_passed` for a stored booking, whose day is text."""
+    return bool(booking.get("date")) and has_passed(date.fromisoformat(booking["date"]), booking.get("slot"), now_ist)
 
 
 def slot_at(hour: float) -> str | None:

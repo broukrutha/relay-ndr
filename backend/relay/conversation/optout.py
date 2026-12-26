@@ -7,6 +7,7 @@ nor guessed. One set of rules serves every language; the word lists differ.
     "kal mat bhejo" (not tomorrow), "please stop by tomorrow"   about the visit
     "stop the delivery", "order mat bhejo"                      about the parcel
     "don't call, just message me", "my phone was on dnd"        neither
+    "don't text, call me"                                       neither: another way to reach them
 """
 
 from __future__ import annotations
@@ -23,10 +24,12 @@ _REACH = 3  # words allowed between "messages" and "don't send"
 def read(m: Message) -> str | None:
     """STOP, a refusal of the parcel itself, or None."""
     decoys = m.at("stop_decoys")
-    if any(decoys.isdisjoint(range(*span)) for span in m.spans("stop_always")):
+    if any(decoys.isdisjoint(range(*span)) for span in m.spans("stop_always") if not _call_instead(m, *span)):
         return STOP
     if m.at("leave_alone") - decoys and not (m.has("frustration") or m.has("abuse")):
         return STOP
+    if m.has("messages") and _call_instead(m, *m.spans("messages")[0]):
+        return None
     if _no_messages(m, decoys):
         return STOP
     calls = m.at("dont_call")
@@ -54,6 +57,19 @@ def read(m: Message) -> str | None:
     if m.has("stop_if_alone") or m.has("dont_call"):
         return STOP if _says_only(m, "stop_if_alone", "dont_call") else None
     return None
+
+
+def _call_instead(m: Message, start: int, end: int) -> bool:
+    """The span is about messages, and the customer asks for a call: "don't text, call me"."""
+    if m.at("messages").isdisjoint(range(start, end)):
+        return False
+    dont = m.at("dont_call")
+    for s, e in m.spans("calls"):
+        asked = m.words[e : e + 1] in (["me"], ["us"]) or m.is_(e, "imperatives", "do_it")
+        refused = m.is_(s - 1, "join", "no") or any(m.is_(i, "prohibit", "not_after") for i in (e, e + 1))
+        if asked and not refused and dont.isdisjoint(range(s, e)):
+            return True
+    return False
 
 
 def _no_messages(m: Message, decoys: set[int]) -> bool:
@@ -89,6 +105,7 @@ def _no_messages(m: Message, decoys: set[int]) -> bool:
 
 def _aim(m: Message, start: int, end: int) -> str | None:
     """What a "stop" is aimed at: the parcel, some other thing, or the contact."""
+    days = {i for mention in m.mentions for i in range(mention.start, mention.end)}  # "stop today's delivery"
     for step, index in ((1, end), (-1, start - 1)):
         skipped = 0
         while 0 <= index < len(m) and m.words[index] != ",":
@@ -99,7 +116,7 @@ def _aim(m: Message, start: int, end: int) -> str | None:
                 return STOP if m.is_(index + step, "messages") else REFUSAL
             if m.is_(index, "stop_objects"):
                 return None
-            small = m.is_(index, "filler", "aux") and not (step < 0 and m.words[index] == "please")
+            small = (m.is_(index, "filler", "aux") or index in days) and not (step < 0 and m.words[index] == "please")
             if not small or skipped == 2:
                 break
             index, skipped = index + step, skipped + 1

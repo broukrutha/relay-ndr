@@ -360,7 +360,11 @@ class Calls:
             self.engine._schedule_followup(session, conv, ndr, now)
         elif conv.state == "resolved" and conv.workflow in (None, "reattempt") and conv.proposal_date:
             booked = self.engine._booking_line({"date": conv.proposal_date, "slot": conv.proposal_slot})
-            lines.append(spoken.reply([booked], conv.language, ist_now(self.clock)))
+            if self.engine.ask_new_day(session, conv, ndr):  # its time is over
+                self.engine._say(session, conv, "when", lead=[booked])
+                self.engine._schedule_followup(session, conv, ndr, now)
+            else:
+                lines.append(spoken.reply([booked], conv.language, ist_now(self.clock)))
         elif conv.state == "resolved":
             for key, values in self.engine._ask_time_next(conv):  # the address or the payment is changed, the day is open
                 self.engine._say(session, conv, key, **values)

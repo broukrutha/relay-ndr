@@ -6,10 +6,11 @@ import os
 from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import and_, case, func, or_, select
+from sqlalchemy import and_, case, exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from relay.db.models import (
+    LAPSED,
     LIVE_ACTION_STATUSES,
     Action,
     Call,
@@ -87,6 +88,13 @@ def _estimate(session: Session, scope, delivered: int, waiting: int) -> dict[str
     }
 
 
+def not_contacted(session: Session, deliveries) -> int:
+    """Failed deliveries Relay knows of whose customer has no chat yet, among `deliveries` (a condition on Ndr)."""
+    return session.scalar(
+        select(func.count()).select_from(Ndr).where(deliveries, ~exists().where(Conversation.ndr_pk == Ndr.id))
+    )
+
+
 def totals(session: Session, scope) -> dict[str, Any]:
     status = func.upper(func.trim(func.coalesce(Ndr.tms_status, "")))
     final = or_(status.in_(END_STATES), status.startswith("RTO"))  # live returns are RTO_CONFIRMED
@@ -115,7 +123,7 @@ def totals(session: Session, scope) -> dict[str, Any]:
     cancelled = select(Action.ndr_pk).where(Action.kind == "rto", Action.status.in_(LIVE_ACTION_STATUSES))
     booked = (
         select(Action.ndr_pk)
-        .where(Action.kind == "reattempt", Action.status == "verified", Action.ndr_pk.not_in(cancelled))
+        .where(Action.kind == "reattempt", Action.status.in_(("verified", LAPSED)), Action.ndr_pk.not_in(cancelled))
         .distinct()
         .subquery()
     )
@@ -173,8 +181,9 @@ def totals(session: Session, scope) -> dict[str, Any]:
     is_open = Action.status.in_(OPEN_WRITES)
     writes = session.execute(
         select(
-            func.count().filter(Action.status == "verified").label("verified"),
+            func.count().filter(Action.status.in_(("verified", LAPSED))).label("verified"),
             func.count().filter(is_open, ~unknown).label("confirming"),
+            func.count().filter(is_open, Action.kind == "reattempt").label("bookings_open"),
             func.count().filter(is_open, unknown).label("needs_person"),
             func.count().filter(Action.status == "failed").label("failed"),
             func.count().filter(Action.status == "cancelled").label("cancelled"),
@@ -242,12 +251,11 @@ def totals(session: Session, scope) -> dict[str, Any]:
     }
 
 
-def outreach(session: Session, scope, now, practice: bool, tenant_id: str | None) -> dict[str, Any]:
+def outreach(session: Session, scope, now, deliveries) -> dict[str, Any]:
     """Pilot SLA starts at the courier attempt even when the desk imports a backlog.
     A customer still inside the 30-minute window has not missed the target.
     The older within_30m fields measure speed after import for contacted cases.
     """
-    backlog = and_(Ndr.source == "import", Ndr.tenant_id == tenant_id) if practice else Ndr.source == "poll"
     contacted = Conversation.last_bot_at.is_not(None)
     awaiting = and_(~contacted, Conversation.opted_out.is_not(True))
     valid = Ndr.attempted_at <= case((contacted, Conversation.created_at), else_=now)
@@ -265,7 +273,7 @@ def outreach(session: Session, scope, now, practice: bool, tenant_id: str | None
         )
         .select_from(Ndr)
         .outerjoin(Conversation, Conversation.ndr_pk == Ndr.id)
-        .where(or_(scope, and_(Conversation.id.is_(None), backlog)))
+        .where(or_(scope, and_(Conversation.id.is_(None), deliveries)))
     ).one()
     measured = row.on_time + row.late + row.overdue
     return {

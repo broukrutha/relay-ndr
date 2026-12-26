@@ -64,6 +64,24 @@ def test_upgrade_to_head_on_an_empty_database_and_again(scratch_db):
     assert upgrade_to_head(scratch_db) == head_revision()  # idempotent
 
 
+def test_upgrade_from_preview_0013_preserves_the_cooldown(scratch_db):
+    from alembic import command
+
+    cfg = alembic_config()
+    cfg.attributes["database_url"] = scratch_db
+    command.upgrade(cfg, "0012")
+    engine = create_engine(scratch_db)
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE tenants ADD COLUMN tms_retry_at timestamptz"))
+            conn.execute(text("UPDATE alembic_version SET version_num = '0013'"))
+        assert upgrade_to_head(scratch_db) == head_revision()
+        assert {"test_tms", "heartbeats"} <= _tables(scratch_db)
+        assert "tms_retry_at" in {c["name"] for c in inspect(engine).get_columns("tenants")}
+    finally:
+        engine.dispose()
+
+
 def test_concurrent_cold_starts_migrate_once(scratch_db):
     results, errors = [], []
 
@@ -94,13 +112,13 @@ def test_migrations_downgrade_and_upgrade_cleanly(scratch_db):
 
 
 def _rows(url):
-    """Row count and checksum per table, ignoring what revisions 0006 to 0013 add."""
+    """Row count and checksum per table, ignoring what revisions 0006 to 0015 add."""
     engine = create_engine(url)
     try:
         with engine.connect() as conn:
-            added = {"alembic_version", "presence", "subscriptions", "notices", "calls"}
+            added = {"alembic_version", "presence", "subscriptions", "notices", "calls", "test_tms", "heartbeats"}
             tables = sorted(set(inspect(conn).get_table_names()) - added)
-            row = "(to_jsonb(r) - '{client_ref,item,practice_tag,items,courier_enc,photos,spoken,feed,english,tms_retry_at}'::text[])::text"
+            row = "(to_jsonb(r) - '{client_ref,item,practice_tag,items,courier_enc,photos,spoken,feed,english,looked_at,tms_retry_at}'::text[])::text"
             return {
                 table: tuple(conn.execute(text(
                     f"SELECT count(*), md5(coalesce(string_agg({row}, '|' ORDER BY {row}), '')) FROM {table} r"

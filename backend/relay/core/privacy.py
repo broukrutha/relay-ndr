@@ -2,43 +2,32 @@
 
 Policy: the application never logs message text or request bodies. This
 filter is a second line of defence that masks phone numbers, pincodes,
-emails and long digit runs if one slips into a log record.
+emails and long digit runs, also spelled out in words, if one slips into a
+log record or into the text of an exception.
 """
 
 from __future__ import annotations
 
 import logging
 import re
+import traceback
 
+from relay.core.spelled import ROW, short_row_after
 from relay.core.text import canonical
-
-# A sequence of spoken digits may be a phone, OTP or postal code. Do not
-# convert it to digits or keep it as separate harmless-looking words.
-_DIGIT_WORDS = (
-    "zero oh one two three four five six seven eight nine double triple "
-    "shunya ek do teen tin chaar char paanch panch chhe che chhah saat aath ath nau "
-    "शून्य जीरो एक दो तीन चार पांच पाँच छह छः सात आठ नौ डबल ट्रिपल "
-    "poojiyam onnu ondru rendu irandu moonu moondru naalu naangu anju aindhu aaru ezhu ettu onbadhu "
-    "பூஜ்ஜியம் பூஜ்யம் ஒன்று இரண்டு மூன்று நான்கு ஐந்து ஆறு ஏழு எட்டு ஒன்பது"
-).split()
-_SPOKEN = re.compile(
-    r"(?<!\w)(?:" + "|".join(_DIGIT_WORDS) + r")(?!\w)(?:[\s.,/–-]+(?:" + "|".join(_DIGIT_WORDS) + r")(?!\w)){3,}",
-    re.I,
-)
 
 
 def spoken_digits(text: str) -> bool:
-    return bool(_SPOKEN.search(canonical(text)))
+    return bool(ROW.search(canonical(text)))
 
 
 _PATTERNS = [
-    (_SPOKEN, "<spoken digits>"),
     (re.compile(r"(?<![\d.])-?\d{1,3}\.\d{3,}\s*[,;]\s*-?\d{1,3}\.\d{3,}"), "<location>"),
     (re.compile(r"(?i)\bdigi\s?pin\b\W{0,4}[2-9CFJKLMPT][2-9CFJKLMPT\s-]{8,12}"), "<location>"),
     (re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"), "<email>"),
     (re.compile(r"(?:\+?91[\s-]?)?(?<!\d)[6-9]\d{4}[\s-]?\d{5}(?!\d)"), "<phone>"),
     (re.compile(r"(?<!\d)\d{6}(?!\d)"), "<pincode>"),
     (re.compile(r"(?<!\d)\d{7,}(?!\d)"), "<digits>"),
+    (ROW, "<digits>"),
     (re.compile(r"(?i)bearer\s+[\w.\-~+/]+=*"), "Bearer <redacted>"),
 ]
 
@@ -105,6 +94,12 @@ _SECRET_FIELDS = tuple(
         (rf"{_EXPIRY}\D{{0,8}}", r"\d{1,2}\s*/\s*\d{2,4}", ""),
     )
 )
+# "my OTP is four five six seven"
+_SPELLED_SECRETS = (
+    short_row_after(rf"(?:{_CVV}|{_OTP})\D{{0,16}}?"),
+    short_row_after(rf"(?:(?:{_UPI}|{_CARD}|{_ATM}){_OF}{_PIN}|\bm[\s-]?pin\b)\D{{0,12}}?"),
+    short_row_after(rf"{_CARD}[\s-]?(?:number|no|num|नंबर|नम्बर)?\D{{0,12}}?(?={ROW.pattern.removeprefix('(?i)')})"),
+)
 
 
 def _luhn(digits: str) -> bool:
@@ -137,6 +132,9 @@ def mask_payment_data(text: str) -> tuple[str, bool]:
     for pattern in _SECRET_FIELDS:
         out, count = pattern.subn(lambda m: f"{m['before']}[removed]{m['after']}", out)
         found = found or count > 0
+    for pattern in _SPELLED_SECRETS:
+        out, count = pattern.subn(lambda m: f"{m['before']}[removed]", out)
+        found = found or count > 0
     return (out, True) if found else (typed, False)
 
 
@@ -150,11 +148,16 @@ class RedactingFilter(logging.Filter):
         # Retain the class for diagnosis, never exception text, SQL or values.
         if record.exc_info:
             kind = getattr(record.exc_info[0], "__name__", "Exception")
-            message = f"{message} ({kind})"
+            frames = " > ".join(
+                f"{frame.f_code.co_name}:{line}" for frame, line in traceback.walk_tb(record.exc_info[2])
+            )
+            message = f"{message} ({kind}) Traceback {frames}"
             record.exc_info = None
         record.exc_text = None
         record.msg = redact(message)
         record.args = None
+        if record.stack_info:
+            record.stack_info = redact(record.stack_info)
         return True
 
 
@@ -162,7 +165,9 @@ def configure_logging(level: int = logging.INFO) -> None:
     root = logging.getLogger()
     if not any(isinstance(f, RedactingFilter) for f in root.filters):
         root.addFilter(RedactingFilter())
-    for handler in root.handlers:
+    # The web server prints an unhandled exception through its own logger.
+    servers = [logging.getLogger(name) for name in ("uvicorn", "uvicorn.error", "uvicorn.access")]
+    for handler in [*root.handlers, *(h for server in servers for h in server.handlers)]:
         if not any(isinstance(f, RedactingFilter) for f in handler.filters):
             handler.addFilter(RedactingFilter())
     root.setLevel(level)

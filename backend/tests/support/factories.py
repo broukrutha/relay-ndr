@@ -62,12 +62,12 @@ def say(client, conversation_id: str, text: str) -> list[str]:
     return [m["text"] for m in response.json()["messages"]]
 
 
-def practice_chat(client, reason: str, language: str, *, browser: str = "a" * 32):
+def practice_chat(client, reason: str, language: str, *, browser: str = "a" * 32, **extra):
     """A shipment on a visitor's practice desk, and its customer's own chat.
 
     Returns (conversation id, desk headers, read, send)."""
     desk = {"Authorization": "Bearer demo_" + browser}
-    made = client.post("/api/preview/demo", headers=desk, json={"reason": reason, "language": language})
+    made = client.post("/api/preview/demo", headers=desk, json={"reason": reason, "language": language, **extra})
     assert made.status_code == 200, made.text
     cid = made.json()["conversation_id"]
     link = client.get(f"/api/preview/conversations/{cid}/link", headers=desk).json()["link"]

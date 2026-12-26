@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from relay.conversation.languages import supported
 from relay.conversation.templates import render
-from relay.core.clock import IST
+from relay.core.clock import IST, ist_now
 from relay.db.models import Conversation, Message, Ndr
 from relay.ops import resolve
 from relay.ops.chat import chat_view
@@ -136,7 +136,7 @@ def test_a_customer_who_did_not_reply_can_still_change_the_order(chat, engine, s
     with sf() as session:
         for customer, open_to_them in ((late, True), (asked, False)):
             conv = session.get(Conversation, customer.id)
-            changes = resolve.customer_changes(conv, session.get(Ndr, conv.ndr_pk), [], None)
+            changes = resolve.customer_changes(conv, session.get(Ndr, conv.ndr_pk), [], None, ist_now(engine.clock))
             assert ("reattempt" in changes) is open_to_them
 
 

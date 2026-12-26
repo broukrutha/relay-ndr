@@ -762,6 +762,10 @@ main {
   gap: 8px;
   max-width: 560px;
 }
+#exception p {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+}
 #pinSays {
   margin-top: 8px;
   color: var(--ink-soft);
@@ -785,7 +789,8 @@ main {
   gap: 8px;
   margin: 10px 0;
 }
-#change .check input {
+#change .check input,
+#loses input {
   width: 18px;
   height: 18px;
   margin: 0;
@@ -970,6 +975,13 @@ main {
   padding: 10px 0;
   border-bottom: 1px solid var(--line);
 }
+#events details {
+  margin-top: 14px;
+}
+#events summary small {
+  display: block;
+  color: var(--ink-soft);
+}
 #events time {
   font-size: 13px;
   line-height: 1.7;
@@ -988,6 +1000,21 @@ dialog label:not(.switch) {
   display: block;
   margin: 14px 0 5px;
   font-weight: 500;
+}
+dialog #loses:not([hidden]) {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 18px;
+}
+#loses input {
+  flex: none;
+  margin-top: 3px;
+}
+#loses small {
+  display: block;
+  margin-top: 2px;
+  font-weight: 400;
 }
 #createNote,
 #connectNote {

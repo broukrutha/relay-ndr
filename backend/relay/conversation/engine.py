@@ -15,6 +15,7 @@ import logging
 import secrets
 import uuid
 from collections.abc import Callable, Iterator, Sequence
+from contextvars import ContextVar
 from datetime import date, datetime, timedelta
 from typing import Any
 
@@ -29,7 +30,7 @@ from relay.conversation.address import address_fields
 from relay.conversation.calls import PERSON, Calls
 from relay.conversation.nlu import Parsed, parse
 from relay.conversation.opening import checked
-from relay.conversation.policy import SLOTS, check_booking, eligible_dates, has_passed, open_slots
+from relay.conversation.policy import SLOTS, check_booking, eligible_dates, has_passed, is_over, open_slots
 from relay.conversation.scripts import normalise
 from relay.core import audit, place
 from relay.core.clock import IST, Clock, ist_now
@@ -38,6 +39,7 @@ from relay.core.crypto import Vault
 from relay.core.privacy import mask_payment_data
 from relay.core.tenants import TenantKeyExpired, get_or_create_tenant
 from relay.db.models import (
+    LAPSED,
     LIVE_ACTION_STATUSES,
     Action,
     BrandSetting,
@@ -51,9 +53,10 @@ from relay.db.models import (
 )
 from relay.ingestion.poller import upsert_ndr
 from relay.integrations.tms.client import TmsClient
+from relay.integrations.tms.status import is_terminal
 from relay.live import presence
 from relay.notifications.alerts import Alerts
-from relay.writeback.runner import SETTLED, STALE_PREFIX, ActionRunner
+from relay.writeback.runner import BOOKED_ELSEWHERE, SETTLED, STALE_PREFIX, ActionRunner
 
 log = logging.getLogger("relay.engine")
 
@@ -77,7 +80,8 @@ YES_OR_NO = (
     "propose", "only_slot", "instead", "reconfirm", "reminder_proposal", "confirm_address", "confirm_prepaid", "confirm_rto", "confirm_rto_booked",
 )
 # Still owed an answer by a person, whatever Relay settles meanwhile with the customer.
-OWED = ("complaint", "requested_agent", "says_arrived", "change_after_booking", "booked_day_passed", "brand_policy")
+OWED = ("complaint", "requested_agent", "says_arrived", "change_after_booking", BOOKED_ELSEWHERE, "brand_policy")
+BECAUSE_BOOKED = ("booked_day_passed", "change_after_booking")  # with the team only because a delivery was booked
 # The same question in other words, for when it would repeat Relay's last message exactly.
 IN_OTHER_WORDS = {
     "when": "ask_both", "ask_both": "when", "reconfirm": "propose", "propose": "reconfirm",
@@ -100,6 +104,17 @@ FLOW_QUESTIONS = {
     "refusal": ("refusal",),
     "rto": ("refusal",),
 }
+
+
+class _TmsSaysWait(Exception):
+    """The PIN code cannot be checked yet. The turn is undone and runs again when it can be."""
+
+    def __init__(self, seconds: float):
+        super().__init__(f"wait {seconds:.0f} s")
+        self.seconds = seconds
+
+
+_PATIENCE: ContextVar[float] = ContextVar("patience", default=0.0)  # how long this turn may wait for the TMS
 
 
 class _AskModel(Exception):
@@ -213,6 +228,7 @@ class Engine:
         self.tms_for_tenant = tms_for_tenant
         self.alerts = Alerts(sf, vault, clock, settings)
         self.calls = Calls(self)
+        self.sandbox_out_until: datetime | None = None  # the demo's own note, see ops/practice.py
         self.model_transport: httpx.BaseTransport | None = None  # tests put a stand-in here
         self.map_transport: httpx.BaseTransport | None = None
         self.speech_transport: httpx.BaseTransport | None = None  # and here
@@ -241,7 +257,7 @@ class Engine:
             )
             session.expunge(tenant)
         with self.tms_for_tenant(tenant) as client:
-            items = client.find_ndrs_by_awb(awb)
+            items = client.find_ndrs_by_awb(awb, self.settings.eval_rate_wait_s if channel == "eval" else 5)
         candidates = [i for i in items if str(i.get("awb")) == awb and (i.get("status") in (None, "open"))]
         if not candidates:
             raise NoOpenNdr(awb)
@@ -409,11 +425,20 @@ class Engine:
         """One turn. When only the model can read the message, the turn is undone,
         the model is asked with nothing locked or open, and the turn runs again
         on the chat as it is by then: a STOP or an operator may have come first."""
+        heard = None
+        patience = _PATIENCE.set(self.settings.eval_rate_wait_s if wait_s is None else 0)
         try:
-            return self._run_turn(conversation_id, text, channel=channel, ref=ref, wait_s=wait_s)
-        except _AskModel as ask:
-            heard = self._ask_model(conversation_id, ask)
-        return self._run_turn(conversation_id, text, channel=channel, ref=ref, wait_s=wait_s, heard=heard)
+            for _ in range(2):  # one wait for the TMS, one for the model
+                try:
+                    return self._run_turn(conversation_id, text, channel=channel, ref=ref, wait_s=wait_s, heard=heard)
+                except _TmsSaysWait as wait:
+                    _PATIENCE.set(0)
+                    self.clock.sleep(wait.seconds)
+                except _AskModel as ask:
+                    heard = self._ask_model(conversation_id, ask)
+            return self._run_turn(conversation_id, text, channel=channel, ref=ref, wait_s=wait_s, heard=heard)
+        finally:
+            _PATIENCE.reset(patience)
 
     def _run_turn(
         self, conversation_id: str, text: str, *, channel: str | None, ref: str | None, wait_s: float | None,
@@ -544,7 +569,9 @@ class Engine:
         if action_id is None:
             return []
         action = self.runner.run_until_settled(
-            action_id, self.settings.eval_write_deadline_s if wait_s is None else wait_s
+            action_id,
+            self.settings.eval_write_deadline_s if wait_s is None else wait_s,
+            self.settings.eval_rate_wait_s if wait_s is None else 0,
         )
         if action.kind == "opt_out":
             return stop_reply
@@ -751,10 +778,14 @@ class Engine:
             return self._offer(session, conv, kind)
         return self._decide(session, conv, ndr, parsed)
 
-    @staticmethod
-    def _live_kinds(session: Session, conv: Conversation) -> set[str]:
+    def _live_kinds(self, session: Session, conv: Conversation) -> set[str]:
         """The changes that are made, or still on their way to the TMS."""
-        return set(session.scalars(select(Action.kind).where(Action.ndr_pk == conv.ndr_pk, Action.status.in_(LIVE_ACTION_STATUSES))))
+        return {kind for kind, _ in self._live(session, conv)}
+
+    @staticmethod
+    def _live(session: Session, conv: Conversation) -> list[tuple[str, dict[str, Any]]]:
+        rows = select(Action.kind, Action.payload).where(Action.ndr_pk == conv.ndr_pk, Action.status.in_(LIVE_ACTION_STATUSES))
+        return [(kind, payload) for kind, payload in session.execute(rows)]
 
     def _goes_on(self, session: Session, conv: Conversation, ndr: Ndr, parsed: Parsed) -> bool:
         """The address or the payment is settled, but the parcel has no delivery
@@ -783,7 +814,8 @@ class Engine:
         something Relay can do now. Once a person has the chat, Relay stays out."""
         if conv.state != "escalated" or conv.human_takeover:
             return False
-        if not self._went_quiet(conv) and not self._relay_can(session, conv, ndr, p):
+        ours = conv.escalation_reason in BECAUSE_BOOKED and self.can_go_on(session, conv) and self._can_book(session, conv, ndr)
+        if not (ours or self._went_quiet(conv) or self._relay_can(session, conv, ndr, p)):
             return False
         return not self._person_spoke_last(session, conv) and not presence.view(session, self.clock, conv.id, "desk")["typing"]
 
@@ -805,7 +837,39 @@ class Engine:
         return bool(wants) and intent in (None, "recognised") and self._can_book(session, conv, ndr)
 
     def _can_book(self, session: Session, conv: Conversation, ndr: Ndr) -> bool:
-        return not self._live_kinds(session, conv) & {"reattempt", "rto"} and self._brand_allows(session, conv, ndr, "reattempt")
+        """No delivery is still to come, and the parcel can still be brought."""
+        now = ist_now(self.clock)
+        stands = any(kind == "rto" or (kind == "reattempt" and not is_over(payload, now)) for kind, payload in self._live(session, conv))
+        return not stands and not is_terminal(ndr.tms_status) and self._brand_allows(session, conv, ndr, "reattempt")
+
+    def lapse(self, session: Session, conv: Conversation) -> dict[str, Any] | None:
+        """Give up a booking whose time is over, so that a new one can be made. It stays in
+        the record, and there is still never more than one that stands. One that the TMS did not
+        confirm stays until a person has checked it. A check that runs now is dropped with its lease."""
+        old = session.scalars(
+            select(Action)
+            .where(
+                Action.ndr_pk == conv.ndr_pk, Action.kind == "reattempt", Action.status.in_(LIVE_ACTION_STATUSES),
+                or_(Action.settled_at.is_not(None), and_(Action.status == "acknowledged", Action.escalated.is_(False))),
+            )
+            .with_for_update(skip_locked=True)
+        ).first()
+        if old is None or not is_over(old.payload, ist_now(self.clock)):
+            return None
+        old.status, old.updated_at = LAPSED, self.clock.now()
+        old.next_attempt_at = old.lease_owner = old.lease_expires_at = None
+        session.flush()
+        audit.record(session, self.clock, kind="booking.lapsed", action_id=old.id, **self._ctx(conv))
+        return {"date": date.fromisoformat(old.payload["date"]), "slot": old.payload["slot"]}
+
+    def ask_new_day(self, session: Session, conv: Conversation, ndr: Ndr) -> dict[str, Any] | None:
+        """The booked time passed without a delivery: the customer chooses again. Returns what
+        was booked, or None when a person has to look at it."""
+        old = self.lapse(session, conv) if self._can_book(session, conv, ndr) else None
+        if old:
+            conv.workflow, conv.state, conv.draft, conv.unclear_count = "reattempt", "collecting", {}, 0
+            conv.proposal_date = conv.proposal_slot = None
+        return old
 
     def _relay_can_change(self, session: Session, conv: Conversation, ndr: Ndr, p: Parsed, booked: dict[str, Any] | None) -> bool:
         """A return, a new address or prepaid, each once. With a delivery booked, it
@@ -820,6 +884,10 @@ class Engine:
     @staticmethod
     def _is_paid(ndr: Ndr) -> bool:
         return (ndr.payment_mode or "").upper() == "PREPAID"
+
+    @staticmethod
+    def _names_a_time(p: Parsed) -> bool:
+        return bool(p.has_fields or p.slot_any or p.day_any or p.excludes or p.slot_unavailable)
 
     @staticmethod
     def _names_other_time(p: Parsed, booked: dict[str, Any]) -> bool:
@@ -964,7 +1032,7 @@ class Engine:
         earlier = session.scalars(
             select(Message.text).where(Message.conversation_id == conv.id, Message.actor == "customer").order_by(Message.id.desc()).offset(1).limit(3)
         ).all()
-        chat = situation.describe(conv, ndr, self._booking(session, conv), ist_now(self.clock).date())
+        chat = situation.describe(conv, ndr, self._booking(session, conv), ist_now(self.clock))
         name = languages.supported()[conv.language].name if conv.language in languages.supported() else "English"
         raise _AskModel(model.Asked(text, name, chat, tuple(reversed(earlier)), private, aside))
 
@@ -1245,7 +1313,7 @@ class Engine:
         return ("confirm_address", kwargs, None) if kind == "address" else self._question(session, conv, kind)
 
     def _address(self, session, conv, ndr, parsed, text):
-        from relay.integrations.tms.client import TmsError
+        from relay.integrations.tms.client import TmsError, TmsRateLimited
 
         if not self._permitted(session, conv, ndr, "address"):
             return "handoff", {}, None
@@ -1284,6 +1352,10 @@ class Engine:
                 fields.pop("pincode")
                 conv.draft = {"sealed": self.vault.encrypt_json(fields)}
                 return "pin", {}, None
+        except TmsRateLimited as limit:
+            if limit.retry_after <= _PATIENCE.get():
+                raise _TmsSaysWait(limit.retry_after) from None
+            return "pin_wait", {}, None
         except (TmsError, TenantKeyExpired, ValueError):
             return "pin_wait", {}, None
         return self._offer_address(session, conv, fields)
@@ -1466,6 +1538,12 @@ class Engine:
         if self._agrees(session, conv, p):
             return self._confirm(session, conv, ndr, now)
         issue = "past" if p.past_day else None
+        turned_down = draft.pop("turned_down", None)
+        if turned_down and p.slot and p.date is None and not p.past_day and p.slot != turned_down[1]:
+            # "Saturday morning?" - "no" - "evening": the same day, asked for again
+            day = date.fromisoformat(turned_down[0])
+            if turned_down[0] not in not_on and check_booking(day, p.slot, now) is None:
+                p.date = day
         if p.date is not None:
             issue = check_booking(p.date, None, now)
             if issue:
@@ -1505,8 +1583,11 @@ class Engine:
             if p.soon and not (p.yes or p.no or p.changes):  # "fast": the offer stands
                 return "reconfirm", {"date": conv.proposal_date, "slot": conv.proposal_slot, "lead": [("soon", {})]}, None
             if p.no or p.changes or {conv.proposal_date, conv.proposal_slot} & set(p.excludes):
+                offered = [conv.proposal_date.isoformat(), conv.proposal_slot] if conv.proposal_date else None
                 self._clear_proposal(session, conv, reason="customer_declined")
                 conv.draft = {"not_on": not_on} if not_on else {}
+                if offered and not p.excludes:
+                    conv.draft = {**conv.draft, "turned_down": offered}
                 conv.state = "collecting"
                 return "declined", {}, None
             if p.slot_unavailable or p.hour_ambiguous:
@@ -1609,9 +1690,16 @@ class Engine:
         if came and booked["date"] <= ist_now(self.clock).date():
             return "anything_else", {"lead": [("heard", {})]}, None
         knows = p.yes and last in ("booked", "already_booked")  # "ok", to the booking itself
+        knows = knows and not (over and (intent or p.message.has("booking")))  # but not "book it again"
         if over and (other_time or p.has_fields or not (knows or topic in (*questions.SMALL_TALK, "about", "amount", "paid", "what", "courier"))):
-            self._escalate(session, conv, "booked_day_passed")  # did it come? The TMS may not say yet
-            return "with_team", {"lead": [self._booking_line(booked)]}, None
+            line = self._booking_line(booked)
+            if self.ask_new_day(session, conv, ndr) is None:
+                self._escalate(session, conv, "booked_day_passed")  # delivered, says the TMS, or this brand books no new attempts
+                return "with_team", {"lead": [line]}, None
+            key, values, action = self._decide(session, conv, ndr, p) if self._names_a_time(p) else ("ask_both", {}, None)
+            if conv.state == "collecting":
+                values = {**values, "lead": [line, ("sorry", {}), *values.get("lead", ())]}
+            return key, values, action
         if self._leaves_it(p) and not other_time:
             return "already_booked", {**booked, "lead": [("kept", {})]}, None
         if intent == "prepaid" and not other_time and (self._is_paid(ndr) or "prepaid" in self._live_kinds(session, conv)):
@@ -1944,10 +2032,12 @@ class Engine:
                 conv.state, conv.unclear_count = "resolved", 0
                 if action.kind in ("address", "prepaid"):
                     self._beside_a_booking(session, conv)
-                if owed == "complaint" or (owed in ("change_after_booking", "booked_day_passed") and action.kind != "rto"):
+                if owed == "complaint" or (owed in ("change_after_booking", BOOKED_ELSEWHERE) and action.kind not in ("rto", "reattempt")):
                     self._escalate(session, conv, owed)  # the change does not answer it
                 else:
                     audit.record(session, self.clock, kind="conversation.resolved", action_id=action.id, **ctx)
+            if (action.evidence or {}).get("rival") and not conv.opted_out and conv.state != "escalated":
+                self._escalate(session, conv, BOOKED_ELSEWHERE)  # the TMS now has two: a person removes one
             if not action.customer_notified:
                 action.customer_notified = True
                 if self._can_message(conv) and action.kind != "reattempt":
@@ -1971,7 +2061,10 @@ class Engine:
                 conv.followup_due_at = None
                 audit.record(session, self.clock, kind="conversation.opted_out", source="tms", **ctx)
         elif action.status == "failed" or action.escalated:
-            if action.status == "failed" and (action.last_error or "").startswith(STALE_PREFIX):
+            standing = (action.evidence or {}).get("standing") if action.status == "failed" else None
+            if standing:
+                reason = BOOKED_ELSEWHERE
+            elif action.status == "failed" and (action.last_error or "").startswith(STALE_PREFIX):
                 reason = "shipment_state_changed"
             else:
                 reason = "write_failed" if action.status == "failed" else "write_unconfirmed"
@@ -1983,7 +2076,10 @@ class Engine:
                 by_desk = session.scalar(
                     select(Event.id).where(Event.action_id == action.id, Event.actor == "agent").limit(1)
                 )
-                if self._can_message(conv) and not by_desk:
+                if standing and self._can_message(conv) and not by_desk:
+                    day = date.fromisoformat(standing["date"])
+                    self._say(session, conv, "change_after_booking", action_id=action.id, date=day, slot=standing["slot"])
+                elif self._can_message(conv) and not by_desk:
                     self._say(
                         session,
                         conv,
@@ -2264,9 +2360,9 @@ class Engine:
             if conv.human_takeover or conv.state not in ("opened", "collecting", "awaiting_confirmation", "resolved"):
                 return True
             if conv.state == "resolved":
-                key, values = self._booking_line({"date": conv.proposal_date, "slot": conv.proposal_slot})
                 if conv.workflow not in (None, "reattempt") or not conv.proposal_date:
                     return True
+                key, values = self._booking_line({"date": conv.proposal_date, "slot": conv.proposal_slot})
             else:
                 key, values, _ = self._open_question(session, conv)
             self._say(session, conv, key, **values)
@@ -2279,7 +2375,7 @@ class Engine:
         if conv.state == "escalated":
             last = session.scalars(
                 select(Action)
-                .where(Action.ndr_pk == conv.ndr_pk, Action.kind != "opt_out", Action.status.not_in(("failed", "cancelled")))
+                .where(Action.ndr_pk == conv.ndr_pk, Action.kind != "opt_out", Action.status.not_in(("failed", "cancelled", LAPSED)))
                 .order_by(Action.created_at.desc())
                 .limit(1)
             ).first()

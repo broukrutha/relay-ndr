@@ -39,7 +39,8 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, aliased, mapped_column
 JsonType = JSON().with_variant(JSONB(), "postgresql")
 
 LIVE_ACTION_STATUSES = ("pending", "in_flight", "uncertain", "acknowledged", "verified")
-TERMINAL_ACTION_STATUSES = ("verified", "failed", "cancelled")
+LAPSED = "lapsed"  # a confirmed booking whose time passed without a delivery, given up for a new one
+CONFIRMED = ("acknowledged", "verified", LAPSED)  # the TMS took it, whatever became of it
 
 
 class Base(DeclarativeBase):
@@ -60,6 +61,26 @@ class Tenant(Base):
     practice_tag: Mapped[str | None] = mapped_column(String(64), unique=True)
     # How far its failed deliveries have been read from the TMS (ops/feed.py).
     feed: Mapped[dict[str, Any] | None] = mapped_column(JsonType)
+
+
+class TestTms(Base):
+    """The test shipments of one demo account (simulators/faketms/stored.py)."""
+
+    __tablename__ = "test_tms"
+    __test__ = False  # not a test, whatever pytest makes of the name
+
+    account: Mapped[str] = mapped_column(String(40), primary_key=True)  # tenants.id
+    state: Mapped[dict[str, Any] | None] = mapped_column(JsonType)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class Heartbeat(Base):
+    """When background work last finished a pass (ops/background.py)."""
+
+    __tablename__ = "heartbeats"
+
+    name: Mapped[str] = mapped_column(String(40), primary_key=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
 class Ndr(Base):
@@ -89,6 +110,8 @@ class Ndr(Base):
     pii_enc: Mapped[str | None] = mapped_column(Text)
     tms_status: Mapped[str | None] = mapped_column(String(40))
     source: Mapped[str] = mapped_column(String(20), nullable=False, default="poll")
+    # When the TMS was last asked what became of the booked re-attempt (ops/outcomes.py).
+    looked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 

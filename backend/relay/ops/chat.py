@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import select
@@ -12,11 +12,11 @@ from relay.conversation.calls import view as call_view
 from relay.conversation.calls import waits_for_team
 from relay.conversation.choices import choices
 from relay.conversation.engine import ACTIVE_STATES, last_said
-from relay.conversation.policy import has_passed
+from relay.conversation.policy import is_over
 from relay.core.clock import ist_now
 from relay.core.crypto import Vault
 from relay.core.privacy import local_voice_only
-from relay.db.models import Action, BrandSetting, Conversation, Message, Ndr
+from relay.db.models import LAPSED, Action, BrandSetting, Conversation, Message, Ndr
 from relay.integrations.tms.status import is_delivered, is_terminal
 from relay.live import presence
 from relay.ops import parcel
@@ -32,15 +32,16 @@ def delivery(ndr: Ndr, actions: list[Action], now_ist: datetime) -> dict[str, An
     """Where the parcel stands, from the TMS status and confirmed changes only."""
     live = {a.kind: a for a in actions if a.status in (*DONE, *MOVING)}
     confirmed = {kind for kind, action in live.items() if action.status in DONE}
-    step: dict[str, Any] = {"state": "missed"}
+    given_up = [a.payload for a in actions if a.status == LAPSED]  # the customer is choosing a new time
+    step: dict[str, Any] = {"state": "late", "date": given_up[-1]["date"], "slot": given_up[-1]["slot"]} if given_up else {"state": "missed"}
     if is_delivered(ndr.tms_status):
         step = {"state": "delivered"}
     elif is_terminal(ndr.tms_status) or "rto" in confirmed:
         step = {"state": "returning"}
     elif "reattempt" in live:
-        day, slot = live["reattempt"].payload.get("date"), live["reattempt"].payload.get("slot")
-        booked = "late" if day and has_passed(date.fromisoformat(day), slot, now_ist) else "booked"
-        step = {"state": booked if "reattempt" in confirmed else "confirming", "date": day, "slot": slot}
+        booking = live["reattempt"].payload
+        booked = "late" if is_over(booking, now_ist) else "booked"
+        step = {"state": booked if "reattempt" in confirmed else "confirming", "date": booking.get("date"), "slot": booking.get("slot")}
     elif any(kind in live and kind not in confirmed for kind in ("address", "prepaid", "rto")):
         step = {"state": "confirming"}
     return {**step, "address_updated": "address" in confirmed, "payment_link": "prepaid" in confirmed}
@@ -87,6 +88,8 @@ def chat_view(session: Session, engine: Engine, conv: Conversation) -> dict[str,
     answered = max((m.id for m in messages if m.actor != "customer"), default=0)
     read = max(desk["seen"], answered) if conv.human_takeover or conv.state == "escalated" else max((m.id for m in messages), default=0)
     calls = engine.calls.of(session, conv.id)
+    stands = delivery(ndr, list(actions), ist_now(clock))
+    missed = stands["state"] == "late" and engine._can_book(session, conv, ndr)
     return {
         "practice": conv.channel == "demo",
         "opted_out": conv.opted_out,
@@ -96,12 +99,12 @@ def chat_view(session: Session, engine: Engine, conv: Conversation) -> dict[str,
         "agent": {"online": desk["online"], "typing": desk["typing"]} if with_team else None,
         "read": read,
         "asks_place": conv.workflow == "address" and conv.state in ACTIVE_STATES and not (conv.human_takeover or conv.opted_out),
-        "choices": choices(conv, last_said(session, conv.id), ist_now(clock)),
+        "choices": choices(conv, last_said(session, conv.id), ist_now(clock), missed=missed),
         "can_call": engine.calls.why_not(session, conv, ndr, "customer") is None,
         "calls": [call_view(call) for call in calls],
         "shipment": shipment(engine, conv, ndr, list(actions), brand),
         "courier": parcel.courier(engine.vault, ndr),
-        "delivery": delivery(ndr, list(actions), ist_now(clock)),
+        "delivery": stands,
         "messages": [
             {
                 "id": m.id,

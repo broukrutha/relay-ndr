@@ -2,13 +2,60 @@
 
 Updated 26 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
-## Recovery and desk checks, 26 December
+## Recovery branch checks, 26 December
 
-The recovery branch shares TMS cooldowns, checks booking ownership, honours STOP during a pre-write read and suppresses stale reminders. The desk separates open bookings from final outcomes. Its 30-minute target includes overdue untouched imports. The worker and scheduled ticks now read back eligible bookings.
+The [recovery evidence](evidence.md#recovery-checks-26-december-2026) covers lost responses, stale attempts, opt-out during a pre-write check, delayed timeline reads and a second channel booking the same shipment. All 13 live scenarios passed against the hosted TMS with synthetic shipments. The local replay matched all 300 development labels in both runs. In the second run the simulator discarded 224 successful write responses.
 
-- Both HTTP replays matched **300/300** development cases, including a run that dropped 224 write responses. See [verification details and limits](evidence.md#recovery-checks-26-december-2026).
-- The local checks covered PostgreSQL, the simulator and Chromium. The current production URL does not demonstrate these branch changes. The sandbox returned HTTP 500 during tenant creation.
-- Before a live pilot, verify schema revision `0013`, silent STOP, the scheduled maintenance run and a fresh sandbox write with a lost response. Monitor old bookings whose credentials expire before the final delivery check. See the [runbook](runbook.md#reading-the-desk).
+This branch uses schema `0015` and keeps the two evaluator success responses unchanged. A pending dispatch returns HTTP 503 with `Retry-After` if the wait expires. The desk reports first contact from the failed delivery, including overdue cases that have no chat. Calendar checks use IST. Deployment settings and the earlier production results below are separate from these branch checks.
+
+## A missed booking is booked again, 26 December
+
+A customer wrote in Telugu: "that time has passed, so which other day should I choose?" Relay repeated the old booking and passed the chat to the team. That was built on purpose, and it was wrong: another day is the one thing Relay can settle alone.
+
+- **Relay asks for a new day.** It says that the booked time has passed, apologises, shows the open days and times, and books after a yes. In the chat, in a call, on the order page and on the desk, in all 14 languages. The day buttons are there before the customer writes.
+- **Cases that already waited for the team because of this** are taken back when the customer writes, taps a day or answers a call. A complaint, or a chat a person has answered, stays with the person.
+- **Still one booking at a time.** The old one gets the status `lapsed` and stays in the record, where **How it was booked** says that nobody came. Relay reads the shipment again before it books: a parcel that was delivered meanwhile, or booked by another channel, is not booked again.
+- **The team is still asked** when the brand allows no new attempts, when the customer stays silent, or when the TMS never confirmed the old booking.
+- "Koi aur din do" was taken for a note to the courier, and the Tamil "எந்த நாளை" (which day) for "tomorrow". Both are read rightly now.
+
+Checked: **6,844** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In Chromium with a local server: the chat above in Telugu on a phone, the same for a case that waited for the team, and on a computer, 7 / 7 each, one standing booking in the TMS. The order page after the booked time in 14 languages 36 / 36. Desk buttons 37 / 37 and 40 / 40 on a phone.
+
+Live since 09:57 UTC (`b6efd5e`): an order of our own demo account that was really booked for 25 December evening. The customer's Telugu sentence was answered after 1.2 seconds with the open days, and Monday evening was booked 3.7 seconds after the yes (5 / 5). The evaluator route gives the same answer. **Not checked live:** the same in a voice call, and the order page after a booked time.
+
+## After an outside audit, 26 December
+
+An audit of the version of 25 December, made with a second AI assistant, named seven critical and six further points. All were reproduced first. All are fixed, except what needs help from the TMS or a server that never sleeps. The [verification record](evidence.md#an-outside-audit-point-by-point-run-on-2026-12-26) lists each with its test.
+
+- **Bookings.** Relay reads the booking the TMS holds before it sends its own. The same day and slot counts as done, another one goes to the desk. Two systems that book in the same second still make two bookings. Relay sees it and tells the desk, but only the TMS could prevent it.
+- **Understanding.** A yes with "call me first", opt-outs in ordinary words, corrected PIN codes, numbers written in words, promises in the model's sentence.
+- **Evaluator.** When the TMS asks to wait, Relay waits and answers with the result, for up to 61 seconds. The function may run 120 seconds.
+- **Desk.** Contacted counts against all failed deliveries. Overdue work, the results of booked deliveries, earlier attempts of the same parcel, and a name and reason for an exception to a brand's rule.
+- **New wording.** 260 chats written without a look at the word lists: 173 of 208 and 46 of 52 right at first, all of them now.
+
+- **A lost reply can be watched.** A test shipment can lose the TMS's reply to its first change. **How it was booked** then says that no clear reply came back, how often Relay sent it, and how many bookings the TMS holds. Only the demo's own test TMS can do this.
+
+Checked: **6,762** tests passed and 1 skipped (the private replay, run separately, **300 / 300**).
+
+Live since 08:12 UTC (`3e43d97`): a new visitor's test shipment lost the TMS's reply, was booked within two seconds, and the TMS held one booking (5 / 5). Live since 08:00 UTC (`d33dfcc`): figures, overdue work and import seen on the desk without a page error, a booking, an address and a return by new visitors in Relay's own test TMS (3 / 3), the scheduled job with its new alert step, health with nothing overdue. **Not checked live:** bookings through the evaluator routes, because the sandbox still refused every write at 08:05 UTC.
+
+## Every demo order can be changed, and has a picture, 26 December
+
+A customer said yes to a corrected address and the order stayed on "Confirming". The order had been made in the sandbox before the outage, so its change still went there. The sandbox refused it eight times in two minutes, and the case went to **Needs action**.
+
+- **The change goes through.** A demo order moves to Relay's own test TMS after the third refusal, inside the same reply. A case that got stuck before is solved on the desk with **Needs action** → **Check the TMS again**. The evaluator's key and accounts opened with a key never move.
+- **Clear words while waiting.** "I'm checking the request with the delivery team" is now "We're confirming this change with our courier system and will update you here as soon as it's confirmed", in all 14 languages.
+- **A PIN check that fails is tried five times.** Measured on the live site: 3 of 16 reads of the sandbox failed at first. With three tries about one address in 250 was answered with "send it again later", and the first live check of this version met that. Five tries, none begun after two seconds.
+- **Pictures.** T-shirt, face wash, earbuds, trimmer, pillow and lipstick have a sample photo too, so every product of the demo has one.
+
+Checked: **6,786** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In Chromium on a computer and a phone, with the local sandbox switched off between the first message and the yes: the address was confirmed 2.6 and 2.9 seconds after the yes, and the booking after it went through at once (7 / 7 each). Live since 08:45 UTC (`b971303`): an imported order of our own demo account, refused by the sandbox, had its new address confirmed 3.2 seconds after the yes and its delivery booked a second later (4 / 4). An order that had been stuck for two hours was confirmed one second after **Check the TMS again**.
+
+## The demo opens while the TMS sandbox is out, 26 December
+
+Since at least 07:03 UTC the organisers' sandbox answers HTTP 500 to every write: new accounts, new shipments and bookings. Reads work. A new visitor to the demo got "The TMS sandbox did not answer."
+
+- A shipment the sandbox refuses is now made in Relay's own test TMS, kept in the database, and the desk says so on the case. Its number starts with `RLT`. As soon as the sandbox makes shipments again, new ones go there.
+- **Not covered by this:** the evaluator routes use the evaluator's own key and always go to the real TMS. While that refuses a booking, Relay tells the customer it is being confirmed and keeps checking. It never says "booked".
+- Our own live checks opened most of the roughly 1,200 sandbox accounts of the last day and a half. Whether that has to do with the outage cannot be told from here. The check scripts now reuse accounts.
 
 ## An address holds only the address, 26 December
 
@@ -617,15 +664,15 @@ The brief says to go silent after STOP. The sample conversations expect one shor
 - `silent` (default) sends nothing after STOP.
 - `confirm_once` sends exactly one confirmation in the customer's language, and never during a human takeover.
 
-Either way Relay stops messaging at once, cancels unsent writes and waits for the TMS opt-out write (up to `EVAL_WRITE_DEADLINE_S`) before it answers. Nothing is sent after that.
+Either way Relay stops messaging at once, cancels unsent writes and waits for the TMS opt-out write (up to `EVAL_WRITE_DEADLINE_S`, or `EVAL_RATE_WAIT_S` when the TMS names a waiting time) before it answers. Nothing is sent after that.
 
 **Decided 2026-12-22:** the owner chose `confirm_once`. It is set as `RELAY_STOP_ACK` for Vercel Production, so the evaluator receives one confirmation after STOP and empty `messages` arrays after that. Local runs keep `silent` as the default. `test_confirm_once_acknowledges_exactly_once` (English and Hindi) and the acceptance suite cover `confirm_once`; `test_stop_is_silent_by_default` covers `silent`.
 
 ## Remaining risks
 
-1. **Scheduled work can lag.** Once deployed from main, GitHub Actions requests maintenance every five minutes on the production project. Jobs may run late or be skipped. Open chats and the desk also advance work. Keep a resident worker for strict time targets and continuous tenant polling.
-2. **Rules tuned on the samples.** 300/300 is agreement on the development set. On messages written separately and scored once before any tuning, the parser read 418 of 470 correctly in the ten newer languages (89%), and between 78 and 86 of 100 in English, Hinglish, Hindi and Tamil. Short everyday messages did better on the latest sets, 126 of 140 and 55 of 61 (90% each). Unseen phrasing usually ends in a clarifying question or a hand-off to the desk.
-3. **Shared operator token.** The desk spans all tenants with one bearer token. That token also books, returns and changes brand settings, and the record says "operator", not which one. The desk page swaps the token for a 12-hour session that scripts cannot read. Production still needs named operator identities and expiring customer links.
+1. **Scheduled work can lag.** GitHub Actions is asked for a pass every five minutes, but in the last days its runs were four to seven hours apart. While a chat or the desk is open, or a customer writes, the work goes on at once. With nobody there, a reminder can be hours late. `/healthz` and the desk show what is overdue, and the scheduled job fails when something stays late. For the 30-minute target run `python -m relay.worker` on a server.
+2. **Rules tuned on the samples.** 300/300 is agreement on the development set. Whole chats in new wording, scored once before any tuning: 173 of 208 (83%), then 46 of 52 (88%). On single messages written separately, the parser read 418 of 470 correctly in the ten newer languages (89%), and between 78 and 86 of 100 in English, Hinglish, Hindi and Tamil. Short everyday messages did better on the latest sets, 126 of 140 and 55 of 61 (90% each). Unseen phrasing usually ends in a clarifying question or a hand-off to the desk.
+3. **Shared operator token.** The desk spans all tenants with one bearer token. That token also books, returns and changes brand settings, and the record says "operator", not which one. An exception to a brand's rule asks for a name, which is typed and not proven. The desk page swaps the token for a 12-hour session that scripts cannot read. Production still needs named operator identities and expiring customer links.
 4. **Evaluator endpoints are public while enabled.** Each conversation uses its own TMS key and a bad key is refused, but conversations accumulate in the database. Disable `ENABLE_EVAL_ENDPOINTS` after the evaluation and apply a retention policy.
 5. **City on a moved address.** A labelled city, or one of 53 large cities in any of the scripts ("..., పుణె 411014"), replaces the original and appears in the confirmation. When nobody names a city, a PIN code that belongs to another large city alone corrects it. A smaller town without a label may keep the old city. Review ambiguous moves before confirming.
 6. **Languages typed in Latin letters.** Common words, their short forms and spellings by ear are covered. Rare words end in a clarifying question with a button for the team, or go to the model if it is on. A name that is also an everyday word can reach the model as that word.
@@ -666,4 +713,4 @@ To rehearse the Vercel runtime locally, start the fake TMS (`python -m relay.sim
   - quiet hours in IST. Reminders due inside them wait until they end. Equal start and end hours turn them off.
 - Raw chat text is retained in PostgreSQL. Address drafts and address write payloads are encrypted, as are tenant TMS keys.
 - **Check in TMS** reads the shipment. The verified percentage uses unique delivered shipments divided by unique shipments with a checked terminal status. A booking alone stays pending. Set `RELAY_TOTAL_COST_INR` only if the cost matches the checked cohort. The desk divides it by confirmed deliveries after NDR. Until it is set, the desk shows an estimate from stored use ([cost model](runbook.md#cost-model)). Neither is a measure of incremental savings.
-- Apply `alembic upgrade head` before starting the API and worker with Docker. On Vercel the function migrates itself on cold start. Revision 0004 adds the request window and the customer matching tag. Revision 0005 allows one platform-wide settings row per brand. Revision 0006 lets a resent customer message be recognised. Revision 0007 adds read marks, notification settings and notices. Revision 0008 adds the items of an order, the encrypted delivery person and the brand's picture address. Keep `RELAY_SECRET_KEY` stable: changing it makes stored keys and addresses unreadable.
+- Apply `alembic upgrade head` before starting the API and worker with Docker. On Vercel the function migrates itself on cold start. Revision 0004 adds the request window and the customer matching tag. Revision 0005 allows one platform-wide settings row per brand. Revision 0006 lets a resent customer message be recognised. Revision 0007 adds read marks, notification settings and notices. Revision 0008 adds the items of an order, the encrypted delivery person and the brand's picture address. Revisions 0009 to 0013 add calls, the import, languages on the desk and the test TMS. Revision 0014 adds the time of the last background pass and of the last look at a booked delivery. Keep `RELAY_SECRET_KEY` stable: changing it makes stored keys and addresses unreadable.

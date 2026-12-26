@@ -14,7 +14,7 @@ from uuid import UUID
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sqlalchemy import and_, case, false, or_, select
+from sqlalchemy import and_, case, exists, false, or_, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -41,17 +41,17 @@ from relay.conversation.engine import TEST_CHANNELS, ConversationNotFound, Engin
 from relay.core import audit
 from relay.core.capability import chat_path
 from relay.core.tenants import TenantKeyExpired
-from relay.db.models import Action, Call, Conversation, Message, Ndr, Presence, Tenant
+from relay.db.models import Action, Call, Conversation, Event, Message, Ndr, Presence, Tenant
 from relay.db.session import snapshot
 from relay.integrations.tms.client import TmsError
-from relay.integrations.tms.status import normalise
 from relay.live import presence
 from relay.live.pulse import Change
 from relay.live.updates import MAX_WAIT_S, follow, note_presence
-from relay.ops import brief, copilot, feed, interpreter, metrics, outcomes, parcel, proof, resolve
+from relay.ops import background, brief, copilot, feed, interpreter, metrics, outcomes, parcel, proof, resolve
 from relay.ops.promises import contains_offer
-from relay.ops.timeline import conversation_summary, conversation_view, other_attempts
+from relay.ops.timeline import conversation_summary, conversation_view
 from relay.ops.where import around
+from relay.writeback.runner import MOVED
 
 
 @dataclass(frozen=True)
@@ -71,6 +71,13 @@ class Desk:
         if not self.tenant_id:
             return false()
         return and_(Conversation.tenant_id == self.tenant_id, Conversation.channel.in_(TEST_CHANNELS))
+
+    @property
+    def deliveries(self):
+        """The failed deliveries of this desk, with or without a chat."""
+        if not self.practice:
+            return Ndr.tenant_id.in_(select(Tenant.id).where(Tenant.practice_tag.is_(None)))
+        return Ndr.tenant_id == self.tenant_id if self.tenant_id else false()
 
     def concerns(self, change: Change) -> bool:
         if not self.practice:
@@ -165,11 +172,20 @@ def numbers(session: Session, desk: Desk) -> dict[str, Any]:
     mode = settings.tms_mode
     if desk.practice and mode == "custom":
         mode = "sandbox"
+    totals = metrics.totals(session, desk.scope)
+    waiting = metrics.not_contacted(session, desk.deliveries)
     return {
-        **metrics.totals(session, desk.scope),
-        "outreach": metrics.outreach(session, desk.scope, desk.engine.clock.now(), desk.practice, desk.tenant_id),
+        **totals,
+        "failed_deliveries": totals["total"] + waiting,
+        "not_contacted": waiting,
+        "outreach": metrics.outreach(session, desk.scope, desk.engine.clock.now(), desk.deliveries),
+        "overdue": background.overdue(session, desk.engine.clock.now(), desk.scope),
         "simulator": mode == "simulator",
         "tms_mode": mode,
+        "test_tms": desk.practice and bool(session.scalar(select(or_(
+            exists().where(Ndr.tenant_id == desk.tenant_id, Ndr.source == "test"),
+            exists().where(Event.tenant_id == desk.tenant_id, Event.kind == MOVED),
+        )))),
         "demo": desk.practice or settings.offers_test_shipments,
         "feed": feed.view(session, desk.tenant_id) if desk.practice and desk.tenant_id else None,
     }
@@ -183,8 +199,7 @@ def detail(session: Session, desk: Desk, cid: str) -> dict[str, Any]:
     calls = desk.engine.calls.of(session, conv.id)
     now = next((call for call in calls if call.status in OPEN_CALL), None)
     return {
-        **conversation_view(session, conv, clock),
-        "other_attempts": other_attempts(session, ndr, desk.scope),
+        **conversation_view(session, conv, clock, scope=desk.scope),
         "call": now and now.status,
         "call_by": now and now.by,
         "brief": brief.of(session, desk.engine, conv, calls),
@@ -196,6 +211,7 @@ def detail(session: Session, desk: Desk, cid: str) -> dict[str, Any]:
         "customer": presence.view(session, clock, conv.id, "customer"),
         "items": parcel.items(ndr, brand.photos if brand else None, demo=conv.channel == "demo"),
         "courier": parcel.courier(desk.engine.vault, ndr),
+        "switched_off": resolve.switched_off(brand),
     }
 
 
@@ -339,6 +355,7 @@ def desk_routes(prefix: str, access: Callable[..., Desk]) -> APIRouter:
                 day=body.date,
                 slot=body.slot,
                 address=body.address.model_dump() if body.address else None,
+                exception=body.exception,
             )
         )
         return with_case(desk, cid, status=action.status)
@@ -378,10 +395,10 @@ def desk_routes(prefix: str, access: Callable[..., Desk]) -> APIRouter:
 
     @router.post("/conversations/{cid}/reply")
     def reply(cid: str, body: DeskReply, desk: Desk = Depends(owned)) -> dict:
+        if contains_offer(body.text) or (body.english and contains_offer(body.english)):
+            raise HTTPException(status_code=422, detail="Remove financial offers from the reply.")
         if not body.text.strip():
             raise HTTPException(status_code=422, detail="Write a message first.")
-        if contains_offer(body.text) or contains_offer(body.english or ""):
-            raise HTTPException(422, detail="Remove any offer of a refund, a discount or free delivery.")
         engine = desk.engine
         try:
             with engine.sf.begin() as session:
@@ -439,8 +456,8 @@ def desk_routes(prefix: str, access: Callable[..., Desk]) -> APIRouter:
             raise HTTPException(503, detail="The TMS did not answer. Try again.") from None
         if record.get("awb") != awb:
             raise HTTPException(502, detail="The TMS answered for another shipment.")
-        status = normalise(record.get("status"))
-        outcomes.record(engine, cid, record, manual=True)
+        with engine.sf.begin() as session:
+            status = outcomes.keep(session, engine, conv, conv.ndr_pk, record)
         return with_case(desk, cid, status=status)
 
     return router

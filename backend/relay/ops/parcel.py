@@ -22,6 +22,12 @@ _SAMPLES = {
     "bedsheet": re.compile(r"(?i)\bbed ?sheets?\b"),
     "shoes": re.compile(r"(?i)\bshoes?\b"),
     "bottle": re.compile(r"(?i)\bwater bottles?\b"),
+    "tshirt": re.compile(r"(?i)\bt[- ]?shirts?\b"),
+    "facewash": re.compile(r"(?i)\bface ?wash\b"),
+    "earbuds": re.compile(r"(?i)\bear ?buds?\b"),
+    "trimmer": re.compile(r"(?i)\btrimmers?\b"),
+    "pillow": re.compile(r"(?i)\bpillows?\b(?! covers?)"),
+    "lipstick": re.compile(r"(?i)\blipsticks?\b"),
 }
 
 

@@ -200,7 +200,7 @@ function renderNumbers(n) {
   const minutes = n.median_seconds == null ? "–" : n.median_seconds < 60 ? n.median_seconds + " s" : Math.round(n.median_seconds / 60) + " min";
   const coverage = n.outreach || {};
   const counts = [
-    ["Contacted", n.contacted, (coverage.awaiting || 0) + " awaiting contact"],
+    ["Contacted", n.contacted, (coverage.awaiting || 0).toLocaleString("en-IN") + " awaiting contact"],
     ["Replied", n.replied, (coverage.reminders_due || 0) + (coverage.reminders_due === 1 ? " reminder due" : " reminders due"), coverage.reminders_due],
     ["Resolved", n.resolved, n.verified_reattempts + " rebooked"],
     ["Rescued", n.rescued_pct == null ? "–" : n.rescued_pct + "%",
@@ -220,8 +220,11 @@ function renderNumbers(n) {
   const rate = (value, numerator, denominator) =>
     value == null ? "No data yet" : value + "% (" + numerator + "/" + denominator + ")";
   const pilot = [
+    ["Failed deliveries", n.failed_deliveries, n.not_contacted + " waiting for a first message."],
     ["First message within 30 min", rate(coverage.on_time_pct, coverage.on_time, coverage.measured),
       "From the courier’s attempt. " + (coverage.late || 0) + " reached late, " + (coverage.overdue || 0) + " still overdue. Target 100%."],
+    ["Bookings", n.verified_reattempts, "Confirmed by the TMS. " + n.writes.bookings_open + " still being confirmed."],
+    ["Deliveries confirmed", n.reattempts_delivered, "Of these bookings, delivered according to the TMS. Relay asks by itself once the booked time is over."],
     ["Return rate", rate(n.rto_pct, n.returns, n.final_shipments), "Returns among checked final shipments. Target below 24%."],
     ["Re-attempt success", rate(n.verified_reattempts > n.reattempts_pending_outcome ? n.reattempt_success_pct : null, n.reattempts_delivered, n.verified_reattempts),
       "Delivered out of verified bookings. " + n.reattempts_pending_outcome + " awaiting outcome. Target above 70%."],
@@ -233,13 +236,14 @@ function renderNumbers(n) {
   $("guide").hidden = !practice || !!pass;
   $("account").hidden = !pass;
   $("source").textContent =
-    ({ simulator: "Local simulator", sandbox: "TMS sandbox" }[n.tms_mode] || "Connected TMS") +
+    (n.test_tms ? "TMS sandbox, and Relay's own test TMS for new shipments (numbers with RLT) and changes that the sandbox did not take" : { simulator: "Local simulator", sandbox: "TMS sandbox" }[n.tms_mode] || "Connected TMS") +
     ", times in IST" +
     (n.cost_per_rescue_inr == null ? "" : ", ₹" + n.cost_per_rescue_inr + " per rescued shipment");
   $("demo").hidden = !n.demo;
   backlog.heard(n.feed);
   renderSafety(n);
 }
+const overdue = (n) => n.overdue.changes + n.overdue.reminders;
 function renderSafety(stats) {
   const w = stats.writes, s = stats.safety;
   $("safety").hidden = !w || !s;
@@ -253,6 +257,7 @@ function renderSafety(stats) {
     item(w.verified, "Updates confirmed by the TMS", "Re-attempts, address, payment and return updates confirmed by the TMS"),
     item(w.confirming, "Being confirmed", "Sent or queued; Relay is still confirming the result"),
     item(w.needs_person, "Need your team", "The result is still unknown after retries, or the shipment changed. A person must check it.", true),
+    item(overdue(stats), "Overdue", "Changes and reminders that should have gone out more than ten minutes ago", true),
     item(w.failed, "Rejected by the TMS", "The TMS rejected the change. The customer was told and the case came to the desk.", true),
     item(w.retries, "Safe retries", "Extra attempts sent with the same idempotency key, so nothing is applied twice"),
     item(s.lost_responses_recovered, "Lost replies recovered", "The TMS applied a write but the reply was lost; Relay found it in the timeline instead of sending it again"),
@@ -327,7 +332,7 @@ let quiet = 0;
 function renderCustomer() {
   clearTimeout(quiet);
   const { customer: c, shipment: s } = current;
-  const facts = [s.item, s.brand, s.payment_mode === "COD" && s.cod_amount ? "₹" + s.cod_amount.toLocaleString("en-IN") + " cash" : ""].filter(Boolean).join(", ");
+  const facts = [s.item, s.brand, s.payment_mode === "COD" && s.cod_amount ? "₹" + s.cod_amount.toLocaleString("en-IN") + " cash" : "", s.test_tms && "Relay's own test TMS"].filter(Boolean).join(", ");
   const where = c.typing ? "writing…" : c.online ? "in the chat now" : c.last ? "last here " + (dateOf(c.last) === dateOf(Date.now()) ? "" : dayName(dateOf(c.last)) + " ") + clock(c.last) : "";
   draw(
     $("customer"),
@@ -458,8 +463,6 @@ function renderThread() {
 }
 function renderRecord() {
   const d = current;
-  const history = d.other_attempts || [];
-  const expanded = $("events").querySelector(".history[open]");
   const asked = d.timeline.filter((e) => e.kind === "action.requested");
   const source = new Map(asked.map((e) => [e.action_id, e.actor === "agent" ? "Made by an operator. " : e.detail.via === "app" ? "Chosen by the customer on the order page. " : ""]));
   const notes = d.timeline.filter((e) => e.kind === "customer.note").map((e) => d.messages.find((m) => m.id === e.detail.message)?.text);
@@ -493,25 +496,27 @@ function renderRecord() {
             (a.kind === "reattempt" && a.attempts ? '<button class="quiet" type="button" data-proof="' + a.id + '">How it was booked</button>' : "") + "</div>",
         )
         .join("") +
-      "<ol>" +
-      d.timeline
+      "<ol>" + d.timeline.slice().reverse().map(moment).join("") + "</ol>" +
+      d.other_attempts
         .slice()
         .reverse()
-        .map((e) => {
-          const by = e.detail.via === "app" ? "The customer chose it on the order page" : e.detail.agent && e.detail.agent !== "desk" ? "By " + e.detail.agent : "";
-          const heard = e.detail.problem ? "No answer (" + e.detail.problem + "). Relay used its built-in rules." : e.detail.understood || "Not sure of the meaning";
-          const call = [e.kind === "call.answered" && { customer: "The customer called", relay: "Relay called", desk: "Relay called for an operator", asked: "Relay called, as the customer asked", person: e.detail.agent && e.detail.agent !== "desk" ? "By " + e.detail.agent : "" }[e.detail.by], endings[e.detail.reason], e.detail.seconds != null && lasted(e.detail.seconds)].filter(Boolean).join(", ");
-          const note = e.kind === "conversation.escalated" ? why(e.detail.reason)[0] : e.kind === "model.read" ? heard : e.kind.startsWith("call.") && call ? call : by;
-          return '<li><time title="' + dayName(dateOf(e.at)) + '">' + clock(e.at) + "</time><span>" + esc((e.detail.by === "person" && operatorCalls[e.kind]) || events[e.kind] || human(e.kind)) + (note ? "<small>" + esc(note) + "</small>" : "") + "</span></li>";
-        })
-        .join("") +
-      "</ol>" +
-      (history.length ? '<details class="history"' + (expanded ? " open" : "") + '><summary>Other attempts on this shipment</summary><ol>' +
-        history.slice().reverse().map((e) =>
-          "<li><time>" + esc(dayName(dateOf(e.at))) + "<br>" + clock(e.at) + "</time><span>" +
-          esc(events[e.kind] || human(e.kind)) + "<small>Attempt " + esc(e.attempt ?? "–") + " · " + esc(human(e.actor)) + "</small></span></li>"
-        ).join("") + "</ol></details>" : ""),
+        .map(
+          (x) =>
+            "<details><summary>" + esc(["Attempt " + (x.attempt_no ?? ""), x.attempted_at && dayName(dateOf(x.attempted_at))].filter(Boolean).join(", ")) + "<small>" +
+            esc([reasons[x.reason_code] || human(x.reason_code.toLowerCase()), ...x.actions.map((a) => (kinds[a.kind] || human(a.kind)) + (a.payload.date ? " for " + longDay(a.payload.date) + ", " + slots[a.payload.slot] : "") + ", " + (names[a.status] || a.status).toLowerCase())].join(". ")) +
+            "</small></summary><ol>" + x.timeline.slice().reverse().map(moment).join("") + "</ol></details>",
+        )
+        .join(""),
   );
+}
+/* One event of the record, in words. */
+function moment(e) {
+  const by = e.detail.via === "app" ? "The customer chose it on the order page"
+    : (e.detail.agent && e.detail.agent !== "desk" ? "By " + e.detail.agent : "") + (e.detail.exception ? ". Switched off by the brand: " + (exceptions[e.detail.exception] || "").toLowerCase() : "");
+  const heard = e.detail.problem ? "No answer (" + e.detail.problem + "). Relay used its built-in rules." : e.detail.understood || "Not sure of the meaning";
+  const call = [e.kind === "call.answered" && { customer: "The customer called", relay: "Relay called", desk: "Relay called for an operator", asked: "Relay called, as the customer asked", person: e.detail.agent && e.detail.agent !== "desk" ? "By " + e.detail.agent : "" }[e.detail.by], endings[e.detail.reason], e.detail.seconds != null && lasted(e.detail.seconds)].filter(Boolean).join(", ");
+  const note = e.kind === "conversation.escalated" ? why(e.detail.reason)[0] : e.kind === "model.read" ? heard : e.kind.startsWith("call.") && call ? call : by;
+  return '<li><time title="' + dayName(dateOf(e.at)) + '">' + clock(e.at) + "</time><span>" + esc((e.detail.by === "person" && operatorCalls[e.kind]) || events[e.kind] || human(e.kind)) + (note ? "<small>" + esc(note) + "</small>" : "") + "</span></li>";
 }
 function trouble(a) {
   const stale = /^shipment changed: (?:status_)?(.+)$/.exec(a.last_error || "");
@@ -659,6 +664,12 @@ function openChange(kind) {
       "<p>The customer sees the name at the top of their chat, with a button to call the number." + (named ? " Clear both fields to take the person off." : "") + "</p>",
     done: "<p>The TMS has not confirmed the last change. Look it up there before you finish.</p>",
   }[kind];
+  if (d.switched_off.includes(kind))
+    $("changeFields").insertAdjacentHTML("beforeend",
+      '<div class="address" id="exception"><p>' + esc(d.shipment.brand) + " has switched this change off. Your name and the reason stay in the record.</p>" +
+        field("exceptionBy", "Your name", 'required maxlength="40" value="' + esc(operator() === "desk" ? "" : operator()) + '"') +
+        '<label>Why it is needed<select id="exceptionWhy" required><option value="">Choose a reason</option>' +
+        Object.entries(exceptions).map(([value, label]) => '<option value="' + value + '">' + label + "</option>").join("") + "</select></label></div>");
   $("agreed").checked = false;
   $("agreed").required = kind !== "courier";
   $("agreement").hidden = kind === "courier";
@@ -692,6 +703,7 @@ $("change").onsubmit = (e) => {
   const body = { action: kind, customer_agreed: $("agreed").checked };
   if (kind === "reattempt") Object.assign(body, { date: form.day.value, slot: form.slot.value });
   if (kind === "address") body.address = Object.fromEntries(["line1", "landmark", "city", "pincode"].map((k) => [k, $(k).value.trim()]).concat([["place", place]]));
+  if ($("exception")) Object.assign(body, { agent: $("exceptionBy").value.trim() || "desk", exception: $("exceptionWhy").value });
   const said = { ...finished, reattempt: body.date && "Delivery rescheduled for " + longDay(body.date) + ", " + body.slot }[kind];
   act($("apply"), "resolve", body, ({ status }) => outcome(status, said));
 };
@@ -1035,6 +1047,7 @@ fill("language", spoken);
 fill("lang", spoken);
 fill("reason", Object.entries(reasons));
 fill("issue", Object.entries(reasons));
+$("loses").hidden = !practice || !!pass; // only the demo's own test TMS can lose a reply
 $("demo").onclick = () => {
   $("createNote").textContent = "";
   openDialog($("dialog"));
@@ -1042,17 +1055,20 @@ $("demo").onclick = () => {
 $("create").onsubmit = async (e) => {
   e.preventDefault();
   $("createGo").disabled = true;
-  $("createNote").textContent = "Creating it in the TMS sandbox…";
+  $("createNote").textContent = "Creating it…";
   $("createNote").classList.remove("bad");
   try {
-    const made = await request(ops + "demo", { body: { reason: $("issue").value, language: $("lang").value }, timeout: 45000 });
+    const made = await request(ops + "demo", { body: { reason: $("issue").value, language: $("lang").value, lose_reply: $("loseReply").checked }, timeout: 45000 });
     $("dialog").close();
     for (const id of ["q", "reason", "language"]) $(id).value = "";
     seen.set(made.conversation_id, made.case);
     tab = "all";
     offset = 0;
     open_(made.conversation_id);
-    toast("created in the TMS sandbox. Relay has written to the customer.", { strong: made.case.shipment.awb });
+    const loses = $("loseReply").checked;
+    $("loseReply").checked = false;
+    toast((loses ? "will lose the TMS's reply to its first change." : made.case.shipment.test_tms ? "created in Relay's own test TMS, because the TMS sandbox takes no new shipments now." : "created in the TMS sandbox.") +
+      " Relay has written to the customer.", { strong: made.case.shipment.awb });
   } catch (err) {
     $("createNote").textContent = err.message;
     $("createNote").classList.add("bad");

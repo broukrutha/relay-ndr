@@ -392,10 +392,10 @@ _T: dict[str, dict[str, str]] = {
         "ta": "சரி, எதுவும் மாறவில்லை.",
     },
     "processing": {
-        "en": "I'm checking the request with the delivery team.",
-        "hinglish": "Request check ho rahi hai.",
-        "hi": "अनुरोध की जाँच जारी है।",
-        "ta": "கோரிக்கை சரிபார்க்கப்படுகிறது.",
+        "en": "Thanks. We're confirming this change with our courier system and will update you here as soon as it's confirmed.",
+        "hinglish": "Dhanyavaad. Yeh badlav courier system se confirm kiya ja raha hai. Confirm hote hi yahin bataenge.",
+        "hi": "धन्यवाद। इस बदलाव की पुष्टि कूरियर सिस्टम से की जा रही है। पुष्टि होते ही यहीं बताएँगे।",
+        "ta": "நன்றி. இந்த மாற்றத்தை கூரியர் அமைப்புடன் உறுதி செய்து வருகிறோம். உறுதியானதும் இங்கே தெரிவிப்போம்.",
     },
     # Answers to ordinary questions, and the shorter questions that follow them.
     "either": {

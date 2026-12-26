@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import hmac
 import logging
-import time
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from sqlalchemy.exc import SQLAlchemyError
@@ -22,26 +21,21 @@ from sqlalchemy.exc import SQLAlchemyError
 from relay.api.deps import get_engine
 from relay.api.scheduler import authorize_scheduler
 from relay.conversation.engine import Engine
-from relay.ops import feed, outcomes
+from relay.ops import background, feed
 
 log = logging.getLogger("relay.maintenance")
 router = APIRouter(tags=["maintenance"])
 
 TICK_MAX_ACTIONS = 25
-TICK_BUDGET_S = 40.0  # stays inside the 60 s function limit set in vercel.json
+TICK_BUDGET_S = 40.0  # stays inside the function limit set in vercel.json
 
 
 def _pass(engine: Engine) -> dict[str, int]:
-    deadline = time.monotonic() + TICK_BUDGET_S
-    done = engine.maintain(max_actions=TICK_MAX_ACTIONS, budget_s=TICK_BUDGET_S)
+    done = background.run(engine, max_actions=TICK_MAX_ACTIONS, budget_s=TICK_BUDGET_S)
     try:
         feed.forget(engine)
     except SQLAlchemyError as exc:  # somebody is starting a chat from one of them: next time
         log.warning("old imports not removed: %s", type(exc).__name__)
-    try:
-        outcomes.sweep(engine, deadline=deadline)
-    except SQLAlchemyError as exc:
-        log.warning("outcomes deferred: %s", type(exc).__name__)
     return done
 
 

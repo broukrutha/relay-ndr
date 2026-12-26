@@ -23,7 +23,8 @@ class SandboxKeyRefused(SandboxError):
 
 
 class Sandbox:
-    def __init__(self, base_url: str, *, transport: httpx.BaseTransport | None = None, timeout: float = 8.0):
+    def __init__(self, base_url: str, *, transport: httpx.BaseTransport | None = None, timeout: float = 8.0, attempts: int = ATTEMPTS):
+        self._attempts = attempts
         self._http = httpx.Client(base_url=base_url.rstrip("/"), timeout=timeout, transport=transport)
 
     def __enter__(self) -> Sandbox:
@@ -35,7 +36,7 @@ class Sandbox:
     def _post(self, path: str, body: dict[str, Any], key: str | None = None) -> dict[str, Any]:
         headers = {"Authorization": f"Bearer {key}"} if key else None
         problem = "no answer"
-        for attempt in range(ATTEMPTS):
+        for attempt in range(self._attempts):
             if attempt:
                 time.sleep(0.15 * 2 ** (attempt - 1))
             try:

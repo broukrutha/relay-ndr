@@ -4,7 +4,7 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 
 ## Recovery checks, 26 December 2026
 
-These results use a disposable PostgreSQL database, the FastAPI evaluator routes and the local TMS simulator. All public test messages are invented. The pilot files stay outside version control.
+The replay and import use a disposable PostgreSQL database, the FastAPI evaluator routes and the local TMS simulator. A separate live check connects the same application to the hosted sandbox. All public test messages are invented. The pilot files stay outside version control.
 
 | Check | Observed result |
 | --- | --- |
@@ -17,7 +17,9 @@ These results use a disposable PostgreSQL database, the FastAPI evaluator routes
 | TMS response privacy | Invented private details in a nested receipt and a free-text rejection previously reached the desk. Both are now excluded. Retry-After accepts a number or HTTP date. |
 | Concurrent and stale updates | A second writer, a delayed timeline, a newer NDR, STOP during a read and concurrent maintenance are exercised by `test_booking_conflicts.py` and `test_operational_visibility.py`. |
 | Desk layout | Chromium with synthetic cases at 1440, 1220, 880, 390 and 320 CSS pixels. The queue fits the viewport and the history for a second attempt opens. |
-| Hosted TMS | **Blocked** during this check. The sandbox returned HTTP 500 on tenant creation before a synthetic shipment could be created. Earlier live results below refer to their own revisions. |
+| Hosted TMS | **13/13 passed** after the earlier HTTP 500 responses on tenant creation cleared. The lost-reply scenario dropped the response after commit, recovered the reference from the live timeline and counted one booking after a single dispatch. One verification read across the suite needed a retry. |
+
+To reproduce the live check, use a disposable migrated database, set `DATABASE_URL` and `RELAY_SECRET_KEY`, then run `python tools/live_sandbox_check.py --tms https://d2fx6o52qv8n2b.cloudfront.net`. It creates synthetic sandbox tenants and shipments. It exercises the app in-process and the real TMS over HTTP. It does not test the deployed website.
 
 The replay has 130 distinct ordered customer-turn sequences across 300 development cases. Repetition, the fixed Monday clock and the absence of a live model limit what this measures. The second run tests transport recovery on the same messages. Neither run estimates hidden-set accuracy or incremental deliveries.
 
@@ -48,6 +50,45 @@ pytest tests/integration/test_eval_budget.py tests/integration/test_corrections_
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
 | Bonus: voice call to people who do not reply | **PASS** | Rings in the customer's open app, not over a phone line. Live with real Sarvam speech: bookings in English and Hindi on 25 December, in Tamil and STOP on 24 December. Broken for customers who began with "Hello" until 25 December, 12:00 UTC. See the next table |
 
+## An outside audit, point by point (run on 2026-12-26)
+
+A review of commit `0ad7874`, made with a second AI assistant, listed seven critical and six further points. Each was first reproduced on the code of the day. Offline rows, unless they say live.
+
+| Point | What was seen before | Command | Observed now |
+| --- | --- | --- | --- |
+| A second visit beside a booking of another channel | Two bookings in the TMS | `pytest tests/integration/test_booked_elsewhere.py` | One booking. A different day goes to the desk and the customer is told what stands. Two systems booking in the same second can only be seen, not prevented |
+| Somebody else's booking taken for Relay's own | An entry up to two minutes older than the write counted | The same file and `test_writeback.py` | Only the reference counts, or an entry without any note made after the first send |
+| "Yes, call me first before you book it" | Booked | `pytest tests/unit/test_opt_outs_and_corrections.py` | Not booked. Relay asks |
+| Opt-outs in ordinary words, and words that are none | 47 of 115 sentences wrong: 39 opt-outs missed, 8 taken for one | The same file | 0 of 115 wrong. These sentences were used to fix it |
+| STOP as the 21st message in a minute | Refused by the message limit | `pytest tests/integration/test_stop_past_the_limit.py` | Heard, and silent afterwards |
+| "500085 is wrong, use 500081" | Took 500085 | `pytest tests/unit/test_opt_outs_and_corrections.py` | Takes 500081. Two PINs without a hint get a question |
+| Numbers written in words, and error reports in the log | Passed to the model, and a traceback was not masked | `pytest tests/unit/test_spelled_numbers.py` | Masked, in the languages of the word lists |
+| "You get half off" as a kind opening | Shown | `pytest tests/unit/test_opening.py` | Left out. The sentence may only hold listed kind words |
+| Evaluator reply while the TMS says "wait 35 seconds" | Answered "we're confirming" before the booking was made | `pytest tests/integration/test_evaluator_waits.py` | Waits, books, then answers. Chats of one key share the wait |
+| Results of booked deliveries | Only when an operator pressed **Check in TMS** | `pytest tests/integration/test_background_work.py` | Read by itself after the booked time |
+| Background work that stops | Nobody was told | The same file | `/healthz`, the desk and a failing scheduled job |
+| Deliveries nobody has written to yet, and earlier attempts of the same parcel | Not on the desk | The same file, and 13 checks in Chromium on a computer and a phone | Shown |
+| An operator's change against a brand's rule | Made without a word | The same file | Needs a name and a reason |
+| A lost reply can only be shown with a test in the terminal | No number of bookings on the desk | `pytest tests/integration/test_lost_reply_demo.py`, and in Chromium on a computer and a phone (5 / 5 each, local server), and once on the **live** site by a new visitor (5 / 5, 08:12 UTC, `3e43d97`) | The demo loses one reply on request, in Relay's own test TMS. Each of the four kinds of change is in the TMS once, and **How it was booked** shows one booking |
+| A demo order made before the sandbox went out cannot be changed (reported by the user) | Address, booking, payment link, return and opt-out refused, then sent to the desk | `pytest tests/integration/test_sandbox_out.py` | Verified inside the reply, once. Not moved: a booking the sandbox did make, an account with a key, a shipment that cannot be read |
+
+**Not taken over:** the review also proposed a choice of fixed kind sentences in place of the model's own (the list of allowed words does the same and keeps the chat natural), a loop of several hours in the scheduled job, and calls over the phone network.
+
+## 260 chats in wording Relay was not built for (run on 2026-12-26)
+
+The 300 sample chats repeat themselves: they hold 130 different message sequences. So whole chats were written without a look at Relay's word lists, scored once, and only then used to fix what was wrong. Reproduce: `pytest tests/acceptance/test_unseen_chats.py`.
+
+| Set | First score, before any change | After the fixes |
+| --- | --- | --- |
+| First set: 208 chats in 8 groups (corrections, days, address, conditions, STOP, not a STOP, promises, a person) | **173 of 208 (83%)**. 4 of the 35 were wrong expectations in the test, 31 real misses | 208 of 208 |
+| Second set: 52 chats, written after the first was fixed | **46 of 52 (88%)** | 52 of 52 |
+
+- **The first scores are the honest ones.** The later ones only show that the fixes hold.
+- Of the 6 misses in the second set, 4 ended in a question or with the team and nothing was written. Two were opt-outs that got a question instead of silence. None of the six booked or changed anything wrong.
+- One sentence of the first set was reworded after scoring, because it happened to equal a sentence of the private samples.
+- Written by the author's coding assistant, not by customers and not by native speakers.
+- What cannot be written as a list of messages is in the ordinary tests: lost replies and 500s (`test_writeback.py`), the request limit (`test_evaluator_waits.py`), simultaneous confirmations, takeover and silence.
+
 ## An address holds only the address (run on 2026-12-26)
 
 | Check | Command | Observed |
@@ -56,6 +97,24 @@ pytest tests/integration/test_eval_budget.py tests/integration/test_corrections_
 | "On the 11th" typed in English letters, in 10 languages | `pytest tests/unit/test_reading_rules.py -k typed_date` | 27 passed. 20 spellings were seen to be missed first |
 | Whole chats with random answers in 12 languages: one language in each message, English in the desk's line, no remark in an address | Local script, 48 chats in each language | About 6,200 messages by Relay, no fault |
 | The same on the live site at `4031035` | New demo accounts, 20:34 UTC on 25 December: "nobody came", an address, a day, a landmark in 5 languages. A typed date in 3 languages | 5 / 5 and 3 / 3. Evaluator 32 / 32 |
+
+## A missed booking is booked again (run on 2026-12-26)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| "That time has passed, which other day?" in 14 languages, 20 wordings in English and in English letters, a named day, a tapped day, a call, the order page, the desk, a case that waited for the team, a person who has the chat, a parcel delivered or booked elsewhere meanwhile, a lost reply, a double yes, silence | `pytest tests/integration/test_book_again.py` | 58 passed. On the version before, all 14 languages and all 20 wordings ended with the team |
+| What earlier tests expected: a person takes over | `pytest tests/integration/test_offer_has_passed.py` | Changed to the new rule, all passed |
+| The Telugu chat with taps on a day, a time and yes | Chromium, local server, the booked day moved back in the database and in the test TMS | 7 / 7 on a phone, 7 / 7 for a case that waited for the team, 7 / 7 on a computer. First run failed: only the database had been moved, the TMS still held a later booking, and Relay refused to book beside it |
+| The order page after the booked time, in 14 languages | Chromium, local server | 36 / 36, the form for a new time is open |
+| Live site, `b6efd5e`, 09:57 UTC | An own demo order booked for 25 December evening, opened a day later on a phone screen, in Telugu | 5 / 5. Days offered after 1.2 s, booked 3.7 s after the yes, the old booking `lapsed`, the new one `verified` in Relay's own test TMS, because the sandbox still refused the write |
+
+## The demo while the TMS sandbox is out (run on 2026-12-26)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| The sandbox itself | `POST /v1/sandbox/tenants`, `POST /v1/sandbox/ndr` and one booking on an own demo shipment, 07:03 to 07:15 UTC | HTTP 500 `INTERNAL` each time. Reads and `/health` answer 200. Relay marked the booking `uncertain` and did not call it booked |
+| All five changes, a second visit, an account that moves to the sandbox later, an account whose sandbox goes out, no wait of five tries for the next visitor, and the evaluator's key never reaching the stand-in | `pytest tests/integration/test_practice.py` | 29 passed |
+| Every button of the desk with a sandbox that refuses all writes | Local server, Chromium | 37 / 37 |
 
 ## The AI call always comes first (run on 2026-12-25)
 

@@ -26,6 +26,7 @@ behaviour not yet observed. This is not the real TMS.
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import re
@@ -63,9 +64,13 @@ class LoggedRequest:
     at: datetime
 
 
+STORED = ("ndrs", "shipments", "idempotency", "bookings", "opt_outs")  # what an account keeps
+
+
 class FakeTmsCore:
-    def __init__(self, clock: Clock, *, rate_limit_per_minute: int | None = None):
+    def __init__(self, clock: Clock, *, rate_limit_per_minute: int | None = None, awb_prefix: str = "SBX"):
         self.clock = clock
+        self.awb_prefix = awb_prefix
         self.rate_limit_per_minute = rate_limit_per_minute
         self._tenants: dict[str, _Tenant] = {}
         self._lock = threading.RLock()
@@ -74,8 +79,8 @@ class FakeTmsCore:
         # Emulates an eventually consistent read model: the next N shipment
         # reads omit reattempt entries even though the write was applied.
         self.timeline_lag_reads = 0
-        # A stale shipment replica hides both the slot and its timeline entry.
         self.shipment_lag_reads = 0
+        self.keeps_streets = True  # off where the state is stored (stored.py)
 
     # -- test/demo helpers -------------------------------------------------
     def create_tenant(self, name: str, *, api_key: str | None = None) -> str:
@@ -83,6 +88,16 @@ class FakeTmsCore:
         with self._lock:
             self._tenants[key] = _Tenant(name=name)
         return key
+
+    def load(self, api_key: str, state: dict[str, Any] | None) -> None:
+        """An account as `dump` gave it, or a new one."""
+        kept = {name: copy.deepcopy(state[name]) for name in STORED} if state else {}
+        self._tenants[api_key] = _Tenant(name="stored", **kept)
+
+    def dump(self, api_key: str) -> dict[str, Any]:
+        """Everything about an account that must outlive this process, as JSON."""
+        tenant = self._tenants[api_key]
+        return {name: getattr(tenant, name) for name in STORED}
 
     def seed_ndr(self, api_key: str, ndr: dict[str, Any]) -> None:
         with self._lock:
@@ -110,6 +125,14 @@ class FakeTmsCore:
                     "detail": str(record.get("reason_code") or ""),
                 }
             )
+
+    def adopt(self, api_key: str, shipment: dict[str, Any], ndrs: list[dict[str, Any]]) -> None:
+        """A shipment of another TMS, as that one shows it."""
+        with self._lock:
+            tenant = self._tenants[api_key]
+            tenant.shipments.setdefault(shipment["awb"], copy.deepcopy(shipment))
+            for ndr in ndrs:
+                tenant.ndrs.setdefault(ndr["ndr_id"], copy.deepcopy(ndr))
 
     def bookings(self, api_key: str, awb: str | None = None) -> list[dict[str, Any]]:
         with self._lock:
@@ -164,13 +187,13 @@ class FakeTmsCore:
             view = json.loads(json.dumps(shipment))
             # Lag only hides a write that exists: reads made before any re-attempt
             # (such as Relay's pre-write check) see nothing to hide.
-            if (self.timeline_lag_reads or self.shipment_lag_reads) and view.get("next_attempt"):
+            if (self.timeline_lag_reads or self.shipment_lag_reads) and any(e.get("event") == "REATTEMPT_SCHEDULED" for e in view["timeline"]):
+                view["timeline"] = [e for e in view["timeline"] if e.get("event") != "REATTEMPT_SCHEDULED"]
                 if self.shipment_lag_reads:
-                    view.update(next_attempt=None, status="NDR")
                     self.shipment_lag_reads -= 1
+                    view |= {"status": "NDR", "next_attempt": None}
                 else:
                     self.timeline_lag_reads -= 1
-                view["timeline"] = [e for e in view["timeline"] if e.get("event") != "REATTEMPT_SCHEDULED"]
             return 200, {}, view
         m = re.fullmatch(r"/v1/pincodes/([^/]+)", path)
         if method == "GET" and m:
@@ -260,10 +283,11 @@ class FakeTmsCore:
                     return 422, _err("NOT_SERVICEABLE", "pincode not serviceable")
                 if not all(body.get(k) for k in ("line1", "landmark", "city")):
                     return 422, _err("BAD_ADDRESS", "incomplete address")
-                shipment["address"] = {k: body[k] for k in ("line1", "landmark", "city", "pincode")}
+                kept = ("line1", "landmark", "city", "pincode") if self.keeps_streets else ("city", "pincode")
+                shipment["address"] = {k: body[k] for k in kept}
                 event = "ADDRESS_UPDATED"
                 # Live echoes the new address into the timeline detail; the NDR stays open.
-                detail = f"{body['line1']}, {body['city']} {pin}"
+                detail = f"{body['line1']}, {body['city']} {pin}" if self.keeps_streets else f"{body['city']} {pin}"
             elif op == "payment-mode":
                 if body.get("mode") != "prepaid":
                     return 422, _err("BAD_MODE", "invalid mode")
@@ -305,8 +329,8 @@ class FakeTmsCore:
         n = len(tenant.ndrs) + 1
         suffix = secrets.token_hex(3).upper()
         ndr = {
-            "ndr_id": f"SBX-NDR-{suffix}{n:03d}",
-            "awb": f"SBX{suffix}{n:04d}",
+            "ndr_id": f"{self.awb_prefix}-NDR-{suffix}{n:03d}",
+            "awb": f"{self.awb_prefix}{suffix}{n:04d}",
             "reason_code": body.get("reason_code") or "CUSTOMER_NOT_REACHABLE",
             "brand": "Demo Store",
             "items": [{"sku": "TEST-KURTA-1", "name": "Test Kurta", "qty": 1}],

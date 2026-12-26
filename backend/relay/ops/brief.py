@@ -50,7 +50,8 @@ def _relay_called(call: Call) -> str | None:
 
 def _still_open(session: Session, engine: Engine, conv: Conversation) -> str | None:
     flow = conv.workflow or "reattempt"
-    if engine._booking(session, conv) or conv.state in ("resolved", "closed", "booking"):
+    booked = engine._booking(session, conv)
+    if (booked and not engine._is_over(booked)) or conv.state in ("resolved", "closed", "booking"):
         return None
     if flow != "reattempt":
         return (THEIR_YES if conv.state == "awaiting_confirmation" else OPEN).get(flow)

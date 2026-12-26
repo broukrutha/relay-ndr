@@ -15,7 +15,7 @@ import re
 import time
 import unicodedata
 import uuid
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import and_, case, exists, func, or_, select
@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 from relay.conversation import templates
 from relay.conversation.calls import waits_for_team
 from relay.conversation.engine import CLOSED_BY_DESK, ConversationNotFound, Engine
-from relay.conversation.policy import check_booking, eligible_dates, open_slots
+from relay.conversation.policy import check_booking, eligible_dates, is_over, open_slots
 from relay.core import audit, place
 from relay.core.clock import Clock, ist_now
 from relay.core.tenants import TenantKeyExpired
@@ -38,6 +38,7 @@ KINDS = ("reattempt", "address", "prepaid", "rto")
 OPEN = ("pending", "in_flight", "uncertain", "acknowledged")
 LIVE = (*OPEN, "verified")
 FINISHED = ("resolved", "closed", "opted_out")
+UNNAMED = "desk"  # what the page sends for an operator who gave no name
 PATIENCE_S = 5  # how long somebody waits for the next free request to the TMS
 # Sentences the operator can send in the customer's language, already reviewed as templates.
 REPLIES = {"day": "ask_both", "address": "address", "return": "refusal", "payment": "prepaid"}
@@ -116,10 +117,15 @@ def _on_its_way(ndr: Ndr, actions: list[Action]) -> bool:
     return not is_terminal(ndr.tms_status) and not any(a.kind == "rto" and a.status in LIVE for a in actions)
 
 
-def _possible(conv: Conversation, ndr: Ndr, actions: list[Action]) -> list[str]:
+def _standing(actions: list[Action], now_ist: datetime) -> set[str]:
+    """The changes in place. A booking whose time has passed is not: another can be made."""
+    return {a.kind for a in actions if a.status in LIVE and not (a.kind == "reattempt" and is_over(a.payload, now_ist))}
+
+
+def _possible(conv: Conversation, ndr: Ndr, actions: list[Action], now_ist: datetime) -> list[str]:
     if conv.opted_out or is_terminal(ndr.tms_status):
         return []
-    live = {a.kind for a in actions if a.status in LIVE}
+    live = _standing(actions, now_ist)
     if "rto" in live or any(a.status in OPEN and a.status != "acknowledged" for a in actions):
         return []
     if any(_unknown(a) for a in actions):
@@ -130,16 +136,16 @@ def _possible(conv: Conversation, ndr: Ndr, actions: list[Action]) -> list[str]:
     ]
 
 
-def customer_changes(conv: Conversation, ndr: Ndr, actions: list[Action], brand: BrandSetting | None) -> list[str]:
+def customer_changes(conv: Conversation, ndr: Ndr, actions: list[Action], brand: BrandSetting | None, now_ist: datetime) -> list[str]:
     """What the customer can change alone, in the app. The brand's rules apply as
     in the chat, and a case that is with a person stays with that person."""
     if waits_for_team(conv) or conv.escalation_reason == CLOSED_BY_DESK:
         return []
     if brand and brand.languages and conv.language not in brand.languages:
         return []
-    coming = any(a.kind == "reattempt" and a.status in LIVE for a in actions)
+    coming = "reattempt" in _standing(actions, now_ist)
     return [
-        kind for kind in _possible(conv, ndr, actions)
+        kind for kind in _possible(conv, ndr, actions, now_ist)
         if (brand is None or kind in brand.actions_enabled) and not (kind == "rto" and coming)
     ]
 
@@ -153,7 +159,7 @@ def options(session: Session, clock: Clock, conv: Conversation, ndr: Ndr, action
     now = ist_now(clock)
     return {
         "view": session.scalar(select(view_of()).where(Conversation.id == conv.id)),
-        "actions": _possible(conv, ndr, actions),
+        "actions": _possible(conv, ndr, actions, now),
         "dates": open_days(clock),
         "courier": not conv.opted_out and _on_its_way(ndr, actions),
         "recheck": any(_unknown(a) for a in actions),
@@ -257,12 +263,19 @@ def delivers_to(engine: Engine, cid: str, pin: str) -> bool:
     return isinstance(found, dict) and found.get("valid", True) is True and found.get("serviceable") is True
 
 
+def switched_off(brand: BrandSetting | None) -> list[str]:
+    """The changes this brand does not want. Relay never offers them; an operator
+    can still make one, with a name and a reason that stay in the record."""
+    return [kind for kind in KINDS if brand and kind not in brand.actions_enabled]
+
+
 def solve(
     engine: Engine,
     cid: str,
     kind: str,
     *,
     agent: str | None,
+    exception: str | None = None,
     day: str | None = None,
     slot: str | None = None,
     address: dict[str, str] | None = None,
@@ -280,15 +293,20 @@ def solve(
 
     with engine.sf.begin() as session:
         conv, ndr, actions = _case(session, cid)
-        if kind not in _possible(conv, ndr, actions):
+        now_ist = ist_now(engine.clock)
+        if kind not in _possible(conv, ndr, actions, now_ist):
             raise Refused(_why_not(conv, ndr, actions, kind))
+        brand = engine.brand_policy(session, conv.tenant_id, ndr.brand)
+        against = bool(agent) and kind in switched_off(brand)
+        if against and not (exception and agent != UNNAMED):
+            raise Invalid(f"{ndr.brand} has switched this change off. Write your name and choose why it is needed.")
         if not agent:
-            brand = engine.brand_policy(session, conv.tenant_id, ndr.brand)
-            if kind not in customer_changes(conv, ndr, actions, brand):
+            if kind not in customer_changes(conv, ndr, actions, brand, now_ist):
                 raise Refused("The customer cannot make this change alone.")
         now = engine.clock.now()
         action_id = uuid.uuid4()
         if kind == "reattempt":
+            engine.lapse(session, conv)  # one whose time has passed
             # The reference lets reconciliation recognise this exact write.
             payload["note"] = f"{source}. Ref RL-{action_id.hex[:12]}"
         conv.proposal_version += 1
@@ -328,6 +346,7 @@ def solve(
             kind="action.requested",
             actor="agent" if agent else "customer",
             **({"agent": agent} if agent else {"via": "app"}),
+            **({"exception": exception} if against else {}),
             action_id=action.id,
             action=kind,
             customer_agreed=True,

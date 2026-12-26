@@ -29,19 +29,21 @@ $("events").addEventListener("click", async (e) => {
 });
 function showProof({ steps, verdict, says, report }) {
   const right = steps.find((s) => s.day); // the first step that names a day: what was agreed
-  $("proofSays").className = verdict === "matches" ? "fits" : ["over", "open", "unknown"].includes(verdict) ? "" : "differs";
+  $("proofSays").className = verdict === "matches" ? "fits" : ["over", "open", "unknown", "lapsed"].includes(verdict) ? "" : "differs";
   $("proofSays").textContent = says;
   $("proofSteps").innerHTML = steps
     .map((s) => {
       const what = s.day ? longDay(s.day) + ", " + slots[s.slot] : s.step === "tms" ? (!s.at ? "No answer" : s.status ? inTms(s.status) : "No next attempt") : "";
       const other = s.day && (s.day !== right.day || s.slot !== right.slot);
-      const sent = s.step === "sent" && (s.times === 1 ? "Once" : s.times + " times") + (s.reference ? ", reference " + s.reference : "");
+      const sent = s.step === "sent" && (s.times === 1 ? "Once" : s.times + " times") + (s.reference ? ", reference " + s.reference : "") +
+        (s.unclear ? ". No clear reply came back, so Relay looked for this reference in the TMS." : "");
+      const held = s.at && s.bookings && (s.bookings === 1 ? "1 booking" : s.bookings + " bookings") + " in the parcel's history";
       return (
         "<li" + (other ? ' class="other"' : "") + "><time>" + (s.at ? clock(s.at) : "") + "</time><div><small>" + esc(proofLabel[s.step](s)) + "</small>" +
         (what ? "<b>" + esc(what) + "</b>" : "") +
         (s.text ? '<p dir="auto">' + esc(s.text) + "</p>" : "") +
         (s.english && !what ? '<small lang="en">' + esc(s.english) + "</small>" : "") +
-        (sent ? "<small>" + esc(sent) + "</small>" : "") + "</div></li>"
+        (sent || held ? "<small>" + esc(sent || held) + "</small>" : "") + "</div></li>"
       );
     })
     .join("");

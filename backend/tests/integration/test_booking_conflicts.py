@@ -42,12 +42,30 @@ def test_other_writer_wins_even_if_their_slot_matches(
 
     reply = say(client, cid, "yes")
     assert len(fake.bookings(tenant_key, awb)) == len(fake.writes("/reattempt")) == 1
-    assert "booked" not in " ".join(reply)
     with sf() as db:
         action = db.scalars(select(Action)).one()
-        assert action.status == "failed" and action.last_error.endswith("active_reattempt")
         assert action.attempt_count == int(during_retry)
-        assert db.get(Conversation, cid).escalation_reason == "shipment_state_changed"
+        if slot == "morning":
+            assert "booked" in " ".join(reply)
+            assert action.status == "verified" and action.evidence["source"] == "standing_booking"
+        else:
+            assert action.status == "failed" and action.last_error.endswith("booked_elsewhere")
+            assert db.get(Conversation, cid).escalation_reason == "booked_elsewhere"
+
+
+@pytest.mark.parametrize("held", [None, "unknown", {"date": "2027-01-09", "slot": "private-text"}])
+def test_unreadable_existing_booking_is_never_overwritten(client, fake, tenant_key, sf, held):
+    awb = seed_ndr(fake, tenant_key, language="en")["awb"]
+    cid, _ = start(client, tenant_key, awb)
+    say(client, cid, "tomorrow morning")
+    record = fake._tenants[tenant_key].shipments[awb]
+    record.update(status="REATTEMPT_SCHEDULED", next_attempt=held)
+    say(client, cid, "yes")
+    assert not fake.writes("/reattempt")
+    with sf() as db:
+        action = db.scalars(select(Action)).one()
+        assert action.status == "failed" and action.last_error.endswith("unreadable_booking")
+        assert "private-text" not in str(action.evidence)
 
 
 def test_a_preexisting_noteless_booking_is_not_confirmation(clock):

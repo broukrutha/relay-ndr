@@ -10,6 +10,7 @@ from relay.api.app import create_app
 from relay.conversation import languages
 from relay.db.models import Action
 from relay.simulators.faketms.transport import Fault, FaultRule
+from relay.writeback import runner
 from tests.support.factories import practice_chat
 
 
@@ -197,7 +198,8 @@ def test_a_booking_whose_answer_was_lost(case, transport):
     assert proof["verdict"] == "matches" and steps["tms"]["slot"] == "evening"
 
 
-def test_not_confirmed_by_the_tms_yet(case, transport):
+def test_not_confirmed_by_the_tms_yet(case, transport, monkeypatch):
+    monkeypatch.setattr(runner, "REFUSED_FOR_GOOD", 99)  # a demo order would go on in the test TMS, a real one never does
     transport.add(FaultRule("POST", "/reattempt", Fault.ERROR_500_BEFORE, times=50))
     case.say("tomorrow evening", "yes")
     proof, steps = case.steps()

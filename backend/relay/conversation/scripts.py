@@ -69,12 +69,17 @@ _DAY_WORDS: dict[str, str] = {
          "बीस bees", "इक्कीस ikkees ikkis", "बाईस बाइस baees bais", "तेईस तेइस teis teyis", "चौबीस chaubees chaubis", "पच्चीस पचीस pachees pachis pacchis",
          "छब्बीस chhabbees chhabbis chabbis", "सत्ताईस सत्ताइस sattaees sattais", "अट्ठाईस अट्ठाइस अठ्ठाईस अठ्ठाइस atthaees atthais",
          "उनतीस उन्तीस untees untis", "तीस", "इकतीस इकत्तीस ikattees ikattis"), 13) for word in words.split()},
+    # up to twelve only together with "date": "ग्यारह तारीख", "gyarah tareekh"
+    **{f"{word} {date}": f"{n} {date}" for n, words in enumerate(
+        ("एक ek", "दो", "तीन teen", "चार char chaar", "पांच पाँच paanch panch", "छह छः chhe chhah", "सात saat", "आठ aath", "नौ nau",
+         "दस das", "ग्यारह gyarah gyaarah", "बारह barah baarah"), 1) for word in words.split() for date in ("तारीख", "tareekh", "tarikh")},
 }
 
 _LETTER = r"[a-z\u0600-\u06ff\u0900-\u0963\u0966-\u0dff]"
 _STEPS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"(?<=\d)\s*([ap])\s?\.?\s?m\b\.?"), r" \1m"),  # 10a.m., 10 a m
-    (re.compile(r"\btonight\b"), "today night"),
+    (re.compile(r"\btonight\b"), "today evening"),
+    (re.compile(r"\b(today|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day)'s\b"), r"\1"),  # "today's delivery"
     (re.compile(r"([a-z])\1{2,}"), r"\1\1"),  # pleaseee, STOPPP
     (re.compile(r"([\u2600-\u27bf\U0001f300-\U0001faff])"), r" \1 "),  # ok👍
     (re.compile(r"\.{2,}|…"), " "),  # "kal.. subah": a pause, not an end

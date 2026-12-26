@@ -28,16 +28,19 @@ const events = {
   "action.uncertain": "Reply lost, result unknown",
   "action.failed": "Rejected by the TMS",
   "action.already_applied": "Already in place, nothing sent",
+  "action.second_booking": "Another channel booked at the same moment",
   "action.reconcile_started": "Checking the TMS timeline",
   "action.reconciled_found": "Found on the TMS timeline",
   "action.duplicate_blocked": "Duplicate blocked",
   "action.blocked_stale_state": "Stopped: the shipment changed",
   "action.escalated": "Passed to the team",
   "action.cancelled": "Change cancelled",
+  "booking.lapsed": "Booked time passed without a delivery",
   "action.lease_expired": "Sending was interrupted, checking the result",
   "action.not_resent_after_stop": "Customer opted out, not sent again",
   "action.not_sent": "The TMS could not be reached",
-  "action.outcome_unknown": "No clear answer from the TMS",
+  "action.outcome_unknown": "No clear reply from the TMS, result unknown",
+  "shipment.moved_to_test_tms": "The TMS sandbox takes no changes now. This test shipment goes on in Relay's own test TMS",
   "action.precheck_deferred": "Shipment check postponed",
   "action.rate_limited": "The TMS asked Relay to slow down",
   "action.reconciled_not_found": "Not on the TMS timeline yet",
@@ -113,6 +116,8 @@ const endings = {
   not_shown: "No open device showed it",
 };
 const kinds = { reattempt: "New attempt", address: "Address change", prepaid: "Switch to prepaid", rto: "Return", opt_out: "Opt-out" };
+/* Why an operator makes a change that the brand has switched off. */
+const exceptions = { brand_agreed: "The brand agreed to it", nothing_else: "The customer accepts nothing else", parcel_problem: "The parcel cannot be delivered as booked" };
 const human = (s) =>
   s
     .replaceAll("_", " ")
@@ -127,7 +132,7 @@ const names = {
   human: "With an operator", assistant: "Relay", opted_out: "Opted out",
   needs: "Needs action", active: "With Relay", done: "Done",
   uncertain: "Checking the TMS", in_flight: "Sending", pending: "Waiting to send",
-  acknowledged: "Accepted by the TMS", verified: "Confirmed", failed: "Rejected", cancelled: "Cancelled",
+  acknowledged: "Accepted by the TMS", verified: "Confirmed", failed: "Rejected", cancelled: "Cancelled", lapsed: "Time passed",
 };
 const tag = (s) =>
   '<span class="label ' + (tones[s] || "") + '">' + esc(names[s] || human(s)) + "</span>";
@@ -140,7 +145,8 @@ const whys = {
   no_reply: ["No reply after one reminder", "Relay sends no second reminder. Start an AI call, make the change for them, or mark this as done."],
   brand_policy: ["Brand settings send this change to your team", "If the request is fine, make the change here."],
   change_after_booking: ["The customer wants to change a booked delivery", "Change the date in the TMS, tell the customer, then mark this as done."],
-  booked_day_passed: ["The booked time has passed and the customer is asking", "Check in the TMS whether the parcel was delivered, then tell the customer."],
+  booked_elsewhere: ["Another channel had already booked a different time", "Relay did not book a second visit. Agree on one time with the customer, set it in the TMS, then mark this as done."],
+  booked_day_passed: ["The booked time has passed and the customer is asking", "Relay could not offer a new day by itself. Check in the TMS whether the parcel was delivered, then tell the customer."],
   says_arrived: ["The customer says the parcel has arrived", "Check it in the TMS. If it was delivered, mark this as done."],
   duplicate_write_blocked: ["A change is already recorded for this shipment", "Check the shipment record, then reply."],
   reason_not_automated_yet: ["This delivery issue always goes to your team", "Reply to the customer, or make the change they need."],
@@ -178,10 +184,9 @@ function standing(r) {
     return ["An operator has this chat", "Relay stays silent until you hand it back or finish the case."];
   }
   if (r.opted_out) return ["The customer opted out", "Relay sends nothing more."];
-  const result = r.shipment?.tms_status;
-  if (result === "DELIVERED") return ["Delivered", "The TMS confirmed this delivery."];
-  if (result === "RETURNED" || result?.startsWith("RTO")) return ["Return confirmed", "The TMS recorded the return."];
-  const last = r.actions.filter((a) => a.kind !== "opt_out" && !["failed", "cancelled"].includes(a.status)).at(-1);
+  const last = r.actions.filter((a) => a.kind !== "opt_out" && !["failed", "cancelled", "lapsed"].includes(a.status)).at(-1);
+  if (r.state === "resolved" && last?.kind === "reattempt" && last.payload.date < dateOf(Date.now()))
+    return ["The booked time has passed: " + longDay(last.payload.date) + ", " + slots[last.payload.slot], "Relay offers new days when the customer writes or answers a call."];
   if (r.state === "resolved" && last)
     return [(last.kind === "reattempt" ? "Delivery rescheduled for " + longDay(last.payload.date) + ", " + slots[last.payload.slot] : finished[last.kind]), "Relay answers if the customer writes again."];
   if (r.state === "resolved") return ["Resolved", ""];
@@ -193,5 +198,5 @@ function standing(r) {
   return [asking[r.workflow] || "Relay is asking for a day and time", "Step in at any time."];
 }
 const finished = { address: "Address updated", prepaid: "Switched to prepaid, payment link sent", rto: "Return to seller confirmed" };
-const statuses = { newer_attempt: "A newer delivery attempt exists", active_reattempt: "Another attempt is already scheduled", ndr: "Not delivered yet", reattempt_scheduled: "New attempt booked", out_for_delivery: "Out for delivery", delivered: "Delivered", rto_confirmed: "Returning to sender" };
+const statuses = { ndr: "Not delivered yet", reattempt_scheduled: "New attempt booked", out_for_delivery: "Out for delivery", delivered: "Delivered", rto_confirmed: "Returning to sender" };
 const inTms = (s) => statuses[String(s).toLowerCase()] || human(String(s).toLowerCase());

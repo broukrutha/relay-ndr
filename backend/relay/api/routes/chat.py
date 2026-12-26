@@ -84,12 +84,9 @@ def send(body: ChatInput, cid: str = Depends(require_chat), engine: Engine = Dep
             Message.actor == "customer",
             Message.created_at > engine.clock.now() - timedelta(minutes=1),
         )
-        if session.scalar(lately) >= MESSAGES_PER_MINUTE:
-            # A contact withdrawal must reach the same durable STOP handler
-            # even when the conversation has exhausted its message allowance.
-            conv = session.get(Conversation, cid)
-            if not conv or conv.opted_out or not parse(body.text, ist_now(engine.clock), conv.language).stop:
-                raise HTTPException(429, detail="That is a lot of messages. Wait a minute, then write again.")
+        # A STOP is read however many messages came before it.
+        if session.scalar(lately) >= MESSAGES_PER_MINUTE and not parse(body.text, ist_now(engine.clock)).stop:
+            raise HTTPException(429, detail="That is a lot of messages. Wait a minute, then write again.")
     engine.handle_customer_message(
         cid,
         body.text,

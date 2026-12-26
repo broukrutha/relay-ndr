@@ -4,10 +4,10 @@ Made only of the shipment's state: no name, address, number or word of the custo
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
-from relay.conversation.policy import SLOTS
+from relay.conversation.policy import SLOTS, has_passed
 from relay.db.models import Conversation, Ndr
 
 _MISSED = {
@@ -32,10 +32,13 @@ _OFFERED = {
 }
 
 
-def describe(conv: Conversation, ndr: Ndr, booked: dict[str, Any] | None, today: date) -> str:
+def describe(conv: Conversation, ndr: Ndr, booked: dict[str, Any] | None, now_ist: datetime) -> str:
+    today = now_ist.date()
     flow = conv.workflow or "reattempt"
     said = [_MISSED.get(ndr.reason_code, "The parcel could not be delivered.")]
-    if booked:
+    if booked and has_passed(booked["date"], booked["slot"], now_ist):
+        said.append(f"A new delivery was booked for {_when(booked['date'], booked['slot'], today)}, but that time has passed.")
+    elif booked:
         said.append(f"A new delivery is booked for {_when(booked['date'], booked['slot'], today)}.")
     if conv.state == "escalated":
         said.append("A person from the delivery team will answer here." + ("" if booked else " No new delivery is booked yet."))

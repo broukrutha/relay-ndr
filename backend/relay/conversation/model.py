@@ -29,6 +29,7 @@ from relay.conversation.ordinary import ALSO_NAMES, WORD, ordinary
 from relay.conversation.spelling import respell, settle_venam
 from relay.core.config import Settings
 from relay.core.privacy import spoken_digits
+from relay.core.spelled import spelled
 from relay.core.text import canonical
 from relay.integrations import llm
 
@@ -175,8 +176,9 @@ def shareable(text: str, private: Iterable[str] = ()) -> str | None:
         return None
     known = private_words(private)
     out, clear = [], 0
-    for word in words:
-        plain = listed(word, known)
+    number = spelled(words)
+    for i, word in enumerate(words):
+        plain = None if i in number else listed(word, known)
         out.append(plain or "[x]")
         clear += plain is not None
     if clear * 2 < len(words):  # mostly hidden: nothing left to understand
