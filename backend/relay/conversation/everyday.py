@@ -39,7 +39,7 @@ COMMON = frozenset(
     "delivered delivering delivery demand department depends desk details didn't difference different difficult dinner dirty disappointed discuss "
     "doctor doesn't don't door doors doubt dozen dress drink drive driver driving drop dropped drops dry due during duty ear early earlier "
     "easily easy eat eaten eating effort elder electricity emergency empty end ends engaged enjoy enough enquiry enter entire envelope error "
-    "evening event eventually ever everybody exact exactly exam exams except exchange excuse expect expected expecting expensive experience "
+    "evening evenings event eventually ever everybody exact exactly exam exams except exchange excuse expect expected expecting expensive experience "
     "extra eye face fact fail failed fair fake fall false fashion father's fault favour fed feeling fellow festival fever few fight figure fill "
     "final finally finding fingers finished finishes fire five fix fixed flight floor folks follow food foolish foot force forced forever forget "
     "form forward found four fresh fridge friday fridays friends front full fully fun function funeral funny further future game garden gave "

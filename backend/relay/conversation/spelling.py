@@ -204,7 +204,7 @@ _VARIANTS: dict[str, str] = {
     "naalai": "nalai naalaikku nalaikku naalaiku nalaiku naalaki nalaki naalaikki nalaikki naliku naalaikke nalaike",
     "innaikku": "innaiku inniku innikku innaikki inaiku indru inru innaiki",
     "kaalai": "kalai kaalaila kalaila kaalaiyil kaalaiyila kalaiyila",
-    "maalai": "malai maalaila malaila saayangalam sayangalam sayantharam saayandharam sayandram",
+    "maalai": "malai maalaila malaila saayangalam sayangalam saayangaalam sayangaalam saayankalam sayankalam saayankaalam sayankaalam sayantharam saayandharam saayandram sayandram",
     "mathiyam": "madhiyam mathiyanam madhiyaanam mathiyaanam mathyanam",
     "vendam": "venam vendaam venaam",
     "illa": "illai ille illainga",

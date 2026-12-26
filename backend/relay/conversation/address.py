@@ -31,14 +31,15 @@ _OWN = "my|our|the|mera|meri|hamara|hamari|मेरा|मेरी|हमा�
 _IS = "is|are|hai|है"
 
 
-def _any(name: str, *, endings: bool = False) -> str:
-    """Regex for any word of one list, in every language. `endings` picks the
-    entries that are glued to the word before them ("*जवळ": बेकरीजवळ)."""
+def _any(name: str, *, endings: bool = False, but: str = "", least: int = 1) -> str:
+    """Regex for any word of one list, in every language, `but` one and the ones with
+    fewer than `least` letters. `endings` picks the entries that are glued to the word
+    before them ("*जवळ": बेकरीजवळ)."""
     words = {
         canonical(word).lower()
         for source in (CORE, *(p.understand for p in packs().values()), *(p.roman for p in packs().values()))
         for word in source.get(name, ())
-        if word.startswith("*") == endings
+        if word.startswith("*") == endings and word != but and len(word) >= least
     }
     if endings:
         words = {word[1:] for word in words}
@@ -93,7 +94,7 @@ class _Patterns:
         self.house_label = compiled(rf"{_IN}(?:{house}|ghar|घर)\s*(?:(?:{_any('place_is')}|ka|ke|का|के|दा|ದ|ന്റെ)\s+)?(?:{number}){_OUT}")
         self.street_word = compiled(rf"{_IN}(?:{_any('place_street')}){_OUT}")
         # "302, not 203", "203 ki jagah 302": which of two numbers is the old one
-        self.not_this = compiled(rf"{_IN}(?:{_any('pin_not_this')})\s+$")
+        self.not_this = compiled(rf"{_IN}(?:{_any('pin_not_this')})\s+(?:(?:{house})\s+(?:(?:{number})\s+)?)?$")
         self.not_that = compiled(rf"\s*(?:{_any('place_is')}\s+)?(?:{_any('pin_is_wrong')}|{_any('pin_is_not')}){_OUT}")
         self.pin_number = compiled(rf"{_IN}(?:{pin})\D*\d+|(?:^|[, ])\d{{5,}}\s*[.]?$")
         # The PIN code with its label: "and my pin code is 411014", "411014 is my pin code".
@@ -110,10 +111,28 @@ class _Patterns:
         self.pin_talk = compiled(rf"(?:(?:{pin}|{number}|{_IS}|{_OWN}|{about_pin}|it|it's|its|that|this|code){_OUT}[\s:=-]*)+")
         self.lives = compiled(rf"(?:\s+(?:mein|me|में|मे|par|pe|पर))?\s+(?:{_any('place_lives')})(?:\s+(?:hain|hai|hu|hun|hoon|हैं|है|हूँ|हूं))?$")
         self.sight = compiled(rf"{_IN}(?:{_any('place_sights')}){_OUT}")
+        self.unless = compiled(rf"{_IN}(?:provided|assuming|unless|if){_OUT}")
         self.sight_last = compiled(rf"{_IN}(?:{_any('place_sights')})(?:\s+(?:{number})?\s*[A-Za-z]?-?\d{{1,3}}[A-Za-z]?)?$")
         self.talks = compiled(rf"{_IN}(?:{_any('place_talks')}){_OUT}")
+        # A school or a road, whatever else is said. "Main" is also "I" in Hinglish.
+        self.firm = compiled(rf"{_IN}(?:{_any('place_sights')}|{_any('place_street', but='main')}){_OUT}")
+        # "hum Sharma Sweets ke paas rehte hain", "mera ghar mandir ke paas hai"
+        self.owner = compiled(rf"^(?:(?:{_OWN.replace('the|', '')}|hum|ham|i|we|हम|मैं|நான்|நாங்க|நாங்கள்|naan|nanga)\s+)+(?:(?:ghar|घर|veedu|வீடு)\s+)?(?=\S)")
+        self.person = compiled(rf"(?:me|us|{_any('place_chats')}){_OUT}")
+        self.near_me = compiled(rf"{_IN}(?:near (?:me|us)|mere pa?as|hamare pa?as|मेरे पास|हमारे पास){_OUT}")
+        self.there_is = compiled(r"^(?:there(?:'s|\s+is)\s+)?(?:(?:a|an|ek|one|एक|ஒரு|oru)\s+)?")
+        time = r"\d{1,2}(?:[:.]\d\d)?"  # "5 pm", "till 6"
+        till = rf"{_IN}(?:till|until|after|before)\s+"
+        self.hour = compiled(rf"(?:{till})?(?<!\d){time}\s*(?:am|pm|a\.m|p\.m|{_any('hour_words', least=3)}){_OUT}|{till}{time}(?![\d/-])|{_IN}(?:at|by|around)\s+(?:\d|1[0-2])(?:[:.]\d\d)?\s*$")
+        self.chats = compiled(rf"{_IN}(?:{_any('place_chats')}|[^{_EDGE}\d]{{2,}}(?:{_any('place_chats', endings=True)})){_OUT}")
         # Long numbers are phone or order numbers, unless they are typed as the PIN.
         self.long_digits = compiled(rf"({_IN}(?:{pin})\D{{0,3}}\d{{7,}})|(?<!\d)\d{{7,}}(?!\d)")
+        # "Pune 41101, opposite the temple": a digit too few or too many, and not at the end
+        cities = "|".join(re.escape(name).replace(r"\ ", r"\s+") for name in sorted(CITIES, key=lambda name: (-len(name), name)))
+        self.odd_pin = compiled(rf"({_IN}(?:{cities})[\s.:-]*)(?:\d{{4,5}}|\d{{7,8}})(?!\d)(?![/-]\d)|(,\s*)(?:\d{{5}}|\d{{7,8}})\s*(?=,)")
+        # "tomorrow evening at my new address: 14, Rose Lane": the house number at the end of the talk
+        number_last = r"(#?\d{1,4}\s?[A-Za-z]?(?:[-/]\d+[A-Za-z]?)?)\s*$"
+        self.then_number = compiled(rf"(?:(?<!\d):\s*|{_IN}(?:{_any('place_address')})\s+(?:(?:is|hai|है)\s+)?){number_last}|(?<=\s)(?!(?:\d|1[0-2])\s*$){number_last}")
         self.bad_pin = compiled(rf"(?:{_IN}(?:{pin})\s*[:=-]?\s*)?\d{{5,}}(?!\d)")
         # Two PIN codes, one of them taken back: "500085 is wrong, use 500081".
         between = rf"(?:\s*(?:is|was|hai|tha|the|pin|code|pincode|a|an|my|mera|meri|it's|its|है|था|मेरा|मेरी|पिन|कोड|பின்|కోడ్|పిన్)(?![^{_EDGE}]))*"
@@ -170,7 +189,7 @@ def _patterns() -> _Patterns:
 def _not_address(clause: str) -> bool:
     p = _patterns()
     talk = p.other_talk.search(p.sight.sub(" ", clause)) or clause.rstrip().endswith("?")  # "कॉल*" is no part of "कॉलेज"
-    return bool(talk and not p.place.search(clause))
+    return bool(talk and not p.place.search(p.near_me.sub(" ", clause)))  # "the ATM near me had no cash"
 
 
 def _only_talk(line: str) -> bool:
@@ -183,7 +202,14 @@ def _only_talk(line: str) -> bool:
     if p.wrong.search(line) or p.none.search(line) or not {"wrong", "incorrect"}.isdisjoint(words):
         return True  # "the address is wrong", "there is no landmark"
     line = p.landmark_word.sub(" ", line)  # "which landmark?" names none
-    return not (p.place.search(line) or p.home.search(line) or (p.sight.search(line) and not p.talks.search(line)))
+    return not p.firm.search(line) or bool(p.talks.search(line))
+
+
+def _own_home(text: str) -> bool:
+    """"my house", "घर": no landmark for the courier."""
+    p = _patterns()
+    own = p.home.search(text) or p.house_word.search(text) or p.speaks.search(text)
+    return bool(own) and not any(c.isdigit() for c in text) and not _words(_without(text, "place_house", "place_home", "place_speaks"))
 
 
 def _landmark(part: str, city: str, *, has_street: bool) -> tuple[str, str] | None:
@@ -191,6 +217,7 @@ def _landmark(part: str, city: str, *, has_street: bool) -> tuple[str, str] | No
     dropped. Any other side ("opposite", "ke peeche") stays: the courier needs it.
     Until the street is known, a piece with a number may hold both."""
     p = _patterns()
+    part = p.owner.sub("", part)
     for pattern, comes_first, keep in (
         (p.side, True, True),
         (p.by_it, True, True),
@@ -201,7 +228,14 @@ def _landmark(part: str, city: str, *, has_street: bool) -> tuple[str, str] | No
     ):
         # Anchored where it can be: a search from every letter is slow on long texts.
         match = pattern.match(part) if comes_first else pattern.search(part)
-        if not match or p.leads.fullmatch(match[1]) or _only_talk(match[1]):
+        if not match or p.leads.fullmatch(match[1]):
+            continue
+        if _own_home(match[1]):  # "school near my house", "घर के बगल में राशन की दुकान है"
+            other = p.there_is.sub("", p.trailing_is.sub("", part[match.end() :] if comes_first else part[: match.start()]).strip(" :.-"))
+            if WORD.search(other) and not _only_talk(other) and not _talks(other):
+                return "", other
+            continue
+        if _only_talk(match[1]) or (p.person.match(match[1]) and not p.firm.search(match[1]) and not _is_name(match[1])):
             continue
         name = (part[match.start() : match.end()] if keep else match[1]).strip(" :.-")
         before = p.leads.sub("", part[: match.start()]).strip(" :.-")  # "landmark: opposite the bank"
@@ -247,8 +281,13 @@ def _address_only(text: str, city: str | None) -> str:
             text = ", ".join(kept)
     # Then clause by clause: "Flat 3, deliver kal subah" keeps "Flat 3".
     clauses = [c for c in re.split(r"[,;\n]", text) if c.strip(" .")]
-    kept = [c for c in clauses if not _not_address(c)]
-    return text if len(kept) == len(clauses) else ",".join(kept).strip(" ,")
+    kept = []
+    for i, clause in enumerate(clauses):
+        if not _not_address(clause):
+            kept.append(clause)
+        elif i + 1 < len(clauses) and (number := p.then_number.search(clause.strip())) and (number[1] or p.street_word.search(clauses[i + 1])):
+            kept.append(number[1] or number[2])
+    return text if kept == clauses else ",".join(kept).strip(" ,")
 
 
 def _one_pin(text: str) -> tuple[str, bool]:
@@ -275,23 +314,66 @@ def _one_pin(text: str) -> tuple[str, bool]:
     return PIN.sub(" ", text), True
 
 
+_ABOUT_A_NUMBER = (
+    "place_house", "place_home", "place_number", "place_only", "place_rest", "place_says", "place_speaks", "place_address", "place_put_right", "place_aside",
+    "pin_is_not", "pin_not_this", "pin_is_right", "pin_is_wrong", "yes", "no", "change",
+)  # fmt: skip
+
+
+_JOINERS = frozenset("ka ke ki ko का के की को of and but aur और just only bas sirf keval बस सिर्फ सिर्फ़ केवल மட்டும் mattum".split())
+
+
+def _words(text: str) -> list[str]:
+    """The words of a text without its numbers."""
+    return [w for w in WORD.findall(text.casefold()) if w not in _JOINERS and not any(c.isdigit() for c in w)]
+
+
 def _only_number(line: str) -> bool:
-    """"flat 302", "it's 302, not 203": a house number, and no street."""
+    """"flat 302", "it's 302, not 203": a house number, and no street. "Free after 6"
+    says something else, although every word in it is an ordinary one."""
+    return any(c.isdigit() for c in line) and not _patterns().hour.search(line) and not _words(_without(line, *_ABOUT_A_NUMBER))
+
+
+def _is_name(text: str) -> bool:
+    """"I Care Opticals", "New Town": a name by its capitals."""
+    words = [w for w in WORD.findall(text) if len(w) > 2 and w[0].isalpha()]
+    return len(words) > 1 and not text.isupper() and all(w[0].isupper() for w in words)
+
+
+def _talks(part: str) -> bool:
+    """A sentence and no place: "ok I'm thinking", "soch ke batata hu", "free after 6".
+    A place in it ("you will see a big temple"), a house number or the capitals of a
+    name say otherwise."""
     p = _patterns()
-    words = [w for w in WORD.findall(line.casefold()) if not any(c.isdigit() for c in w)]
-    named = p.street_word.search(line) or p.landmark_word.search(line) or p.sight.search(line)
-    return len(line) > sum(map(len, words)) and not named and all(ordinary(w) for w in words)
+    firm = p.firm.search(part)
+    if _is_name(part) or (firm and not p.hour.search(part)):
+        return False
+    chats = p.chats.search(part)
+    if not any(c.isdigit() for c in part):
+        return bool(chats) and not firm
+    if p.house.search(part) or _only_number(part):
+        return False
+    rest = p.chats.sub(" ", p.hour.sub(" ", part))
+    unknown = [w for w in _words(rest) if w != "m" and not (ordinary(w) or all(ordinary(x) for x in normalise(w).split()))]
+    if chats or rest != part:
+        return len(unknown) < (2 if chats else 1)
+    # "50 rupees less", but not "makaan 7" or "12th main": a label has one word
+    return not unknown and not p.street_word.search(part) and len(_words(_without(part, *_ABOUT_A_NUMBER))) > 1
 
 
-def _renumbered(line: str, said: str) -> str:
+_AFTERTHOUGHT = re.compile(r"[\s,]+(?:actually|sorry|correction|oops|i mean|matlab|मतलब)\W*$", re.I)  # "14-B actually"
+
+
+def _renumbered(line: str, said: str) -> str | None:
     """The street line with the house number the customer corrects: "302, not 203".
-    Empty when it is not clear which number is the new one."""
+    Empty when it is not clear which number is the new one, None when there is none."""
     p = _patterns()
+    said = _AFTERTHOUGHT.sub("", said)
     numbers = list(_NUMBER.finditer(said))
     old = [n for n in numbers if p.not_this.search(said[: n.start()]) or p.not_that.match(said[n.end() :])]
     new = [n[0] for n in numbers if n not in old]
     if len(new) != 1:
-        return ""
+        return "" if new else None
     in_line = list(_NUMBER.finditer(line))
     house = p.house.search(line)
     place = (
@@ -343,6 +425,7 @@ def kept_fields(text: str, known: dict, order: dict, keeps: set[str], *, begun: 
         named.add("line1")
     elif number:
         given["line1"] = line
+    before = {part: value for part, value in before.items() if part not in given}  # what is said now counts
     # What only repeats the order corrects nothing.
     before, given, again = (
         {part: value for part, value in parts.items() if (value.casefold() == str(order.get(part, "")).casefold()) is same}
@@ -395,6 +478,14 @@ def _only_tells(line: str) -> bool:
         return False
     rest = _without(line, "place_new", "change", "place_address")
     return bool(p.address_word.search(line)) or all(ordinary(w) for w in WORD.findall(rest.casefold()))
+
+
+def _led_in(text: str) -> str:
+    """The text from its house number on: "my new place is flat 9". Not from the
+    number in "not flat 9"."""
+    p = _patterns()
+    lead = p.lead_in.match(text)
+    return text[lead.end() :] if lead and not p.not_this.search(lead[0]) else text
 
 
 def _announced(text: str) -> str:
@@ -478,13 +569,21 @@ def address_fields(text: str, previous: dict, city: str | None) -> tuple[dict, s
         data.pop("pincode", None)
         invalid = True
         text = p.bad_pin.sub("", text)
+    elif p.odd_pin.search(text):
+        data.pop("pincode", None)
+        invalid = True
+        text = p.odd_pin.sub(lambda m: m[1] or m[2], text)
     cleaned = p.house_is.sub(r"\1 ", p.pin_and_word.sub("", text))
     if invalid:
         cleaned = re.sub(r"[,;]\s*[^,;]*\d{5,}[^,;]*$", "", cleaned)
-    cleaned = _announced(p.lead_in.sub("", cleaned.strip()).strip(" ,.-"))
+    cleaned = _announced(_led_in(cleaned.strip()).strip(" ,.-"))
     parts = []
     for part in re.split(rf"[,;\n]|{_SENTENCE.pattern}", cleaned):
+        if p.unless.search(part) and _talks(part):
+            continue  # "provided it is the blue one"
         part = _SAYS_SO.sub("", part.strip(" :.-"))
+        if not parts:  # "We have moved. My new address is 27, Gandhi Road"
+            part = _announced(_led_in(part))
         if not part or (invalid and p.pin_word.match(part)):
             continue
         # A labelled city is unambiguous. Never infer it from a bare locality
@@ -509,9 +608,11 @@ def address_fields(text: str, previous: dict, city: str | None) -> tuple[dict, s
             if before and not p.aside.match(before):
                 parts.append(before)
             continue
-        if ":" in part:  # "address adhoora hai: Test Lane" keeps only the address
-            part = part.rsplit(":", 1)[1].strip()
+        if ":" in part and not p.hour.search(part):  # "address adhoora hai: Test Lane" keeps only the address
+            part = re.split(r":(?!\d\d(?!\d))", part)[-1].strip()
         part = p.lives.sub("", part)
+        if _talks(part):
+            continue
         if (inside := p.trailing_is.sub("", part).strip()) != part:  # "Rose Villa mein hai"
             part = re.sub(r"\s+(?:mein|me|में|मे)$", "", inside, flags=re.I)
         if part and not p.aside.match(part) and part.casefold() != data.get("city", "").casefold():
@@ -542,7 +643,10 @@ def address_fields(text: str, previous: dict, city: str | None) -> tuple[dict, s
         if street and street.casefold() not in line.casefold() and (not named_itself or p.street_word.search(street)):
             data["line1"] = f"{line}, {street}"
         else:
-            data["line1"] = (_renumbered(data["line1"], line) if data.get("line1") and _only_number(line) else "") or line
+            known = data.get("line1")
+            numbered = _renumbered(known or "", line) if _only_number(line) else ""
+            if numbered is not None:  # "not 5" names no house
+                data["line1"] = known and numbered or line
     elif data.get("line1") and not pin and not data.get("landmark") and line:
         data["landmark"] = line
     elif not data.get("line1") and line and not _only_tells(line):

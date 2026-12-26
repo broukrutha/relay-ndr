@@ -32,6 +32,7 @@ from relay.conversation.lexicon import (
     ENGLISH_STRONG,
     FRIENDLY,
     HINDI_ALONE,
+    HINDI_FUTURE,
     HINGLISH_MARKERS,
     PLACE_JOINERS,
     PLACE_WORDS,
@@ -1120,7 +1121,7 @@ def _latin_language(text: str, words: list[str], hint: str | None) -> tuple[str 
     code, sure = languages.typed_in_roman(tokens, hint)
     if code:
         return (code if sure else None), code
-    hindi = [t for t in tokens if t in HINGLISH_MARKERS]
+    hindi = [t for t in tokens if t in HINGLISH_MARKERS or HINDI_FUTURE.search(t)]
     if "hai" in hindi and re.search(r"\bhe\b", text.lower()):
         hindi.remove("hai")  # "what time will he come" is English
         tokens = ["he" if t == "hai" else t for t in tokens]
@@ -1129,7 +1130,8 @@ def _latin_language(text: str, words: list[str], hint: str | None) -> tuple[str 
         clear = {t for t in hindi if t not in own}
         if hint not in languages.NORTHERN and "hoon" in tokens and {"main", "mein", "me"} & set(tokens):
             clear.add("hoon")  # "main office me hu"
-        if len(clear) < (2 if hint in languages.NORTHERN and (hint == "ur" or not clear & HINDI_ALONE) else 1):
+        alone = clear & HINDI_ALONE or any(HINDI_FUTURE.search(t) for t in clear)
+        if len(clear) < (2 if hint in languages.NORTHERN and (hint == "ur" or not alone) else 1):
             return None, None
     if hindi and not (set(hindi) <= FRIENDLY and set(tokens) & (ENGLISH_STRONG | ENGLISH_COMMON)):  # "bring it yaar" is English
         return "hinglish", None

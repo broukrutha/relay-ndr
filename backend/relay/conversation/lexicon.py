@@ -60,6 +60,13 @@ PLACE_WORDS = frozenset(
 PLACE_JOINERS = frozenset("the a an of in on at to and by from no".split())
 # "My" settles a message that two languages could have written.
 ROMAN_MINE = {"te": "naa", "ta": "ennoda", "kn": "nanna", "ml": "ente", "mr": "majha", "gu": "maru", "bn": "amar", "or": "mora", "as": "mur"}
+# "I will", "we will", "you will" in Hindi: karunga, milungi, bhejenge, aaoge. The Tamil "please" ends the same way: vaanga, sollunga.
+HINDI_FUTURE = re.compile(
+    r"^(?:kar|kara|karwa|karva|mil|milwa|rah|reh|ruk|rok|bata|bataa|bhej|bhijwa|bhijva|dekh|dikha|bol|keh|kah|pooch|poochh|puch|puchh|rakh|rakhwa|utha|uth|likh|"
+    r"chal|soch|aa|a|jaa|ja|ho|h|de|d|le|l|laa|la|dilwa|khol|manga|mangwa|mangva|maang|mang|khareed|kharid|lauta|laut|nikal|nikaal|pahunch|pahuch|pohunch|"
+    r"baith|samajh|samjha|maan|bhar|chuka|sun|suna|bula|padh|hata|badal|badalwa|laga|lagwa|bana|banwa|dhoondh|dhund|sambhal|chhod|chod|phek|ghum|kha|pi)"
+    r"(?:(?:oo|u)n?g[ai]|(?:w|v|y)?e(?:n|in)?g[aei]|og[ei])$"
+)
 # Verb endings that belong to one language: ravandi, pampandi, vastaru; anuppunga, varanum; kodbeku, barutte.
 ROMAN_ENDINGS = {
     "te": re.compile(r"^(?!grandi|sugandi)[a-z]{3,}(?:andi|taaru|staru|tharu|aledu|aaledu|unnaru|tunnaru|lenu|lemu|sthanu|taanu|tunna|tunnanu|unnanu|atledu|kondi|lekapoya)$"),
@@ -114,6 +121,7 @@ ROMAN_MARKERS: dict[str, frozenset[str]] = {
         "mudinju mudinjathum velai saaptathuku saapta apram piragu munnadi pidikala thirumba eduthutu ponga "
         "naalai innaikku kaalai maalai mathiyam vendam illa aama aamaa aamam sari seri naan enakku unga enga "
         "veetla veetula veedu varunga vaanga vanga anuppunga anupunga pannunga pannidunga eppo enna romba konjam "
+        "panren pannren panniduren pannidren katturen kattaren kattiduren kattidren anupuren anupidren tharen thaaren kudukuren "
         "vanakkam nandri neenga yaaru yaar evlo evalo ethana ethanai velli kizhamai eppadi yen varala varum marupadiyum marupadi thirumba ennoda "
         "irukken irukkom irupen iruppen mudiyathu mudiyadhu pannatheenga naalanaikku nalannaikku vandhu apram "
         "venum venam vendaam enaku enakku inniki inniku innaiki naalaiku nalaiku naalaiki madhiyam saayangalam sayangalam kaalaila "
@@ -1000,6 +1008,15 @@ CORE: dict = {
         "मंजूर", "पक्का", "फाइनल", "कन्फर्म", "कंफर्म", "जरूर", "बेशक", "கண்டிப்பா*", "நிச்சயமா*", "தாராளமா*",
         "kandippa", "kandipa", "keep this one", "keep that one", "keep the same", "keep it as it is",
         "keep it that way", "இதுவே போதும்*", "இதே போதும்*",
+    ],
+    # A yes said outright. "Ok" and "fine" can also mean "just bring it".
+    "plain_yes": [
+        "yes", "haan", "हां", "ஆமா", "ஆமாங்க*", "ஆமாம்*", "ஆம்", "aama", "aamaa", "aamam", "avunu", "avnu", "avunandi", "అవును", "అవునండి", "అవునండీ",
+        "houdu", "haudu", "howdu", "ಹೌದು", "ಹೌದ್ರಿ", "athe", "athae", "uvvu", "അതെ", "അതേ", "ഉവ്വ്", "ഉവ്വ", "ho", "hoy", "हो", "होय", "ha", "haa", "haji",
+        "હા", "હાં", "હાજી", "hyan", "hyaan", "হ্যাঁ", "হ্যা", "হাঁ", "hoi", "হয়", "হয়হয়", "han", "ହଁ", "haanji", "hanji", "ਹਾਂ", "ਹਾਂਜੀ", "ہاں",
+    ],
+    "and_words": [
+        "and", "aur", "और", "மற்றும்", "மேலும்", "mariyu", "మరియు", "ఇంకా", "mattu", "ಮತ್ತು", "aani", "आणि", "અને", "এবং", "আর", "আৰু", "ਅਤੇ", "ਤੇ", "ଏବଂ", "ଆଉ", "اور", "പിന്നെ", "ഒപ്പം",
     ],
     # "do it": a yes only when nothing else is being asked for ("address change kar do" is not one)
     "do_it": [
@@ -1900,7 +1917,7 @@ CORE |= {
 
 # Words of an address, read by address.py on the message as it was typed.
 CORE |= {
-    "place_house": ["flat", "house", "door", "plot", "hno", "h.no", "h no", "apt", "#", "मकान", "फ्लैट", "வீட்டு", "வீடு", "பிளாட்", "கதவு"],
+    "place_house": ["flat", "house", "door", "plot", "hno", "h.no", "h no", "apt", "#", "makan", "makaan", "मकान", "फ्लैट", "veetu", "veettu", "veedu", "வீட்டு", "வீடு", "பிளாட்", "கதவு"],
     "place_number": ["no.", "no", "number", "num", "नंबर", "नम्बर", "நம்பர்", "எண்"],
     # before the landmark: "near Star Bakery"
     "place_near": [
@@ -1912,13 +1929,21 @@ CORE |= {
     "place_sights": [
         "stand", "stop", "depot", "gym", "garden", "salon", "saloon", "parlour", "parlor", "corner", "building", "bldg", "post office", "check post", "lamp post", "checkpost", "gate", "school*",
         "college*", "hospital*", "clinic*", "temple*", "church*", "mosque*", "market*", "shop", "store", "station*", "signal", "circle", "ground", "hall",
-        "tank", "tower", "office", "bank", "hotel", "police", "petrol", "medical", "park", "junction", "crossing",
+        "tank", "tower", "office", "bank", "hotel", "police", "petrol", "medical", "medicals", "park", "junction", "crossing", "metro", "town", "mall", "atm", "bakery", "restaurant", "cafe",
+        "theatre", "theater", "cinema", "pharmacy", "chemist", "dairy", "stores", "mart", "supermarket", "showroom", "tree", "bridge", "flyover", "lake", "pond", "statue", "library", "stadium",
+        "hostel", "club", "centre", "center", "society", "gurudwara", "gurdwara", "dargah", "tanki", "ped", "dhaba", "bhandar", "sweets", "talkies", "pul", "murti",
         "mandir", "masjid", "dukan", "dukaan", "maidan", "nadi", "kirana", "kiraana", "chauraha", "nukkad", "thana", "adda", "aspatal", "haspatal", "bazar", "bazaar",
         "kadai", "kovil", "koil", "maram", "palli", "gudi", "badi",
         "दुकान*", "स्कूल*", "विद्यालय", "कॉलेज*", "अस्पताल*", "हॉस्पिटल*", "क्लिनिक", "दफ्तर", "दफ़्तर", "ऑफिस", "ऑफ़िस", "गेट", "स्टैंड", "स्टेशन", "अड्डा", "अड्डे",
-        "बैंक", "होटल", "बाज़ार", "बाजार", "थाना", "चौराहा", "चौराहे", "मैदान", "पेड़", "बिल्डिंग", "टावर", "शाळा", "शाळे*", "दवाखाना", "रुग्णालय",
+        "बैंक", "होटल", "बाज़ार", "बाजार", "थाना", "चौराहा", "चौराहे", "मैदान", "पेड़", "बिल्डिंग", "टावर", "मंदिर", "मस्जिद", "चर्च", "गुरुद्वारा", "दरगाह", "पार्क", "मेट्रो", "मॉल", "एटीएम", "बेकरी", "रेस्टोरेंट",
+        "ढाबा", "भंडार", "मेडिकल", "स्टोर", "स्टोर्स", "शोरूम", "सिनेमा", "टंकी", "पुल", "मूर्ति", "डाकघर", "मार्केट", "देऊळ", "मशीद", "शाळा", "शाळे*", "दवाखाना", "रुग्णालय",
         "பள்ளி", "பள்ளிக்கூட*", "ஸ்கூல்", "காலேஜ்", "கல்லூரி*", "மருத்துவமனை*", "ஆஸ்பத்திரி*", "கிளினிக்", "கடை", "மார்க்கெட்", "சந்தை", "கேட்", "ஸ்டாண்ட்", "ஸ்டாப்",
-        "நிலையம்", "ஸ்டேஷன்", "ஆபீஸ்", "ஆபிஸ்", "பேங்க்", "வங்கி", "ஹோட்டல்", "மரம்", "மண்டபம்",
+        "நிலையம்", "ஸ்டேஷன்", "ஆபீஸ்", "ஆபிஸ்", "பேங்க்", "வங்கி", "ஹோட்டல்", "மரம்", "ஆலமரம்", "அரசமரம்", "வேப்பமரம்", "மண்டபம்",
+        "கோவில்*", "கோயில்*", "மசூதி", "சர்ச்", "தேவாலயம்", "தர்கா", "பார்க்", "பூங்கா", "மெட்ரோ", "மால்", "ஏடிஎம்", "பேக்கரி", "உணவகம்", "தியேட்டர்", "ஸ்டோர்", "ஸ்டோர்ஸ்", "மெடிக்கல்", "மெடிக்கல்ஸ்",
+        "ஷோரூம்", "டேங்க்", "டவர்", "சிக்னல்", "பாலம்", "சிலை", "ஏரி", "குளம்",
+        "గుడి", "ఆలయం", "మసీదు", "చర్చి", "పార్క్", "పార్కు", "మెట్రో", "మార్కెట్", "ದೇವಸ್ಥಾನ", "ಗುಡಿ", "ಮಸೀದಿ", "ಚರ್ಚ್", "ಪಾರ್ಕ್", "ಮೆಟ್ರೋ", "ಮಾರ್ಕೆಟ್", "അമ്പലം", "ക്ഷേത്രം", "പള്ളി", "പാർക്ക്", "മെട്രോ", "മാർക്കറ്റ്",
+        "মন্দির", "মসজিদ", "পার্ক", "মেট্রো", "বাজার", "মন্দিৰ", "নামঘৰ", "মছজিদ", "পাৰ্ক", "বজাৰ", "મંદિર", "મસ્જિદ", "પાર્ક", "મેટ્રો", "બજાર", "ਮੰਦਰ", "ਗੁਰਦੁਆਰਾ", "ਮਸੀਤ", "ਪਾਰਕ", "ਬਾਜ਼ਾਰ",
+        "ମନ୍ଦିର", "ମସଜିଦ", "ପାର୍କ", "ବଜାର", "مسجد", "مندر", "پارک", "بازار", "مارکیٹ",
         "బడి", "పాఠశాల", "స్కూల్", "కాలేజీ", "కాలేజ్", "ఆసుపత్రి", "ఆస్పత్రి", "హాస్పిటల్", "షాప్", "దుకాణం", "కొట్టు", "గేట్", "స్టాండ్", "స్టేషన్", "బ్యాంక్", "హోటల్", "ఆఫీస్",
         "ಶಾಲೆ", "ಸ್ಕೂಲ್", "ಕಾಲೇಜ್", "ಕಾಲೇಜು", "ಆಸ್ಪತ್ರೆ", "ಅಂಗಡಿ", "ಗೇಟ್", "ಸ್ಟ್ಯಾಂಡ್", "ನಿಲ್ದಾಣ", "ಸ್ಟೇಷನ್", "ಬ್ಯಾಂಕ್", "ಹೋಟೆಲ್", "ಆಫೀಸ್",
         "സ്കൂൾ", "കോളേജ്", "ആശുപത്രി", "കട", "ഗേറ്റ്", "സ്റ്റാൻഡ്", "സ്റ്റേഷൻ", "ബാങ്ക്", "ഹോട്ടൽ", "ഓഫീസ്",
@@ -1934,6 +1959,53 @@ CORE |= {
         "ham", "jana", "jaana", "ja", "raha", "rahi", "rahe", "gaya", "gayi", "gaye", "aaya", "aayi", "मैं", "हम", "हूँ", "हूं", "जाना", "जा", "रहा", "रही", "रहे", "गया", "गई", "गयी",
         "गए", "आया", "kar", "karo", "kardo", "karna", "band", "closed", "open", "timing", "holiday", "which", "what", "same", "kya", "matlab", "pick", "pickup", "बंद", "कर", "करो", 
         "क्या", "मतलब", "छुट्टी", "நான்", "நாங்க", "நாங்கள்", "இருக்கேன்", "இருக்கோம்", "இருக்கிறேன்", "போறேன்", "போகணும்", "போயிருக்*", "naan", "nanga", "iruken", "irukken", "irukkom", "poren",
+    ],
+    # Words of a sentence. A piece with one of them and no place in it is talk, not a
+    # landmark: "ok I'm thinking", "soch ke batata hu". "*unga" is an ending: karunga.
+    "place_chats": [
+        *"""i i'm im i'll i've i'd we we're we'll we've you you're you'll you've your they they're them them she him he's she's that's what's
+        think thinking thought guess ask asking asked tell telling told said saying wait waiting lol haha hmm yep yup yeah blah if assuming unless provided agree agrees promise promised promises
+        why how when what which who whom whose does doesn't doesnt don't dont did didn't didnt was wasn't were weren't will won't wont can can't cant cannot could couldn't would wouldn't should shouldn't might must
+        want wants need needs have has had haven't hasn't waive because maybe but then about already later anyway hurry nothing nobody anything something everything everyone anyone someone
+        know knows remember forgot understand send sending bring driving speaking colleague husband wife poem joke problem problems issue issues voucher order parcel package awb
+        mai maine mujhe mujhse mujhko muje humein hame hamein hamko humko humne aap aapko aapne aapka tum tumhe tumko tu tune usne unhone usko unko isko
+        kya kyu kyun kyon kaise kab kahan kidhar kaun kaunsa konsa kitna kitne kitni agar lekin magar kyunki
+        hu hun hoon hoo tha thi raha rahe rahi gaya gaye gayi hoga hogi hota hoti chahiye chahie chaiye sakta sakti sakte nahi nahin nhi
+        karta karti karte karke karlo kardo karna kardena dunga dungi denge doonga doongi lunga lungi loonga loongi lenge
+        batata batati batate batao batana bataya bataiye batayega bola boli bolo bolna bolta bolti bolega bolegi boliye soch socho sochke sochkar sochta sochti sochna
+        dekh dekho dekhke dekhkar dekhta dekhti dekhte dekhna pooch puch poochh puchta puchti poochta poochti puchke poochke puchna poochna poochlo
+        bhejta bhejti bhejte milega milegi milta aata aati aate aaya aayi aayega aayegi jaata jaati jata jati jayega jayegi ruko rukiye rukna suno suniye
+        jaldi abhi baad thodi thoda der baat maalum malum yaad jaante jante khaas khas paisa paise paisey"""
+        .split(), "bata do", "bata dena", "bata de", "go ahead", "this is", "it is me", "near me", "near us", "mere paas", "hamare paas", "मेरे पास", "हमारे पास",
+        "*unga", "*ungi", "*enge", "*iyega",
+        *"""मैं मैंने हम हमने हूँ हूं हुँ हु आप आपको आपने तुम तुमको तूने मुझे मुझसे मुझको हमें हमको उसने उसको उसे उन्होंने उनको क्या क्यों क्यूँ क्यूं कैसे कब कौन कौनसा कितना कितनी कितने कहाँ कहां अगर लेकिन मगर क्योंकि
+        था थी थे रहा रही रहे गया गई गयी गए गये होता होती होते चाहिए चाहिये सकता सकती सकते नहीं नही चुका चुकी चुके करता करती करते करके करना दूँगा दूंगा दूँगी दूंगी लूँ लूं लूँगा लूंगा
+        बताता बताती बताते बताओ बताइए बताना बताया सोच सोचकर सोचता सोचती पूछ पूछकर पूछता पूछती पूछते देखता देखती देखते देखकर देखो देखिए भेजता भेजती भेजते बोला बोली बोलो बोलेगा बोलेगी मिलेगा मिलेगी आता आती आते आया आई
+        रुको रुकिए रुकिये सुनो सुनिए सुनिये जल्दी अभी बाद थोड़ी थोड़ा देर याद मालूम जानता जानती जानते खास ज़रूरत जरूरत पैसे पैसा लौटाओ""".split(),
+        "*ूँगा", "*ूंगा", "*ूँगी", "*ूंगी", "*ऊँगा", "*ऊंगा", "*ऊँगी", "*ऊंगी", "*ेंगे", "*एंगे", "*एँगे",
+        *"""நான் நாங்க நாங்கள் நீங்க நீங்கள் எனக்கு எங்களுக்கு உங்களுக்கு என்ன என்னை ஏன் எதுக்கு எப்படி எப்போ எப்ப எப்போது யாரு யார் எவ்வளவு இப்போ இப்ப அப்புறம் பிறகு கொஞ்சம் கொஞ்ச நேரம் நேரத்துல சீக்கிரம்
+        ஏற்கனவே தெரியல தெரியலை தெரியாது தெரியும் தெரியுமா இல்ல இல்லை இல்லைங்க இல்லீங்க இல்லையா எதுவும் ஒண்ணும் வேணும் வேண்டாம் வரேன் தரேன் வாங்க போங்க வரலாம் பாக்கலாம் பார்க்கலாம் காசு அதுவே அதுதான் வெளியூர்ல வெளியூரில் ஊர்ல எத்தனை தடவ தடவை நீங்களே சொல்றது""".split(),
+        "யோசி*", "கேக்கு*", "கேட்டு*", "*றேன்", "*ட்டேன்", "*க்கேன்", "*ந்தேன்", "*ச்சேன்", "*ப்பேன்", "*வேன்", "*ட்டோம்", "*றோம்", "*க்கோம்", "*வோம்", "*ுங்க", "*ோங்க", "*ணும்", "*ச்சு", "*டலாம்", "*ணலாம்",
+        *"""naan nan naanga nanga neenga ninga enakku enaku ungalukku yen enna epdi eppadi eppo eppa yaaru yaru evlo ivlo ippo ippa apram appuram aprom konjam seekiram sikiram yerkanave
+        theriyala teriyala theriyathu theriyum theriyuma illa illai illaya yosi yosichu yosikiren solren solluren sollren soldren sollunga sollitten sollu kekkuren kekkanum kekanum kekren
+        paakalam pakalam paakkalam parkalam paarkalam varen varren vanga vaanga varuven irunga irukken iruken iruppen irukkom anupuren anuppuren anupren anupunga pannunga pannuren panren kasu poitaru poiduchu maariduchu maaridichu""".split(),
+        *"""నేను మేము మీరు నాకు మాకు మీకు ఎందుకు ఎప్పుడు ఎలా ఏంటి ఏమిటి ఎవరు తర్వాత ఆలోచించి అడిగి అడగాలి చెప్తా చెప్తాను చెప్తాం చెప్పండి చూద్దాం చూస్తా వస్తా ఉంటా లేదు nenu memu meeru naaku naku maku enduku eppudu
+        chepta cheptha cheptanu chepthanu cheptham cheppandi chuddam choodam chusta alochista alochistanu alochinchi vasta vastha vasthe vaste vastanu unta untanu undandi undanu adagali adigi tarvata tarvatha saripotunda ledu vellipoyadu""".split(),
+        "*స్తాను", "*స్తాం", "*న్నాను", "*న్నాం", "*ద్దాం",
+        *"""ನಾನು ನಾವು ನೀವು ನನಗೆ ನಮಗೆ ಯಾಕೆ ಯಾವಾಗ ಹೇಗೆ ಏನು ಯಾರು ಆಮೇಲೆ ಯೋಚಿಸಿ ಹೇಳಿ ಕೇಳಿ ಕೇಳಬೇಕು ನೋಡೋಣ ಇಲ್ಲ ಇರಲ್ಲ naanu naavu neevu nanage yaake yavaga hege amele yochisi yochistini heltini helthini nodona nodtini
+        keltini madtini bartini barthini irtini irthini""".split(),
+        "*ತೀನಿ", "*ತ್ತೇನೆ", "*ದ್ದೇನೆ", "*ದ್ದೀನಿ", "*ಬೇಕು", "*ೋಣ",
+        *"""ഞാൻ ഞങ്ങൾ നിങ്ങൾ എനിക്ക് എന്തിന് എപ്പോൾ എങ്ങനെ പിന്നെ ആലോചിച്ചു ആലോചിച്ച് ആലോചിക്കട്ടെ പറയാം നോക്കാം ചെയ്യാം വരാം തരാം ചോദിക്കാം ചോദിക്കണം ഉണ്ടാകും ഉണ്ടാവും ഇല്ല njan njangal ningal enikku pinne parayam nokkam
+        cheyyam cheyyu alochichu alochikkam chodikkam chodikkanam undakum undavum varu""".split(),
+        *"""मी आम्ही तुम्ही मला आम्हाला बघतो बघते सांगतो सांगते विचारतो विचारते करतो पाठवतो पाठवते येतो येते जातो असेन सांगेन करेन कधी कसे कसं काय कोण नंतर नाही माहित माहीत बाहेरगावी गावात गावी baghto baghte bagh sangto sangte
+        vicharto vicharte asen sangen amhi tumhi mala kadhi kara mahit""".split(),
+        *"""હું અમે તમે મને અમને કહીશ કહું હોઈશ કરીશ આવીશ મોકલીશ પૂછીશ પૂછીને પૂછી વિચારીને વિચારી કેમ ક્યારે શું પછી ચોક્કસ નથી ame tame kahish karish hoish vicharine puchine kyare pachi pachhi""".split(),
+        *"""আমি আমরা আপনি আপনারা তুমি আমাকে থাকব থাকবো বলব বলবো করব করবো জানাব জানাবো দেখব দেখি আসব ভেবে জিজ্ঞেস কেন কখন কিভাবে পরে বলছি দেখছি করছি বাজাব ami amra apni apnara tumi bolchi dekhchi bolbo korbo janabo thakbo dekhi bhebe keno kokhon pore""".split(),
+        *"""মই আপুনি থাকিম সুধি সুধিম কম জনাম পঠিয়াম চাওঁ জানো ভাবি কিয় কেতিয়া কেনেকৈ বজাব আছিল moi apuni thakim janam sudhi kio ketia poisa""".split(),
+        *"""ਮੈਂ ਅਸੀਂ ਤੁਸੀਂ ਮੈਨੂੰ ਸਾਨੂੰ ਦੱਸਦਾ ਦੱਸਦੀ ਦੇਖਦੇ ਦੇਖਦਾ ਦੇਖਦੀ ਸੋਚ ਪੁੱਛ ਕਿਉਂ ਕਦੋਂ ਕਿਵੇਂ ਕੌਣ ਬਾਅਦ ਭੇਜ ਭੇਜੋ ਰਿਹਾ ਰਹੀ ਰਹੇ ਜਾ ਨਹੀਂ mainu assi asi tusi dassanga dassangi dasda dasdi dekhde dekhda kiven""".split(),
+        "*ਾਂਗਾ", "*ਾਂਗੀ", "*ਾਂਗੇ",
+        *"""ମୁଁ ଆମେ ଆପଣ ମୋତେ କହିବି ଜଣାଇବି ଦେଖିବା କରିବି ପଠାଇବି ଯାଉଛି ଜାଣିଛି ଭାବି ପଚାରି କାହିଁକି କେବେ ନାହିଁ mun kahibi janeibi dekhiba karibi pathaibi""".split(),
+        *"""ہم آپ مجھے مجھ بتاتا بتاتی بتاؤں سوچ پوچھ دیکھ دیکھتے دیکھتا دیکھتی معلوم کیوں کب کیسے کون کیا رہا رہی رہے گا گی گے نہیں""".split(),
     ],
     # words that announce an address: "my new address is 12 MG Road", "we live at 12 MG Road"
     "place_address": [

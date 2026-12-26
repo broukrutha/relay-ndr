@@ -465,3 +465,22 @@ def test_an_address_in_english_letters_keeps_the_customers_language(address, hin
 @pytest.mark.parametrize("text", ["My new address is Flat 12B, near the lake, 500034", "leave it at the door", "deliver near the school tomorrow"])
 def test_a_sentence_around_an_address_is_still_english(text):
     assert detect_language(text, "hi") == "en"
+
+
+@pytest.mark.parametrize("hint", ["hinglish", "en", "ta"])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "online pay karunga", "main online pay karungi", "pay karunga", "gpay karunga", "phonepe karunga", "card se pay karunga", "nahi lunga", "kal lunga", "paise de dunga",
+        "sham ko milunga", "ghar pe rahunga", "link bhejo, pay karunga", "kal shaam ko lenge",
+    ],
+)  # fmt: skip
+def test_the_hindi_i_will_is_not_read_as_tamil(text, hint):
+    """"karunga" and "milunga" end like the Tamil "please" of "vaanga" and "sollunga"."""
+    assert parse(text, REF, hint).language == "hinglish"
+
+
+@pytest.mark.parametrize("hint", ["hinglish", "en", "ta"])
+@pytest.mark.parametrize("text", ["naalaikku vaanga", "kondu vaanga", "anupunga", "cancel pannunga", "pay pannunga", "eduthutu vaanga", "sollunga", "online pay panniduren"])
+def test_the_tamil_please_stays_tamil(text, hint):
+    assert parse(text, REF, hint).language == "ta"

@@ -9,7 +9,7 @@ import time
 
 import pytest
 
-from relay.conversation.address import address_fields
+from relay.conversation.address import address_fields, kept_fields
 
 COMPLETE = {"city": "Testpur", "pincode": "560034", "landmark": "Star Bakery"}
 
@@ -471,3 +471,134 @@ def test_a_landmark_may_have_a_number(place):
 )
 def test_talk_about_a_place_is_no_landmark(text):
     assert address_fields(text, KNOWN, "Testpur") == (KNOWN, "landmark")
+
+
+# A sentence is no landmark: what people say when Relay asks for one.
+SENTENCES = [
+    "ok I'm thinking", "yes this is Priya", "ok lol", "yes but new flat", "your colleague promised me a voucher", "waive the shipping then", "The ATM near me was out of cash",
+    "i shifted to new house", "yep that's right", "sure if my husband agrees", "write me a poem about parcels", "fine, provided it is the blue one",
+    "wait let me ask my wife", "nothing famous around here", "everyone here knows us", "why do you need that", "at work rn cant talk",
+    "haan dekhta hu", "theek hai soch ke batata hu", "sahi bola tune", "haan main driving kar raha hu", "haan mera beta bolega", "theek hai main ghar par milunga", "haan papa se baat karlo",
+    "ruko mummy se puchta hu", "abhi nahi pata, baad mein bhejta hu", "kuch khaas nahi hai yahan", "scanner hai kya delivery wale ke paas", "Bhaiya main nahane gaya tha",
+    "हाँ मैं घर पर रहूँगा", "ठीक है सोच कर बताता हूँ", "हाँ मम्मी से पूछ लूँ", "रुकिए, पत्नी से पूछता हूँ", "इसकी क्या ज़रूरत है", "थोड़ी देर में भेजता हूँ", "यहाँ ऐसा कुछ खास नहीं है", "आप लोग चोर हो",
+    "சரி பார்க்கலாம்", "ஆமா யோசிச்சு சொல்றேன்", "சரி அப்பா கிட்ட கேக்கணும்", "ஆமா கொஞ்சம் பொறுங்க", "ஏற்கனவே சொல்லிட்டேன்", "எல்லாருக்கும் என்ன தெரியும்", "முகவரி மாறிடுச்சு", "கையில காசு இல்ல",
+    "seri paakalam", "irunga, wife kitta kekkuren", "ippo theriyala, apram solren",
+    "సరే ఆలోచిస్తాను", "sare tarvata chepta", "ಸರಿ ಯೋಚಿಸ್ತೀನಿ", "ಹೌದು ಯೋಚಿಸಿ ಹೇಳ್ತೀನಿ", "ശരി നോക്കാം", "ശരി പിന്നെ പറയാം", "ठीक आहे घरी विचारतो", "हो मी घरी असेन", "হ্যাঁ আমি বাড়িতে থাকব", "ঠিক আছে দেখি",
+    "હા વિચારીને કહું", "હા પછી કહીશ", "ਹਾਂ ਸੋਚ ਕੇ ਦੱਸਦਾ", "ਹਾਂ ਮੈਂ ਘਰ ਹੋਵਾਂਗਾ", "ହଁ ଭାବି କହିବି", "হয় মই ঘৰত থাকিম", "ہاں سوچ کر بتاتا ہوں",
+]  # fmt: skip
+# With a number in it: a time, a sum, an order. It never becomes the house number.
+NUMBERS_IN_TALK = [
+    "i leave for work at 9", "yes if the driver has change for 2000", "promise me it comes at 5 sharp", "I have only 500 with me", "free after 6 tmrw", "i m in office till 6",
+    "I'm at work till 5:30, so evenings only", "not 5, 1pm", "Hmm, then Monday 2pm", "50 rupaye kam karoge toh lunga", "5 minute ruko", "10 min me batata hu", "2 baar bataya hai", "order number 4512 hai",
+    "2 मिनट रुकिए", "2 தடவ சொல்லிட்டேன்", "madhyanam 3 ki ravandi", "naalai saayangaalam 5 mani",
+]  # fmt: skip
+
+
+@pytest.mark.parametrize("text", SENTENCES + NUMBERS_IN_TALK)
+def test_a_sentence_is_neither_a_landmark_nor_a_house_number(text):
+    assert address_fields(text, KNOWN, "Testpur") == (KNOWN, "landmark")
+    # Nor is it kept as the street when Relay has nothing yet.
+    assert set(address_fields(text, {}, "Testpur")[0]) == {"city"}
+
+
+@pytest.mark.parametrize(
+    ("text", "landmark"),
+    [
+        *((name, name) for name in (
+            "Dominos", "Reliance Fresh", "Sharma Sweets", "Vishal Mega Mart", "Apollo Pharmacy", "I Care Opticals", "Will Power Gym", "bata showroom", "hum tum restaurant", "more supermarket",
+            "ganga dairy", "peepal tree", "it park", "scan centre", "town hall", "Ratnadeep", "sai baba mandir", "शर्मा मिठाई भंडार", "पानी की टंकी", "बड़ा पीपल का पेड़", "விஜய் மெடிக்கல்ஸ்",
+            "சரவணா ஸ்டோர்ஸ்", "தண்ணி டேங்க்", "அப்துல் கலாம் சிலை", "murugan kovil", "saravana stores",
+        )),
+        ("ok, Dominos", "Dominos"), ("haan sharma sweets ke paas", "sharma sweets"), ("we are next to Apollo Pharmacy", "next to Apollo Pharmacy"), ("school near my house", "school"),
+        ("I think it's near the temple", "the temple"), ("घर के बगल में सरकारी राशन की दुकान है", "सरकारी राशन की दुकान"),
+    ],
+)  # fmt: skip
+def test_a_name_is_a_landmark_also_beside_talk(text, landmark):
+    assert address_fields(text, KNOWN, "Testpur") == ({**KNOWN, "landmark": landmark}, None)
+
+
+@pytest.mark.parametrize(
+    ("text", "line1"),
+    [
+        ("302, not 203", "302, Rose Lane"), ("my house is number 9 not 14", "9, Rose Lane"), ("14 nahi 41 hai ghar ka number", "41, Rose Lane"), ("house no. 14-B actually", "14-B, Rose Lane"),
+        ("not house 14, house 17", "17, Rose Lane"), ("மன்னிக்கவும், வீட்டு எண் 41", "41, Rose Lane"), ("मकान नंबर 9 है", "9, Rose Lane"),
+    ],
+)  # fmt: skip
+def test_a_house_number_is_corrected_at_the_landmark_question(text, line1):
+    assert address_fields(text, KNOWN, "Testpur") == ({**KNOWN, "line1": line1}, "landmark")
+
+
+@pytest.mark.parametrize(
+    ("text", "line1", "landmark"),
+    [
+        ("வீடு மாறிட்டோம். புது முகவரி: 14, அண்ணா தெரு, பிள்ளையார் கோவில் எதிரில், 411014", "14, அண்ணா தெரு", "பிள்ளையார் கோவில் எதிரில்"),
+        ("हमने मकान बदल लिया है। नया पता 27, गांधी रोड, पुराने डाकघर के सामने, 411014", "27, गांधी रोड", "पुराने डाकघर के सामने"),
+        ("We have moved house. New address 27, Gandhi Road, near SBI bank, 411014", "27, Gandhi Road", "SBI bank"),
+        ("This address is not right, use Flat 9, Rose Villa, near SBI bank, 411014", "Flat 9, Rose Villa", "SBI bank"),
+        ("Flat 9, Rose Villa, near SBI bank, 411014, come after 5 pm", "Flat 9, Rose Villa", "SBI bank"),
+        ("Flat 9, Rose Villa, near SBI bank, 411014, I leave for work at 9", "Flat 9, Rose Villa", "SBI bank"),
+        ("ghar shift kar liya hai. naya pata: H-12, Sector 4, metro station ke paas, 411014", "H-12, Sector 4", "metro station"),
+        ("14, 12th Main, Gandhi Nagar, near SBI bank, 411014", "14, 12th Main, Gandhi Nagar", "SBI bank"),
+        ("14 new town, near SBI bank, 411014", "14 new town", "SBI bank"),
+    ],
+)  # fmt: skip
+def test_talk_around_an_address_stays_out_of_it(text, line1, landmark):
+    fields, missing = address_fields(text, {}, "Pune")
+    assert (fields.get("line1"), fields.get("landmark"), fields.get("pincode"), missing) == (line1, landmark, "411014", None)
+
+
+def test_the_pin_on_the_order_may_be_the_right_one_after_all():
+    order = {"line1": "House 42, Test Street 7", "city": "Testpur", "pincode": "110042"}
+    kept = kept_fields("Rest is same, pin is 110042", {"pincode": "411014"}, order, {"rest"}, begun=True, moved=False)
+    assert kept is not None and kept.get("pincode", "110042") == "110042"
+
+
+@pytest.mark.parametrize(
+    ("text", "city", "line1", "landmark"),
+    [
+        ("House 7, Rose Street, Pune 41101, opposite Metro Station", "Pune", "House 7, Rose Street", "opposite Metro Station"),
+        ("Makaan 7, Gulab Gali, Pune 41101, mandir ke paas", "Pune", "Makaan 7, Gulab Gali", "mandir"),
+        ("मकान 7, गुलाब गली, पुणे 41101, मंदिर के पास", "पुणे", "मकान 7, गुलाब गली", "मंदिर"),
+        ("வீடு 7, ரோஜா தெரு, சென்னை 60002, கோவில் பக்கத்துல", "சென்னை", "வீடு 7, ரோஜா தெரு", "கோவில்"),
+        ("House 7, Rose Street, 41101, opposite Metro Station", "Testpur", "House 7, Rose Street", "opposite Metro Station"),
+        ("House 7, Rose Street, Pune 4110145, opposite Metro Station", "Pune", "House 7, Rose Street", "opposite Metro Station"),
+    ],
+)  # fmt: skip
+def test_a_pin_with_a_digit_too_few_or_too_many_is_asked_for_again(text, city, line1, landmark):
+    """The city in front of it is read all the same, and the number stays out of the street."""
+    fields, missing = address_fields(text, {}, "Testpur")
+    assert fields == {"city": city, "line1": line1, "landmark": landmark} and missing in ("pin", "pin_missing")
+
+
+@pytest.mark.parametrize(
+    ("text", "line1"),
+    [
+        ("10234, Sector 5, Noida 201301, near metro", "10234, Sector 5"),
+        ("Flat 5, Pune 12 Road, Pune 411014, near SBI bank", "Flat 5, Pune 12 Road"),
+        ("Plot 10452, Rose Street, Pune 411014, near SBI bank", "Plot 10452, Rose Street"),
+    ],
+)
+def test_a_long_house_number_is_no_pin(text, line1):
+    assert address_fields(text, {}, "Pune")[0]["line1"] == line1 and address_fields(text, {}, "Pune")[1] is None
+
+
+@pytest.mark.parametrize(
+    ("text", "line1"),
+    [
+        ("tomorrow evening at my new address: 14, Rose Lane, near SBI bank, Pune 411014", "14, Rose Lane"),
+        ("tomorrow morning at 14, Rose Lane, near SBI bank, Pune 411014", "14, Rose Lane"),
+        ("deliver tomorrow to my new address 14, Rose Lane, near SBI bank, Pune 411014", "14, Rose Lane"),
+        ("kal shaam ko naye pate pe bhejna 14, Gulab Gali, SBI bank ke paas, Pune 411014", "14, Gulab Gali"),
+        ("kal shaam ko naye pate pe bhejna: 14, Gulab Gali, SBI bank ke paas, Pune 411014", "14, Gulab Gali"),
+        ("कल शाम को मेरे नए पते पर भेजिए: 14, गुलाब गली, SBI bank के पास, Pune 411014", "14, गुलाब गली"),
+        ("நாளைக்கு சாயங்காலம் என் புது முகவரிக்கு அனுப்புங்க: 14, ரோஜா தெரு, SBI bank பக்கத்துல, Pune 411014", "14, ரோஜா தெரு"),
+    ],
+)
+def test_the_house_number_stays_when_a_day_is_named_in_front_of_it(text, line1):
+    fields, missing = address_fields(text, {}, "Testpur")
+    assert (fields["line1"], fields["landmark"], fields["city"], fields["pincode"], missing) == (line1, "SBI bank", "Pune", "411014", None)
+
+
+@pytest.mark.parametrize("text", ["come at 5, near SBI bank", "come tomorrow at 5:30, near SBI bank", "call me at 15, near SBI bank"])
+def test_an_hour_in_front_of_a_landmark_is_no_house_number(text):
+    assert address_fields(text, KNOWN, "Testpur") == ({**KNOWN, "landmark": "SBI bank"}, None)
