@@ -39,7 +39,6 @@ def record(engine, cid: str, shipment: dict, *, manual: bool = False) -> bool:
         # A slower background response cannot overwrite a newer final result.
         if not ndr or (not manual and is_terminal(ndr.tms_status)):
             return False
-        status = status if status in END_STATES or status in {"RTO_CONFIRMED", "RTO_INITIATED"} else "RTO"
         if status == ndr.tms_status:
             return False
         ndr.tms_status = status

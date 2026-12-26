@@ -13,11 +13,14 @@ from __future__ import annotations
 from typing import Any
 
 DELIVERED = "DELIVERED"
+RETURN_STATES = frozenset({"RTO", "RTO_CONFIRMED", "RTO_INITIATED"})
 END_STATES = frozenset({DELIVERED, "RETURNED", "CANCELLED", "LOST", "DESTROYED"})
 
 
 def normalise(status: Any) -> str:
-    return str(status or "").strip().upper()
+    value = str(status or "").strip().upper()
+    # Treat every return stage as terminal, but keep arbitrary suffixes out of audit events.
+    return "RTO" if value.startswith("RTO") and value not in RETURN_STATES else value
 
 
 def is_delivered(status: Any) -> bool:

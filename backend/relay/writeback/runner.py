@@ -51,7 +51,7 @@ from relay.integrations.tms.client import (
     TmsRejected,
     shipment_timeline,
 )
-from relay.integrations.tms.status import is_terminal, write_blocker
+from relay.integrations.tms.status import END_STATES, RETURN_STATES, is_terminal, normalise, write_blocker
 
 log = logging.getLogger("relay.writeback")
 
@@ -64,7 +64,7 @@ BACKOFF_CAP_S = 60.0
 READ_BACKOFF_BASE_S = 5.0
 READ_BACKOFF_CAP_S = 600.0
 MAX_READ_CHECKS = 8
-SAFE_RESPONSE_KEYS = ("status", "next_attempt", "payment_mode", "opted_out", "reattempt_id")
+SAFE_STATUSES = END_STATES | RETURN_STATES | {"NDR", "REATTEMPT_SCHEDULED"}
 # Consequential writes re-read the shipment before their first send: the live
 # TMS accepts a re-attempt even after RTO_CONFIRMED, so only this check stops a
 # late "yes" from undoing a return. Opt-out is never blocked.
@@ -142,7 +142,7 @@ def find_timeline_match(shipment: dict[str, Any], payload: dict[str, Any], sent_
         date_v, slot_v, note = _entry_fields(entry)
         if date_v != payload.get("date") or slot_v != payload.get("slot"):
             continue
-        summary = {"event": entry.get("event"), "date": date_v, "slot": slot_v, "at": entry.get("at")}
+        summary = {"event": "REATTEMPT_SCHEDULED", "date": date_v, "slot": slot_v, "at": _iso(_entry_time(entry))}
         if ref and reference_of({"note": note}) == ref:
             return {**summary, "matched_by": "reference", "reference": ref}
         if note:
@@ -159,6 +159,22 @@ def _active(shipment: dict) -> bool:
 
 def _same_slot(value: object, payload: dict) -> bool:
     return isinstance(value, dict) and all(value.get(k) == payload.get(k) for k in ("date", "slot"))
+
+
+def _receipt(data: dict, payload: dict) -> dict:
+    """Construct evidence from known fields. Never copy a nested TMS object."""
+    receipt: dict[str, Any] = {}
+    status = normalise(data.get("status"))
+    if status in SAFE_STATUSES:
+        receipt["status"] = status
+    if isinstance(data.get("opted_out"), bool):
+        receipt["opted_out"] = data["opted_out"]
+    mode = normalise(data.get("payment_mode"))
+    if mode in {"COD", "PREPAID", "PREPAID_PENDING"}:
+        receipt["payment_mode"] = mode
+    if payload.get("date") and _same_slot(data.get("next_attempt"), payload):
+        receipt["next_attempt"] = {"date": payload["date"], "slot": payload["slot"]}
+    return receipt
 
 
 def _booking_blocker(snap: dict, shipment: dict) -> str | None:
@@ -423,7 +439,7 @@ class ActionRunner:
                            events=[("action.precheck_deferred", {"reason": type(exc).__name__})])
         if str(shipment.get("awb") or snap["awb"]) != snap["awb"]:
             return self._blocked("awb_mismatch")
-        status = str(shipment.get("status") or "").upper()
+        status = normalise(shipment.get("status"))
         if snap["kind"] == "rto" and status.startswith("RTO") and shipment.get("opted_out") is not True:
             # Already returning (another channel, or our own earlier write): nothing to send.
             return Outcome("verified", evidence={"source": "shipment_status", "status": status},
@@ -477,7 +493,7 @@ class ActionRunner:
             events.append(("action.rejected", {"http_status": exc.status_code, "code": exc.code}))
             return Outcome("failed", error=str(exc), http_status=exc.status_code, events=events)
 
-        body = {k: result.body.get(k) for k in SAFE_RESPONSE_KEYS if k in result.body}
+        body = _receipt(result.body, snap["payload"])
         evidence = {"source": "tms_response", "http_status": result.status_code, "replayed": result.replayed, "response": body}
         events.append(("action.acknowledged", {"http_status": result.status_code, "replayed": result.replayed}))
         if result.body.get("awb", snap["awb"]) != snap["awb"]:
@@ -619,7 +635,7 @@ class ActionRunner:
         """An explicit TMS return status is already a final outcome. A bare 2xx is not."""
         evidence = action.evidence or {}
         status = evidence.get("status") or (evidence.get("response") or {}).get("status")
-        if str(status).upper() not in {"RTO", "RTO_CONFIRMED", "RTO_INITIATED", "RETURNED"}:
+        if status not in RETURN_STATES and status != "RETURNED":
             return
         ndr = session.scalar(
             select(Ndr).where(Ndr.id == action.ndr_pk, Ndr.id == latest_attempt()).with_for_update()

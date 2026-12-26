@@ -58,3 +58,22 @@ def test_cooldown_is_shared_and_scoped_per_tenant(client, fake, tenant_key, sf, 
     clock.advance(seconds=17)
     with engine.tms_for_tenant(tenant) as tms:
         assert tms.get_shipment(awb)["awb"] == awb
+
+
+def test_absolute_retry_after_uses_the_shared_clock(client, fake, tenant_key, transport, clock, monkeypatch):
+    from email.utils import format_datetime
+
+    import httpx
+
+    awb = seed_ndr(fake, tenant_key, language="en")["awb"]
+    original = transport.handle_request
+    first = clock.now()
+
+    def throttled(request):
+        monkeypatch.setattr(transport, "handle_request", original)
+        when = format_datetime(first + timedelta(seconds=11), usegmt=True)
+        return httpx.Response(429, headers={"Retry-After": when})
+
+    monkeypatch.setattr(transport, "handle_request", throttled)
+    assert start(client, tenant_key, awb)[0]
+    assert clock.now() - first == timedelta(seconds=11)

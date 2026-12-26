@@ -20,6 +20,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
+from email.utils import parsedate_to_datetime
 from typing import Any
 from urllib.parse import quote
 
@@ -83,13 +84,17 @@ class NdrPage:
     total: int | None = None  # NDRs in the whole feed, when the TMS says so
 
 
-def _retry_after(response: httpx.Response) -> float:
+def _retry_after(response: httpx.Response, clock: Clock) -> float:
     raw = response.headers.get("Retry-After", "")
     try:
         seconds = float(raw)
-        return max(0.1, seconds) if math.isfinite(seconds) and seconds <= 86400 else 86400.0
     except ValueError:
-        return 2.0
+        try:
+            # HTTP also allows a date. Use the same clock as the shared limit.
+            seconds = (parsedate_to_datetime(raw) - clock.now()).total_seconds()
+        except (ValueError, TypeError, OverflowError):
+            return 2.0
+    return min(86400.0, max(0.1, seconds)) if math.isfinite(seconds) else 86400.0
 
 
 def _error_code(response: httpx.Response) -> str | None:
@@ -101,7 +106,14 @@ def _error_code(response: httpx.Response) -> str | None:
         value = body.get("error") or body.get("code")
         if isinstance(value, dict):
             value = value.get("code")
-        return str(value)[:60] if value else None
+        # Some upstream services put a sentence or even an address in the
+        # code field. Only known identifiers may reach a stored rejection.
+        if isinstance(value, str) and value in {
+            "BAD_ADDRESS", "BAD_DATE", "BAD_MODE", "BAD_PINCODE", "BAD_SLOT",
+            "NOT_ELIGIBLE", "NOT_FOUND", "NOT_SERVICEABLE", "OPTED_OUT",
+            "RATE_LIMITED", "UNAUTHORIZED", "FORBIDDEN", "IDEMPOTENCY_CONFLICT",
+        }:
+            return value
     return None
 
 
@@ -182,7 +194,7 @@ class TmsClient:
 
         status = response.status_code
         if status == 429:
-            wait = _retry_after(response)
+            wait = _retry_after(response, self.clock)
             if self.cooldown:
                 self.cooldown(wait)
             raise TmsRateLimited(wait)

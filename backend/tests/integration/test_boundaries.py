@@ -60,3 +60,35 @@ def test_takeover_checks_the_sent_text_and_source(client, fake, tenant_key, ops_
         assert client.post(url + "/reply", json=body, headers=ops_headers).status_code == 422
     assert client.post(url + "/reply", json={"text": "I cannot offer a refund."}, headers=ops_headers).status_code == 200
     assert say(client, cid, "STOP") == []
+
+
+@pytest.mark.parametrize("reject", [False, True])
+def test_tms_echoed_private_fields_never_become_desk_evidence(
+    client, fake, tenant_key, ops_headers, transport, monkeypatch, reject,
+):
+    import httpx
+
+    awb = seed_ndr(fake, tenant_key, language="en")["awb"]
+    cid, _ = start(client, tenant_key, awb)
+    say(client, cid, "tomorrow morning")
+    original = transport.handle_request
+    canary = "Sample Private Lane 9000004242"
+
+    def with_extra_fields(request):
+        if request.method == "POST" and request.url.path.endswith("/reattempt"):
+            if reject:
+                return httpx.Response(422, json={"error": {"code": canary}})
+            body = original(request).json()
+            body["next_attempt"]["contact"] = canary
+            body["reattempt_id"] = canary
+            return httpx.Response(200, json=body)
+        return original(request)
+
+    monkeypatch.setattr(transport, "handle_request", with_extra_fields)
+    say(client, cid, "yes")
+    response = client.get(f"/api/ops/conversations/{cid}", headers=ops_headers)
+    assert canary not in response.text
+    [action] = response.json()["actions"]
+    assert action["status"] == ("failed" if reject else "verified")
+    if not reject:
+        assert action["evidence"]["response"]["next_attempt"] == {"date": "2027-01-09", "slot": "morning"}
