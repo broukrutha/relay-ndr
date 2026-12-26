@@ -43,7 +43,7 @@ from typing import Any
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from relay.conversation.policy import SLOTS, has_passed
+from relay.conversation.policy import SLOTS, check_booking, has_passed
 from relay.core import audit
 from relay.core.clock import Clock, ist_now
 from relay.core.tenants import NO_CLIENT
@@ -83,6 +83,7 @@ STALE_PREFIX = "shipment changed: "
 
 RATE_LIMITED = "rate limited"  # how last_error ends when the TMS said to wait
 BOOKED_ELSEWHERE = "booked_elsewhere"
+WITHDRAWN = "withdrawn"  # in the evidence: the customer took it back before the TMS answered
 
 
 @dataclass
@@ -167,6 +168,11 @@ def find_timeline_match(shipment: dict[str, Any], payload: dict[str, Any], sent_
 
 
 _RECORDED_AS = {"address": "ADDRESS_UPDATED", "prepaid": "PAYMENT_LINK_SENT"}
+ADDRESS = ("line1", "landmark", "city", "pincode")
+
+
+def _plain(value: object) -> str:
+    return " ".join(str(value or "").split()).casefold()
 
 
 def find_recorded(shipment: dict[str, Any], snap: dict[str, Any]) -> dict[str, Any] | None:
@@ -182,8 +188,7 @@ def find_recorded(shipment: dict[str, Any], snap: dict[str, Any]) -> dict[str, A
         holds = normalise(shipment.get("payment_mode")) in ("PREPAID", "PREPAID_PENDING")
     else:
         now, asked = shipment.get("address"), snap["payload"]
-        holds = isinstance(now, dict) and str(now.get("pincode")) == str(asked["pincode"]) and all(
-            now.get(part) in (None, asked.get(part)) for part in ("line1", "landmark", "city"))
+        holds = isinstance(now, dict) and all(_plain(now.get(part)) == _plain(asked.get(part)) for part in ADDRESS)
     for entry in reversed(shipment_timeline(shipment)) if holds else []:
         at = _entry_time(entry)
         if normalise(entry.get("event")) == event and at and sent <= at <= last + ANSWER_LOST_WITHIN:
@@ -411,7 +416,7 @@ class ActionRunner:
             "last_attempt_at": action.last_attempt_at,
             "attempt_count": action.attempt_count,
             "evidence": dict(action.evidence or {}),
-            "stopped": stopped,
+            "stopped": stopped or bool((action.evidence or {}).get(WITHDRAWN)),
         }
         try:
             client = self.tms_for_tenant(tenant)
@@ -491,8 +496,9 @@ class ActionRunner:
         return self._send(snap, client, previously_uncertain=False)
 
     def _reconcile_after_stop(self, snap: dict[str, Any], client: TmsClient) -> Outcome:
-        """The customer said STOP while this write's outcome was unknown. Look,
-        but never resend: a resend could apply it for the first time after STOP."""
+        """The customer said STOP, or took the change back, while its outcome was unknown.
+        Look, but never resend: a resend could apply it for the first time after that."""
+        withdrawn = WITHDRAWN in snap["evidence"]
         if snap["kind"] == "reattempt":
             try:
                 match = find_timeline_match(client.get_shipment(snap["awb"]), snap["payload"], snap["first_sent_at"])
@@ -501,6 +507,9 @@ class ActionRunner:
             if match and match["matched_by"] == "reference":
                 return Outcome("verified", evidence={"source": "timeline_reconcile", "entry": match},
                                events=[("action.reconciled_found", {"entry": match})])
+        if withdrawn:
+            return Outcome("uncertain", error="taken back by the customer; outcome unknown, not resent",
+                           events=[("action.not_resent_after_change", {})], escalate="consent_changed")
         return Outcome("uncertain", error="customer stopped; outcome unknown, not resent",
                        events=[("action.not_resent_after_stop", {})], escalate="stopped_outcome_unknown")
 
@@ -530,6 +539,16 @@ class ActionRunner:
         found = find_recorded(shipment, snap)
         if found:
             return self._recorded(found)
+        if snap["kind"] == "address" and snap["first_sent_at"]:
+            # One PIN code covers thousands of addresses. Another channel's address since
+            # our send is neither taken for ours nor written over: a person looks.
+            current = shipment.get("address")
+            if not isinstance(current, dict) or str(current.get("pincode")) == str(snap["payload"]["pincode"]):
+                if any(normalise(e.get("event")) == "ADDRESS_UPDATED"
+                       and (at := _entry_time(e)) is not None and at >= snap["first_sent_at"]
+                       for e in shipment_timeline(shipment)):
+                    return Outcome("uncertain", error="address read-back inconclusive", escalate="address_conflict",
+                                   events=[("action.address_unconfirmed", {})])
         blocker = write_blocker(shipment)
         if blocker:
             return self._blocked(blocker)
@@ -561,6 +580,13 @@ class ActionRunner:
         retry_status = "uncertain" if previously_uncertain else "pending"
         blocker = self._begin_dispatch(snap, previously_uncertain)
         if blocker:
+            if blocker == "slot_expired":
+                events.append(("action.slot_expired", {}))
+                if previously_uncertain:
+                    return Outcome("uncertain", error=blocker, escalate="expired_unknown", events=events)
+                return Outcome("cancelled", error=blocker, events=events)
+            if blocker == "consent_changed":
+                return Outcome("uncertain", error=blocker, escalate=blocker, events=events)
             if blocker == "newer_attempt":
                 return self._blocked(blocker, events)
             if previously_uncertain:
@@ -662,6 +688,12 @@ class ActionRunner:
                 select(Ndr.id).where(Ndr.id == action.ndr_pk, Ndr.id == latest_attempt())
             ):
                 return "newer_attempt"
+            if action.escalated:
+                return "consent_changed"
+            if action.kind == "reattempt":
+                day = date.fromisoformat(action.payload["date"])
+                if check_booking(day, action.payload["slot"], ist_now(self.clock)):
+                    return "slot_expired"
             action.attempt_count += 1
             action.first_sent_at = action.first_sent_at or now
             action.last_attempt_at = action.updated_at = now
@@ -742,7 +774,8 @@ class ActionRunner:
                 audit.record(session, self.clock, kind="action.settled", status="failed", **ctx)
 
             log.info("action %s %s -> %s (attempt %s)", action.id, previous, action.status, action.attempt_count)
-            notify = action.status in ("acknowledged", "verified", "failed") or action.escalated
+            notify = (action.status in ("acknowledged", "verified", "failed") or action.escalated
+                      or (action.status == "cancelled" and outcome.error == "slot_expired"))
             if notify and self.on_settled is not None:
                 self.on_settled(session, action)
 

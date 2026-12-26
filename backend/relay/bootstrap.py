@@ -62,7 +62,7 @@ def tms_factory(
             tenant_api_key(vault, clock, tenant),
             http=http,
             clock=clock,
-            test_tms=StoredTms(sf, clock, tenant.id) if tenant.practice_tag else None,  # for the demo only
+            test_tms=StoredTms(sf, clock, tenant.id, vault) if tenant.practice_tag else None,  # for the demo only
             reserve=lambda spare: reserve(sf, clock, tenant.id, spare),
             hold_back=lambda seconds: hold_back(sf, clock, tenant.id, seconds),
         )

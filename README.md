@@ -136,9 +136,12 @@ flowchart TD
 ```
 
 - **A lost reply never books twice.** The TMS may have accepted a write whose answer got lost. Relay looks for its own reference on the shipment timeline before it retries, always with the same key. An address, a payment link, a return and an opt-out are read back from the shipment in the same way. To watch it, choose **New test shipment** on the desk and tick **Lose the TMS's reply to the first change**.
+- **A customer can change their mind during a retry.** If the booking is still unsent, Relay drops the old time and asks for confirmation again. If the courier may already have booked it, the desk gets the case. Relay checks the slot again just before sending.
 - **Only a plain yes changes a shipment.** "Yes, but call me first" gets a question, not a booking.
 - **Built-in rules read every message first**, and they alone decide STOP and yes. A [language model](docs/deploy-vercel.md#language-model) helps with messages the rules cannot read. It picks a meaning from a fixed list, and it may pick one of ten kind openings, such as "I'm so sorry for your loss." Every word a customer reads is Relay's own text. Names, streets, numbers and unknown words are hidden before anything is sent.
 - **The desk sees what needs a person first**, each case with its reason. **Ask Relay** answers questions about the queue and changes nothing.
+
+For a [pre-submission check](docs/evidence.md#submission-checks), try changing a time before confirming, repeating the confirmation and checking for one booking on the TMS timeline. STOP should produce an empty reply and one opt-out.
 
 ## Accuracy and cost
 

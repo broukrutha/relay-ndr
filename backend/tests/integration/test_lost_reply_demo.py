@@ -73,3 +73,14 @@ def test_an_account_of_the_real_tms_never_loses_a_reply_on_purpose(public, fake,
     assert not made["case"]["shipment"]["awb"].startswith("RLT") and not made["case"]["shipment"]["test_tms"]
     with sf() as db:
         assert db.scalars(select(TestTms)).first() is None
+
+
+def test_the_street_is_stored_encrypted_and_shown_again(public, sf):  # noqa: F811
+    cid, desk, _, send = practice_chat(public, "ADDRESS_ISSUE", "en", lose_reply=True)
+    for turn in ("Flat 9, Rose Street, near City Bakery, Pune 411014", "yes"):
+        send(turn)
+    with sf() as db:
+        stored = db.scalars(select(TestTms)).one().state
+    assert "Rose" not in str(stored) and "Bakery" not in str(stored) and "sealed" in str(stored)
+    [action] = [a for a in public.get(f"{BASE}/conversations/{cid}", headers=desk).json()["actions"] if a["kind"] == "address"]
+    assert action["status"] == "verified"

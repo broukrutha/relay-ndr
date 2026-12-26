@@ -80,7 +80,7 @@ class FakeTmsCore:
         # reads omit reattempt entries even though the write was applied.
         self.timeline_lag_reads = 0
         self.shipment_lag_reads = 0
-        self.keeps_streets = True  # off where the state is stored (stored.py)
+        self.repeats_streets = True  # in the shipment's history. Off where the state is stored (stored.py)
 
     # -- test/demo helpers -------------------------------------------------
     def create_tenant(self, name: str, *, api_key: str | None = None) -> str:
@@ -283,11 +283,10 @@ class FakeTmsCore:
                     return 422, _err("NOT_SERVICEABLE", "pincode not serviceable")
                 if not all(body.get(k) for k in ("line1", "landmark", "city")):
                     return 422, _err("BAD_ADDRESS", "incomplete address")
-                kept = ("line1", "landmark", "city", "pincode") if self.keeps_streets else ("city", "pincode")
-                shipment["address"] = {k: body[k] for k in kept}
+                shipment["address"] = {k: body[k] for k in ("line1", "landmark", "city", "pincode")}
                 event = "ADDRESS_UPDATED"
                 # Live echoes the new address into the timeline detail; the NDR stays open.
-                detail = f"{body['line1']}, {body['city']} {pin}" if self.keeps_streets else f"{body['city']} {pin}"
+                detail = f"{body['line1']}, {body['city']} {pin}" if self.repeats_streets else f"{body['city']} {pin}"
             elif op == "payment-mode":
                 if body.get("mode") != "prepaid":
                     return 422, _err("BAD_MODE", "invalid mode")

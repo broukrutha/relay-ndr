@@ -154,7 +154,7 @@ def create(
         source = "sandbox"
         try:
             if lose_reply and not account:
-                source, item = "test", StoredTms(engine.sf, engine.clock, tenant_id).shipment(key, reason, language, True)
+                source, item = "test", StoredTms(engine.sf, engine.clock, tenant_id, engine.vault).shipment(key, reason, language, True)
             elif is_ours(key):
                 raise SandboxError("no account")
             else:
@@ -171,7 +171,7 @@ def create(
             if account:
                 raise
             _is_out(engine, now, why)
-            source, item = "test", StoredTms(engine.sf, engine.clock, tenant_id).shipment(key, reason, language)
+            source, item = "test", StoredTms(engine.sf, engine.clock, tenant_id, engine.vault).shipment(key, reason, language)
     cid = engine.open_case(tenant_id, item, channel="demo", source=source, language=language)[0]
     with engine.sf.begin() as session:  # the sandbox names nobody, so practice shows an example, labelled as one
         ndr = session.get(Ndr, session.get(Conversation, cid).ndr_pk)

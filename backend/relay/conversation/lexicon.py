@@ -1802,6 +1802,18 @@ CORE |= {
         "don't want to come", "don't want to miss", "वापस आ*", "वापस लौट*", "திரும்பி வ*", "திரும்ப வ*",
     ],
     "keep_order": [
+        # Negating a return is different from refusing the parcel itself.
+        *(f"{negative} {action}" for negative in (
+            "don't want to", "do not want to", "never asked to", "didn't ask to",
+            "did not ask to", "never wanted to", "don't need to", "not asking to",
+        ) for action in ("cancel", "return", "reject", "refuse", "send it back")),
+        "do not cancel", "do not return", "don't send it back", "do not send it back",
+        "do not want ~ cancelled", "don't want ~ cancelled", "don't want ~ returned",
+        "cancel nahi chahiye", "return nahi chahiye", "wapas mat bhejna", "cancel mat karna",
+        "कैंसल नहीं करना", "रद्द नहीं करना", "वापस नहीं भेजना", "रिटर्न नहीं करना",
+        "ரத்து செய்ய வேண்டாம்*", "ரத்து பண்ண வேண்டாம்*", "கேன்சல் செய்ய வேண்டாம்*",
+        "கேன்சல் பண்ண வேண்டாம்*", "ரிட்டர்ன் பண்ண வேண்டாம்*", "திருப்பி அனுப்ப வேண்டாம்*",
+
         "don't cancel", "don't return", "never cancel", "cancel mat", "cancel nahi", "cancel na", "return mat", "return na karo",
         "वापस मत", "कैंसल मत", "कैंसिल मत", "रिटर्न मत", "रद्द मत", "கேன்சல் பண்ணாதீ*", "கேன்சல் செய்யாதீ*", "ரத்து செய்யாதீ*",
         "ரத்து பண்ணாதீ*", "ரிட்டர்ன் பண்ணாதீ*", "திருப்பி அனுப்பாதீ*", "திருப்பி அனுப்ப வேண்டாம்*",
@@ -1923,6 +1935,13 @@ CORE |= {
     "online_shopping": ["online shopping", "online order*", "online buying", "online purchase*", "ऑनलाइन शॉपिंग*", "ऑनलाइन ऑर्डर*", "ஆன்லைன் ஷாப்பிங்*"],
     "other_links": ["location link", "map link", "maps link", "google map*", "लोकेशन लिंक", "मैप लिंक", "லொகேஷன் லிங்க்*"],
     "no_online": [
+        *(f"{negative} {action}" for negative in ("don't", "do not", "never") for action in (
+            "switch to prepaid", "switch ~ to prepaid", "change to prepaid", "change ~ to prepaid",
+            "send ~ link", "want prepaid", "want to pay online",
+        )),
+        "no prepaid", "not prepaid", "prepaid mat", "prepaid nahi", "prepaid ~ nahi",
+        "प्रीपेड नहीं", "प्रीपेड मत", "ऑनलाइन मत", "ப்ரீபெய்ட் வேண்டாம்*", "ப்ரீபெய்டு வேண்டாம்*",
+
         "no online", "not online", "don't want ~ online", "don't need ~ online", "can't ~ online", "won't ~ online",
         "don't ~ upi", "no upi", "don't want ~ scan*", "can't ~ scan*", "won't ~ scan*", "not ~ scan*", "scan nahi", "scan nhi", "scan karna nahi", "स्कैन नहीं", "स्कैन करना नहीं", "online nahi", "online mat", "online ~ nahi", "cash only", "only cash", "cash hi", "ऑनलाइन नहीं",
         "ऑनलाइन ~ नहीं", "कैश ही", "ஆன்லைன்* வேண்டாம்*", "ஆன்லைன்* ~ வேண்டாம்*", "ஆன்லைன்* ~ முடியாது*", "ஆன்லைன்* ~ தெரியாது*",

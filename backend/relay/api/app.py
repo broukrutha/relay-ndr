@@ -32,6 +32,7 @@ from relay.core.privacy import configure_logging
 from relay.db.session import make_session_factory
 from relay.live.caretaker import Caretaker
 from relay.live.pulse import Pulse
+from relay.ops import wakeups
 
 
 class NudgeOnWrite:
@@ -41,13 +42,27 @@ class NudgeOnWrite:
         self.app, self.state = app, state
 
     async def __call__(self, scope, receive, send):
+        status = None
+
+        async def observe(message):
+            nonlocal status
+            if message["type"] == "http.response.start":
+                status = message["status"]
+            await send(message)
+
         try:
-            await self.app(scope, receive, send)
+            await self.app(scope, receive, observe)
         finally:
             if scope["type"] == "http" and scope["method"] not in ("GET", "HEAD"):
                 self.state.pulse.nudge()
                 if self.state.caretaker:
                     self.state.caretaker.nudge()
+        if scope["type"] != "http" or not self.state.caretaker or not wakeups.enabled():
+            return
+        mutation = scope["method"] in ("POST", "PUT", "PATCH", "DELETE") or scope["path"] == "/api/cron/tick"
+        deferred = status == 503 and scope["path"].startswith("/api/eval/conversations/")
+        if mutation and (deferred or status is not None and 200 <= status < 300):
+            await wakeups.after_request(self.state.engine)
 
 
 def create_app(
