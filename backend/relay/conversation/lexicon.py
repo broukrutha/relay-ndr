@@ -1830,6 +1830,12 @@ CORE |= {
         "cash nahi hain", "paise nahi hain cash", "कैश नहीं है", "नकद नहीं है", "கேஷ் இல்ல*", "cash illa",
         "cash illai",
     ],
+    # The part of the list above that only says why nothing was paid. Relay offers to switch to
+    # prepaid, but a day in the same message is what they ask for: "no cash now, come on Monday".
+    "no_cash": [
+        "don't have cash", "don't have the cash", "no cash", "not have cash", "out of cash", "cash nahi hai",
+        "cash nahi hain", "paise nahi hain cash", "कैश नहीं है", "नकद नहीं है", "கேஷ் இல்ல*", "cash illa", "cash illai",
+    ],
     # "scan karke paise de du", "can I pay from my phone": paying online, without the word.
     # Read together in intents.py: a way to pay, with money, and nobody else asking for it.
     "pays_by": [
@@ -2004,7 +2010,7 @@ CORE |= {
         *"""ഞാൻ ഞങ്ങൾ നിങ്ങൾ എനിക്ക് എന്തിന് എപ്പോൾ എങ്ങനെ പിന്നെ ആലോചിച്ചു ആലോചിച്ച് ആലോചിക്കട്ടെ പറയാം നോക്കാം ചെയ്യാം വരാം തരാം ചോദിക്കാം ചോദിക്കണം ഉണ്ടാകും ഉണ്ടാവും ഇല്ല njan njangal ningal enikku pinne parayam nokkam
         cheyyam cheyyu alochichu alochikkam chodikkam chodikkanam undakum undavum varu""".split(),
         *"""मी आम्ही तुम्ही मला आम्हाला बघतो बघते सांगतो सांगते विचारतो विचारते करतो पाठवतो पाठवते येतो येते जातो असेन सांगेन करेन कधी कसे कसं काय कोण नंतर नाही माहित माहीत बाहेरगावी गावात गावी baghto baghte bagh sangto sangte
-        vicharto vicharte asen sangen amhi tumhi mala kadhi kara mahit""".split(),
+        vicharto vicharte asen sangen amhi tumhi kadhi kara mahit""".split(),
         *"""હું અમે તમે મને અમને કહીશ કહું હોઈશ કરીશ આવીશ મોકલીશ પૂછીશ પૂછીને પૂછી વિચારીને વિચારી કેમ ક્યારે શું પછી ચોક્કસ નથી ame tame kahish karish hoish vicharine puchine kyare pachi pachhi""".split(),
         *"""আমি আমরা আপনি আপনারা তুমি আমাকে থাকব থাকবো বলব বলবো করব করবো জানাব জানাবো দেখব দেখি আসব ভেবে জিজ্ঞেস কেন কখন কিভাবে পরে বলছি দেখছি করছি বাজাব ami amra apni apnara tumi bolchi dekhchi bolbo korbo janabo thakbo dekhi bhebe keno kokhon pore""".split(),
         *"""মই আপুনি থাকিম সুধি সুধিম কম জনাম পঠিয়াম চাওঁ জানো ভাবি কিয় কেতিয়া কেনেকৈ বজাব আছিল moi apuni thakim janam sudhi kio ketia poisa""".split(),
@@ -2019,19 +2025,37 @@ CORE |= {
         "விலாசம்",
     ],
     "place_announces": [
-        "live", "living", "stay", "staying", "reside", "residing", "shifted", "moved", "relocated", "deliver", "send", "use", "bhejo", "bhej", "bhejna", "bhejiye",
+        "live", "living", "stay", "staying", "reside", "residing", "shifted", "moved", "relocated", "deliver", "send", "reach", "use", "bhejo", "bhej", "bhejna", "bhejiye",
         "भेजो", "भेजना", "भेजिए", "भेजिएगा", "அனுப்புங்க", "அனுப்பு", "write", "note", "update", "likho", "likhiye", "likhna", "लिखो", "लिखिए", "लिखें", "लिखना", "नोट", "अपडेट",
-        "எழுதுங்க", "eluthunga", "podunga", "போடுங்க",
+        "எழுதுங்க", "எழுதிக்கோங்க", "எழுதிக்கங்க", "eluthunga", "podunga", "போடுங்க",
     ],
     # what may stand between such a word and the address, or in front of it
     "place_says": [
-        "is", "are", "was", "should", "be", "will", "to", "at", "in", "on", "into", "as", "follows", "below", "now", "the", "this", "that", "it", "it's", "its", "here", "please",
+        "is", "are", "was", "should", "be", "will", "to", "at", "in", "on", "into", "as", "follows", "below", "now", "the", "this", "that", "that's", "thats", "it", "it's", "its", "here", "here's", "heres", "please",
         "hai", "he", "h", "hain", "ye", "yeh", "yah", "yahan", "par", "pe", "me", "mein", "ab", "है", "हैं", "ये", "यह", "यहाँ", "यहां", "पर", "में", "अब", "இது", "இதுதான்", "இப்போ",
         "down", "karo", "kar", "karna", "kare", "karen", "kijiye", "do", "dijiye", "dena", "करो", "कर", "करें", "करना", "कीजिए", "दो", "दें", "दीजिए", "பண்ணுங்க", "pannunga",
     ],
+    # the other words that lead to a house number: "so 12, Rose Lane", "ye lo 12, Rose Lane"
+    "place_leads": [
+        "so", "actually", "think", "just", "new", "put", "bro", "come", "one", "add", "addr", "ad", "adr", "adress", "address", "correct", "right", "lo", "raha", "rahe", "naya", "nayi", "sahi",
+        "लो", "रहा", "रहे", "नया", "नई", "सही", "இதோ", "சரியானது", "sariyanadhu", "sariyanathu", "you", "aap", "tum", "आप", "तुम", "நீங்க", "நீங்கள்", "neenga",
+        "parcel", "package", "order", "delivery", "saman", "samaan", "पार्सल", "ऑर्डर", "सामान", "डिलीवरी", "பார்சல்", "பார்சலை", "ஆர்டர்", "ஆர்டரை", "டெலிவரி",
+    ],
+    # said before the new address: when they moved, that it changed, that it was wrong
+    "place_when": [
+        "change", "changed", "wrong", "galat", "badal*", "गलत", "ग़लत", "बदल*", "மாத்த*", "மாற்ற*", "மாறி*", "தப்ப*", "தவற*", "week", "month", "year", "yesterday", "today", "recently", "now", "days", "hafte", "mahine", "saal", "kal", "aaj", "abhi", "हफ्ते", "हफ़्ते", "महीने", "साल", "कल", "आज", "अभी",
+        "வாரம்", "மாசம்", "மாதம்", "வருஷம்", "நேத்து", "நேற்று", "இன்னைக்கு", "இப்போ", "இப்ப",
+    ],
+    # an address of the past: "I used to live at 12 MG Road, now 21, Rose Lane". "Old" alone may be a name: Old Airport Road
+    "place_before": [
+        "old address", "old place", "old house", "old home", "old flat", "old one", "old location", "earlier", "previous", "previously", "used to", "was",
+        "purana address", "purana pata", "purana ghar", "purana makan", "purana makaan", "purana flat", "purana wala", "tha", "thi", "pe the", "par the", "me the", "mein the",
+        "rehte the", "rahte the", "पुराना पता", "पुराना एड्रेस", "पुराना घर", "पुराना मकान", "पुराना फ्लैट", "पुराना वाला", "था", "थी", "थे",
+        "பழைய முகவரி", "பழைய அட்ரஸ்", "பழைய வீடு", "pazhaya address", "pazhaya veedu", "இருந்தோம்", "இருந்தேன்", "irundhom", "irunthom", "irundhen", "irunthen",
+    ],
     # who speaks, and politeness: "bhai mera ghar B-14 Shanti Nagar", "हम बी-14 में रहते हैं"
     "place_speaks": [
-        "i", "we", "my", "our", "mera", "meri", "mere", "hamara", "hamari", "hamare", "mai", "hum", "ham", "bhai", "bhaiya", "bhaiyya", "sir", "madam", "mam", "ma'am", "ji", "hi", "hii",
+        "i", "i'm", "im", "we", "we're", "my", "our", "mera", "meri", "mere", "hamara", "hamari", "hamare", "mai", "hum", "ham", "bhai", "bhaiya", "bhaiyya", "sir", "madam", "mam", "ma'am", "ji", "hi", "hii",
         "hello", "hey", "please", "plz", "pls", "kindly", "ok", "okay", "yes", "haan", "ha", "no", "sorry", "ghar", "home", "मेरा", "मेरी", "मेरे", "हमारा", "हमारी", "हमारे", "मैं", "हम",
         "भाई", "भैया", "जी", "नमस्ते", "हैलो", "कृपया", "हाँ", "हां", "सॉरी", "घर", "என்", "என்னோட", "எங்க", "எங்கள்", "நான்", "நாங்க", "நாங்கள்", "சார்", "மேடம்", "வணக்கம்", "en", "ennoda",
         "enga", "naan", "nanga", "anna", "veedu", "வீடு", "சரியான", "புது", "புதிய", "sariyana", "pudhu", "puthu",
@@ -2077,7 +2101,7 @@ CORE |= {
         "cross", "main", "near", "opposite", "opp", "behind", "landmark", "village", "metro", "park", "market", "temple", "school",
         "hospital", "ke paas", "ke pas", "gali", "mohalla", "sadak", "मकान", "फ्लैट", "गली*", "रोड*", "मार्ग", "नगर*", "कॉलोनी",
         "सेक्टर", "पास", "सामने", "मंजिल", "मंज़िल", "ब्लॉक", "लेन", "मेट्रो", "पार्क", "मंदिर", "मोहल्ला", "வீடு", "வீட்டு", "பிளாட்*",
-        "தெரு*", "சாலை*", "நகர்*", "அருகில்", "பக்கத்தில்", "பக்கத்துல", "மாடி*", "லேன்*", "மெட்ரோ*", "பார்க்*", "கோவில்*",
+        "தெரு*", "சாலை*", "ரோடு*", "நகர்*", "காலனி*", "அருகில்", "பக்கத்தில்", "பக்கத்துல", "மாடி*", "லேன்*", "மெட்ரோ*", "பார்க்*", "கோவில்*",
     ],
     # ends the street part when nobody typed a comma: "flat 7 rose lane | star bakery ke paas"
     "place_street": [
@@ -2088,6 +2112,9 @@ CORE |= {
         "ಮೇನ್", "ಅಪಾರ್ಟ್*", "റോഡ്", "തെരുവ്", "നഗർ", "കോളനി", "ലെയിൻ", "അപ്പാർട്ട്*", "রোড", "রাস্তা", "লেন", "গলি", "নগর", "কলোনি",
         "অ্যাপার্টমেন্ট*", "રોડ", "શેરી", "ગલી", "નગર", "સોસાયટી", "એપાર્ટમેન્ટ*", "ਰੋਡ", "ਗਲੀ", "ਨਗਰ", "ਕਲੋਨੀ", "ਅਪਾਰਟਮੈਂਟ*", "ରୋଡ", "ଗଳି", "ନଗର",
         "ଆପାର୍ଟମେଣ୍ଟ*", "ৰোড", "পথ", "নগৰ", "এপাৰ্টমেণ্ট*", "روڈ", "گلی", "نگر", "کالونی", "اپارٹمنٹ*",
+        "ஸ்ட்ரீட்", "காலனி", "స్ట్రీట్", "గల్లీ", "ಲೇನ್", "ಸ್ಟ್ರೀಟ್", "ಕಾಲೋನಿ", "ಕಾಲೊನಿ", "ಲೇಔಟ್", "ലെയ്ൻ", "ലൈൻ", "സ്ട്രീറ്റ്", "স্ট্রিট", "সরণি",
+        "લેન", "સ્ટ્રીટ", "કોલોની", "માર્ગ", "ਲੇਨ", "ਸਟਰੀਟ", "ਸਟ੍ਰੀਟ", "ਮਾਰਗ", "ଲେନ", "ଲେନ୍", "ରୋଡ୍", "ଷ୍ଟ୍ରିଟ", "ଷ୍ଟ୍ରିଟ୍", "କଲୋନୀ", "ମାର୍ଗ", "ସାହି",
+        "ষ্ট্ৰীট", "কলনি", "لین", "اسٹریٹ", "سٹریٹ", "مارگ", "محلہ",
     ],
     "place_home": ["घर"],  # Roman "ghar" is not here: "ghar pe cash nahi"
     "place_pin": ["pin code", "pincode", "pin", "पिन कोड", "पिनकोड", "पिन", "பின் கோடு", "பின்கோடு", "பின்கோட்", "பின்"],
@@ -2101,12 +2128,13 @@ CORE |= {
     ],
     # said around an address: "oh sorry, flat 12B hai"
     "place_aside": ["oh", "ok", "okay", "sorry", "acha", "accha", "haan", "ha", "ji", "yes", "arre", "अरे", "अच्छा", "सॉरी",
-                    "माफ़ कीजिए", "மன்னிக்கவும்", "சரி"],
+                    "ओह", "ओहो", "oho", "माफ़ कीजिए", "மன்னிக்கவும்", "சரி", "ஓ", "ஓஹோ", "அடடா", "ஐயோ", "சாரி", "sure", "हाँ", "हां", "ஆமா", "ஆமாம்", "ஆம்"],
     "place_is": ["hai", "he", "h", "है", "ஆகும்"],
     # the first sentence only says that the address is wrong
-    "place_wrong": ["address", "galat", "missing", "गलत", "ग़लत", "தவறு", "தப்பு"],
+    "place_wrong": ["address", "galat", "missing", "गलत", "ग़लत", "தவறு", "தப்பு", "தப்பா*", "தவறா*"],
     # which of two PIN codes is meant: "500085 galat hai, 500081", "411014 not 411015"
     "pin_is_wrong": [  # after the code
+        "தப்பா*", "தவறா*",
         "wrong", "incorrect", "not correct", "not right", "galat", "galt", "गलत", "ग़लत", "தவறு*", "தப்பு*", "thappu", "thavaru", "తప్పు*", "tappu", "ತಪ್ಪು*", "തെറ്റ*", "thettu", "ভুল", "bhul", "ভুল*", "ভুলটো",
         "चुकीच*", "चूक", "chukicha", "ખોટ*", "khoto", "ਗਲਤ", "ଭୁଲ", "غلط", "गलती",
     ],

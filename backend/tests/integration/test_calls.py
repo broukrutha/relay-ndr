@@ -83,7 +83,9 @@ class Phone:
 
 
 @pytest.fixture
-def chat(client, engine, fake, tenant_key):
+def chat(client, engine, fake, tenant_key, monkeypatch):
+    monkeypatch.setattr(routes, "PATIENCE_S", 60)  # a busy test machine is no slow TMS
+
     def build(**ndr):
         item = seed_ndr(fake, tenant_key, **{"language": "en", "brand": BRAND, **ndr})
         cid, _ = engine.start_conversation(tenant_key, item["awb"], channel="chat")
@@ -242,6 +244,16 @@ def test_silence_repeats_the_question_once_then_says_goodbye(chat, sf):
     assert the_calls(sf, phone.cid) == [("customer", "ended", "silence")]
     assert conv(sf, phone.cid).state == "awaiting_confirmation"  # the chat goes on where the call ended
     assert conv(sf, phone.cid).followup_due_at
+
+
+def test_relay_asks_for_a_moment_when_the_answer_takes_long(chat, fake, tenant_key, monkeypatch):
+    phone = chat()
+    phone.dial()
+    phone.say("tomorrow evening")
+    monkeypatch.setattr(routes, "PATIENCE_S", 0)
+    assert phone.say("yes") == "listen"
+    assert phone.said[0] == spoken.line("moment", "en") and "booked" in phone.said[1]
+    assert len(fake.bookings(tenant_key)) == 1
 
 
 def test_a_booking_the_tms_confirms_late_is_said_when_it_is_known(chat, engine, transport, sf, fake, tenant_key, clock):

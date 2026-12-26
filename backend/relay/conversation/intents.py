@@ -108,6 +108,12 @@ def wants_call(parsed: Parsed) -> bool:
     )
 
 
+def pays_online(parsed: Parsed) -> bool:
+    """They ask to pay online: "send me the link". "No cash right now" alone only says why."""
+    m = parsed.message
+    return intent(parsed) == "prepaid" and (bool(m.at("prepaid") - m.at("no_cash")) or _pays_by_phone(m))
+
+
 def _pays_by_phone(m: Message) -> bool:
     """"can I scan and pay", "phone se paise bhej du", "send me the scanner".
     The delivery person's own QR code or machine is for the team to answer."""

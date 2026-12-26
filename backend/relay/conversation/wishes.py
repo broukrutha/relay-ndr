@@ -10,7 +10,7 @@ from collections.abc import Mapping
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from relay.conversation.intents import intent
+from relay.conversation.intents import pays_online
 from relay.conversation.nlu import Parsed, parse
 from relay.conversation.questions import only_a_time
 from relay.core.text import canonical
@@ -54,7 +54,7 @@ def beside_address(text: str, fields: Mapping[str, str], now: datetime, language
         time = time_of(p, now)
         if time and not p.no and only_a_time(p, _BESIDE, unknown=1 if verb else 0):
             wish |= time
-        elif intent(p) == "prepaid":
+        elif pays_online(p):
             wish["prepaid"] = True
     return wish
 

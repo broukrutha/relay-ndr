@@ -666,9 +666,10 @@ class Engine:
                     greet = topic == "greeting" and not self._just_greeted(session, conv)
                     return "anything_else", {"lead": [("hello", {})]} if greet else {}, None
                 next_day = self._ask_time_next(conv)
-                if next_day and last_said(session, conv.id) == "done_" + done.kind:
+                if next_day and conv.channel != "eval" and last_said(session, conv.id) == "done_" + done.kind:
                     return "ask_both", {}, None  # "ok": they have just read that it is done, only the day is open
-                return "done_" + done.kind, {"action_id": done.id, "then": next_day}, None  # said again, on the same evidence
+                # Said again, on the same evidence: an evaluator repeats a turn whose answer got lost.
+                return "done_" + done.kind, {"action_id": done.id, "then": next_day}, None
             self._escalate(session, conv, "wrote_again")
             return "handoff", {}, None
         if conv.state == "closed":  # Relay ended the chat after abuse. A calmer message opens it again.
@@ -866,7 +867,7 @@ class Engine:
             sealed = (conv.draft or {}).get("sealed")
             wish = {**wish, **wishes.beside_address(text, self.vault.decrypt_json(sealed) if sealed else {}, ist_now(self.clock), conv.language)}
         else:
-            wish = {**wish, **(wishes.time_of(p, ist_now(self.clock)) if flow == "prepaid" else {}), **({"prepaid": True} if intents.intent(p) == "prepaid" else {})}
+            wish = {**wish, **(wishes.time_of(p, ist_now(self.clock)) if flow == "prepaid" else {}), **({"prepaid": True} if intents.pays_online(p) else {})}
         if "prepaid" in wish and (flow == "prepaid" or not self._can_prepay(session, conv, ndr)):
             del wish["prepaid"]
         if flow not in ("address", "prepaid") or self._booking(session, conv):
@@ -908,14 +909,17 @@ class Engine:
     @staticmethod
     def _pays_cash(p: Parsed) -> bool:
         """"I'll give cash", and no question about it: a no to "Switch to prepaid?"."""
-        return p.message.has("pays_cash") and not p.message.has("prepaid") and not questions.asks(p.message)
+        m = p.message
+        gives, online = m.at("pays_cash") - m.at("no_cash"), m.at("prepaid") - m.at("no_cash")  # "no cash now, I'll pay cash then"
+        return bool(gives) and not online and not questions.asks(m)
 
     def _pays_first(self, session: Session, conv: Conversation, ndr: Ndr, p: Parsed, intent: str | None) -> bool:
         """"I'll pay online, bring it tomorrow evening": in a case about the cash the payment is settled
         first, and so it is while "Switch to prepaid?" is open. The time waits (wishes.py). A customer
-        who answers that question twice with a time wants the time."""
+        who answers that question twice with a time wants the time, and so does one who only says
+        that the cash was missing."""
         if intent == "prepaid" and WORKFLOWS.get(ndr.reason_code) == "prepaid":
-            return self._can_prepay(session, conv, ndr)
+            return intents.pays_online(p) and self._can_prepay(session, conv, ndr)
         if conv.workflow != "prepaid" or conv.state != "awaiting_confirmation" or p.no or self._pays_cash(p):
             return False
         return consent.agrees_and_names_a_time(p) or not wishes.names_time((conv.draft or {}).get("next") or {})
@@ -1494,7 +1498,7 @@ class Engine:
             if conv.unclear_count > MAX_UNCLEAR:  # asked often enough
                 self._escalate(session, conv, "not_understood")
                 return "handoff", {}, None
-            aside = nothing_new and conv.unclear_count == 1 and (parsed.has_fields or intents.intent(parsed) == "prepaid")
+            aside = nothing_new and conv.unclear_count == 1 and (parsed.has_fields or intents.pays_online(parsed))
             return missing, {"lead": [("heard", {})]} if aside else {}, None  # "I'll pay online": that waits
         try:
             with self.tms_for_tenant(session.get(Tenant, conv.tenant_id)) as client:

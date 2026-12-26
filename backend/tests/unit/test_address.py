@@ -217,7 +217,7 @@ def test_a_numbered_landmark_never_replaces_the_house():
     assert fields == {**known, "landmark": "gate no 4, SBI"}
 
 
-@pytest.mark.parametrize("piece", ["x ", "1 ", "is hai near ", "just right ", "yes ok "])
+@pytest.mark.parametrize("piece", ["x ", "1 ", "12 ", "a1 ", "no 1 ", "is hai near ", "just right ", "yes ok ", "12 MG Road is wrong, ", "come to 12 Rose Lane, "])
 def test_a_long_message_is_read_quickly(piece):
     """It took up to 3.5 seconds: a search from every letter of the message."""
     began = time.perf_counter()
@@ -340,7 +340,7 @@ AS_TYPED = [
     ("हम बी-14 शांति नगर में रहते हैं, हनुमान मंदिर के पास, 411014", "बी-14 शांति नगर", "हनुमान मंदिर", "Pune"),
     ("कृपया नया पता नोट करें: 14 शांति नगर, लैंडमार्क हनुमान मंदिर, पिन 411014", "14 शांति नगर", "हनुमान मंदिर", "Pune"),
     ("அட்ரஸ் தப்பு, சரியான அட்ரஸ் 14 சாந்தி நகர், முருகன் கோவில் அருகில், 411014", "14 சாந்தி நகர்", "முருகன் கோவில்", "Pune"),
-    ("நான் 14, சாந்தி நகர்ல இருக்கேன், முருகன் கோவில் பக்கத்துல, 411014", "14, சாந்தி நகர்ல", "முருகன் கோவில்", "Pune"),
+    ("நான் 14, சாந்தி நகர்ல இருக்கேன், முருகன் கோவில் பக்கத்துல, 411014", "14, சாந்தி நகர்", "முருகன் கோவில்", "Pune"),
     ("புது முகவரி: பிளாட் 302, சன்ரைஸ் அபார்ட்மெண்ட்ஸ், லேண்ட்மார்க் எஸ்பிஐ பேங்க், 411014", "பிளாட் 302, சன்ரைஸ் அபார்ட்மெண்ட்ஸ்", "எஸ்பிஐ பேங்க்", "Pune"),
     ("address thappu, 14 shanthi nagar, murugan kovil kitta, pin 411014", "14 shanthi nagar", "murugan kovil", "Pune"),
     ("No.14, Shanthi Nagar, 2nd Cross Street, near Murugan Temple, Pune-411014", "No 14, Shanthi Nagar, 2nd Cross Street", "Murugan Temple", "Pune"),
@@ -602,3 +602,95 @@ def test_the_house_number_stays_when_a_day_is_named_in_front_of_it(text, line1):
 @pytest.mark.parametrize("text", ["come at 5, near SBI bank", "come tomorrow at 5:30, near SBI bank", "call me at 15, near SBI bank"])
 def test_an_hour_in_front_of_a_landmark_is_no_house_number(text):
     assert address_fields(text, KNOWN, "Testpur") == ({**KNOWN, "landmark": "SBI bank"}, None)
+
+
+# What people type in front of a new address, in one breath with it.
+OPENINGS = """that's | that is | this is | here's | so | hi, | actually | i think it's | correct one is | the right one is | correct address is | new one: | send to | send it to | deliver at |
+please send to | come to | come at | reach | my flat is | our house is | we live at | i stay at | i'm at | i am at | change it to | update it to | make it | put | note: | ok so | yes, | sure, | sorry it's |
+oh it's | full address is | addr: | it should be | bro | mera address hai | naya address | sahi pata | pata hai | ye hai | ye raha | ye lo | likh lo | note kar lo | hum | ghar | poora address |
+पता: | मेरा पता है | सही पता | नया पता है | यह है | लिखिए | नोट कीजिए | मेरा घर | पूरा पता | जी, | हाँ, | भैया |
+முகவரி: | என்னோட அட்ரஸ் | சரியான முகவரி | புது முகவரி | எழுதிக்கோங்க | எங்க வீடு | ஆமா, | சரி,"""
+
+
+@pytest.mark.parametrize("place", ["12, Rose Lane", "B-12, Rose Lane", "12 Rose Lane", "flat 12, Rose Lane"])
+@pytest.mark.parametrize("opening", [" ".join(one.split()) for one in OPENINGS.split("|")])
+def test_words_in_front_of_the_house_number_are_no_part_of_it(opening, place):
+    fields, missing = address_fields(f"{opening} {place}, near Star Bakery, Pune 411014", {}, "Pune")
+    line = fields["line1"]
+    for label in ("flat ", "house ", "ghar ", "घर ", "வீடு "):  # "my flat is 12" keeps its label
+        line = line if place.startswith(label) else line.removeprefix(label)
+    assert (line, fields["landmark"], missing) == (place, "Star Bakery", None)
+
+
+@pytest.mark.parametrize(("text", "line1", "landmark"), [
+    ("bring the parcel to 7/2 Nehru Street, behind the temple, Pune 411014", "7/2 Nehru Street", "behind the temple"),
+    ("Could you please bring it to 56 Hill Road, near Cafe Mocha, Pune 411014?", "56 Hill Road", "Cafe Mocha"),
+    ("I have moved to 88, Lake View Road, next to the petrol pump, Pune 411014", "88, Lake View Road", "next to the petrol pump"),
+    ("we shifted last week, now at 301 Orchid Towers, near D Mart, Pune 411014", "301 Orchid Towers", "D Mart"),
+    ("I'm free after 6, come to 45, Anna Nagar, near bus stand, Pune 411014", "45, Anna Nagar", "bus stand"),
+    ("call me 10 minutes before, 45 Anna Nagar, near bus stand, Pune 411014", "45 Anna Nagar", "bus stand"),
+    ("I waited 2 hours yesterday. 45 Anna Nagar, near bus stand, Pune 411014", "45 Anna Nagar", "bus stand"),
+    ("You guys have the wrong one. Correct one: 78 Park Avenue, near Apollo Pharmacy, Pune 411014", "78 Park Avenue", "Apollo Pharmacy"),
+    ("22, Gandhi Road please deliver there, near SBI, Pune 411014", "22, Gandhi Road", "SBI"),
+    ("aap 22, Gandhi Road par aa jao, SBI ke samne, Pune 411014", "22, Gandhi Road", "SBI ke samne"),
+    ("abhi hum 5B Krishna Kunj mein rehte hai, school ke paas, Pune 411014", "5B Krishna Kunj", "school"),
+    ("ghar number 17 hai Ram Nagar me, paani ki tanki ke paas, Pune 411014", "ghar number 17 Ram Nagar", "paani ki tanki"),
+    ("bhai address galat daal diya tha, flat 402 Green Heights hai, Lotus School ke paas, Pune 411014", "flat 402 Green Heights", "Lotus School"),
+    ("office pe bhej do, 5th floor, 21 Church Street, City Mall ke paas, Pune 411014", "5th floor, 21 Church Street", "City Mall"),
+    ("पार्सल 22, गांधी रोड पर भेज दो, एसबीआई के सामने, पुणे 411014", "22, गांधी रोड", "एसबीआई के सामने"),
+    ("अब हम 5बी, कृष्णा कुंज में रहते हैं, स्कूल के पास, पुणे 411014", "5बी, कृष्णा कुंज", "स्कूल"),
+    ("நான் இப்போ 22, காந்தி ரோடுல இருக்கேன், எஸ்பிஐ எதிரில், புனே 411014", "22, காந்தி ரோடு", "எஸ்பிஐ எதிரில்"),
+    ("பார்சலை 9, ஸ்டேஷன் ரோடுக்கு அனுப்புங்க, பெட்ரோல் பங்க் பக்கத்துல, புனே 411014", "9, ஸ்டேஷன் ரோடு", "பெட்ரோல் பங்க்"),
+    # The old one and the new one in one message: the new one counts.
+    ("12 MG Road is wrong, it is 21 MG Road, near the lake, Pune 411014", "21 MG Road", "the lake"),
+    ("21 MG Road, not 12 MG Road, near the lake, Pune 411014", "21 MG Road", "the lake"),
+    ("my old place was 12 MG Road, now 21, Rose Lane, near the lake, Pune 411014", "21, Rose Lane", "the lake"),
+    ("old address 12 MG Road, new address 21 Rose Lane, near the lake, Pune 411014", "21 Rose Lane", "the lake"),
+    ("I used to live at 12 MG Road, now at 21, Rose Lane, near the lake, Pune 411014", "21, Rose Lane", "the lake"),
+    ("pehle 12 MG Road tha, ab 21, Rose Lane, school ke paas, Pune 411014", "21, Rose Lane", "school"),
+    ("पुराना पता 12 एमजी रोड, नया पता 21, रोज़ लेन, स्कूल के पास, पुणे 411014", "21, रोज़ लेन", "स्कूल"),
+    ("முன்னாடி 12 எம்ஜி ரோடுல இருந்தோம், இப்போ 21, ரோஸ் லேன், ஸ்கூல் பக்கத்துல, புனே 411014", "21, ரோஸ் லேன்", "ஸ்கூல்"),
+    ("गलत लिखा है, सही है 9, स्टेशन रोड, पेट्रोल पंप के पास, पुणे 411014", "9, स्टेशन रोड", "पेट्रोल पंप"),
+    ("12 एमजी रोड गलत है, 21 एमजी रोड है, स्कूल के पास, पुणे 411014", "21 एमजी रोड", "स्कूल"),
+    ("12 எம்ஜி ரோடு தப்பு, 21 எம்ஜி ரோடு, ஸ்கூல் பக்கத்துல, புனே 411014", "21 எம்ஜி ரோடு", "ஸ்கூல்"),
+    ("தப்பா இருக்கு, சரியானது 9, ஸ்டேஷன் ரோடு, பெட்ரோல் பங்க் பக்கத்துல, புனே 411014", "9, ஸ்டேஷன் ரோடு", "பெட்ரோல் பங்க்"),
+    ("9 Rose Villa, MG Road. Dominos is nearby. Pune 411014. The courier was nowhere near", "9 Rose Villa, MG Road", "Dominos"),
+    # Names with such words in them stay whole.
+    ("Good Luck Apartments, 22 Gandhi Road, near SBI, Pune 411014", "Good Luck Apartments, 22 Gandhi Road", "SBI"),
+    ("4th floor, 22, Gandhi Road, near SBI, Pune 411014", "4th floor, 22, Gandhi Road", "SBI"),
+    ("Old Post Office Road 12, near SBI, Pune 411014", "Old Post Office Road 12", "SBI"),
+    ("12, Old MG Road, near SBI, Pune 411014", "12, Old MG Road", "SBI"),
+    ("its 90 feet road, house 12, near Reliance Fresh, Pune 411014", "90 feet road, house 12", "Reliance Fresh"),
+    ("Rose Villa, 12 MG Road, near the post office, Pune 411014 is the right address", "Rose Villa, 12 MG Road", "the post office"),
+])  # fmt: skip
+def test_a_sentence_with_a_whole_address_in_it(text, line1, landmark):
+    fields, missing = address_fields(text, {}, "Pune")
+    assert (fields.get("line1"), fields.get("landmark"), fields.get("pincode"), missing) == (line1, landmark, "411014", None)
+
+
+@pytest.mark.parametrize("text", [
+    "Flat 3, 12 Old Airport Road", "Flat 3, Old Madras Road 12", "Old No 5, New No 7, Gandhi Street", "New No 7, Old No 5, Gandhi Street", "old door no 5, new door no 7, Gandhi Street",
+    "பழைய எண் 5, புதிய எண் 7, காந்தி தெரு", "Flat 5, 2nd floor, Purani Haveli Road 3", "फ्लैट 5, 12 पुराना बाज़ार रोड", "Flat 3, 12 Pehle Wali Gali",
+    "My Home Bhooja, Tower 4, Flat 302", "Flat 302, Tower 4, My Home Avatar", "Good Earth Malhar 14, Kengeri", "Happy Homes 12, Ring Road", "Just Homes 4B, Baner", "Our Place Residency 14, Baner",
+    "Type 4, Quarter 45, Police Lines", "Pocket 4, Sector 12, Dwarka", "room 45, Rose Lane", "basement, 45 Rose Lane", "3rd mala, 45 Rose Lane", "KM 12, Highway 48", "C/o Ramesh Kumar, 45 Gandhi Road",
+    "Right Time Towers 45, Hill Road", "Wrong Turn Cafe Building 45, Hill Road", "45, Come September, Hill Road", "flat 45 only vimal heights hill road", "12 ok road", "12 Delivery Road",
+    "मकान 45, नई बस्ती", "45, सही राम मार्ग", "घर नंबर 45, गली 7, नया बाज़ार", "45, பெரிய தெரு", "45, புது நகர் 2வது தெரு", "எண் 45, வடக்கு மாட வீதி",
+])  # fmt: skip
+def test_names_and_labels_made_of_everyday_words_stay_whole(text):
+    fields, missing = address_fields(f"{text}, near Star Bakery, Pune 411014", {}, "Pune")
+    assert (fields.get("line1"), fields.get("landmark"), missing) == (text, "Star Bakery", None)
+
+
+STREET_WORDS = {
+    "en": "lane road street nagar colony", "hi": "लेन रोड स्ट्रीट नगर कॉलोनी गली मार्ग", "mr": "लेन रोड स्ट्रीट नगर गल्ली मार्ग", "ta": "லேன் ரோடு சாலை தெரு ஸ்ட்ரீட் நகர் காலனி",
+    "te": "లేన్ రోడ్ వీధి స్ట్రీట్ నగర్ కాలనీ", "kn": "ಲೇನ್ ರೋಡ್ ರಸ್ತೆ ಬೀದಿ ಸ್ಟ್ರೀಟ್ ನಗರ", "ml": "ലെയ്ൻ റോഡ് തെരുവ് സ്ട്രീറ്റ് നഗർ കോളനി", "bn": "লেন রোড রাস্তা স্ট্রিট নগর কলোনি গলি",
+    "gu": "લેન રોડ સ્ટ્રીટ નગર કોલોની ગલી", "pa": "ਲੇਨ ਰੋਡ ਸਟਰੀਟ ਨਗਰ ਕਲੋਨੀ ਗਲੀ", "or": "ଲେନ ରୋଡ ଷ୍ଟ୍ରିଟ ନଗର କଲୋନୀ", "as": "লেন ৰোড ষ্ট্ৰীট নগৰ কলনি পথ", "ur": "لین روڈ اسٹریٹ نگر کالونی گلی",
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("word", [word for words in STREET_WORDS.values() for word in words.split()])
+def test_the_street_is_known_by_its_word_in_every_script(word):
+    """Relay asked for the house number: "oh sorry, 12B" completes the street and does not replace it."""
+    known, missing = address_fields(f"Rajiv {word}, Pune 411014", {}, "Pune")
+    assert (known.get("street"), missing) == (f"Rajiv {word}", "house")
+    assert address_fields("oh sorry, flat number 12B", known, "Pune")[0]["line1"] == f"flat number 12B, Rajiv {word}"

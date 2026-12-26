@@ -93,6 +93,19 @@ def test_cash_after_all_leads_to_the_day(chat, sf, last, cash):  # noqa: F811
     assert last(one.id) == ("when", "collecting") and written(sf, one.id) == []
 
 
+@pytest.mark.parametrize("said", [
+    "No cash right now. Come on Monday evening, I'll pay cash then", "I don't have cash today, monday evening is fine",
+    "abhi cash nahi hai, monday shaam ko aana", "अभी कैश नहीं है, सोमवार शाम को आना", "இப்போ கேஷ் இல்ல, திங்கட்கிழமை சாயங்காலம் வாங்க",
+])  # fmt: skip
+def test_no_cash_today_is_no_wish_to_pay_online(chat, fake, sf, last, said):  # noqa: F811
+    one = chat("COD_NOT_READY")
+    one.say(said)
+    assert last(one.id) == ("propose", "awaiting_confirmation")
+    one.say("yes")
+    assert written(sf, one.id) == ["reattempt"] and booked(fake) == [("2027-01-11", "evening")]
+    assert one.case == ("resolved", None) and last(one.id)[0] != "confirm_prepaid"
+
+
 def test_the_time_first_then_the_payment(chat, fake, sf, last):  # noqa: F811
     one = chat("CUSTOMER_NOT_REACHABLE")
     one.say("tomorrow evening, and I will pay online")

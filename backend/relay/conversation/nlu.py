@@ -19,6 +19,7 @@ never code.
 from __future__ import annotations
 
 import re
+from bisect import bisect_left
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
@@ -224,12 +225,13 @@ class Message:
 
     def clause(self, index: int) -> range:
         """The tokens between the commas around `index`."""
-        start, end = index, index
-        while start > 0 and self.words[start - 1] != ",":
-            start -= 1
-        while end < len(self) and self.words[end] != ",":
-            end += 1
-        return range(start, end)
+        after = bisect_left(self._commas, index)
+        end = self._commas[after] if after < len(self._commas) else max(index, len(self))
+        return range(self._commas[after - 1] + 1 if after else 0, end)
+
+    @cached_property
+    def _commas(self) -> list[int]:
+        return [i for i, word in enumerate(self.words) if word == ","]
 
     def _number_words(self) -> dict[int, float]:
         """"paanch" -> 5, "अढ़ाई" -> 2.5, "saadhe 5" -> 5.5 (on the last token)."""
@@ -491,9 +493,10 @@ class Message:
             if first is None:
                 continue
             after, before = self._relation(start, end)
-            if not any(m.kind == "date" for m in days) and any(self.is_(j, "leaves_home") for j in self.clause(start)):
+            clause = self.clause(start)
+            if not any(m.kind == "date" for m in days) and any(j in clause for j in self.at("leaves_home")):
                 continue  # "I leave for work at 9" is no wish for 9
-            if before[0] and last is None and first[1] is None and 8 <= first[0] < 11 and any(self.is_(j, "job") for j in self.clause(start)):
+            if before[0] and last is None and first[1] is None and 8 <= first[0] < 11 and any(j in clause for j in self.at("job")):
                 first = (first[0], "pm")  # "I work till 9": nobody comes home from work at 9 am
             if before[0] and (self._busy_until(start, before[1]) or self._home_by(start, before[1])):
                 after, before = (True, before[1], before[2]), (False, end, start)
