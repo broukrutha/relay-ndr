@@ -52,7 +52,7 @@ function stepList({ shipment: s, delivery: d, sample }, todo) {
             missed: ["now", t("step_new"), [todo]],
             confirming: ["now", t("step_new"), [when(d), t("step_wait")]],
             booked: ["done", t("step_booked"), [when(d)]],
-            late: ["now", t("step_new"), [when(d), t("label_late")]],
+            late: ["now", t("step_new"), [when(d), t("label_late"), todo]],
             delivered: ["done", t("step_out"), [when(d)]],
             returning: ["now", t("returning"), []],
           }[d.state],

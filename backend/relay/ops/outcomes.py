@@ -17,11 +17,11 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from relay.conversation.engine import Engine
-from relay.conversation.policy import has_passed
+from relay.conversation.policy import is_over
 from relay.core import audit
 from relay.core.clock import ist_now
 from relay.core.tenants import TenantKeyExpired
-from relay.db.models import Action, Conversation, Ndr, Tenant
+from relay.db.models import CONFIRMED, Action, Conversation, Ndr, Tenant
 from relay.integrations.tms.client import TmsError
 from relay.integrations.tms.status import END_STATES, is_terminal, normalise
 
@@ -54,7 +54,7 @@ def _next(engine: Engine) -> tuple[Tenant, Conversation, uuid.UUID, str] | None:
             .join(Tenant, Tenant.id == Ndr.tenant_id)
             .where(
                 Action.kind == "reattempt",
-                Action.status.in_(("acknowledged", "verified")),
+                Action.status.in_(CONFIRMED),
                 day <= today.date().isoformat(),
                 day >= (today - GIVE_UP).date().isoformat(),
                 known.not_in(END_STATES),
@@ -68,7 +68,7 @@ def _next(engine: Engine) -> tuple[Tenant, Conversation, uuid.UUID, str] | None:
             .with_for_update(of=Ndr, skip_locked=True)
         ).all()
         for ndr, conv, tenant, booked in due:
-            if has_passed(today.date().fromisoformat(booked["date"]), booked["slot"], today):
+            if is_over(booked, today):
                 ndr.looked_at = now
                 session.flush()
                 session.expunge(tenant)

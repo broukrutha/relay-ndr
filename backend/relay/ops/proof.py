@@ -16,7 +16,7 @@ from relay.conversation import templates
 from relay.conversation.engine import YES_OR_NO, Engine
 from relay.core.clock import IST, ist_now
 from relay.core.tenants import TenantKeyExpired
-from relay.db.models import Action, Conversation, Event, Message, Tenant
+from relay.db.models import CONFIRMED, LAPSED, Action, Conversation, Event, Message, Tenant
 from relay.integrations.tms.client import TmsError, shipment_timeline
 from relay.integrations.tms.status import is_terminal, normalise
 from relay.writeback.runner import later_bookings, reference_of
@@ -27,6 +27,7 @@ SAYS = {
     "relay_sent_other": "Relay sent something else than was agreed. This is a fault in Relay. Correct it in the TMS and report it.",
     "tms_took_other": "The TMS recorded something else than Relay sent. Correct it in the TMS.",
     "changed_in_tms": "The booking was right. It was changed in the TMS afterwards, and not by Relay{at}. Ask the courier partner who changed it.",
+    "lapsed": "Booked as agreed, but that time passed without a delivery, so Relay asked the customer for a new one. Ask the courier partner why nobody came.",
     "over": "The booking was as agreed. No attempt is open any more: the TMS says {status}.",
     "held": "Relay did not send this booking, because another channel had already booked {held}. One visit is enough: agree on a time with the customer.",
     "refused": "The TMS did not take this booking, so nothing is booked by it.",
@@ -66,10 +67,12 @@ def of(engine: Engine, conv: Conversation, action_id: UUID) -> dict[str, Any] | 
         verdict = "refused"
     elif agreed and agreed != sent:
         verdict = "relay_sent_other"
-    elif action.status not in ("verified", "acknowledged"):
+    elif action.status not in CONFIRMED:
         verdict = "open"
     elif recorded and recorded != sent:
         verdict = "tms_took_other"
+    elif action.status == LAPSED:
+        verdict = "lapsed"
     elif shipment is None:
         verdict = "unknown"
     elif now is None or is_terminal(status):

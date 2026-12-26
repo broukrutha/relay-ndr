@@ -160,11 +160,12 @@ A booking is only a promise to try again. The desk counts a shipment as rescued 
 | 23 Dec | Everyday messages, live updates, notifications, the Sarvam reading. ChatGPT Codex reviewed the brief against the repository and added speech privacy guards, outcome tracking, the no-login demo and the desk Copilot |
 | 24 Dec | The customer app, the current design, playing 32 customers through the evaluator routes, cost per rescued shipment, voice calls in the app, the import of the TMS feed, spelling mistakes, Groq in the customer chat |
 | 25 Dec | The current look of all pages, "call me" and "I got the parcel", addresses in every script, exact location, answers by email, the check of the courier's note, a look at [how other companies do it](docs/market.md), a call that broke on "Hello" (found in the live error log), quicker first answers, a person's call only after Relay's, the address from the current location, English replies in the customer's language, the proof of a booking, a guide for visitors with a local start that needs no key, and Ola Maps as an optional second map |
-| 26 Dec | An outside audit of the code, reproduced point by point: no visit booked beside another channel's, opt-outs and corrections in ordinary words, an evaluator that waits for the TMS, 260 chats in new wording, results of deliveries read by itself. A demo that works while the sandbox is out |
+| 26 Dec | An outside audit of the code, reproduced point by point: no visit booked beside another channel's, opt-outs and corrections in ordinary words, an evaluator that waits for the TMS, 260 chats in new wording, results of deliveries read by itself. A demo that works while the sandbox is out. A booking that nobody kept is booked again by Relay, where it used to go to the team |
 
 **What the AI got wrong, and how it was found**
 
 - "Yes, I know" to "Return this parcel?" returned it. The author's own set of 208 replies found it. The rule now accepts only a plain yes, and 927 replies in 14 languages are permanent tests.
+- After a booked time had passed, "which other day should I choose?" was passed to a person. A Telugu chat on the live site showed it. Relay now offers the open days itself.
 - After a corrected address, a customer who named a day was passed to a person. Playing 32 customers on the live site found it.
 - Prepaid was still offered when a brand had switched it off. A check of each brand setting against the TMS sandbox found it.
 - A landmark was read in only 60 of 188 ways to write it, and "పుణె" was no city. Playing five failure reasons in 14 languages on the live site found both. Now it is 186 of 188.

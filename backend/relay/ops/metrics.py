@@ -10,7 +10,17 @@ from sqlalchemy import and_, case, exists, func, or_, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
-from relay.db.models import LIVE_ACTION_STATUSES, Action, Call, Conversation, Event, Message, Ndr, UsageRecord
+from relay.db.models import (
+    LAPSED,
+    LIVE_ACTION_STATUSES,
+    Action,
+    Call,
+    Conversation,
+    Event,
+    Message,
+    Ndr,
+    UsageRecord,
+)
 from relay.integrations.tms.status import DELIVERED, END_STATES
 from relay.ops.resolve import needs_person
 
@@ -113,7 +123,7 @@ def totals(session: Session, scope) -> dict[str, Any]:
     cancelled = select(Action.ndr_pk).where(Action.kind == "rto", Action.status.in_(LIVE_ACTION_STATUSES))
     booked = (
         select(Action.ndr_pk)
-        .where(Action.kind == "reattempt", Action.status == "verified", Action.ndr_pk.not_in(cancelled))
+        .where(Action.kind == "reattempt", Action.status.in_(("verified", LAPSED)), Action.ndr_pk.not_in(cancelled))
         .distinct()
         .subquery()
     )
@@ -170,7 +180,7 @@ def totals(session: Session, scope) -> dict[str, Any]:
     is_open = Action.status.in_(OPEN_WRITES)
     writes = session.execute(
         select(
-            func.count().filter(Action.status == "verified").label("verified"),
+            func.count().filter(Action.status.in_(("verified", LAPSED))).label("verified"),
             func.count().filter(is_open, ~unknown).label("confirming"),
             func.count().filter(is_open, Action.kind == "reattempt").label("bookings_open"),
             func.count().filter(is_open, unknown).label("needs_person"),

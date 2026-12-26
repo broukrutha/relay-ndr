@@ -38,7 +38,8 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 JsonType = JSON().with_variant(JSONB(), "postgresql")
 
 LIVE_ACTION_STATUSES = ("pending", "in_flight", "uncertain", "acknowledged", "verified")
-TERMINAL_ACTION_STATUSES = ("verified", "failed", "cancelled")
+LAPSED = "lapsed"  # a confirmed booking whose time passed without a delivery, given up for a new one
+CONFIRMED = ("acknowledged", "verified", LAPSED)  # the TMS took it, whatever became of it
 
 
 class Base(DeclarativeBase):
