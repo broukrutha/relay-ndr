@@ -41,7 +41,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from relay.core import audit
 from relay.core.clock import Clock
 from relay.core.tenants import NO_CLIENT
-from relay.db.models import Action, Conversation, Tenant
+from relay.db.models import Action, Conversation, Ndr, Tenant, latest_attempt
 from relay.integrations.tms.client import (
     TmsAmbiguous,
     TmsClient,
@@ -51,7 +51,7 @@ from relay.integrations.tms.client import (
     TmsRejected,
     shipment_timeline,
 )
-from relay.integrations.tms.status import write_blocker
+from relay.integrations.tms.status import is_terminal, write_blocker
 
 log = logging.getLogger("relay.writeback")
 
@@ -442,7 +442,10 @@ class ActionRunner:
               pre_events: list | None = None) -> Outcome:
         events = list(pre_events or [])
         retry_status = "uncertain" if previously_uncertain else "pending"
-        if not self._begin_dispatch(snap, previously_uncertain):
+        blocker = self._begin_dispatch(snap, previously_uncertain)
+        if blocker:
+            if blocker == "newer_attempt":
+                return self._blocked(blocker, events)
             if previously_uncertain:
                 return self._reconcile_after_stop(snap, client)
             return Outcome("cancelled", events=[("action.cancelled", {"reason": "dispatch_withdrawn"})])
@@ -511,7 +514,7 @@ class ActionRunner:
         return Outcome("acknowledged", next_in_s=self._read_backoff(checks), evidence=evidence,
                        events=[("action.verify_pending", {"checks": checks})])
 
-    def _begin_dispatch(self, snap: dict, resend: bool) -> bool:
+    def _begin_dispatch(self, snap: dict, resend: bool) -> str | None:
         """Check the lease and STOP again after network I/O, in the same lock
         order as a customer turn. Never hold a database lock over the POST."""
         now = self.clock.now()
@@ -520,10 +523,14 @@ class ActionRunner:
             if cid and snap["kind"] != "opt_out":
                 conv = session.get(Conversation, cid, with_for_update=True)
                 if conv is None or conv.opted_out:
-                    return False
+                    return "withdrawn"
             action = session.get(Action, snap["id"], with_for_update=True)
             if action is None or action.lease_owner != self.worker_id:
-                return False
+                return "withdrawn"
+            if action.kind != "opt_out" and not session.scalar(
+                select(Ndr.id).where(Ndr.id == action.ndr_pk, Ndr.id == latest_attempt())
+            ):
+                return "newer_attempt"
             action.attempt_count += 1
             action.first_sent_at = action.first_sent_at or now
             action.last_attempt_at = action.updated_at = now
@@ -531,7 +538,7 @@ class ActionRunner:
             audit.record(session, self.clock, kind="action.attempt", attempt=action.attempt_count, resend=resend,
                          worker=self.worker_id, tenant_id=action.tenant_id, ndr_pk=action.ndr_pk,
                          conversation_id=action.conversation_id, action_id=action.id)
-            return True
+            return None
 
     def _backoff(self, attempt: int) -> float:
         base = min(BACKOFF_CAP_S, BACKOFF_BASE_S * (2 ** max(0, attempt - 1)))
@@ -597,6 +604,8 @@ class ActionRunner:
                 audit.record(session, self.clock, kind="action.escalated", reason="not_in_timeline",
                              checks=_checks(action, "verify_checks"), **ctx)
             if outcome.status == "verified" and previous != "verified":
+                if action.kind == "rto":
+                    self._record_return(session, action, ctx, now)
                 audit.record(session, self.clock, kind="action.settled", status="verified", **ctx)
             elif outcome.status == "failed":
                 audit.record(session, self.clock, kind="action.settled", status="failed", **ctx)
@@ -605,3 +614,17 @@ class ActionRunner:
             notify = action.status in ("acknowledged", "verified", "failed") or action.escalated
             if notify and self.on_settled is not None:
                 self.on_settled(session, action)
+
+    def _record_return(self, session: Session, action: Action, ctx: dict, now: datetime) -> None:
+        """An explicit TMS return status is already a final outcome. A bare 2xx is not."""
+        evidence = action.evidence or {}
+        status = evidence.get("status") or (evidence.get("response") or {}).get("status")
+        if str(status).upper() not in {"RTO", "RTO_CONFIRMED", "RTO_INITIATED", "RETURNED"}:
+            return
+        ndr = session.scalar(
+            select(Ndr).where(Ndr.id == action.ndr_pk, Ndr.id == latest_attempt()).with_for_update()
+        )
+        if ndr and not is_terminal(ndr.tms_status):
+            ndr.tms_status = status.upper()
+            ndr.updated_at = now
+            audit.record(session, self.clock, kind="shipment." + status.lower(), **ctx)

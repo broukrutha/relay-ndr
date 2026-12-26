@@ -45,6 +45,7 @@ const events = {
   "action.rejected_after_uncertain": "Rejected on a retry, checking the timeline",
   "action.stale_result_dropped": "Late result ignored",
   "action.verify_pending": "Waiting to see it on the TMS timeline",
+  "action.awaiting_reference": "Slot visible, checking who booked it",
   "action.recheck": "Operator checked the TMS again",
   "action.checked_by_desk": "Operator checked it in the TMS",
   "stop.write_already_sent": "Customer opted out after the change was sent",
@@ -79,6 +80,10 @@ const events = {
   "notice.sent": "Customer notified outside the chat",
   "notice.failed": "Notification could not be sent",
   "shipment.rto_confirmed": "Returning to the seller",
+  "shipment.rto": "Returning to the seller",
+  "shipment.rto_initiated": "Return started",
+  "shipment.lost": "Shipment lost",
+  "shipment.destroyed": "Shipment destroyed",
   "shipment.returned": "Returned to the seller",
   "shipment.cancelled": "Cancelled in the TMS",
 };
@@ -173,6 +178,9 @@ function standing(r) {
     return ["An operator has this chat", "Relay stays silent until you hand it back or finish the case."];
   }
   if (r.opted_out) return ["The customer opted out", "Relay sends nothing more."];
+  const result = r.shipment?.tms_status;
+  if (result === "DELIVERED") return ["Delivered", "The TMS confirmed this delivery."];
+  if (result === "RETURNED" || result?.startsWith("RTO")) return ["Return confirmed", "The TMS recorded the return."];
   const last = r.actions.filter((a) => a.kind !== "opt_out" && !["failed", "cancelled"].includes(a.status)).at(-1);
   if (r.state === "resolved" && last)
     return [(last.kind === "reattempt" ? "Delivery rescheduled for " + longDay(last.payload.date) + ", " + slots[last.payload.slot] : finished[last.kind]), "Relay answers if the customer writes again."];
@@ -185,5 +193,5 @@ function standing(r) {
   return [asking[r.workflow] || "Relay is asking for a day and time", "Step in at any time."];
 }
 const finished = { address: "Address updated", prepaid: "Switched to prepaid, payment link sent", rto: "Return to seller confirmed" };
-const statuses = { ndr: "Not delivered yet", reattempt_scheduled: "New attempt booked", out_for_delivery: "Out for delivery", delivered: "Delivered", rto_confirmed: "Returning to sender" };
+const statuses = { newer_attempt: "A newer delivery attempt exists", active_reattempt: "Another attempt is already scheduled", ndr: "Not delivered yet", reattempt_scheduled: "New attempt booked", out_for_delivery: "Out for delivery", delivered: "Delivered", rto_confirmed: "Returning to sender" };
 const inTms = (s) => statuses[String(s).toLowerCase()] || human(String(s).toLowerCase());

@@ -47,6 +47,7 @@ from relay.db.models import (
     Ndr,
     Notice,
     Tenant,
+    latest_attempt,
 )
 from relay.ingestion.poller import upsert_ndr
 from relay.integrations.tms.client import TmsClient
@@ -2079,6 +2080,10 @@ class Engine:
         until they end (settings can change after it was scheduled)."""
         if not self._can_message(conv) or conv.state not in ACTIVE_STATES:
             conv.followup_due_at = None
+            return None
+        if not session.scalar(select(Ndr.id).where(Ndr.id == conv.ndr_pk, Ndr.id == latest_attempt())):
+            conv.followup_due_at = None
+            audit.record(session, self.clock, kind="message.suppressed", reason="newer_attempt", **self._ctx(conv))
             return None
         if timer and self.calls.open(session, conv.id):
             conv.followup_due_at = now + timedelta(minutes=1)  # they are talking

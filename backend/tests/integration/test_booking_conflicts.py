@@ -84,3 +84,49 @@ def test_stop_while_shipment_check_runs_prevents_dispatch(engine, client, fake, 
     assert say(client, cid, "yes") == []
     assert fake.opt_outs(tenant_key) == [awb]
     assert not fake.writes("/reattempt")
+
+
+def test_a_new_failure_cancels_old_consent_but_stop_still_works(client, fake, tenant_key, ops_headers):
+    awb = seed_ndr(fake, tenant_key, language="en")["awb"]
+    old, _ = start(client, tenant_key, awb)
+    say(client, old, "tomorrow afternoon")
+    seed_ndr(fake, tenant_key, language="en", awb=awb, attempt_no=2)
+    current, _ = start(client, tenant_key, awb)
+    assert old != current
+    say(client, old, "yes")
+    assert not fake.writes("/reattempt")
+    case = client.get(f"/api/ops/conversations/{old}", headers=ops_headers).json()
+    assert case["escalation_reason"] == "shipment_state_changed"
+    assert case["actions"][0]["attempts"] == 0
+    assert say(client, old, "STOP") == []
+    assert fake.opt_outs(tenant_key) == [awb]
+    assert say(client, current, "hello") == []
+
+
+def test_only_the_latest_attempt_sends_a_reminder(client, fake, tenant_key, engine, clock, sf):
+    awb = seed_ndr(fake, tenant_key, language="en")["awb"]
+    old, _ = start(client, tenant_key, awb)
+    seed_ndr(fake, tenant_key, language="en", awb=awb, attempt_no=2)
+    current, _ = start(client, tenant_key, awb)
+    clock.advance(minutes=31)
+    engine.followups()
+    with sf() as db:
+        assert db.get(Conversation, old).reminder_count == 0
+        assert db.get(Conversation, old).followup_due_at is None
+        assert db.get(Conversation, current).reminder_count == 1
+
+
+@pytest.mark.parametrize("drop", [True, False])
+def test_confirmed_return_enters_final_cohort_without_manual_refresh(
+    client, fake, tenant_key, ops_headers, transport, drop,
+):
+    awb = seed_ndr(fake, tenant_key, language="en")["awb"]
+    cid, _ = start(client, tenant_key, awb)
+    say(client, cid, "cancel my order")
+    if drop:
+        transport.add(FaultRule("POST", "/rto", Fault.COMMIT_THEN_TIMEOUT))
+    say(client, cid, "yes")
+    assert len(fake.writes("/rto")) == 1
+    stats = client.get("/api/ops/metrics", headers=ops_headers).json()
+    assert stats["returns"] == stats["final_shipments"] == 1
+    assert stats["rto_pct"] == 100 and stats["rescued_pct"] == 0
