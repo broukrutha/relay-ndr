@@ -34,7 +34,7 @@ def choices(conv: Conversation, asked: str | None, now_ist: datetime, *, missed:
         state = draft.get("was", state)  # no reply came: the question is still open to them
     stuck = conv.unclear_count and state != "escalated"  # a way out of a misunderstanding
     stuck = [_chip(render("team", language, now_ist))] if stuck else []
-    time_next = state == "resolved" and asked in ("done_address", "done_prepaid") and draft.get("time_next")
+    time_next = state == "resolved" and asked in ("done_address", "done_prepaid", "ask_both") and draft.get("time_next")
     if missed or (state == "escalated" and asked in ("with_team_day", "when", "ask_both")):  # Relay starts again from the day
         time_next, draft = True, {}
     if state not in ACTIVE_STATES and not time_next:

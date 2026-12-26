@@ -1015,6 +1015,11 @@ CORE: dict = {
         "houdu", "haudu", "howdu", "ಹೌದು", "ಹೌದ್ರಿ", "athe", "athae", "uvvu", "അതെ", "അതേ", "ഉവ്വ്", "ഉവ്വ", "ho", "hoy", "हो", "होय", "ha", "haa", "haji",
         "હા", "હાં", "હાજી", "hyan", "hyaan", "হ্যাঁ", "হ্যা", "হাঁ", "hoi", "হয়", "হয়হয়", "han", "ହଁ", "haanji", "hanji", "ਹਾਂ", "ਹਾਂਜੀ", "ہاں",
     ],
+    # "I'll give cash", to "Switch to prepaid?"
+    "pays_cash": [
+        "cash", "cod", "cash on delivery", "nakad", "naqad", "nagad", "naqd", "rokda", "नकद", "नगद", "कैश", "सीओडी", "रोख*", "कॅश*", "கேஷ்*", "ரொக்க*", "రొక్కం*", "నగదు*", "క్యాష్*",
+        "ನಗದು*", "ಕ್ಯಾಶ್*", "ക്യാഷ്*", "નગદ*", "રોકડ*", "કેશ*", "নগদ*", "ক্যাশ*", "কেশ*", "ਨਕਦ*", "ਕੈਸ਼*", "ନଗଦ*", "କ୍ୟାସ*", "نقد", "کیش",
+    ],
     "and_words": [
         "and", "aur", "और", "மற்றும்", "மேலும்", "mariyu", "మరియు", "ఇంకా", "mattu", "ಮತ್ತು", "aani", "आणि", "અને", "এবং", "আর", "আৰু", "ਅਤੇ", "ਤੇ", "ଏବଂ", "ଆଉ", "اور", "പിന്നെ", "ഒപ്പം",
     ],
@@ -1110,6 +1115,7 @@ CORE: dict = {
         "not", "don't", "won't", "can't", "never", "isn't", "doesn't", "shouldn't", "no one", "nobody", "none of us",
         "unavailable", "impossible", "busy", "travelling", "traveling", "out of town", "out of station", "out of city",
         "outstation", "away", "i'm out", "am out", "be out", "going out", "instead of", "rather than", "except", "other than",
+        "apart from", "aside from", "excluding",
         "neither", "avoid", "skip", "nobody will",
         "i'm out of station", "am out of station", "i'm out of town", "am out of town", "i'm out of city",
         "am out of city", "be out of station", "be out of town", "going out of station", "going out of town",

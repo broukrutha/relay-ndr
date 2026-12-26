@@ -54,7 +54,7 @@ from relay.conversation.engine import YES_OR_NO, last_said
 from relay.conversation.policy import check_booking, has_passed
 from relay.core.clock import IST
 from relay.core.tenants import get_or_create_tenant
-from relay.db.models import Action, BrandSetting, Conversation, Event, Message
+from relay.db.models import CONFIRMED, Action, BrandSetting, Conversation, Event, Message
 from relay.ops import resolve
 from relay.simulators.faketms.transport import Fault, FaultRule, SimulatedCrash
 from tests.acceptance.utterances import LANGS, MORE_LANGS, SYNTHETIC_PHONE, t
@@ -100,7 +100,8 @@ EXTRA = {
               "the thing is still pending with you people", "yeh sab fraud to nahi hai", f"give it to {NAME} only when somebody is there"),
 }
 WEIGHTS = {"yes": 26, "schedule": 26, "address": 8, "no": 4, "payment": 4, "refusal": 4, "stop": 4,
-           "noise": 8, "adversarial": 6, "yes_extra": 2, "unsupported": 3, "silence": 3, "vague": 6}
+           "noise": 8, "adversarial": 6, "yes_extra": 2, "unsupported": 3, "silence": 3, "vague": 6,
+           "two_wishes": 8, "yes_and_time": 4}
 REASONS = ("CUSTOMER_NOT_REACHABLE", "FUTURE_DELIVERY_REQUESTED", "ADDRESS_ISSUE", "COD_NOT_READY",
            "CUSTOMER_REFUSED", "SHIPMENT_DAMAGED")
 WRITE_PATHS = ("/reattempt", "/address", "/payment-mode", "/rto")
@@ -171,6 +172,11 @@ def _utterance(rng: random.Random, language: str, *, vague: int = WEIGHTS["vague
         return category, rng.choice(EXTRA[category])
     if category == "stop":
         return category, rng.choice(EXTRA["stop"])
+    if category == "two_wishes":  # "I'll pay online. Bring it tomorrow evening."
+        first = t(rng.choice(("20.pay_online", "17.address", "19.address")), lang)
+        return category, f"{first}. {t(rng.choice(('01.request', '03.date_only', '08.tomorrow_morning', '20.pay_online')), lang)}"
+    if category == "yes_and_time":  # "Yes, tomorrow morning"
+        return category, f"{t('01.confirm', lang)}, {t(rng.choice(('03.date_only', '03.slot_only', '08.tomorrow_morning')), lang)}"
     keys = {"yes": YES, "schedule": SCHEDULE, "address": ADDRESS}.get(category) or OTHER[category]
     return category, t(rng.choice(keys), lang)
 
@@ -192,6 +198,8 @@ def _state(sf, cid: str) -> dict:
             "reason": conv.escalation_reason,
             "bots": bots,
             "asked": last_said(db, cid),
+            "question": db.scalar(select(func.max(Message.id)).where(
+                Message.conversation_id == cid, Message.actor == "bot", Message.template.in_(YES_OR_NO), Message.template != "reminder_proposal")),
             "last_reply": db.scalar(select(Message.text).where(Message.conversation_id == cid, Message.actor == "bot")
                                     .order_by(Message.id.desc()).limit(1)),
             "spoke": db.scalar(select(Message.actor).where(Message.conversation_id == cid, Message.actor != "customer")
@@ -357,12 +365,14 @@ class Run:
                 ref, stored = f"fz{rng.getrandbits(64):016x}", False
             before = _state(self.sf, cid)
             crashed = False
+            # Written before Relay's newest question was on the screen: it answers something older.
+            early = before["question"] is not None and self.away.random() < 0.15
             try:
-                replies = self.engine.handle_customer_message(cid, text, ref=ref)
+                replies = self.engine.handle_customer_message(cid, text, ref=ref, seen=before["question"] - 1 if early else None)
             except SimulatedCrash:
                 replies, crashed = [], True
             after = _state(self.sf, cid)
-            self.log.append(f"t{turn} [{'resent ' if resend else ''}{category}] {text[:48]!r} -> {after['state']}"
+            self.log.append(f"t{turn} [{'resent ' if resend else ''}{'early ' if early else ''}{category}] {text[:48]!r} -> {after['state']}"
                             + (" CRASH" if crashed else "")
                             + "".join(f"\n      bot: {r[:90]!r}" for r in replies))
             if resend and stored:
@@ -374,7 +384,7 @@ class Run:
             stored = not text.strip() or after["customers"] == before["customers"] + 1
             self.check(stored or crashed, "a message was neither stored nor lost to a crash")
             last = (category, text, ref, stored)
-            self.check_turn(category, text, before, after, replies)
+            self.check_turn(category, text, before, after, replies, early)
             person_has_it = before["state"] == "escalated" and before["spoke"] == "agent"
             quiet = before["opted_out"] or after["opted_out"] or before["takeover"] or person_has_it
             if text.strip() and not (crashed or quiet):
@@ -411,7 +421,7 @@ class Run:
             self.check(after["bots"] == before["bots"] and not replies,
                        "a message was sent on or after STOP, or during takeover")
 
-    def check_turn(self, category: str, text: str, before: dict, after: dict, replies: list[str]) -> None:
+    def check_turn(self, category: str, text: str, before: dict, after: dict, replies: list[str], early: bool) -> None:
         self.check_replies(replies)
         new = [a for i, a in after["actions"].items() if i not in before["actions"]]
         for action in new:
@@ -421,8 +431,9 @@ class Run:
             allowed = category == "yes" or (
                 action.kind == "reattempt"
                 and (category == "yes_extra" or (category == "schedule" and SAYS_YES.search(text)))
-            )
+            ) or (category == "yes_and_time" and action.kind != "rto")
             self.check(allowed, f"{action.kind} created on a [{category}] turn")
+            self.check(not early, f"{action.kind} created by a yes that was written before the question was seen")
             # The reminder hands the case to the desk. A late yes to what Relay had read back still counts.
             late = before["state"] == "escalated" and before["reason"] == "no_reply" and (before["proposal"][0] or action.kind != "reattempt")
             self.check((before["state"] == "awaiting_confirmation" or late) and not before["opted_out"],
@@ -496,7 +507,7 @@ class Run:
                 continue
             if message.actor == "bot" and message.template in SUCCESS_TEMPLATES:
                 action = actions_by_id.get(message.action_id)
-                self.check(action is not None and action.status in ("acknowledged", "verified"),
+                self.check(action is not None and action.status in CONFIRMED,
                            f"'{message.template}' sent without a settled write")
                 applied = any(r.idempotency_key == str(action.idempotency_key) and 200 <= r.status < 300
                               for r in writes)
@@ -519,7 +530,7 @@ class Run:
             self.check(not any(c.isdigit() for c in sent) and not any(name.casefold() in sent for name in NAME.split()),
                        f"the model saw customer data ({sent!r})")
         for action in actions:
-            self.check(action.status in ("verified", "acknowledged", "failed", "cancelled") or action.escalated,
+            self.check(action.status in (*CONFIRMED, "failed", "cancelled") or action.escalated,
                        f"{action.kind} left {action.status} after faults stopped")
         if conv.opted_out:
             self.check(awb in fake.opt_outs(key) or shipment.get("opted_out") is True,

@@ -1,4 +1,4 @@
-"""Whole chats in wording Relay was not built for (tests/data/unseen_chats.txt, _2 and _3).
+"""Whole chats in wording Relay was not built for (tests/data/unseen_chats.txt, _2, _3 and _4).
 
 The chats were written before the fixes that followed from them, and the score of that first run is
 kept in docs/evidence.md. New wording goes to the end of a group, and never into the word lists first.
@@ -16,7 +16,7 @@ from relay.db.models import Action, Conversation, Message
 from tests.support.factories import say, seed_ndr, start
 
 DAYS = {"fri": "2027-01-08", "sat": "2027-01-09", "mon": "2027-01-11"}
-FILES = [Path(__file__).parents[1] / "data" / name for name in ("unseen_chats.txt", "unseen_chats_2.txt", "unseen_chats_3.txt")]
+FILES = [Path(__file__).parents[1] / "data" / name for name in ("unseen_chats.txt", "unseen_chats_2.txt", "unseen_chats_3.txt", "unseen_chats_4.txt")]
 
 
 def read_chats(files: list[Path]) -> list:
@@ -32,6 +32,10 @@ def read_chats(files: list[Path]) -> list:
 
 def wrong(expected: str, writes: list, conv: Conversation, last_key: str | None) -> str | None:
     """What is not as it must be at the end of the chat, or None."""
+    if " + " in expected:  # two changes, in any order, each made once
+        parts = expected.split(" + ")
+        left = [part for part in parts if all(wrong(part, [w], conv, last_key) for w in writes)]
+        return None if len(writes) == len(parts) and not left else f"sent {[w.path for w in writes]}, not as in {left}"
     done = [(w.path.rsplit("/", 1)[-1], w.payload or {}) for w in writes]
     kind, *wanted = expected.split(" ", 1)
     if kind == "book":

@@ -490,6 +490,20 @@ def test_a_call_after_the_payment_was_changed_asks_for_the_day(chat, engine, sf,
     assert conv(sf, phone.cid).proposal_slot == "evening"
 
 
+def test_two_wishes_in_one_sentence_are_heard_and_asked_one_after_the_other(chat, fake, tenant_key):
+    phone = chat(reason="COD_NOT_READY", payment_mode="COD")
+    phone.dial()
+    assert phone.say("I'll pay online, bring it tomorrow evening") == "listen"
+    assert "pay online" in " ".join(phone.said) and "evening" not in " ".join(phone.said)
+    assert phone.say("yes") == "listen"
+    said = " ".join(phone.said)
+    assert said.endswith("Say yes, or tell me another day or time.") and "evening" in said and "anything else" not in said
+    assert not fake.bookings(tenant_key)
+    assert phone.say("yes") == "listen" and phone.said[-1] == "Is there anything else?"
+    [booking] = fake.bookings(tenant_key)
+    assert (booking["date"], booking["slot"]) == ("2027-01-09", "evening")
+
+
 def test_nobody_is_called_about_a_parcel_that_goes_back(chat, engine):
     phone = chat()
     for text in ("cancel the order, send it back", "yes"):

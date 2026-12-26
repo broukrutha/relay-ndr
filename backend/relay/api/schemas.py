@@ -28,6 +28,7 @@ class ReplyInput(CustomerMessage):
 
 class ChatInput(ReplyInput):
     dictated: bool = False
+    seen: int | None = Field(default=None, ge=0, le=2**62)  # the newest message on the screen when it was written
 
 
 class CallTurn(ReplyInput):

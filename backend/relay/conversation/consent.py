@@ -11,10 +11,11 @@ An agreeable phrase missing from the lists costs the customer one more "yes".
 from __future__ import annotations
 
 import re
+from itertools import takewhile
 
 from relay.conversation.intents import keeps_address
 from relay.conversation.nlu import Message, Parsed
-from relay.conversation.questions import asks, is_note
+from relay.conversation.questions import asks, is_note, only_a_time
 
 # "ok bhai, do it, thanks"
 _YES = ("yes", "yes_alone", "do_it", "do_it_objects", "vocatives", "thanks", "beside_yes", "particles", "be")
@@ -103,6 +104,22 @@ def _known(p: Parsed, kind: str) -> set[int]:
     if (m.at("do_it") | named) - things or len({m.words[i] for i in m.at("yes") - things}) > 1:
         known |= things
     return known
+
+
+def agrees_and_names_a_time(p: Parsed) -> bool:
+    """"Yes, and send it tomorrow evening", "yes, please hurry" to a question about the payment or
+    the address: a yes in front, and behind it a day, a slot or "fast" and nothing else. "Ok,
+    tomorrow evening" may as well mean "just bring it", so a weak yes is asked again."""
+    m = p.message
+    in_front = takewhile(lambda i: m.is_(i, "yes", "yes_alone", "vocatives", "plain_yes") or m.words[i] == ",", range(len(m.words)))
+    names_one = p.has_fields or p.soon or p.date_ambiguous  # just after midnight Relay asks which day "tomorrow" is
+    if not (p.yes and names_one and any(m.is_(i, "plain_yes") for i in in_front)) or p.no or p.changes:
+        return False
+    if p.past_day or p.slot_unavailable or p.hour_ambiguous or p.excludes:
+        return False
+    if any(mark in m.text for mark in "?？؟") or m.has("conditional") or m.has("pause_request") or _BEFORE_BOOKING.search(m.text):
+        return False
+    return only_a_time(p, beside=("yes", "do_it", "thanks", "beside_yes", "particles", "and_words", "soon", "parcel", "my_order", "beside_things"))
 
 
 def agrees(p: Parsed, kind: str) -> bool:

@@ -379,6 +379,29 @@ rule("yes_and_a_delivery_question", {
     "or": ["ହଁ, କେତେଟା ବେଳେ ଆସିବେ", "ହଁ, କେତେ ଟଙ୍କା ଦେବାକୁ ହେବ"],
     "ur": ["ہاں، کتنے بجے آئیں گے", "ہاں، کتنے پیسے دینے ہیں"],
 }, yes=True, stop=False)
+# Somebody else was in a hurry: the customer did not ask for a fast delivery.
+rule("he_was_in_a_hurry", {
+    "en": ["The delivery boy was in a hurry", "he was in a hurry and left"], "hinglish": ["delivery wala jaldi chala gaya", "woh jaldi mein tha"],
+    "hi": ["डिलीवरी वाला जल्दी चला गया"],
+}, soon=False)
+rule("send_it_fast", {
+    "en": ["please deliver soon", "I was waiting, please send it soon", "it was urgent send it fast", "please hurry"], "hinglish": ["jaldi bhejo", "mera parcel jaldi bhej do"],
+    "hi": ["जल्दी भेजो"], "ta": ["சீக்கிரம் அனுப்புங்க"],
+}, soon=True)
+# The "day after" of "any day after 5" is not the day after tomorrow.
+rule("any_day_after_an_hour", {"en": ["any day after 5 pm", "any day after 6 in the evening is fine", "every day after 5 pm I am home"]},
+     date=None, slot="evening", excludes=[])
+rule("the_day_after", {"en": ["day after", "the day after", "send it the day after", "day after tomorrow"]}, date="2027-01-10")
+# "But" that takes one out of all, and "but" that chooses one.
+rule("any_day_but_one", {"en": ["any day but Monday", "all days but Monday", "any day apart from Monday", "any day but not Monday"]}, date=None, excludes=[MON])
+rule("any_time_but_tomorrow", {"en": ["anytime but tomorrow", "any day aside from tomorrow", "any day apart from tomorrow"]}, date=None, excludes=[SAT])
+rule("any_time_but_the_morning", {
+    "en": ["any slot but morning", "any time but the morning", "anything but the morning", "any time but in the morning", "any time excluding the morning"],
+}, slot=None, excludes=["morning"])
+rule("any_day_but_the_best_is", {
+    "en": ["I can't do any day but Monday", "any day but Monday is best", "any day but Monday would be better"],
+}, date=MON, excludes=[])
+rule("any_day_but_in_the_evening", {"en": ["any day but in the evening", "any day but after 6 pm"]}, date=None, slot="evening", excludes=[])
 # Assamese "হয়" is also the verb "is", so beside a question Relay asks again.
 rule("yes_that_may_be_a_verb", {"as": ["হয়, কিমান টকা দিব লাগিব"]}, yes=False, stop=False)
 
@@ -395,6 +418,8 @@ def test_reading(lang, text, expected):
         "date": p.date.isoformat() if p.date else None,
         "date_negated": p.date_negated,
         "plain_yes": p.yes and not (p.no or p.changes or p.excludes),
+        "excludes": [e if isinstance(e, str) else e.isoformat() for e in p.excludes],
+        "soon": p.soon,
         "intent": named,
     }
     unwanted = expected.get("intent_not")

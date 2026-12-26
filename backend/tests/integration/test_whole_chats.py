@@ -312,7 +312,7 @@ def test_a_time_given_too_early_does_not_ask_for_the_whole_address_again(chat, f
     _, said, reply = say("110092")
     assert said == "confirm_address" and "opposite City Hospital" in reply
     assert say("tomorrow evening")[1] == "confirm_address"
-    assert say("yes")[1] == "done_address"
+    assert say("yes")[1] == "propose"  # and the time they named is offered
 
 
 def test_a_marathi_address_is_answered_in_marathi(chat):

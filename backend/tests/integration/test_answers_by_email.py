@@ -162,6 +162,19 @@ def test_a_delivery_is_booked_from_the_mailbox(asha, mailbox, fake, tenant_key, 
     assert [m["email"] for m in shown if m["actor"] == "customer"] == [True, True]
 
 
+def test_a_yes_answers_the_question_in_its_own_mail(asha, mailbox, fake, tenant_key):  # noqa: F811
+    """Two answers to the first mail: the second one was written before the question about the evening arrived."""
+    customer = asha(reason="COD_NOT_READY")
+    customer.writes("I will pay online, bring it tomorrow evening")
+    first = f"<{mailbox.sent[-1]['reference']}@gmail.com>"
+    customer.writes("Yes", In_Reply_To=first)
+    assert "evening" in mailbox.sent[-1]["text"]
+    customer.writes("Yes", In_Reply_To=first)
+    assert not fake.bookings(tenant_key)
+    customer.writes("Yes", In_Reply_To=f"<{mailbox.sent[-1]['reference']}@gmail.com>")
+    assert len(fake.bookings(tenant_key)) == 1
+
+
 def test_every_mail_counts_once(asha, post, client):  # noqa: F811
     customer = asha()
     customer.writes("Monday evening please", mid="<one@mail.example.org>")
