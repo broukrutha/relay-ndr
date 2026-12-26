@@ -22,7 +22,7 @@ Live since 08:12 UTC (`3e43d97`): a new visitor's test shipment lost the TMS's r
 
 A customer said yes to a corrected address and the order stayed on "Confirming". The order had been made in the sandbox before the outage, so its change still went there. The sandbox refused it eight times in two minutes, and the case went to **Needs action**.
 
-- **The change goes through.** A demo order moves to Relay's own test TMS after the third refusal, inside the same reply. A case that got stuck before is solved with **Check in TMS** on the desk. The evaluator's key and accounts opened with a key never move.
+- **The change goes through.** A demo order moves to Relay's own test TMS after the third refusal, inside the same reply. A case that got stuck before is solved on the desk with **Needs action** → **Check the TMS again**. The evaluator's key and accounts opened with a key never move.
 - **Clear words while waiting.** "I'm checking the request with the delivery team" is now "We're confirming this change with our courier system and will update you here as soon as it's confirmed", in all 14 languages.
 - **Pictures.** T-shirt, face wash, earbuds, trimmer, pillow and lipstick have a sample photo too, so every product of the demo has one.
 
