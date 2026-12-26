@@ -2,6 +2,30 @@
 
 Status values: **PASS** means executed here and the result was observed. **FAIL** means executed and did not meet the requirement. **BLOCKED** means it needs an external dependency or permission this environment does not have. **UNTESTED** means not built or not run. Offline rows use the fake TMS behind real HTTP semantics and a frozen IST clock. A green offline row says nothing about live behaviour unless a live row says so.
 
+## Recovery checks, 26 December 2026
+
+These results use a disposable PostgreSQL database, the FastAPI evaluator routes and the local TMS simulator. All public test messages are invented. The pilot files stay outside version control.
+
+| Check | Observed result |
+| --- | --- |
+| Normal HTTP replay | **300/300** labelled outcomes matched. English 94, Hindi 69, Hinglish 88, Tamil 49. |
+| Same cases with a lost response | **300/300** matched. The simulator dropped the first write response in 224 cases after applying the write. Each produced one expected timeline effect. Retries had to keep the original key, route and payload. |
+| Outcome mix | 97 re-attempts, 55 address corrections, 31 switches to prepaid, 26 returns and 15 opt-outs. The other 76 cases required no write. |
+| Cost model | 831 messages, 47 handoffs, 97 bookings and zero observed deliveries. At the assumed 70% completion rate, the estimate is ₹5.93 per rescue. Actual cost per delivery remains unknown. |
+| Concurrent and stale updates | A second writer, a delayed timeline, a newer NDR, STOP during a read and concurrent maintenance are exercised by `test_booking_conflicts.py` and `test_operational_visibility.py`. |
+| Desk layout | Chromium with synthetic cases at 1440, 1220, 880, 390 and 320 CSS pixels. The queue fits the viewport and the history for a second attempt opens. |
+| Hosted TMS | **Blocked** during this check. The sandbox returned HTTP 500 on tenant creation before a synthetic shipment could be created. Earlier live results below refer to their own revisions. |
+
+The replay has 130 distinct ordered customer-turn sequences across 300 development cases. Repetition, the fixed Monday clock and the absence of a live model limit what this measures. The second run tests transport recovery on the same messages. Neither run estimates hidden-set accuracy or incremental deliveries.
+
+From `backend/`, point `RELAY_TEST_DATABASE_URL` at a disposable PostgreSQL database ending in `_test`. The suite recreates its schema. Keep the private JSONL outside tracked paths.
+
+```bash
+RELAY_SAMPLE_FILE=../private/pilot/sample_conversations.jsonl RELAY_MIN_ACCURACY=1 pytest -s tests/test_replay.py
+pytest tests/integration/test_booking_conflicts.py tests/integration/test_operational_visibility.py
+pytest tests/integration/test_eval_budget.py tests/integration/test_corrections_and_stop.py tests/integration/test_boundaries.py
+```
+
 ## The brief, item by item (25 December 2026)
 
 "Live" is https://relay-ndr.vercel.app on 25 December, with new browsers and new TMS sandbox accounts, at `e6dae9d`, 14:04 to 14:08 UTC. The import of the feed was checked at 14:10 UTC: 2,000 failed deliveries in 118 seconds, 6 pages asked for again, 15 / 15.

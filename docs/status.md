@@ -2,6 +2,14 @@
 
 Updated 26 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## Recovery and desk checks, 26 December
+
+The recovery branch shares TMS cooldowns, checks booking ownership, honours STOP during a pre-write read and suppresses stale reminders. The desk separates open bookings from final outcomes. Its 30-minute target includes overdue untouched imports. The worker and scheduled ticks now read back eligible bookings.
+
+- Both HTTP replays matched **300/300** development cases, including a run that dropped 224 write responses. See [verification details and limits](evidence.md#recovery-checks-26-december-2026).
+- The local checks covered PostgreSQL, the simulator and Chromium. The current production URL does not demonstrate these branch changes. The sandbox returned HTTP 500 during tenant creation.
+- Before a live pilot, verify schema revision `0013`, silent STOP, the scheduled maintenance run and a fresh sandbox write with a lost response. Monitor old bookings whose credentials expire before the final delivery check. See the [runbook](runbook.md#reading-the-desk).
+
 ## An address holds only the address, 26 December
 
 A scan of whole chats with random answers in 12 languages found it: while Relay collected an address, "I was at home, nobody came" was taken as the street or the landmark in 10 of 14 languages, and "Mon, 11 Jan" replaced a house number that had been given. Relay always asked for a yes before it wrote anything, so no wrong address was written without one.

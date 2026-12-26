@@ -41,6 +41,18 @@ Run it on the deployment. Open [the app](https://relay-ndr.vercel.app/) in a nar
 6. **Test the fix.** Add the exact phrasing as a failing synthetic regression test in `backend/tests`. Fix the parser or policy, run the full suite and the 300-sample replay, then deploy.
 7. **Monitor.** For a week, review false reschedules daily: bookings changed by operators within 24 hours, broken down by language and template.
 
+### What to say to the ops head
+
+> I’m taking this shipment out of automation while we check the customer’s words, the slot we read back, their confirmation and the courier’s current record. I’ll ask dispatch to hold the wrong slot if there’s still time. We’ll confirm what the customer wants before any correction. In 30 minutes I’ll report what changed, how many other shipments could be affected and whether we’ve paused that flow.
+
+### Reading the desk
+
+**Pilot targets** starts the clock at the courier’s attempt, including imported backlogs. The denominator is valid timed contacts plus overdue uncontacted cases. A case inside its first 30 minutes stays out until contacted or late. Missing or future timestamps are excluded. The original `within_30m` API field remains available for measuring time since import among contacted cases. Use `outreach.on_time_pct` for the pilot.
+
+The latest attempt owns the shipment outcome. A newer failure removes the previous booking from the projected delivery count. Explicit TMS returns enter the final count on write or reconciliation. Delivery credit requires TMS evidence. Operators can refresh a result, including a later correction.
+
+The worker looks for one eligible booking every 20 seconds. A scheduled tick checks up to three with time left after higher-priority work. Checks start on the scheduled IST date, at least 30 minutes after verification. They repeat at most every 30 minutes per shipment for seven days after verification while the key is valid. Opt-outs and cancelled bookings are excluded. Background checks yield once 18 requests have used the key’s rolling minute. A large queue needs monitoring and manual checks. No delivery estimate is evidence of a final result.
+
 ## Cost model
 
 The desk shows **Cost per rescued shipment** under **Pilot targets**, and the Copilot answers it. Until you enter your real spend it is an estimate, and it says so.

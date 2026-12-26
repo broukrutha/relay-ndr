@@ -36,7 +36,7 @@ Of 2,000 failed attempts in the sample, **1,219 were a missed contact or an addr
 
 ## Feature status
 
-Everything marked Done runs on the live link. The [evidence page](docs/evidence.md) has the command and the observed result for each row.
+The table describes the pilot. The [verification record](docs/evidence.md) separates earlier live checks from local checks of the recovery changes. Smoke-test a release against the sandbox before relying on the hosted link.
 
 | Item | Status | Where to see it |
 | --- | --- | --- |
@@ -110,6 +110,8 @@ Open only when `ENABLE_EVAL_ENDPOINTS=true`. Both routes use the same engine as 
 
 Every TMS call of a conversation uses the key supplied with it. The key is stored encrypted with an expiry, and there is no shared fallback. An empty `messages` list means that Relay stayed silent on purpose, for example after STOP or during a takeover. An empty `text` counts as silence from the customer: one reminder, then the desk.
 
+The write budget defaults to 40 seconds (`EVAL_WRITE_DEADLINE_S`). If a TMS cooldown exceeds the available wait or dispatch is still pending, the evaluator returns HTTP 503 with `Retry-After`. Keep the conversation ID, wait, and repeat the same turn. The stored action keeps its original key. A TMS acknowledgement can precede the timeline entry. The worker keeps checking the entry in that case.
+
 ## How a case runs
 
 ```mermaid
@@ -127,14 +129,14 @@ flowchart TD
     I -->|Still silent| J["Operations desk"]
 ```
 
-- **A lost reply never books twice.** The TMS may have accepted a write whose answer got lost. Relay looks for its own reference on the shipment timeline before it retries, always with the same key.
+- **Lost replies.** Relay checks for its own booking reference and reuses the stored key on retries. It defers an occupied slot with unclear ownership and stops if another booking or a newer failed attempt has superseded the request.
 - **Only a plain yes changes a shipment.** "Yes, but call me first" gets a question, not a booking.
-- **Built-in rules read every message first**, and they alone decide STOP and yes. A [language model](docs/deploy-vercel.md#language-model) helps with messages the rules cannot read. It picks a meaning from a fixed list, and it may open the reply with one kind sentence. Relay checks that sentence and leaves it out if it states a fact, promises or asks anything. Names, streets, numbers and unknown words are hidden before anything is sent.
+- **Built-in rules read every message first**, and they alone decide STOP and yes. A [language model](docs/deploy-vercel.md#language-model) helps with messages the rules cannot read. It selects a meaning and an optional opening from approved choices. Customer replies use locally reviewed wording. Names, streets, numbers and unknown words are hidden before anything is sent.
 - **The desk sees what needs a person first**, each case with its reason. **Ask Relay** answers questions about the queue and changes nothing.
 
 ## Accuracy and cost
 
-- **Accuracy:** 300 of 300 labelled conversations end in the right action with the right details. They were used during development, so expect less on messages nobody has seen. [How new messages scored](docs/evidence.md).
+- **Evaluator replay** matched 300/300 development cases normally and 300/300 with the first successful write response dropped in all 224 writing cases. Each writing case produced one expected simulator timeline change. The pack has 130 distinct customer-turn sequences. [Reproduce the checks](docs/evidence.md#recovery-checks-26-december-2026).
 - **Cost per rescued shipment:** about **₹5.93**, an estimate from the same 300 conversations: 831 messages at the WhatsApp price, 47 cases that need a person for three minutes, and 97 re-attempts of which 70% are assumed to be delivered. The desk time is the larger part. [Prices and formula](docs/runbook.md#cost-model).
 
 A booking is only a promise to try again. The desk counts a shipment as rescued when the TMS reports the delivery.
@@ -145,7 +147,7 @@ A booking is only a promise to try again. The desk counts a shipment as rescued 
 
 | Where | Model | What it may do |
 | --- | --- | --- |
-| Customer chat | GPT-OSS 120B on Groq, with Sarvam 105B standing in | Choose a meaning for a message the rules cannot read, and offer one kind sentence to open the reply, which Relay checks. It never confirms a change, and every fact in a reply is Relay's own text |
+| Customer chat | GPT-OSS 120B on Groq, with Sarvam 105B standing in | Choose a meaning for an unclear message and an optional opening from a fixed list. It never confirms a change, and every fact in a reply is Relay's own text |
 | Desk, **Ask Relay** | The same models | Choose one of eight reports. They see no desk records |
 | Desk, English below a customer's message | The same models, Sarvam first | Say in English what the customer wrote. Names, numbers and unknown words are hidden before it leaves and put back on the desk. A message that may hold an address is not sent |
 | Desk, an operator's English message | The same models, Sarvam first | Put it into the customer's language, and the other model says in English what the result says. The operator reads that and sends it, or does not. Hidden in the same way |
