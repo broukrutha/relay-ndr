@@ -26,3 +26,8 @@ jobs:
           echo "::add-mask::$token"
           curl -fsS --max-time 58 -X POST -H "Authorization: Bearer $token" \
             https://relay-ndr.vercel.app/api/cron/github
+      - name: Fail, and so send an email, when changes or reminders are overdue
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 30 https://relay-ndr.vercel.app/healthz | jq -e '.background | .behind == false' > /dev/null

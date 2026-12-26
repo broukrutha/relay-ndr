@@ -44,11 +44,10 @@ from relay.core.tenants import TenantKeyExpired
 from relay.db.models import Action, Call, Conversation, Message, Ndr, Presence, Tenant
 from relay.db.session import snapshot
 from relay.integrations.tms.client import TmsError
-from relay.integrations.tms.status import is_terminal, normalise
 from relay.live import presence
 from relay.live.pulse import Change
 from relay.live.updates import MAX_WAIT_S, follow, note_presence
-from relay.ops import brief, copilot, feed, interpreter, metrics, parcel, proof, resolve
+from relay.ops import background, brief, copilot, feed, interpreter, metrics, outcomes, parcel, proof, resolve
 from relay.ops.timeline import conversation_summary, conversation_view
 from relay.ops.where import around
 
@@ -70,6 +69,13 @@ class Desk:
         if not self.tenant_id:
             return false()
         return and_(Conversation.tenant_id == self.tenant_id, Conversation.channel.in_(TEST_CHANNELS))
+
+    @property
+    def deliveries(self):
+        """The failed deliveries of this desk, with or without a chat."""
+        if not self.practice:
+            return Ndr.tenant_id.in_(select(Tenant.id).where(Tenant.practice_tag.is_(None)))
+        return Ndr.tenant_id == self.tenant_id if self.tenant_id else false()
 
     def concerns(self, change: Change) -> bool:
         if not self.practice:
@@ -164,8 +170,13 @@ def numbers(session: Session, desk: Desk) -> dict[str, Any]:
     mode = settings.tms_mode
     if desk.practice and mode == "custom":
         mode = "sandbox"
+    totals = metrics.totals(session, desk.scope)
+    waiting = metrics.not_contacted(session, desk.deliveries)
     return {
-        **metrics.totals(session, desk.scope),
+        **totals,
+        "failed_deliveries": totals["total"] + waiting,
+        "not_contacted": waiting,
+        "overdue": background.overdue(session, desk.engine.clock.now(), desk.scope),
         "simulator": mode == "simulator",
         "tms_mode": mode,
         "test_tms": desk.practice and bool(session.scalar(select(exists().where(Ndr.tenant_id == desk.tenant_id, Ndr.source == "test")))),
@@ -194,6 +205,7 @@ def detail(session: Session, desk: Desk, cid: str) -> dict[str, Any]:
         "customer": presence.view(session, clock, conv.id, "customer"),
         "items": parcel.items(ndr, brand.photos if brand else None, demo=conv.channel == "demo"),
         "courier": parcel.courier(desk.engine.vault, ndr),
+        "switched_off": resolve.switched_off(brand),
     }
 
 
@@ -337,6 +349,7 @@ def desk_routes(prefix: str, access: Callable[..., Desk]) -> APIRouter:
                 day=body.date,
                 slot=body.slot,
                 address=body.address.model_dump() if body.address else None,
+                exception=body.exception,
             )
         )
         return with_case(desk, cid, status=action.status)
@@ -435,13 +448,8 @@ def desk_routes(prefix: str, access: Callable[..., Desk]) -> APIRouter:
             raise HTTPException(503, detail="The TMS did not answer. Try again.") from None
         if record.get("awb") != awb:
             raise HTTPException(502, detail="The TMS answered for another shipment.")
-        status = normalise(record.get("status"))
-        if is_terminal(status):
-            with engine.sf.begin() as session:
-                ndr = session.get(Ndr, conv.ndr_pk, with_for_update=True)
-                if ndr.tms_status != status:
-                    ndr.tms_status = status
-                    audit.record(session, engine.clock, kind="shipment." + status.lower(), **engine._ctx(conv))
+        with engine.sf.begin() as session:
+            status = outcomes.keep(session, engine, conv, conv.ndr_pk, record)
         return with_case(desk, cid, status=status)
 
     return router

@@ -38,6 +38,7 @@ KINDS = ("reattempt", "address", "prepaid", "rto")
 OPEN = ("pending", "in_flight", "uncertain", "acknowledged")
 LIVE = (*OPEN, "verified")
 FINISHED = ("resolved", "closed", "opted_out")
+UNNAMED = "desk"  # what the page sends for an operator who gave no name
 PATIENCE_S = 5  # how long somebody waits for the next free request to the TMS
 # Sentences the operator can send in the customer's language, already reviewed as templates.
 REPLIES = {"day": "ask_both", "address": "address", "return": "refusal", "payment": "prepaid"}
@@ -257,12 +258,19 @@ def delivers_to(engine: Engine, cid: str, pin: str) -> bool:
     return isinstance(found, dict) and found.get("valid", True) is True and found.get("serviceable") is True
 
 
+def switched_off(brand: BrandSetting | None) -> list[str]:
+    """The changes this brand does not want. Relay never offers them; an operator
+    can still make one, with a name and a reason that stay in the record."""
+    return [kind for kind in KINDS if brand and kind not in brand.actions_enabled]
+
+
 def solve(
     engine: Engine,
     cid: str,
     kind: str,
     *,
     agent: str | None,
+    exception: str | None = None,
     day: str | None = None,
     slot: str | None = None,
     address: dict[str, str] | None = None,
@@ -282,8 +290,11 @@ def solve(
         conv, ndr, actions = _case(session, cid)
         if kind not in _possible(conv, ndr, actions):
             raise Refused(_why_not(conv, ndr, actions, kind))
+        brand = engine.brand_policy(session, conv.tenant_id, ndr.brand)
+        against = bool(agent) and kind in switched_off(brand)
+        if against and not (exception and agent != UNNAMED):
+            raise Invalid(f"{ndr.brand} has switched this change off. Write your name and choose why it is needed.")
         if not agent:
-            brand = engine.brand_policy(session, conv.tenant_id, ndr.brand)
             if kind not in customer_changes(conv, ndr, actions, brand):
                 raise Refused("The customer cannot make this change alone.")
         now = engine.clock.now()
@@ -328,6 +339,7 @@ def solve(
             kind="action.requested",
             actor="agent" if agent else "customer",
             **({"agent": agent} if agent else {"via": "app"}),
+            **({"exception": exception} if against else {}),
             action_id=action.id,
             action=kind,
             customer_agreed=True,

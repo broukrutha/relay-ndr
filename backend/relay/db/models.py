@@ -71,6 +71,15 @@ class TestTms(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
+class Heartbeat(Base):
+    """When background work last finished a pass (ops/background.py)."""
+
+    __tablename__ = "heartbeats"
+
+    name: Mapped[str] = mapped_column(String(40), primary_key=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class Ndr(Base):
     __tablename__ = "ndrs"
     __table_args__ = (
@@ -98,6 +107,8 @@ class Ndr(Base):
     pii_enc: Mapped[str | None] = mapped_column(Text)
     tms_status: Mapped[str | None] = mapped_column(String(40))
     source: Mapped[str] = mapped_column(String(20), nullable=False, default="poll")
+    # When the TMS was last asked what became of the booked re-attempt (ops/outcomes.py).
+    looked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 

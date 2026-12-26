@@ -19,6 +19,7 @@ from contextlib import contextmanager
 from fastapi.concurrency import run_in_threadpool
 
 from relay.conversation.engine import Engine
+from relay.ops import background
 
 log = logging.getLogger("relay.maintenance")
 LAST_LOOK_S = 8.0
@@ -54,7 +55,7 @@ class Caretaker:
 
     def pass_once(self) -> bool:
         try:
-            self.engine.maintain(max_actions=self.max_actions, budget_s=self.budget_s)
+            background.run(self.engine, max_actions=self.max_actions, budget_s=self.budget_s)
         except Exception as exc:  # never end the thread; claims are retried after their lease
             log.warning("maintenance pass failed: %s", type(exc).__name__)
             return False

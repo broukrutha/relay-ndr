@@ -94,13 +94,13 @@ def test_migrations_downgrade_and_upgrade_cleanly(scratch_db):
 
 
 def _rows(url):
-    """Row count and checksum per table, ignoring what revisions 0006 to 0013 add."""
+    """Row count and checksum per table, ignoring what revisions 0006 to 0014 add."""
     engine = create_engine(url)
     try:
         with engine.connect() as conn:
-            added = {"alembic_version", "presence", "subscriptions", "notices", "calls", "test_tms"}
+            added = {"alembic_version", "presence", "subscriptions", "notices", "calls", "test_tms", "heartbeats"}
             tables = sorted(set(inspect(conn).get_table_names()) - added)
-            row = "(to_jsonb(r) - '{client_ref,item,practice_tag,items,courier_enc,photos,spoken,feed,english}'::text[])::text"
+            row = "(to_jsonb(r) - '{client_ref,item,practice_tag,items,courier_enc,photos,spoken,feed,english,looked_at}'::text[])::text"
             return {
                 table: tuple(conn.execute(text(
                     f"SELECT count(*), md5(coalesce(string_agg({row}, '|' ORDER BY {row}), '')) FROM {table} r"
