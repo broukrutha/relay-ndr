@@ -109,6 +109,8 @@ const endings = {
   not_shown: "No open device showed it",
 };
 const kinds = { reattempt: "New attempt", address: "Address change", prepaid: "Switch to prepaid", rto: "Return", opt_out: "Opt-out" };
+/* Why an operator makes a change that the brand has switched off. */
+const exceptions = { brand_agreed: "The brand agreed to it", nothing_else: "The customer accepts nothing else", parcel_problem: "The parcel cannot be delivered as booked" };
 const human = (s) =>
   s
     .replaceAll("_", " ")

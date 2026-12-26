@@ -43,7 +43,7 @@ Run it on the deployment. Open [the app](https://relay-ndr.vercel.app/) in a nar
 
 ## Cost model
 
-The desk shows **Cost per rescued shipment** under **Pilot targets**, and the Copilot answers it. Until you enter your real spend it is an estimate, and it says so.
+The desk shows **Cost per rescued shipment** under **Pilot numbers and targets**, and the Copilot answers it. Until you enter your real spend it is an estimate, and it says so.
 
 **Estimate** = (messages × message price + model tokens × token price + speech in calls + cases with a person × desk time) ÷ (deliveries the TMS confirmed + 70% of the re-attempts still open). Every chat counts, also those that end without a booking.
 

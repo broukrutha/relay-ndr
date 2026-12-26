@@ -200,7 +200,8 @@ function renderNumbers(n) {
   draw(
     $("stats"),
     [
-      ["Contacted", n.contacted],
+      ["Contacted", n.not_contacted ? n.contacted + " of " + n.failed_deliveries.toLocaleString("en-IN") : n.contacted,
+        n.not_contacted ? n.not_contacted.toLocaleString("en-IN") + " customers wait for a first message" : "Every customer with a failed delivery has a first message"],
       ["Replied", n.replied],
       ["Resolved", n.resolved],
       ["Rescued", n.rescued_pct != null ? n.rescued_pct + "%" : n.reattempts_pending_outcome ? n.reattempts_pending_outcome + " on the way" : "–",
@@ -215,7 +216,10 @@ function renderNumbers(n) {
   const rate = (value, numerator, denominator) =>
     value == null ? "No data yet" : value + "% (" + numerator + "/" + denominator + ")";
   const pilot = [
-    ["First message within 30 min", rate(n.within_30m_pct, n.within_30m, n.timed_contacts), "Contacts with a valid attempt time. Target 100%."],
+    ["Failed deliveries", n.failed_deliveries, n.not_contacted + " waiting for a first message."],
+    ["First message within 30 min", rate(n.within_30m_pct, n.within_30m, n.timed_contacts), "Counted from the failed attempt, or from the import for a list you imported. Target 100%."],
+    ["Bookings", n.verified_reattempts, "Confirmed by the TMS. " + n.writes.bookings_open + " still being confirmed."],
+    ["Deliveries confirmed", n.reattempts_delivered, "Of these bookings, delivered according to the TMS. Relay asks by itself once the booked time is over."],
     ["Return rate", rate(n.rto_pct, n.returns, n.final_shipments), "Returns among checked final shipments. Target below 24%."],
     ["Re-attempt success", rate(n.verified_reattempts > n.reattempts_pending_outcome ? n.reattempt_success_pct : null, n.reattempts_delivered, n.verified_reattempts),
       "Delivered out of verified bookings. " + n.reattempts_pending_outcome + " awaiting outcome. Target above 70%."],
@@ -234,6 +238,7 @@ function renderNumbers(n) {
   backlog.heard(n.feed);
   renderSafety(n);
 }
+const overdue = (n) => n.overdue.changes + n.overdue.reminders;
 function renderSafety(stats) {
   const w = stats.writes, s = stats.safety;
   $("safety").hidden = !w || !s;
@@ -247,6 +252,7 @@ function renderSafety(stats) {
     item(w.verified, "Updates confirmed by the TMS", "Re-attempts, address, payment and return updates confirmed by the TMS"),
     item(w.confirming, "Being confirmed", "Sent or queued; Relay is still confirming the result"),
     item(w.needs_person, "Need your team", "The result is still unknown after retries, or the shipment changed. A person must check it.", true),
+    item(overdue(stats), "Overdue", "Changes and reminders that should have gone out more than ten minutes ago", true),
     item(w.failed, "Rejected by the TMS", "The TMS rejected the change. The customer was told and the case came to the desk.", true),
     item(w.retries, "Safe retries", "Extra attempts sent with the same idempotency key, so nothing is applied twice"),
     item(s.lost_responses_recovered, "Lost replies recovered", "The TMS applied a write but the reply was lost; Relay found it in the timeline instead of sending it again"),
@@ -484,20 +490,27 @@ function renderRecord() {
             (a.kind === "reattempt" && a.attempts ? '<button class="quiet" type="button" data-proof="' + a.id + '">How it was booked</button>' : "") + "</div>",
         )
         .join("") +
-      "<ol>" +
-      d.timeline
+      "<ol>" + d.timeline.slice().reverse().map(moment).join("") + "</ol>" +
+      d.other_attempts
         .slice()
         .reverse()
-        .map((e) => {
-          const by = e.detail.via === "app" ? "The customer chose it on the order page" : e.detail.agent && e.detail.agent !== "desk" ? "By " + e.detail.agent : "";
-          const heard = e.detail.problem ? "No answer (" + e.detail.problem + "). Relay used its built-in rules." : e.detail.understood || "Not sure of the meaning";
-          const call = [e.kind === "call.answered" && { customer: "The customer called", relay: "Relay called", desk: "Relay called for an operator", asked: "Relay called, as the customer asked", person: e.detail.agent && e.detail.agent !== "desk" ? "By " + e.detail.agent : "" }[e.detail.by], endings[e.detail.reason], e.detail.seconds != null && lasted(e.detail.seconds)].filter(Boolean).join(", ");
-          const note = e.kind === "conversation.escalated" ? why(e.detail.reason)[0] : e.kind === "model.read" ? heard : e.kind.startsWith("call.") && call ? call : by;
-          return '<li><time title="' + dayName(dateOf(e.at)) + '">' + clock(e.at) + "</time><span>" + esc((e.detail.by === "person" && operatorCalls[e.kind]) || events[e.kind] || human(e.kind)) + (note ? "<small>" + esc(note) + "</small>" : "") + "</span></li>";
-        })
-        .join("") +
-      "</ol>",
+        .map(
+          (x) =>
+            "<details><summary>" + esc(["Attempt " + (x.attempt_no ?? ""), x.attempted_at && dayName(dateOf(x.attempted_at))].filter(Boolean).join(", ")) + "<small>" +
+            esc([reasons[x.reason_code] || human(x.reason_code.toLowerCase()), ...x.actions.map((a) => (kinds[a.kind] || human(a.kind)) + (a.payload.date ? " for " + longDay(a.payload.date) + ", " + slots[a.payload.slot] : "") + ", " + (names[a.status] || a.status).toLowerCase())].join(". ")) +
+            "</small></summary><ol>" + x.timeline.slice().reverse().map(moment).join("") + "</ol></details>",
+        )
+        .join(""),
   );
+}
+/* One event of the record, in words. */
+function moment(e) {
+  const by = e.detail.via === "app" ? "The customer chose it on the order page"
+    : (e.detail.agent && e.detail.agent !== "desk" ? "By " + e.detail.agent : "") + (e.detail.exception ? ". Switched off by the brand: " + (exceptions[e.detail.exception] || "").toLowerCase() : "");
+  const heard = e.detail.problem ? "No answer (" + e.detail.problem + "). Relay used its built-in rules." : e.detail.understood || "Not sure of the meaning";
+  const call = [e.kind === "call.answered" && { customer: "The customer called", relay: "Relay called", desk: "Relay called for an operator", asked: "Relay called, as the customer asked", person: e.detail.agent && e.detail.agent !== "desk" ? "By " + e.detail.agent : "" }[e.detail.by], endings[e.detail.reason], e.detail.seconds != null && lasted(e.detail.seconds)].filter(Boolean).join(", ");
+  const note = e.kind === "conversation.escalated" ? why(e.detail.reason)[0] : e.kind === "model.read" ? heard : e.kind.startsWith("call.") && call ? call : by;
+  return '<li><time title="' + dayName(dateOf(e.at)) + '">' + clock(e.at) + "</time><span>" + esc((e.detail.by === "person" && operatorCalls[e.kind]) || events[e.kind] || human(e.kind)) + (note ? "<small>" + esc(note) + "</small>" : "") + "</span></li>";
 }
 function trouble(a) {
   const stale = /^shipment changed: (?:status_)?(.+)$/.exec(a.last_error || "");
@@ -645,6 +658,12 @@ function openChange(kind) {
       "<p>The customer sees the name at the top of their chat, with a button to call the number." + (named ? " Clear both fields to take the person off." : "") + "</p>",
     done: "<p>The TMS has not confirmed the last change. Look it up there before you finish.</p>",
   }[kind];
+  if (d.switched_off.includes(kind))
+    $("changeFields").insertAdjacentHTML("beforeend",
+      '<div class="address" id="exception"><p>' + esc(d.shipment.brand) + " has switched this change off. Your name and the reason stay in the record.</p>" +
+        field("exceptionBy", "Your name", 'required maxlength="40" value="' + esc(operator() === "desk" ? "" : operator()) + '"') +
+        '<label>Why it is needed<select id="exceptionWhy" required><option value="">Choose a reason</option>' +
+        Object.entries(exceptions).map(([value, label]) => '<option value="' + value + '">' + label + "</option>").join("") + "</select></label></div>");
   $("agreed").checked = false;
   $("agreed").required = kind !== "courier";
   $("agreement").hidden = kind === "courier";
@@ -678,6 +697,7 @@ $("change").onsubmit = (e) => {
   const body = { action: kind, customer_agreed: $("agreed").checked };
   if (kind === "reattempt") Object.assign(body, { date: form.day.value, slot: form.slot.value });
   if (kind === "address") body.address = Object.fromEntries(["line1", "landmark", "city", "pincode"].map((k) => [k, $(k).value.trim()]).concat([["place", place]]));
+  if ($("exception")) Object.assign(body, { agent: $("exceptionBy").value.trim() || "desk", exception: $("exceptionWhy").value });
   const said = { ...finished, reattempt: body.date && "Delivery rescheduled for " + longDay(body.date) + ", " + body.slot }[kind];
   act($("apply"), "resolve", body, ({ status }) => outcome(status, said));
 };
