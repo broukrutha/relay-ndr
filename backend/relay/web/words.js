@@ -38,7 +38,7 @@ const events = {
   "action.lease_expired": "Sending was interrupted, checking the result",
   "action.not_resent_after_stop": "Customer opted out, not sent again",
   "action.not_sent": "The TMS could not be reached",
-  "action.outcome_unknown": "No clear answer from the TMS",
+  "action.outcome_unknown": "No clear reply from the TMS, result unknown",
   "action.precheck_deferred": "Shipment check postponed",
   "action.rate_limited": "The TMS asked Relay to slow down",
   "action.reconciled_not_found": "Not on the TMS timeline yet",

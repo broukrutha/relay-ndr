@@ -1041,6 +1041,7 @@ fill("language", spoken);
 fill("lang", spoken);
 fill("reason", Object.entries(reasons));
 fill("issue", Object.entries(reasons));
+$("loses").hidden = !practice || !!pass; // only the demo's own test TMS can lose a reply
 $("demo").onclick = () => {
   $("createNote").textContent = "";
   openDialog($("dialog"));
@@ -1051,14 +1052,16 @@ $("create").onsubmit = async (e) => {
   $("createNote").textContent = "Creating it…";
   $("createNote").classList.remove("bad");
   try {
-    const made = await request(ops + "demo", { body: { reason: $("issue").value, language: $("lang").value }, timeout: 45000 });
+    const made = await request(ops + "demo", { body: { reason: $("issue").value, language: $("lang").value, lose_reply: $("loseReply").checked }, timeout: 45000 });
     $("dialog").close();
     for (const id of ["q", "reason", "language"]) $(id).value = "";
     seen.set(made.conversation_id, made.case);
     tab = "all";
     offset = 0;
     open_(made.conversation_id);
-    toast((made.case.shipment.test_tms ? "created in Relay's own test TMS, because the TMS sandbox takes no new shipments now." : "created in the TMS sandbox.") +
+    const loses = $("loseReply").checked;
+    $("loseReply").checked = false;
+    toast((loses ? "will lose the TMS's reply to its first change." : made.case.shipment.test_tms ? "created in Relay's own test TMS, because the TMS sandbox takes no new shipments now." : "created in the TMS sandbox.") +
       " Relay has written to the customer.", { strong: made.case.shipment.awb });
   } catch (err) {
     $("createNote").textContent = err.message;

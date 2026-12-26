@@ -12,7 +12,11 @@ An audit of the version of 25 December, made with a second AI assistant, named s
 - **Desk.** Contacted counts against all failed deliveries. Overdue work, the results of booked deliveries, earlier attempts of the same parcel, and a name and reason for an exception to a brand's rule.
 - **New wording.** 260 chats written without a look at the word lists: 173 of 208 and 46 of 52 right at first, all of them now.
 
-Checked: **6,754** tests passed and 1 skipped (the private replay, run separately, **300 / 300**).
+- **A lost reply can be watched.** A test shipment can lose the TMS's reply to its first change. **How it was booked** then says that no clear reply came back, how often Relay sent it, and how many bookings the TMS holds. Only the demo's own test TMS can do this.
+
+Checked: **6,762** tests passed and 1 skipped (the private replay, run separately, **300 / 300**).
+
+Live since 08:00 UTC (`d33dfcc`): figures, overdue work and import seen on the desk without a page error, a booking, an address and a return by new visitors in Relay's own test TMS (3 / 3), the scheduled job with its new alert step, health with nothing overdue. **Not checked live:** bookings through the evaluator routes, because the sandbox still refused every write at 08:05 UTC.
 
 ## The demo opens while the TMS sandbox is out, 26 December
 

@@ -26,6 +26,9 @@ h1 {
   margin: 24px 0 14px;
 }
 main > p:not(.lead),
+.see + p {
+  margin-top: 12px;
+}
 .see {
   color: var(--ink-soft);
 }

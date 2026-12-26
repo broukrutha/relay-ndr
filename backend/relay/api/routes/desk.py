@@ -195,6 +195,7 @@ class Scenario(BaseModel):
         "CUSTOMER_REFUSED",
     ]
     language: Spoken
+    lose_reply: bool = False
 
 
 @desk.post("/demo")

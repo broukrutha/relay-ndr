@@ -130,10 +130,12 @@ def _held(engine: Engine, tenant_id: str) -> tuple[str, str]:
 
 
 def create(
-    engine: Engine, tag: str, reason: str, language: str, *, account: str | None = None, transport: httpx.BaseTransport | None = None
+    engine: Engine, tag: str, reason: str, language: str, *, account: str | None = None, lose_reply: bool = False,
+    transport: httpx.BaseTransport | None = None,
 ) -> str:
     """Create a shipment in the TMS sandbox and open its conversation. `account`
-    is the tenant of somebody who gave their own key: that one has no stand-in."""
+    is the tenant of somebody who gave their own key: that one has no stand-in.
+    Only the stand-in can lose a reply on purpose."""
     now = engine.clock.now()
     address = engine.settings.tms_base_url if account else engine.settings.practice_tms_url
     out = engine.sandbox_out_until and now < engine.sandbox_out_until
@@ -151,9 +153,12 @@ def create(
         reserve(engine.sf, engine.clock, tenant_id, False)  # part of this tenant's 30 requests a minute
         source = "sandbox"
         try:
-            if is_ours(key):
+            if lose_reply and not account:
+                source, item = "test", StoredTms(engine.sf, engine.clock, tenant_id).shipment(key, reason, language, True)
+            elif is_ours(key):
                 raise SandboxError("no account")
-            item = sandbox.shipment(key, reason, language)
+            else:
+                item = sandbox.shipment(key, reason, language)
         except SandboxKeyRefused:
             if account:
                 raise
