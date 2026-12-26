@@ -55,7 +55,7 @@ The worker or a scheduled pass checks one eligible booking at most every 30 seco
 
 ## Cost model
 
-The desk shows **Cost per rescued shipment** under **Pilot numbers and targets**, and the Copilot answers it. Until you enter your real spend it is an estimate, and it says so.
+The desk shows **Cost per rescued shipment** under **Pilot targets**, and the Copilot answers it. Until you enter your real spend it is an estimate, and it says so.
 
 **Estimate** = (messages × message price + model tokens × token price + speech in calls + cases with a person × desk time) ÷ (deliveries the TMS confirmed + 70% of the re-attempts still open). Every chat counts, also those that end without a booking.
 
@@ -116,7 +116,7 @@ Return rate and cost per rescue need three to four weeks, because a parcel needs
 
 For the pilot, use a continuously running worker or the [optional two-minute timer](deploy-vercel.md#keeping-reminders-on-time-when-nobody-has-the-app-open) if GitHub scheduling lags. Monitor the time between passes as well as the result of each pass.
 
-The production workflow in `.github/workflows/maintenance.yml` requests a pass every five minutes once on main. It uses a short-lived GitHub identity scoped to the workflow, project, branch, event and audience. It has no checkout step or desk access. Scheduled runs can be delayed. Verify the response counts for actions, followups, notices and outcomes. Zero is normal when nothing is due.
+The production workflow in `.github/workflows/maintenance.yml` requests a pass twice an hour once on main. More often would keep a free database awake all month ([limits](deploy-vercel.md#what-the-free-plans-allow)). It uses a short-lived GitHub identity scoped to the workflow, project, branch, event and audience. It has no checkout step or desk access. Scheduled runs can be delayed. Verify the response counts for actions, followups, notices and outcomes. Zero is normal when nothing is due.
 
 **The email "Relay maintenance: run failed"** means that a pass was made and changes or reminders are still more than ten minutes late, or that the site did not answer. Open [/healthz](https://relay-ndr.vercel.app/healthz): `background` shows the seconds since the last pass, how many are late and the age of the oldest. Open the desk: under the safety figures, **Overdue** counts the same for its cases. If the TMS is out, wait: the changes go out when it answers. Otherwise start Actions → Relay maintenance → Run workflow on main.
 
