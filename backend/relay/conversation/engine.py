@@ -696,6 +696,8 @@ class Engine:
         elif conv.state == "resolved":  # the TMS has a booking that Relay did not make
             return self._after_booking(session, conv, ndr, parsed)
         intent = intents.intent(parsed)
+        if intent in (None, "recognised", "address", "rto") and self._takes_place_back(conv, ndr, parsed):
+            return self._address_stands(session, conv, ndr, parsed)
         if intent == "handoff" and ndr.courier_enc and intents.wants_courier_number(parsed):
             intent = None  # the name and number are in the chat
         named_time = parsed.has_fields or parsed.slot_any or parsed.day_any or (parsed.other_time and not parsed.past_day)
@@ -1455,6 +1457,15 @@ class Engine:
         known = self.vault.decrypt_json(sealed) if sealed else {}
         m = p.message
         return kept_fields(text, known, order, intents.keeps_address(m), begun=conv.workflow == "address", moved=m.has("place_new"))
+
+    def _takes_place_back(self, conv: Conversation, ndr: Ndr, p: Parsed) -> bool:
+        """They named another place, and now the one on the order is right after all."""
+        if conv.workflow != "address" or ndr.reason_code == "ADDRESS_ISSUE" or conv.state not in ("collecting", "awaiting_confirmation"):
+            return False
+        sealed = (conv.draft or {}).get("sealed")
+        given = {"line1", "landmark", "pincode"} & {*(self.vault.decrypt_json(sealed) if sealed else ())}
+        offered = conv.state == "awaiting_confirmation"
+        return (offered or not given) and intents.takes_place_back(p, offered=offered)
 
     def _address_stands(self, session: Session, conv: Conversation, ndr: Ndr, p: Parsed):
         """"The address is right, nobody came": there is nothing to correct, so the way

@@ -244,6 +244,9 @@ def own_door(m: Message) -> set[int]:
 
 _HOUSE = re.compile(r"(?:ghar|makan|makaan|yahan|yaha|flat|home|house|place|घर|मकान|यहां|फ्लैट)$")
 _TO_A_HOUSE = ("to", "at", "in", "from")
+# "বাবার বাড়িতে", "भावाच्या घरी", "ಅಣ್ಣನ ಮನೆಗೆ": the ending says whose house it is. Telugu "నాన్న ఇంటికి" has none.
+_WHOSE = re.compile(r"\S+(?:র|ৰ|च्या|ના|ന്റെ|യുടെ|ನ|ಅವರ|ଙ୍କ|ର)$")
+_THEIR_HOUSE = re.compile(r"(?:ಮನೆ(?:ಗೆ|ಗೇ|ಗೇನೆ)|വീട്ടി\S*|বাড়ি\S*|বাড়ী\S*|বাসা\S*|ঘৰ\S*|ঘর\S*|घरी|ઘરે?|ଘର\S*)$")
 
 
 def another_house(m: Message) -> bool:
@@ -251,7 +254,9 @@ def another_house(m: Message) -> bool:
     address of this parcel. "Papa ghar pe honge" is at home, and the neighbour is next door."""
     for i in (i for i, word in enumerate(m.words) if m.is_(i, "family") or word.removesuffix("'s").removesuffix("s") in _RELATIVES):
         word, after = m.word(i), m.word(i + 1)
-        if after in ("ke", "ka", "के", "का") and _HOUSE.match(m.word(i + 2)):
+        if after in ("ke", "ka", "के", "का", "ਦੇ", "کے", "ના") and (_HOUSE.match(m.word(i + 2)) or m.word(i + 2) in ("ਘਰ", "گھر", "ઘરે", "ઘર")):
+            return True
+        if after in ("ఇంటికి", "ఇంటికే") or (_WHOSE.match(word) and _THEIR_HOUSE.match(after)):
             return True
         if _HOUSE.match(after) and (word.endswith("s") or any(m.word(j) in _TO_A_HOUSE for j in (i - 2, i - 1))):
             return True

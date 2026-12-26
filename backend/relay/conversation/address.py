@@ -31,6 +31,8 @@ _IN, _OUT = rf"(?<![^{_EDGE}])", rf"(?![^{_EDGE}])"
 _OWN = "my|our|the|mera|meri|hamara|hamari|मेरा|मेरी|हमारा|हमारी|என்|என்னோட|எங்க|எங்கள்"
 _IS = "is|are|hai|है"
 _HOME = frozenset("home ghar veedu veetu घर வீடு".split())  # "ghar 45" is a label
+_AWAY = re.compile(r"\bout of (?:station|town|city|the city|country|india)\b", re.I)  # no railway station
+_I_AM = re.compile(r"\b(?:(?:ab|abhi|toh?)\s+main|main\s+(?:ab|abhi|toh?|yahan|idhar))\b", re.I)  # Hinglish "main", not a main road
 _POST = "par|pe|mein|me|mai|ko|पर|पे|में|मे|को"  # "MG Road par", on MG Road
 # "in" and "to" are endings in Tamil: "காந்தி ரோடுல இருக்கேன்", I live in Gandhi Road.
 _TAMIL_STREETS = {
@@ -126,7 +128,7 @@ class _Patterns:
         self.lives = compiled(rf"(?:\s+(?:mein|me|में|मे|par|pe|पर))?\s+(?:{_any('place_lives')})(?:\s+(?:hain|hai|hu|hun|hoon|हैं|है|हूँ|हूं))?$")
         self.sight = compiled(rf"{_IN}(?:{_any('place_sights')}){_OUT}")
         # "Gandhi Road par bhej do": what they ask for, behind the street
-        self.requests = compiled(rf"{_IN}(?:{_any('deliver_verbs')}|{_any('place_announces')}|{_any('place_lives')}|please|plz|pls|only|thanks|thank you|okay|ok|there|here){_OUT}")
+        self.requests = compiled(rf"{_IN}(?:{_any('deliver_verbs')}|{_any('place_asks')}|{_any('place_announces')}|{_any('place_lives')}|please|plz|pls|only|thanks|thank you|okay|ok|there|here){_OUT}")
         self.behind = compiled(rf"\s+(?:{_POST}){_OUT}")
         self.old = compiled(rf"{_IN}(?:{_any('place_before')}){_OUT}")
         no = rf"(?:(?:{house})\s+)?(?:{number}){_OUT}"
@@ -295,7 +297,7 @@ def _address_only(text: str, city: str | None) -> str:
     courier never called me", "ask him to call first"). A message that is all
     address comes back as it was."""
     p = _patterns()
-    text = _SHORT.sub(r"\1 ", text)
+    text = _SHORT.sub(r"\1 ", _AWAY.sub("away", text))
     text = p.long_digits.sub(lambda m: m[1] or " ", p.phone.sub(" ", text))
     text = re.sub(r"([.।!?])[\s,;]+", r"\1 ", text).strip(" ,;")  # "me. , I'm at" -> "me. I'm at"
     sentences = [part.strip(" ,;") for part in _SENTENCE.split(text) if part.strip(" ,;")]
@@ -449,6 +451,25 @@ def _without(text: str, *names: str) -> str:
     return text
 
 
+_STOREY = frozenset(canonical(word) for word in "floor block मंजिल मजला ब्लॉक மாடி".split())
+
+
+def holds_address(text: str, *, sent: bool = False) -> bool:
+    """A place to deliver to, whatever is said around it: "send it to 14 Rose Lane, near SBI bank, Pune 411014".
+    A PIN code alone names an area: a house number or a street has to stand beside it. Without a PIN code
+    only a house number in a street counts, and only when the parcel is `sent` there: "2nd floor" is a note."""
+    whole = bool(PIN.search(canonical(text)))
+    if not (whole or sent):
+        return False
+    p, fields = _patterns(), address_fields(text, {}, None)[0]
+    line = fields.get("line1") or fields.get("street") or ""
+    if not whole:
+        streets = {canonical(street.group()).lower() for street in p.street_word.finditer(line)} - _STOREY
+        return "line1" in fields and bool(streets) and not _only_number(line) and not p.sight_last.search(line)
+    named = re.match(r"\W*\d+[-/]?\w?\b", line) and any(not ordinary(w) for w in _words(line))  # "5B Rose Villa"
+    return bool(fields.get("pincode")) and not _only_number(line) and bool(named or p.house.search(line) or p.street_word.search(line) or p.firm.search(line))
+
+
 def kept_fields(text: str, known: dict, order: dict, keeps: set[str], *, begun: bool, moved: bool) -> dict | None:
     """The address on the order with only what this message changes in it: "the rest is
     right, the PIN is 411014". {} when all of it stands, None when the message keeps
@@ -558,7 +579,7 @@ def _from_the_number(text: str) -> str:
 
 def _leads_to_a_number(lead: str) -> bool:
     """"send it to", "bhai ye lo". The last word decides: "room", "pocket" or "quarter" is a label."""
-    p = _patterns()
+    p, lead = _patterns(), _I_AM.sub("ab", lead)
     last = next((w for w in reversed(WORD.findall(lead.casefold())) if w.strip("-–#")), "")
     leads = p.says.fullmatch(last) or p.speaks.fullmatch(last) or p.announces.fullmatch(last) or p.leads_on.fullmatch(last)
     return bool(leads) and last not in _HOME and _only_speaks(lead)
@@ -573,7 +594,7 @@ def _only_speaks(lead: str) -> bool:
     label = p.firm.search(lead) or p.place.search(lead) or p.house_word.search(lead) or p.landmark_word.search(lead) or p.pin_word.search(lead)
     if label or p.near.search(f"{lead} x") or p.by.search(f"{lead} x") or p.numbered.search(f"{lead} 1") or p.not_this.search(lead):
         return False
-    return all(_known(w) or p.says.fullmatch(w) or p.speaks.fullmatch(w) or p.announces.fullmatch(w) for w in words)
+    return all(_known(w) or any(kind.fullmatch(w) for kind in (p.says, p.speaks, p.announces, p.leads_on)) for w in words)
 
 
 def _without_request(part: str) -> str:
@@ -682,8 +703,8 @@ def _to_the_point(text: str) -> str:
         return text
     end = pins[0].end()
     talk = text[end:]
-    if not talk[:1].isspace() or re.search(r"[\d,;.\n]", talk):
-        return text
+    if not re.match(r"[\s,;.]", talk) or re.search(r"\d", talk) or any(_is_name(part) for part in re.split(r"[,;.\n]", talk)):
+        return text  # "411014, Green Park"
     of_the_address = (p.pin_word, p.landmark_word, p.fault, p.none, p.place, p.home, p.by, p.near)
     if any(word.search(talk) for word in of_the_address):
         return text
