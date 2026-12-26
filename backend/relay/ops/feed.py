@@ -15,7 +15,7 @@ from __future__ import annotations
 import math
 import time
 import uuid
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import delete, exists, func, null, or_, select, update
@@ -113,6 +113,8 @@ def advance(engine: Engine, tenant_id: str, *, share: int = 24, step_s: float = 
     except TmsError:
         problem = NoAnswer("The TMS did not answer. Try again in a moment.")
     state["busy"] = 0.0
+    if not problem:
+        state["at"] = engine.clock.now().timestamp()
     with engine.sf.begin() as session:
         session.execute(update(Tenant).where(Tenant.id == tenant_id).values(feed=state))
     if problem:
@@ -140,6 +142,7 @@ def view(session: Session, tenant_id: str | None) -> dict[str, Any]:
         "read": total if page is None or state["tail"] else min((page - 1) * PER_PAGE, total or 0),
         "total": total,
         "repeated": state["requests"] - state["pages"],
+        "read_at": datetime.fromtimestamp(state["at"], UTC).isoformat() if state.get("at") else None,
         "waiting": session.scalar(select(func.count()).select_from(Ndr).where(*_not_contacted(tenant_id))),
     }
 

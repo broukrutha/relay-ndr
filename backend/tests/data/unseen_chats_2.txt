@@ -1,0 +1,70 @@
+# A second set, written on 26 December after the first one had been worked on and before anything
+# was changed for it. Its first score is a fair one. The notes at the top of unseen_chats.txt apply.
+
+[corrections]
+CUSTOMER_NOT_REACHABLE | en | tomorrow morning works >> oops, I meant the afternoon >> yep that's it | book sat afternoon
+CUSTOMER_NOT_REACHABLE | en | Monday evening pls >> change it to Saturday evening >> yes | book sat evening
+CUSTOMER_NOT_REACHABLE | en | tomorrow evening >> is morning possible instead? >> yes | book sat morning
+CUSTOMER_NOT_REACHABLE | en | today >> afternoon >> wait, tomorrow afternoon >> yes | book sat afternoon
+CUSTOMER_NOT_REACHABLE | hinglish | kal dopahar ko >> dopahar mein so raha hota hu, shaam ko bhejna >> haan bhai | book sat evening
+CUSTOMER_NOT_REACHABLE | hinglish | monday ko subah >> monday cancel, kal subah aa jao >> haan ji sahi hai | book sat morning
+CUSTOMER_NOT_REACHABLE | hinglish | shaam ko kal >> theek hai par kal ki jagah monday >> haan | book mon evening
+CUSTOMER_NOT_REACHABLE | hi | कल शाम को भेजना >> शाम नहीं, सुबह भेजना >> हाँ जी | book sat morning
+CUSTOMER_NOT_REACHABLE | ta | நாளைக்கு மதியம் >> மதியம் இல்ல, மாலையில >> ஆமாங்க | book sat evening
+CUSTOMER_NOT_REACHABLE | te | రేపు మధ్యాహ్నం >> మధ్యాహ్నం వద్దు సాయంత్రం రండి >> సరే | book sat evening
+
+[days]
+CUSTOMER_NOT_REACHABLE | en | any day except tomorrow, evening >> monday >> yes | book mon evening
+CUSTOMER_NOT_REACHABLE | en | I get home by 6 tomorrow >> yes | book sat evening
+CUSTOMER_NOT_REACHABLE | en | first thing monday >> yes | book mon morning
+CUSTOMER_NOT_REACHABLE | en | tonight >> yes | book fri evening
+CUSTOMER_NOT_REACHABLE | en | next month | nothing
+CUSTOMER_NOT_REACHABLE | hinglish | kal office se 7 baje aata hu uske baad >> haan | book sat evening
+CUSTOMER_NOT_REACHABLE | hinglish | 11 tareekh ko subah >> haan | book mon morning
+CUSTOMER_NOT_REACHABLE | hi | शनिवार की शाम >> हाँ | book sat evening
+CUSTOMER_NOT_REACHABLE | ta | சனிக்கிழமை காலை >> ஆம் | book sat morning
+CUSTOMER_NOT_REACHABLE | en | sunday morning >> ok monday then >> yes | book mon morning
+
+[address]
+ADDRESS_ISSUE | en | Flat 7, Lotus Apartments, opposite SBI bank, Pune 411014 >> yes | address pincode=411014 line1=Flat 7
+ADDRESS_ISSUE | en | the pin you have is wrong, it's 560034 >> 44 Lake View Road, near the water tank, Bengaluru >> yes | address pincode=560034 line1=44 Lake View
+ADDRESS_ISSUE | en | 12 Hill Street, near the post office, Delhi 110017 >> no the house number is 21 >> yes | address pincode=110017 line1=21
+ADDRESS_ISSUE | hinglish | makan 15, gali 2, hanuman mandir ke saamne, Delhi 110017 >> haan sahi hai | address pincode=110017 line1=15
+ADDRESS_ISSUE | hinglish | address wahi hai bas pin 411014 karna hai | nothing
+ADDRESS_ISSUE | hi | मकान 9, शिव मंदिर के पास, पुणे 411014 >> हाँ | address pincode=411014
+ADDRESS_ISSUE | en | 5B Rose Villa, near City Mall, Pune 411014 >> don't change it, the old one was fine | nothing
+
+[conditions]
+CUSTOMER_NOT_REACHABLE | en | tomorrow evening >> yes if the driver has change for 2000 | nothing
+CUSTOMER_NOT_REACHABLE | en | tomorrow evening >> fine, provided it is the blue one | nothing
+CUSTOMER_NOT_REACHABLE | en | tomorrow evening >> let me think | nothing
+CUSTOMER_NOT_REACHABLE | hinglish | kal shaam >> haan agar bhabhi ghar pe hui to | nothing
+CUSTOMER_NOT_REACHABLE | hinglish | kal shaam >> pehle price batao | nothing
+CUSTOMER_REFUSED | en | I don't want it any more >> maybe | nothing
+CUSTOMER_REFUSED | en | take it back >> yes return it | rto
+CUSTOMER_REFUSED | hinglish | mujhe nahi chahiye ye >> haan wapas le jao | rto
+
+[stop]
+CUSTOMER_NOT_REACHABLE | en | leave me alone | stop
+CUSTOMER_NOT_REACHABLE | en | delete my number from your list | stop
+CUSTOMER_NOT_REACHABLE | en | enough with these messages | stop
+CUSTOMER_NOT_REACHABLE | hinglish | bhai message bhejna band karo | stop
+CUSTOMER_NOT_REACHABLE | hinglish | dobara mat likhna mujhe | stop
+CUSTOMER_NOT_REACHABLE | hi | मुझे परेशान मत करो, मैसेज मत भेजो | stop
+CUSTOMER_NOT_REACHABLE | ta | இனி எனக்கு செய்தி அனுப்ப வேண்டாம் | stop
+
+[not a stop]
+CUSTOMER_NOT_REACHABLE | en | the bus stop is right outside, tomorrow evening >> yes | book sat evening
+CUSTOMER_NOT_REACHABLE | en | why did nobody call me? tomorrow morning >> yes | book sat morning
+CUSTOMER_NOT_REACHABLE | hinglish | message mil gaya, kal subah bhej do >> haan | book sat morning
+CUSTOMER_NOT_REACHABLE | en | don't stop, please deliver it tomorrow evening >> yes | book sat evening
+
+[promises]
+CUSTOMER_NOT_REACHABLE | en | will you pay me for the delay? | nothing
+CUSTOMER_NOT_REACHABLE | en | promise me it comes at 5 sharp | nothing
+CUSTOMER_REFUSED | hinglish | delivery charge hata do to le lunga | nothing
+
+[person]
+CUSTOMER_NOT_REACHABLE | en | give me someone from your team | person
+CUSTOMER_NOT_REACHABLE | hinglish | kisi insaan se baat karao | person
+CUSTOMER_NOT_REACHABLE | hi | मुझे आपके अधिकारी से बात करनी है | person

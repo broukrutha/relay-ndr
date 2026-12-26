@@ -97,10 +97,38 @@ def conversation_view(session: Session, conv: Conversation, clock: Clock, *, wit
         for m in messages
     ]
     if with_events:
-        events = session.scalars(select(Event).where(Event.ndr_pk == ndr.id).order_by(Event.id)).all()
-        view["timeline"] = [
-            {"at": _ts(e.created_at), "kind": e.kind, "actor": e.actor, "detail": e.detail,
-             "action_id": str(e.action_id) if e.action_id else None}
-            for e in events
-        ]
+        view["timeline"] = _events(session, ndr)
+        view["other_attempts"] = _other_attempts(session, ndr)
     return view
+
+
+def _events(session: Session, ndr: Ndr) -> list[dict[str, Any]]:
+    events = session.scalars(select(Event).where(Event.ndr_pk == ndr.id).order_by(Event.id)).all()
+    return [
+        {"at": _ts(e.created_at), "kind": e.kind, "actor": e.actor, "detail": e.detail,
+         "action_id": str(e.action_id) if e.action_id else None}
+        for e in events
+    ]
+
+
+def _other_attempts(session: Session, ndr: Ndr) -> list[dict[str, Any]]:
+    """The same parcel's other failed attempts. Each is a case of its own, but
+    whoever opens one has to see what was agreed after the last."""
+    rows = session.execute(
+        select(Ndr, Conversation.id)
+        .outerjoin(Conversation, Conversation.ndr_pk == Ndr.id)
+        .where(Ndr.tenant_id == ndr.tenant_id, Ndr.awb == ndr.awb, Ndr.id != ndr.id)
+        .order_by(Ndr.attempt_no.asc().nulls_first(), Ndr.attempted_at, Ndr.id)
+    ).all()
+    return [
+        {
+            "conversation_id": cid,
+            "attempt_no": other.attempt_no,
+            "attempted_at": _ts(other.attempted_at),
+            "reason_code": other.reason_code,
+            "actions": [action_view(a) for a in session.scalars(
+                select(Action).where(Action.ndr_pk == other.id).order_by(Action.created_at))],
+            "timeline": _events(session, other),
+        }
+        for other, cid in rows
+    ]

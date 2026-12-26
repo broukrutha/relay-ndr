@@ -1,4 +1,4 @@
-"""Whole chats in wording Relay was not built for (tests/data/unseen_chats.txt).
+"""Whole chats in wording Relay was not built for (tests/data/unseen_chats.txt and unseen_chats_2.txt).
 
 The chats were written before the fixes that followed from them, and the score of that first run is
 kept in docs/evidence.md. New wording goes to the end of a group, and never into the word lists first.
@@ -16,12 +16,12 @@ from relay.db.models import Action, Conversation, Message
 from tests.support.factories import say, seed_ndr, start
 
 DAYS = {"fri": "2027-01-08", "sat": "2027-01-09", "mon": "2027-01-11"}
-FILE = Path(__file__).parents[1] / "data" / "unseen_chats.txt"
+FILES = [Path(__file__).parents[1] / "data" / name for name in ("unseen_chats.txt", "unseen_chats_2.txt")]
 
 
 def chats():
     group = ""
-    for line in FILE.read_text(encoding="utf-8").splitlines():
+    for line in (line for file in FILES for line in file.read_text(encoding="utf-8").splitlines()):
         if line.startswith("["):
             group = line.strip("[]")
         elif line and not line.startswith("#"):

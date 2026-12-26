@@ -78,7 +78,7 @@ _DAY_WORDS: dict[str, str] = {
 _LETTER = r"[a-z\u0600-\u06ff\u0900-\u0963\u0966-\u0dff]"
 _STEPS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"(?<=\d)\s*([ap])\s?\.?\s?m\b\.?"), r" \1m"),  # 10a.m., 10 a m
-    (re.compile(r"\btonight\b"), "today night"),
+    (re.compile(r"\btonight\b"), "today evening"),
     (re.compile(r"\b(today|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day)'s\b"), r"\1"),  # "today's delivery"
     (re.compile(r"([a-z])\1{2,}"), r"\1\1"),  # pleaseee, STOPPP
     (re.compile(r"([\u2600-\u27bf\U0001f300-\U0001faff])"), r" \1 "),  # ok👍

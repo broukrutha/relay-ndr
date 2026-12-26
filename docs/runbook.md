@@ -43,7 +43,7 @@ Run it on the deployment. Open [the app](https://relay-ndr.vercel.app/) in a nar
 
 ## Cost model
 
-The desk shows **Cost per rescued shipment** under **Pilot targets**, and the Copilot answers it. Until you enter your real spend it is an estimate, and it says so.
+The desk shows **Cost per rescued shipment** under **Pilot numbers and targets**, and the Copilot answers it. Until you enter your real spend it is an estimate, and it says so.
 
 **Estimate** = (messages × message price + model tokens × token price + speech in calls + cases with a person × desk time) ÷ (deliveries the TMS confirmed + 70% of the re-attempts still open). Every chat counts, also those that end without a booking.
 
@@ -62,12 +62,30 @@ The desk shows **Cost per rescued shipment** under **Pilot targets**, and the Co
 
 Judge the ₹10 limit only when every shipment in the group has a final status. To know how many deliveries Relay added, compare with a matched group handled the old way.
 
+## Three questions from the operations head
+
+**"You booked the wrong time. What happened?"** "I am sorry. That parcel is now in your team's hands, and Relay stays silent on it. Here is what happened, in order: what the customer wrote, what we read back, the yes, what we sent, and what the TMS has now." Press **How it was booked** and read the line on top. "So it was us [or the courier, or a change made elsewhere at 14:10]. We tell the customer today and correct the time with the courier. We looked for the same pattern and found [number] more. The sentence that misled us is a permanent test since this morning." Then stop talking. Promise no compensation.
+
+**"What did you leave out, and why?"** "Two reasons make up 61% of the failures: nobody reached, and a wrong address. We finished those and the other three end to end instead of starting more. There is no WhatsApp sending and no phone line: chats and calls run in your app, so a customer without the app is not reached yet. Rules decide and a model only helps with odd wording, so replies are less chatty, but nobody gets a refund promised by a machine. And we ask the TMS for new failures instead of waiting for its webhook, which costs minutes and misses nothing."
+
+**"How will we know in week one?"** Read these every day, for one or two brands, beside a group that is called by hand:
+
+| Figure | Aim | Stop and look when |
+| --- | --- | --- |
+| Double bookings, wrong bookings, messages after STOP, personal data exposed | 0 | There is one |
+| First message within 30 minutes, of **all** failed deliveries | 100% | Below 90%, or anything under **Overdue** |
+| Median time to resolve | Under 2 hours | Above 4 |
+| Share of cases that need a person | About 16%, as in the samples | Above 30%. At three minutes each, a rescue then costs more than ₹10 |
+| Bookings the TMS confirmed, and deliveries after them | Above 70% delivered | Not before enough of them have ended |
+
+Return rate and cost per rescue need three to four weeks, because a parcel needs days to end one way or the other. The limits in the last column are our proposal, not the client's.
+
 ## Day-one tradeoffs
 
 - **Deterministic understanding first.** Rules are predictable and auditable in 14 languages, but they miss phrasings nobody wrote down. Unknown turns get a clarifying question, never a guess, and the desk sees everything.
 - **Customer told on acknowledgement.** A 2xx from the TMS is enough to say "booked". Verification against the timeline continues in the background. An acknowledged write that never appears goes to the desk after eight checks.
-- **Serverless hosting.** The daily cron, active visitors and GitHub schedule advance existing cases. The evaluator also attempts each write synchronously.
-- **Shared desk token.** Simple for a pilot. Production needs named operator identities and expiring customer links.
+- **Serverless hosting.** Open pages, customers' messages, GitHub's schedule and a daily cron advance existing cases. With no page open, GitHub's schedule has been hours late. The evaluator route runs each write before it answers.
+- **Shared desk token.** Simple for a pilot. An exception to a brand's rule asks for a name, but the name is typed, not proven. Production needs named operator identities and expiring customer links.
 
 ## Week-one guardrails
 
@@ -78,12 +96,14 @@ Judge the ₹10 limit only when every shipment in the group has a final status. 
 
 ## Three largest remaining risks
 
-1. **Lost responses.** The public deployment completed a sandbox booking. Repeat the controlled lost-response drill before expanding the pilot.
-2. **Unseen phrasings.** The 300 samples were used during development. Agreement on them says little about new phrasings, especially outside English. No native speaker has reviewed the wording.
+1. **Two writers.** A lost reply is safe. But another system that books in the same second as Relay makes a second booking, because the TMS has no conditional write. Relay sees it and tells the desk. Ask the TMS owner for one.
+2. **Unseen phrasings.** The 300 samples were used during development. Whole chats in new wording were right in 173 of 208 cases at first, and in 46 of 52 of a second set. Expect one chat in six to eight to need one more question or a person. No native speaker has reviewed the wording.
 3. **Operational access.** One shared desk token spans all tenants, and customer chat links do not expire. Both are fine for a supervised pilot and not for production.
 
 ## Idle maintenance
 
-The production workflow in `.github/workflows/maintenance.yml` requests a pass every five minutes once on main. It uses a short-lived GitHub identity scoped to the workflow, project, branch, event and audience. It has no checkout step or desk access. Scheduled runs can be delayed. If a scheduled run fails, check Actions → Relay maintenance → Run workflow on main. Verify the response counts for actions, followups and notices. Zero is normal when nothing is due.
+The production workflow in `.github/workflows/maintenance.yml` requests a pass every five minutes once on main. It uses a short-lived GitHub identity scoped to the workflow, project, branch, event and audience. It has no checkout step or desk access. Scheduled runs can be delayed. Verify the response counts for actions, followups, notices and outcomes. Zero is normal when nothing is due.
+
+**The email "Relay maintenance: run failed"** means that a pass was made and changes or reminders are still more than ten minutes late, or that the site did not answer. Open [/healthz](https://relay-ndr.vercel.app/healthz): `background` shows the seconds since the last pass, how many are late and the age of the oldest. Open the desk: under the safety figures, **Overdue** counts the same for its cases. If the TMS is out, wait: the changes go out when it answers. Otherwise start Actions → Relay maintenance → Run workflow on main.
 
 A 404 indicates a different deployment or missing Vercel system variables. For 401 check the GitHub repository ID, workflow path, audience and branch. For 503 check issuer connectivity and retry. Never log the token. A trusted operator can still use the existing authenticated `POST /api/cron/tick`. This scheduler does not collect new NDR pages. The desk's **Import** reads them on request. Continuous feed ingestion needs the separate worker with an approved tenant key.

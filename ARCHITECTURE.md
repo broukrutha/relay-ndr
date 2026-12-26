@@ -57,6 +57,7 @@ erDiagram
 | `brand_settings` | Tone, actions, languages, reminder timing | One per brand |
 | `calls` | Who rang, whether it was answered, how long it took and why it ended. No recording | One open call per conversation |
 | `notices`, `subscriptions`, `presence` | Notifications, who asked for them, read marks | One notice per message and person |
+| `heartbeats` | When the background work last ran | One row per kind of work |
 
 ## Trade-offs
 
@@ -66,13 +67,14 @@ erDiagram
 | Fixed replies in 14 languages | Generated replies | Relay cannot promise a refund or invent a date | Less varied, and native speakers still have to review ten languages |
 | PostgreSQL as the queue | Redis or Kafka | A yes and its write are saved together; nothing to keep in step | Polling the table, and a limit far above this pilot's volume |
 | "Unknown" as a real state | Retry at once | A lost reply never books twice | The customer may read "we are confirming" for a few seconds |
+| Look at the booking in the TMS before each write | Send at once | No second visit when the courier or another desk has already booked | One more request per booking. Two systems that book in the same second can only be seen, not prevented: the TMS has no conditional write |
 | Polling the NDR feed | The TMS webhook | Nothing is missed; the webhook drops events | A case can start a little later, within the 30 requests a minute |
 | Voice calls ring in the open app, through the browser | A phone line | The customer hears the same engine as in the chat, for about ₹1 of speech per booking, and no number leaves Relay | A customer whose app is closed is not reached. They get the reminder message instead |
 | An operator's call goes straight from browser to browser (WebRTC) | A telephony service | No cost per minute, no recording, no third party hears it | On some strict networks the two cannot connect without a relay server of your own. The desk says so and offers Relay's call or the chat |
 | One held request per page | WebSockets | Works on serverless and behind any proxy | One open request per page |
 | Plain HTML, CSS and JavaScript | React with a build step | Fast on cheap phones, strict content policy, nothing to build | Larger screens would need more structure |
-| Vercel and Neon | An always-on server | No operations work during the pilot | Reminders run when a page is open or on a schedule, and can be late. For strict timing run `python -m relay.worker` on a server |
-| One access token for the staff desk | Named accounts | Simple for a pilot | The record says "operator", not who. Needed before a wider rollout |
+| Vercel and Neon | An always-on server | No operations work during the pilot | Reminders run when a page is open or on GitHub's schedule, which has been hours late. `/healthz` and the desk show what is overdue. For strict timing run `python -m relay.worker` on a server |
+| One access token for the staff desk | Named accounts | Simple for a pilot | The record says "operator", not who. Only an exception to a brand's rule asks for a name. Named accounts are needed before a wider rollout |
 
 **Not built:** outbound WhatsApp, calls over the phone network, named operator accounts, the NDR webhook.
 

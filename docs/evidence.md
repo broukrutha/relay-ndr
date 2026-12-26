@@ -20,6 +20,43 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 | Bonus: Hindi and Tamil script | **PASS** | And ten more Indian languages. Not reviewed by native speakers |
 | Bonus: voice call to people who do not reply | **PASS** | Rings in the customer's open app, not over a phone line. Live with real Sarvam speech: bookings in English and Hindi on 25 December, in Tamil and STOP on 24 December. Broken for customers who began with "Hello" until 25 December, 12:00 UTC. See the next table |
 
+## An outside audit, point by point (run on 2026-12-26)
+
+A review of commit `0ad7874`, made with a second AI assistant, listed seven critical and six further points. Each was first reproduced on the code of the day. Offline rows, unless they say live.
+
+| Point | What was seen before | Command | Observed now |
+| --- | --- | --- | --- |
+| A second visit beside a booking of another channel | Two bookings in the TMS | `pytest tests/integration/test_booked_elsewhere.py` | One booking. A different day goes to the desk and the customer is told what stands. Two systems booking in the same second can only be seen, not prevented |
+| Somebody else's booking taken for Relay's own | An entry up to two minutes older than the write counted | The same file and `test_writeback.py` | Only the reference counts, or an entry without any note made after the first send |
+| "Yes, call me first before you book it" | Booked | `pytest tests/unit/test_opt_outs_and_corrections.py` | Not booked. Relay asks |
+| Opt-outs in ordinary words, and words that are none | 47 of 115 sentences wrong: 39 opt-outs missed, 8 taken for one | The same file | 0 of 115 wrong. These sentences were used to fix it |
+| STOP as the 21st message in a minute | Refused by the message limit | `pytest tests/integration/test_stop_past_the_limit.py` | Heard, and silent afterwards |
+| "500085 is wrong, use 500081" | Took 500085 | `pytest tests/unit/test_opt_outs_and_corrections.py` | Takes 500081. Two PINs without a hint get a question |
+| Numbers written in words, and error reports in the log | Passed to the model, and a traceback was not masked | `pytest tests/unit/test_spelled_numbers.py` | Masked, in the languages of the word lists |
+| "You get half off" as a kind opening | Shown | `pytest tests/unit/test_opening.py` | Left out. The sentence may only hold listed kind words |
+| Evaluator reply while the TMS says "wait 35 seconds" | Answered "we're confirming" before the booking was made | `pytest tests/integration/test_evaluator_waits.py` | Waits, books, then answers. Chats of one key share the wait |
+| Results of booked deliveries | Only when an operator pressed **Check in TMS** | `pytest tests/integration/test_background_work.py` | Read by itself after the booked time |
+| Background work that stops | Nobody was told | The same file | `/healthz`, the desk and a failing scheduled job |
+| Deliveries nobody has written to yet, and earlier attempts of the same parcel | Not on the desk | The same file, and 13 checks in Chromium on a computer and a phone | Shown |
+| An operator's change against a brand's rule | Made without a word | The same file | Needs a name and a reason |
+
+**Not taken over:** the review also proposed a choice of fixed kind sentences in place of the model's own (the list of allowed words does the same and keeps the chat natural), a loop of several hours in the scheduled job, and calls over the phone network.
+
+## 260 chats in wording Relay was not built for (run on 2026-12-26)
+
+The 300 sample chats repeat themselves: they hold 130 different message sequences. So whole chats were written without a look at Relay's word lists, scored once, and only then used to fix what was wrong. Reproduce: `pytest tests/acceptance/test_unseen_chats.py`.
+
+| Set | First score, before any change | After the fixes |
+| --- | --- | --- |
+| First set: 208 chats in 8 groups (corrections, days, address, conditions, STOP, not a STOP, promises, a person) | **173 of 208 (83%)**. 4 of the 35 were wrong expectations in the test, 31 real misses | 208 of 208 |
+| Second set: 52 chats, written after the first was fixed | **46 of 52 (88%)** | 52 of 52 |
+
+- **The first scores are the honest ones.** The later ones only show that the fixes hold.
+- Of the 6 misses in the second set, 4 ended in a question or with the team and nothing was written. Two were opt-outs that got a question instead of silence. None of the six booked or changed anything wrong.
+- One sentence of the first set was reworded after scoring, because it happened to equal a sentence of the private samples.
+- Written by the author's coding assistant, not by customers and not by native speakers.
+- What cannot be written as a list of messages is in the ordinary tests: lost replies and 500s (`test_writeback.py`), the request limit (`test_evaluator_waits.py`), simultaneous confirmations, takeover and silence.
+
 ## An address holds only the address (run on 2026-12-26)
 
 | Check | Command | Observed |

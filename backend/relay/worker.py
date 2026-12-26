@@ -18,6 +18,7 @@ from relay.core.config import load_settings
 from relay.core.privacy import configure_logging
 from relay.db.session import make_session_factory
 from relay.integrations.tms.client import TmsRateLimited
+from relay.ops import background, outcomes
 
 log = logging.getLogger("relay.worker")
 
@@ -29,6 +30,7 @@ def process_due(engine) -> int:
         ("followups", engine.followups),
         ("writes", engine.runner.run_due),
         ("notifications", engine.alerts.deliver),
+        ("outcomes", lambda: outcomes.collect(engine) if background.beat(engine.sf, engine.clock) else 0),
     ):
         try:
             processed += run()

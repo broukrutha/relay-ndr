@@ -738,6 +738,10 @@ main {
   gap: 8px;
   max-width: 560px;
 }
+#exception p {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+}
 #pinSays {
   margin-top: 8px;
   color: var(--ink-soft);
@@ -945,6 +949,13 @@ main {
   gap: 10px;
   padding: 10px 0;
   border-bottom: 1px solid var(--line);
+}
+#events details {
+  margin-top: 14px;
+}
+#events summary small {
+  display: block;
+  color: var(--ink-soft);
 }
 #events time {
   font-size: 13px;

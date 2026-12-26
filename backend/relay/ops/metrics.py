@@ -6,7 +6,7 @@ import os
 from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import and_, case, func, or_, select
+from sqlalchemy import and_, case, exists, func, or_, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
@@ -76,6 +76,13 @@ def _estimate(session: Session, scope, delivered: int, waiting: int) -> dict[str
         "open_bookings": waiting,
         "prices_inr": {"message": MESSAGE_INR, "handover": HANDOVER_INR},
     }
+
+
+def not_contacted(session: Session, deliveries) -> int:
+    """Failed deliveries Relay knows of whose customer has no chat yet, among `deliveries` (a condition on Ndr)."""
+    return session.scalar(
+        select(func.count()).select_from(Ndr).where(deliveries, ~exists().where(Conversation.ndr_pk == Ndr.id))
+    )
 
 
 def totals(session: Session, scope) -> dict[str, Any]:
@@ -165,6 +172,7 @@ def totals(session: Session, scope) -> dict[str, Any]:
         select(
             func.count().filter(Action.status == "verified").label("verified"),
             func.count().filter(is_open, ~unknown).label("confirming"),
+            func.count().filter(is_open, Action.kind == "reattempt").label("bookings_open"),
             func.count().filter(is_open, unknown).label("needs_person"),
             func.count().filter(Action.status == "failed").label("failed"),
             func.count().filter(Action.status == "cancelled").label("cancelled"),

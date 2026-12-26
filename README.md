@@ -43,11 +43,11 @@ Everything marked Done runs on the live link. The [evidence page](docs/evidence.
 | M1 Discovery note | Done | [docs/discovery.md](docs/discovery.md), two pages |
 | M2 TMS client | Done | Choose **Import** on the desk: 2,000 failed deliveries arrive page by page, inside 30 requests a minute, and pages that fail are asked for again. One `Idempotency-Key` per write: [`integrations/tms`](backend/relay/integrations/tms) |
 | M3 Conversation agent | Done | The app's chat, in 14 languages. One conversation per failure reason, PIN check, landmark, **Use my current location**, switch to prepaid, read-back, one reminder |
-| M4 Write-back and timeline | Done | Re-attempt, address, prepaid, return and opt-out. Open any case on the desk: the shipment record beside the chat lists every step |
-| M5 Operations desk | Done | Live list, filters, chat with an English line below other languages, takeover, contacted, resolved, rescued %, time to resolve, and who says nobody came. Start chats from the imported list, one or 20 at a time |
+| M4 Write-back and timeline | Done | Re-attempt, address, prepaid, return and opt-out. Before a booking Relay looks at what the TMS already holds. Open any case on the desk: the shipment record beside the chat lists every step, also of earlier attempts |
+| M5 Operations desk | Done | Live list, filters, chat with an English line below other languages, takeover, contacted out of all failed deliveries, resolved, rescued %, time to resolve, overdue work, and who says nobody came. Start chats from the imported list, one or 20 at a time |
 | M6 Safety | Done | Personal details hidden from models and logs, no promises of money, STOP in every language |
-| G1 Evaluation and cost | Done | 300 of 300 sample conversations. Estimated cost per rescued shipment on the desk under **Pilot targets** |
-| G2 Brand settings | Done | Tone, allowed actions, languages and reminder timing under **Brand settings** |
+| G1 Evaluation and cost | Done | 300 of 300 sample conversations. Estimated cost per rescued shipment on the desk under **Pilot numbers and targets** |
+| G2 Brand settings | Done | Tone, allowed actions, languages and reminder timing under **Brand settings**. An operator's exception needs a name and a reason |
 | Bonus: PIN code check | Done | Before an address is offered back to the customer |
 | Bonus: Tamil and Hindi script | Done | And ten more Indian languages. Not yet reviewed by native speakers |
 | Bonus: outbound voice call | Done, inside the app | Relay rings the customer's open app in place of the reminder, when the customer writes "call me", or when the desk chooses **Start AI call**, also after a booking. The customer speaks or types, and the same rules apply as in the chat. No phone line is connected |
@@ -101,7 +101,7 @@ Every setting is explained in [.env.example](.env.example). For a public deploym
 
 ## Evaluator API
 
-Open only when `ENABLE_EVAL_ENDPOINTS=true`. Both routes use the same engine as the customer chat and the desk, and each reply waits for any write-back it triggers.
+Open only when `ENABLE_EVAL_ENDPOINTS=true`. Both routes use the same engine as the customer chat and the desk, and each reply waits for any write-back it triggers. If the TMS asks to wait because its limit of 30 requests a minute is used up, Relay waits too, for up to 61 seconds, and then answers with the result.
 
 | Route | Body | Response |
 | --- | --- | --- |
@@ -134,8 +134,8 @@ flowchart TD
 
 ## Accuracy and cost
 
-- **Accuracy:** 300 of 300 labelled conversations end in the right action with the right details. They were used during development, so expect less on messages nobody has seen. [How new messages scored](docs/evidence.md).
-- **Cost per rescued shipment:** about **₹5.93**, an estimate from the same 300 conversations: 831 messages at the WhatsApp price, 47 cases that need a person for three minutes, and 97 re-attempts of which 70% are assumed to be delivered. The desk time is the larger part. [Prices and formula](docs/runbook.md#cost-model).
+- **Accuracy:** 300 of 300 labelled conversations end in the right action with the right details. They were used during development, so expect less on messages nobody has seen: of 208 whole chats in new wording 173 were right at first, and 46 of 52 in a second set. All 260 are now permanent tests. [Every score](docs/evidence.md).
+- **Cost per rescued shipment:** about **₹5.93**, an estimate from the same 300 conversations: 831 messages at the WhatsApp price, 47 cases that need a person for three minutes, and 97 re-attempts of which 70% are assumed to be delivered. The desk time is the larger part: at six minutes a case it would be ₹10.08. [Prices and formula](docs/runbook.md#cost-model).
 
 A booking is only a promise to try again. The desk counts a shipment as rescued when the TMS reports the delivery.
 
@@ -160,6 +160,7 @@ A booking is only a promise to try again. The desk counts a shipment as rescued 
 | 23 Dec | Everyday messages, live updates, notifications, the Sarvam reading. ChatGPT Codex reviewed the brief against the repository and added speech privacy guards, outcome tracking, the no-login demo and the desk Copilot |
 | 24 Dec | The customer app, the current design, playing 32 customers through the evaluator routes, cost per rescued shipment, voice calls in the app, the import of the TMS feed, spelling mistakes, Groq in the customer chat |
 | 25 Dec | The current look of all pages, "call me" and "I got the parcel", addresses in every script, exact location, answers by email, the check of the courier's note, a look at [how other companies do it](docs/market.md), a call that broke on "Hello" (found in the live error log), quicker first answers, a person's call only after Relay's, the address from the current location, English replies in the customer's language, the proof of a booking, a guide for visitors with a local start that needs no key, and Ola Maps as an optional second map |
+| 26 Dec | An outside audit of the code, reproduced point by point: no visit booked beside another channel's, opt-outs and corrections in ordinary words, an evaluator that waits for the TMS, 260 chats in new wording, results of deliveries read by itself. A demo that works while the sandbox is out |
 
 **What the AI got wrong, and how it was found**
 
@@ -167,6 +168,7 @@ A booking is only a promise to try again. The desk counts a shipment as rescued 
 - After a corrected address, a customer who named a day was passed to a person. Playing 32 customers on the live site found it.
 - Prepaid was still offered when a brand had switched it off. A check of each brand setting against the TMS sandbox found it.
 - A landmark was read in only 60 of 188 ways to write it, and "పుణె" was no city. Playing five failure reasons in 14 languages on the live site found both. Now it is 186 of 188.
+- "Yes, call me first before you book it" was booked, and "please opt me out" was missed, although 300 of 300 samples passed. A second AI assistant's audit found both. The samples hold only 130 different message sequences, so chats in new wording are now scored before anything is fixed.
 - The Groq key was used by the desk only, and after a booking the chat gave one sentence to every message. The author found both by chatting on a phone.
 
 No customer data from the pilot pack was given to an outside model by Relay. The pack is not in this repository or its history.

@@ -145,3 +145,5 @@ class SolveRequest(TakeoverRequest):
     date: str | None = Field(default=None, max_length=10)
     slot: str | None = Field(default=None, max_length=10)
     address: DeskAddress | None = None
+    # Why a change goes ahead that the brand has switched off. One of a list, so no personal data gets in.
+    exception: Literal["brand_agreed", "nothing_else", "parcel_problem"] | None = None

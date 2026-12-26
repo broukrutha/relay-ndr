@@ -23,7 +23,7 @@ const backlog = (() => {
         ? [total ? count(read) + " of " + count(total) + " imported" : "Reading the first page",
            !running ? "Paused" : pause > 0 ? (failed ? "The TMS did not answer. Next try in " : "The TMS allows 30 requests a minute. Next page in ") + pause + " s" : "Page by page, 50 at a time" + again,
            running ? "Pause" : "Continue"]
-      : [count(waiting) + " not contacted yet", count(total) + " in the TMS" + again, tab === "waiting" ? "" : "View"];
+      : [count(waiting) + " not contacted yet", count(total) + " in the TMS" + (feed.read_at ? ", read " + (ago(feed.read_at) === "now" ? "just now" : ago(feed.read_at) + " ago") : "") + again, tab === "waiting" ? "" : "View"];
     $("feedTitle").textContent = title;
     $("feedNote").textContent = note;
     $("feedGo").hidden = !press;
