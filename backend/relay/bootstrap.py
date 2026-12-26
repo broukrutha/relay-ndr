@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from http.cookiejar import CookieJar, DefaultCookiePolicy
 
 import httpx
@@ -24,7 +25,10 @@ def reserve(sf, clock, tenant_id, spare, share=24):
     # Lock just the small window update, never the outgoing HTTP request.
     with sf.begin() as session:
         row = session.get(Tenant, tenant_id, with_for_update={"key_share": True})
-        now = clock.now().timestamp()
+        moment = clock.now()
+        if row.tms_retry_at and row.tms_retry_at > moment:
+            raise TmsRateLimited((row.tms_retry_at - moment).total_seconds())
+        now = moment.timestamp()
         hits = [t for t in row.request_times if t > now - 60]
         limit = share if spare else 30
         if len(hits) >= limit:
@@ -37,7 +41,10 @@ def hold_back(sf, clock, tenant_id, seconds):
     key. Every customer of the key waits that long, not only the one who was told."""
     with sf.begin() as session:
         row = session.get(Tenant, tenant_id, with_for_update={"key_share": True})
-        row.request_times = [clock.now().timestamp() + seconds - 60] * 30
+        # A concurrent shorter cooldown must not release other workers early.
+        until = clock.now() + timedelta(seconds=seconds)
+        if row.tms_retry_at is None or until > row.tms_retry_at:
+            row.tms_retry_at = until
 
 
 def tms_factory(
@@ -54,6 +61,7 @@ def tms_factory(
             settings.practice_tms_url if tenant.practice_tag else settings.tms_base_url,
             tenant_api_key(vault, clock, tenant),
             http=http,
+            clock=clock,
             test_tms=StoredTms(sf, clock, tenant.id) if tenant.practice_tag else None,  # for the demo only
             reserve=lambda spare: reserve(sf, clock, tenant.id, spare),
             hold_back=lambda seconds: hold_back(sf, clock, tenant.id, seconds),

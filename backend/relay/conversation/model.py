@@ -5,7 +5,7 @@ ordinary rules read that sentence as if the customer had typed it. None of the
 sentences says yes, no or STOP, so a change still needs the customer's own yes,
 and the policy checks apply as always. An answer outside the list counts as no
 answer. It may also offer one kind sentence to open the reply with, which is
-shown only when opening.py finds nothing in it but kindness.
+selected from local copy by opening.py.
 
 What leaves the process: the words of a message that stand on Relay's own
 published lists (word lists, language packs, reply texts and COMMON below), and
@@ -24,9 +24,11 @@ from dataclasses import dataclass, field
 
 import httpx
 
+from relay.conversation.opening import KEYS
 from relay.conversation.ordinary import ALSO_NAMES, WORD, ordinary
 from relay.conversation.spelling import respell, settle_venam
 from relay.core.config import Settings
+from relay.core.privacy import spoken_digits
 from relay.core.spelled import spelled
 from relay.core.text import canonical
 from relay.integrations import llm
@@ -67,7 +69,7 @@ SCHEMA = {
         "meaning": {"type": "string", "enum": [*SAYS, "unclear"]},
         "day": {"type": "string", "enum": [*DAYS, "none"]},
         "slot": {"type": "string", "enum": [*SLOTS, "none"]},
-        "opening": {"type": "string"},
+        "opening": {"type": "string", "enum": ["", *KEYS]},
     },
 }
 # What each meaning covers, in the words of the instructions below
@@ -98,16 +100,16 @@ EXAMPLES = (  # reply language, message, meaning, day, slot, opening
     ("Tamil", "lunch mugichuttu vandha nalla irukkum", "deliver_again", "none", "afternoon", ""),
     ("Hinglish", "subah nahi, college se lautne par", "deliver_again", "none", "evening", ""),
     ("Telugu", "office vellaka munde ayithe ok", "deliver_again", "none", "morning", ""),
-    ("English", "not free these days, my mother is in hospital", "unclear", "none", "none", "I'm sorry to hear that, I hope she feels better."),
-    ("Hinglish", "ghanti kisi ne bajayi hi nahi, poora din baitha raha", "ask_why_not_delivered", "none", "none", "Maaf kijiye, aapko pareshani hui."),
-    ("Telugu", "watchman kothavadu, nenu evaro teliyadu", "note_for_delivery_person", "none", "none", "అర్థమైంది, చెప్పినందుకు ధన్యవాదాలు."),
-    ("Hindi", "नई नौकरी लगी है, पूरे दिन भागदौड़ रहती है", "unclear", "none", "none", "आपको बहुत बधाई!"),
+    ("English", "not free these days, my mother is in hospital", "unclear", "none", "none", "health"),
+    ("Hinglish", "ghanti kisi ne bajayi hi nahi, poora din baitha raha", "ask_why_not_delivered", "none", "none", "apology"),
+    ("Telugu", "watchman kothavadu, nenu evaro teliyadu", "note_for_delivery_person", "none", "none", "understood"),
+    ("Hindi", "नई नौकरी लगी है, पूरे दिन भागदौड़ रहती है", "unclear", "none", "none", "job"),
     ("Hinglish", "[x] gaadi nikli kya udhar se", "ask_where", "none", "none", ""),
-    ("Telugu", "idhi naaku nachaledu [x]", "return_it", "none", "none", ""),
+    ("Telugu", "idhi naaku nachaledu [x]", "return_it", "none", "none", "understood"),
     ("Telugu", "naaku idhi kavali", "deliver_again", "none", "none", ""),
     ("Hinglish", "saaman to parso hi le liya humne", "has_it", "none", "none", ""),
     ("English", "give it to [x] only", "note_for_delivery_person", "none", "none", ""),
-    ("English", "how many times should i tell you people", "unclear", "none", "none", "You're right, you should not have to repeat yourself."),
+    ("English", "how many times should i tell you people", "unclear", "none", "none", "repeat"),
 )
 PROMPT = (
     "You read chat messages for Relay, which helps customers in India whose parcel could not be delivered. You get JSON: chat (where the "
@@ -121,11 +123,8 @@ PROMPT = (
     "school is morning; after lunch or a midday meal is afternoon; after work, office, college or a shift is evening.\n"
     "A day or time they rule out, or say something already happened, is none. Never guess: without words for a day or a time, both are none. If they want a day or time, meaning is deliver_again. "
     "For a question, choose the closest meaning. Choose return_it or stop_messages only when they plainly say so.\n"
-    "opening, the first words of the reply: one short, warm sentence of at most 12 words, in the reply language and its own script, that "
-    "answers what this customer told you about themselves: their trouble, hurry, good news or annoyance. Write it the way a polite person "
-    "speaks to someone they do not know: without bhai, bro, dear, sir, madam or any word that tells a man from a woman, and never the same as before. Relay adds everything else itself, so say nothing about a day, a time, money, delivery, cancelling, returning, "
-    "booking, calls or the team, never promise anything, never say that something was or will be done, and ask nothing. Leave it empty "
-    "for a plain request or question.\n"
+    "opening: select an optional empathy label from " + ", ".join(KEYS) + ". Leave it empty unless the customer explicitly "
+    "describes this situation. Never supply customer-facing text.\n"
     "Examples:\n" + "".join(
         f"[{language}] {said} -> " + json.dumps({"meaning": meaning, "day": day, "slot": slot, "opening": opening}, ensure_ascii=False) + "\n"
         for language, said, meaning, day, slot, opening in EXAMPLES
@@ -173,11 +172,11 @@ def shareable(text: str, private: Iterable[str] = ()) -> str | None:
     """The message as the model may see it, or None when it has to stay here."""
     text = settle_venam(canonical(text).casefold())
     words = WORD.findall(text)
-    if not words or len(words) > MAX_WORDS or _STAYS_HERE.search(text) or not CUES.isdisjoint(words):
+    if not words or len(words) > MAX_WORDS or spoken_digits(text) or _STAYS_HERE.search(text) or not CUES.isdisjoint(words):
         return None
     known = private_words(private)
-    number = spelled(words)  # "nine eight seven six ...": a phone number in words
     out, clear = [], 0
+    number = spelled(words)
     for i, word in enumerate(words):
         plain = None if i in number else listed(word, known)
         out.append(plain or "[x]")
@@ -209,7 +208,7 @@ class Asked:
 @dataclass(frozen=True)
 class Reading:
     says: str | None = None  # the sentence the message comes down to
-    opening: str | None = None  # as the model wrote it: opening.py decides whether it is shown
+    opening: str | None = None  # optional label for approved local copy
     tokens: int = 0
     ms: int = 0
     # Who was asked, and why a model gave no answer at all: (("groq", "HTTP 429"), ("sarvam", None))

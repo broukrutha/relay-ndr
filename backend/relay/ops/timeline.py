@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import exists, select
+from sqlalchemy import exists, or_, select
 from sqlalchemy.orm import Session
 
 from relay.core.clock import Clock
@@ -63,6 +63,7 @@ def conversation_summary(conv: Conversation, ndr: Ndr, actions: list[Action]) ->
             "reason_code": ndr.reason_code,
             "courier_remark": ndr.courier_remark,
             "attempt_no": ndr.attempt_no,
+            "tms_status": ndr.tms_status,
             "attempted_at": _ts(ndr.attempted_at),
             "payment_mode": ndr.payment_mode,
             "cod_amount": ndr.cod_amount,
@@ -76,7 +77,7 @@ def conversation_summary(conv: Conversation, ndr: Ndr, actions: list[Action]) ->
     }
 
 
-def conversation_view(session: Session, conv: Conversation, clock: Clock, *, with_events: bool = True) -> dict[str, Any]:
+def conversation_view(session: Session, conv: Conversation, clock: Clock, *, scope, with_events: bool = True) -> dict[str, Any]:
     ndr = session.get(Ndr, conv.ndr_pk)
     assert ndr is not None
     messages = session.scalars(select(Message).where(Message.conversation_id == conv.id).order_by(Message.id)).all()
@@ -101,7 +102,7 @@ def conversation_view(session: Session, conv: Conversation, clock: Clock, *, wit
     ]
     if with_events:
         view["timeline"] = _events(session, ndr)
-        view["other_attempts"] = _other_attempts(session, ndr)
+        view["other_attempts"] = _other_attempts(session, ndr, scope)
     return view
 
 
@@ -114,13 +115,13 @@ def _events(session: Session, ndr: Ndr) -> list[dict[str, Any]]:
     ]
 
 
-def _other_attempts(session: Session, ndr: Ndr) -> list[dict[str, Any]]:
+def _other_attempts(session: Session, ndr: Ndr, scope) -> list[dict[str, Any]]:
     """The same parcel's other failed attempts. Each is a case of its own, but
     whoever opens one has to see what was agreed after the last."""
     rows = session.execute(
         select(Ndr, Conversation.id)
         .outerjoin(Conversation, Conversation.ndr_pk == Ndr.id)
-        .where(Ndr.tenant_id == ndr.tenant_id, Ndr.awb == ndr.awb, Ndr.id != ndr.id)
+        .where(Ndr.tenant_id == ndr.tenant_id, Ndr.awb == ndr.awb, Ndr.id != ndr.id, or_(Conversation.id.is_(None), scope))
         .order_by(Ndr.attempt_no.asc().nulls_first(), Ndr.attempted_at, Ndr.id)
     ).all()
     return [

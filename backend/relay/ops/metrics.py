@@ -7,7 +7,6 @@ from datetime import timedelta
 from typing import Any
 
 from sqlalchemy import and_, case, exists, func, or_, select
-from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
 from relay.db.models import (
@@ -20,6 +19,7 @@ from relay.db.models import (
     Message,
     Ndr,
     UsageRecord,
+    latest_attempt,
 )
 from relay.integrations.tms.status import DELIVERED, END_STATES
 from relay.ops.resolve import needs_person
@@ -127,11 +127,14 @@ def totals(session: Session, scope) -> dict[str, Any]:
         .distinct()
         .subquery()
     )
+    # A new NDR proves the previous attempt failed. Counting that booking
+    # as still on the way would inflate projected rescues and understate cost.
+    latest = Ndr.id == latest_attempt()
     attempts = session.execute(
         select(
             func.count().label("booked"),
-            func.count().filter(final).label("checked"),
-            func.count().filter(status == DELIVERED).label("delivered"),
+            func.count().filter(or_(final, ~latest)).label("checked"),
+            func.count().filter(latest, status == DELIVERED).label("delivered"),
         )
         .select_from(Conversation)
         .join(Ndr, Conversation.ndr_pk == Ndr.id)
@@ -144,9 +147,7 @@ def totals(session: Session, scope) -> dict[str, Any]:
         select(status.label("status"))
         .select_from(Conversation)
         .join(Ndr, Conversation.ndr_pk == Ndr.id)
-        .where(scope, final)
-        .ext(distinct_on(Ndr.tenant_id, Ndr.awb))
-        .order_by(Ndr.tenant_id, Ndr.awb, Ndr.attempt_no.desc().nulls_last(), Ndr.first_seen_at.desc(), Ndr.id.desc())
+        .where(scope, final, latest)
         .subquery()
     )
     outcomes = session.execute(
@@ -163,7 +164,7 @@ def totals(session: Session, scope) -> dict[str, Any]:
         .group_by(Event.conversation_id)
         .subquery()
     )
-    took = func.greatest(0, func.extract("epoch", first.c.at - func.coalesce(since, Conversation.created_at)))
+    took = func.greatest(0, func.extract("epoch", first.c.at - func.coalesce(Ndr.attempted_at, Conversation.created_at)))
     done = session.execute(
         select(
             func.count().label("resolved"),
@@ -247,4 +248,36 @@ def totals(session: Session, scope) -> dict[str, Any]:
         "disputed": disputed,
         "writes": {name: int(value) for name, value in writes._mapping.items()},
         "safety": {name: sum(events.get(kind, 0) for kind in group) for name, group in SAFETY_EVENTS.items()},
+    }
+
+
+def outreach(session: Session, scope, now, deliveries) -> dict[str, Any]:
+    """Pilot SLA starts at the courier attempt even when the desk imports a backlog.
+    A customer still inside the 30-minute window has not missed the target.
+    The older within_30m fields measure speed after import for contacted cases.
+    """
+    contacted = Conversation.last_bot_at.is_not(None)
+    awaiting = and_(~contacted, Conversation.opted_out.is_not(True))
+    valid = Ndr.attempted_at <= case((contacted, Conversation.created_at), else_=now)
+    deadline = Ndr.attempted_at + timedelta(minutes=30)
+    row = session.execute(
+        select(
+            func.count().filter(awaiting).label("awaiting"),
+            func.count().filter(awaiting, valid, deadline < now).label("overdue"),
+            func.count().filter(contacted, valid, Conversation.created_at <= deadline).label("on_time"),
+            func.count().filter(contacted, valid, Conversation.created_at > deadline).label("late"),
+            func.count().filter(
+                ~Conversation.opted_out, ~Conversation.human_takeover, Conversation.reminder_count == 0,
+                Conversation.last_customer_at.is_(None), Conversation.followup_due_at <= now,
+            ).label("reminders_due"),
+        )
+        .select_from(Ndr)
+        .outerjoin(Conversation, Conversation.ndr_pk == Ndr.id)
+        .where(or_(scope, and_(Conversation.id.is_(None), deliveries)))
+    ).one()
+    measured = row.on_time + row.late + row.overdue
+    return {
+        **row._mapping,
+        "measured": measured,
+        "on_time_pct": round(100 * row.on_time / measured, 1) if measured else None,
     }

@@ -110,6 +110,14 @@ Open only when `ENABLE_EVAL_ENDPOINTS=true`. Both routes use the same engine as 
 
 Every TMS call of a conversation uses the key supplied with it. The key is stored encrypted with an expiry, and there is no shared fallback. An empty `messages` list means that Relay stayed silent on purpose, for example after STOP or during a takeover. An empty `text` counts as silence from the customer: one reminder, then the desk.
 
+If the TMS is still unavailable, a pending dispatch returns HTTP 503 with `Retry-After`. Retry the turn on the **same conversation**. Relay reuses the saved action, payload and idempotency key. The default wait for an unknown outcome is 20 seconds. A known rate-limit delay can use up to 61 seconds.
+
+### Check a lost reply
+
+On the [demo desk](https://relay-ndr.vercel.app/desk), choose **New test shipment** and **Lose the TMS's reply to the first change**. Ask for a valid slot in the customer chat, then confirm it. Open the shipment record and **How it was booked**. Check the agreed slot against the timeline and count the effective bookings. This exercise uses the demo's test TMS. An evaluator's key always uses the configured TMS.
+
+[Recovery checks](docs/evidence.md#recovery-checks-26-december-2026) include a separate run against the hosted sandbox, two replays of the 300 labelled conversations and a synthetic 2,000-event import. [The runbook](docs/runbook.md) explains how to investigate a wrong booking and measure the pilot.
+
 ## How a case runs
 
 ```mermaid

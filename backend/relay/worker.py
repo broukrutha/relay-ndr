@@ -29,6 +29,8 @@ def process_due(engine) -> int:
     for name, run in (
         ("followups", engine.followups),
         ("writes", engine.runner.run_due),
+        ("calls", engine.calls.expire),
+        ("answers", lambda: engine.alerts.read_answers(engine._by_mail)),
         ("notifications", engine.alerts.deliver),
         ("outcomes", lambda: outcomes.collect(engine) if background.beat(engine.sf, engine.clock) else 0),
     ):

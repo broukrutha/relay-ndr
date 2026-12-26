@@ -9,7 +9,7 @@ from relay.conversation.nlu import parse
 from relay.core.clock import ist_now
 from relay.db.models import Action, Conversation, Event
 from relay.simulators.faketms.transport import Fault, FaultRule
-from tests.support.factories import say, seed_ndr, start
+from tests.support.factories import expect_deferred, say, seed_ndr, start
 
 YES = {"en": "yes", "hinglish": "haan", "hi": "हाँ", "ta": "ஆம்"}
 DAY = {"en": "tomorrow evening", "hinglish": "kal shaam ko", "hi": "कल शाम को", "ta": "நாளைக்கு சாயந்திரம்"}
@@ -123,10 +123,10 @@ def test_a_person_is_still_due_when_the_tms_confirms_later(make_app, settings, f
     cid, _ = start(client, tenant_key, ndr["awb"])
     say(client, cid, "tomorrow evening")
     transport.add(FaultRule("POST", "/reattempt", Fault.COMMIT_THEN_500))
-    say(client, cid, "yes")
+    expect_deferred(client, cid, "yes")
     transport.add(FaultRule("GET", ndr["awb"], Fault.ERROR_500_BEFORE, times=1_000))  # nor can it be looked up yet
-    assert "still confirming" in say(client, cid, "when is it?")[-1]
-    assert "passed this to our delivery team" in say(client, cid, "let me talk to someone")[-1]
+    assert "still confirming" in client.app.state.engine.handle_customer_message(cid, "when is it?")[-1]
+    assert "passed this to our delivery team" in client.app.state.engine.handle_customer_message(cid, "let me talk to someone")[-1]
     transport.rules.clear()
     worker = new_engine()
     for _ in range(4):

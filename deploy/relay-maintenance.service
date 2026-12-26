@@ -1,0 +1,15 @@
+[Unit]
+Description=Advance due Relay reminders and TMS work
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+LoadCredential=request:/etc/relay/maintenance.curl
+ExecStart=/usr/bin/curl -q --config %d/request --proto =https --request POST --location --max-redirs 0 --connect-timeout 10 --max-time 90 --fail --silent --show-error --output /dev/null
+TimeoutStartSec=95
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict

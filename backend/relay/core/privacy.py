@@ -10,9 +10,15 @@ from __future__ import annotations
 
 import logging
 import re
+import traceback
 
 from relay.core.spelled import ROW, short_row_after
 from relay.core.text import canonical
+
+
+def spoken_digits(text: str) -> bool:
+    return bool(ROW.search(canonical(text)))
+
 
 _PATTERNS = [
     (re.compile(r"(?<![\d.])-?\d{1,3}\.\d{3,}\s*[,;]\s*-?\d{1,3}\.\d{3,}"), "<location>"),
@@ -132,22 +138,26 @@ def mask_payment_data(text: str) -> tuple[str, bool]:
     return (out, True) if found else (typed, False)
 
 
-_FORMATTER = logging.Formatter()
-
-
 class RedactingFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
         try:
             message = record.getMessage()
         except Exception:  # noqa: BLE001 - never let logging crash the app
             message = str(record.msg)
+        # Logging formatters append the raw exception *after* message filters.
+        # Retain the class for diagnosis, never exception text, SQL or values.
+        if record.exc_info:
+            kind = getattr(record.exc_info[0], "__name__", "Exception")
+            frames = " > ".join(
+                f"{frame.f_code.co_name}:{line}" for frame, line in traceback.walk_tb(record.exc_info[2])
+            )
+            message = f"{message} ({kind}) Traceback {frames}"
+            record.exc_info = None
+        record.exc_text = None
         record.msg = redact(message)
         record.args = None
-        if record.exc_info and not record.exc_text:
-            record.exc_text = _FORMATTER.formatException(record.exc_info)
-        for part in ("exc_text", "stack_info"):  # a database error quotes the values it was given
-            if getattr(record, part, None):
-                setattr(record, part, redact(getattr(record, part)))
+        if record.stack_info:
+            record.stack_info = redact(record.stack_info)
         return True
 
 

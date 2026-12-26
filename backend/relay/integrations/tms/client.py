@@ -17,13 +17,17 @@ of envelope differences until verified against the live sandbox docs.
 
 from __future__ import annotations
 
+import math
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from email.utils import parsedate_to_datetime
 from typing import Any
 from urllib.parse import quote
 
 import httpx
+
+from relay.core.clock import Clock, SystemClock
 
 
 def _seg(value: object) -> str:
@@ -81,12 +85,17 @@ class NdrPage:
     total: int | None = None  # NDRs in the whole feed, when the TMS says so
 
 
-def _retry_after(response: httpx.Response) -> float:
+def _retry_after(response: httpx.Response, clock: Clock) -> float:
     raw = response.headers.get("Retry-After", "")
     try:
-        return max(0.0, float(raw))
+        seconds = float(raw)
     except ValueError:
-        return 2.0
+        try:
+            # HTTP also allows a date. Use the same clock as the shared limit.
+            seconds = (parsedate_to_datetime(raw) - clock.now()).total_seconds()
+        except (ValueError, TypeError, OverflowError):
+            return 2.0
+    return min(86400.0, max(0.1, seconds)) if math.isfinite(seconds) else 86400.0
 
 
 def _error_code(response: httpx.Response) -> str | None:
@@ -98,7 +107,14 @@ def _error_code(response: httpx.Response) -> str | None:
         value = body.get("error") or body.get("code")
         if isinstance(value, dict):
             value = value.get("code")
-        return str(value)[:60] if value else None
+        # Some upstream services put a sentence or even an address in the
+        # code field. Only known identifiers may reach a stored rejection.
+        if isinstance(value, str) and value in {
+            "BAD_ADDRESS", "BAD_DATE", "BAD_MODE", "BAD_PINCODE", "BAD_SLOT",
+            "NOT_ELIGIBLE", "NOT_FOUND", "NOT_SERVICEABLE", "OPTED_OUT",
+            "RATE_LIMITED", "UNAUTHORIZED", "FORBIDDEN", "IDEMPOTENCY_CONFLICT",
+        }:
+            return value
     return None
 
 
@@ -107,7 +123,7 @@ def _items(body: Any) -> list[dict[str, Any]]:
         return body
     for key in ("items", "data", "ndrs", "results"):
         if isinstance(body.get(key), list):
-            return body[key]
+            return [event for event in body[key] if isinstance(event, dict)]
     return []
 
 
@@ -131,10 +147,12 @@ class TmsClient:
         timeout: float = 10.0,
         reserve=None,
         hold_back=None,
+        clock: Clock | None = None,
         test_tms=None,
     ):
         """`http` is a client shared with other tenants: it stays open on close.
         `test_tms` answers for the shipments of a demo account that the sandbox did not take."""
+        self.clock = clock or SystemClock()
         self.reserve, self._hold_back = reserve, hold_back
         self._api_key, self._test_tms = api_key, test_tms
         self._base = base_url.rstrip("/")
@@ -182,7 +200,7 @@ class TmsClient:
 
         status = response.status_code
         if status == 429:
-            wait = _retry_after(response)
+            wait = _retry_after(response, self.clock)
             if self._hold_back:
                 self._hold_back(wait)
             raise TmsRateLimited(wait)
@@ -210,11 +228,11 @@ class TmsClient:
                 if attempt == 2 or exc.retry_after > patience_s:
                     raise
                 patience_s -= exc.retry_after
-                time.sleep(exc.retry_after)
+                self.clock.sleep(exc.retry_after)
             except (TmsUnavailable, TmsNotSent):
                 if attempt == 2:
                     raise
-                time.sleep(0.25 * 2**attempt)
+                self.clock.sleep(0.25 * 2**attempt)
 
     def _write(self, path: str, payload: dict[str, Any], idempotency_key: str) -> WriteResult:
         response = self._send("POST", path, json=payload, idempotency_key=idempotency_key)
@@ -247,8 +265,7 @@ class TmsClient:
     def check_pincode(self, pincode: str) -> dict[str, Any]:
         return self._while_someone_waits(lambda: self._object(f"/v1/pincodes/{_seg(pincode)}"))
 
-    @staticmethod
-    def _while_someone_waits(read: Callable[[], dict[str, Any]]) -> dict[str, Any]:
+    def _while_someone_waits(self, read: Callable[[], dict[str, Any]]) -> dict[str, Any]:
         """A customer or an operator waits for this read, and about one read in six fails
         in the live sandbox: up to five quick tries before telling them, none after two seconds."""
         begun = time.monotonic()
@@ -258,7 +275,7 @@ class TmsClient:
             except (TmsUnavailable, TmsNotSent):
                 if attempt == 4 or time.monotonic() - begun > 2:
                     raise
-                time.sleep(min(0.4, 0.2 * 2**attempt))
+                self.clock.sleep(min(0.4, 0.2 * 2**attempt))
         raise AssertionError("unreachable")
 
     def _object(self, path: str, *, spare: bool = False) -> dict[str, Any]:

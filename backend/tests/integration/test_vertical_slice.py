@@ -76,7 +76,7 @@ def test_lagging_timeline_resends_with_the_same_key_and_payload(client, fake, tr
     say(client, conv_id, "tomorrow evening please")
 
     transport.add(FaultRule("POST", "/reattempt", Fault.COMMIT_THEN_500))
-    fake.timeline_lag_reads = 1
+    fake.shipment_lag_reads = 1
     replies = say(client, conv_id, "yes")
 
     assert replies == ["Done. Your re-delivery is booked for Sat, 9 Jan (tomorrow), evening."]

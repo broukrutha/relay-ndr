@@ -48,6 +48,7 @@ from relay.live import presence
 from relay.live.pulse import Change
 from relay.live.updates import MAX_WAIT_S, follow, note_presence
 from relay.ops import background, brief, copilot, feed, interpreter, metrics, outcomes, parcel, proof, resolve
+from relay.ops.promises import contains_offer
 from relay.ops.timeline import conversation_summary, conversation_view
 from relay.ops.where import around
 from relay.writeback.runner import MOVED
@@ -177,6 +178,7 @@ def numbers(session: Session, desk: Desk) -> dict[str, Any]:
         **totals,
         "failed_deliveries": totals["total"] + waiting,
         "not_contacted": waiting,
+        "outreach": metrics.outreach(session, desk.scope, desk.engine.clock.now(), desk.deliveries),
         "overdue": background.overdue(session, desk.engine.clock.now(), desk.scope),
         "simulator": mode == "simulator",
         "tms_mode": mode,
@@ -197,7 +199,7 @@ def detail(session: Session, desk: Desk, cid: str) -> dict[str, Any]:
     calls = desk.engine.calls.of(session, conv.id)
     now = next((call for call in calls if call.status in OPEN_CALL), None)
     return {
-        **conversation_view(session, conv, clock),
+        **conversation_view(session, conv, clock, scope=desk.scope),
         "call": now and now.status,
         "call_by": now and now.by,
         "brief": brief.of(session, desk.engine, conv, calls),
@@ -393,6 +395,8 @@ def desk_routes(prefix: str, access: Callable[..., Desk]) -> APIRouter:
 
     @router.post("/conversations/{cid}/reply")
     def reply(cid: str, body: DeskReply, desk: Desk = Depends(owned)) -> dict:
+        if contains_offer(body.text) or (body.english and contains_offer(body.english)):
+            raise HTTPException(status_code=422, detail="Remove financial offers from the reply.")
         if not body.text.strip():
             raise HTTPException(status_code=422, detail="Write a message first.")
         engine = desk.engine

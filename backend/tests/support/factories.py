@@ -84,3 +84,9 @@ def practice_chat(client, reason: str, language: str, *, browser: str = "a" * 32
         return response.json()["chat"]
 
     return cid, desk, read, send
+
+
+def expect_deferred(client, cid: str, text: str) -> None:
+    """A test deliberately interrupted the write. A caller can retry later."""
+    response = client.post(f"/api/eval/conversations/{cid}/messages", json={"text": text})
+    assert response.status_code == 503 and int(response.headers["Retry-After"]) > 0

@@ -41,6 +41,18 @@ Run it on the deployment. Open [the app](https://relay-ndr.vercel.app/) in a nar
 6. **Test the fix.** Add the exact phrasing as a failing synthetic regression test in `backend/tests`. Fix the parser or policy, run the full suite and the 300-sample replay, then deploy.
 7. **Monitor.** For a week, review false reschedules daily: bookings changed by operators within 24 hours, broken down by language and template.
 
+### What to say to the ops head
+
+> I’m taking this shipment out of automation while we check the customer’s words, the slot we read back, their confirmation and the courier’s current record. I’ll ask dispatch to hold the wrong slot if there’s still time. We’ll confirm what the customer wants before any correction. In 30 minutes I’ll report what changed, how many other shipments could be affected and whether we’ve paused that flow.
+
+### Reading the desk
+
+**Pilot targets** starts the clock at the courier’s attempt, including imported backlogs. The denominator is valid timed contacts plus overdue uncontacted cases. A case inside its first 30 minutes stays out until contacted or late. Missing or future timestamps are excluded. The original `within_30m` API field remains available for measuring time since import among contacted cases. Use `outreach.on_time_pct` for the pilot.
+
+The latest attempt owns the shipment outcome. A newer failure removes the previous booking from the projected delivery count. Explicit TMS returns enter the final count on write or reconciliation. Delivery credit requires TMS evidence. Operators can refresh a result, including a later correction.
+
+The worker or a scheduled pass checks one eligible booking at most every 30 seconds across processes. Checks start after the booked slot ends in IST and repeat at most every six hours per shipment through the fifth day after the booked date, while the key is valid. Practice accounts, opt-outs, superseded attempts and pending returns are excluded. Background reads yield when the key has used 24 requests in the rolling minute. Watch the size of the queue and refresh urgent cases by hand.
+
 ## Cost model
 
 The desk shows **Cost per rescued shipment** under **Pilot numbers and targets**, and the Copilot answers it. Until you enter your real spend it is an estimate, and it says so.
@@ -101,6 +113,8 @@ Return rate and cost per rescue need three to four weeks, because a parcel needs
 3. **Operational access.** One shared desk token spans all tenants, and customer chat links do not expire. Both are fine for a supervised pilot and not for production.
 
 ## Idle maintenance
+
+For the pilot, use a continuously running worker or the [optional two-minute timer](deploy-vercel.md#keeping-reminders-on-time-when-nobody-has-the-app-open) if GitHub scheduling lags. Monitor the time between passes as well as the result of each pass.
 
 The production workflow in `.github/workflows/maintenance.yml` requests a pass every five minutes once on main. It uses a short-lived GitHub identity scoped to the workflow, project, branch, event and audience. It has no checkout step or desk access. Scheduled runs can be delayed. Verify the response counts for actions, followups, notices and outcomes. Zero is normal when nothing is due.
 

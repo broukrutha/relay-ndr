@@ -21,7 +21,7 @@ from relay.conversation.policy import is_over
 from relay.core import audit
 from relay.core.clock import ist_now
 from relay.core.tenants import TenantKeyExpired
-from relay.db.models import CONFIRMED, Action, Conversation, Ndr, Tenant
+from relay.db.models import CONFIRMED, LIVE_ACTION_STATUSES, Action, Conversation, Ndr, Tenant, latest_attempt
 from relay.integrations.tms.client import TmsError
 from relay.integrations.tms.status import END_STATES, is_terminal, normalise
 
@@ -33,10 +33,16 @@ GIVE_UP = timedelta(days=5)  # after the booked day; the case then keeps "awaiti
 def keep(session: Session, engine: Engine, conv: Conversation, ndr_pk: uuid.UUID, shipment: dict[str, Any]) -> str:
     """Store a final status the TMS reported. Bookings never count as deliveries."""
     status = normalise(shipment.get("status"))
-    ndr = session.get(Ndr, ndr_pk, with_for_update=True)
+    # An AWB lookup cannot tell us which attempt won. Recheck after I/O,
+    # including when an operator presses Refresh on a historical case.
+    conv = session.get(Conversation, conv.id, with_for_update=True)
+    ndr = session.scalar(select(Ndr).where(Ndr.id == ndr_pk, Ndr.id == latest_attempt()).with_for_update())
+    if not conv or not ndr or conv.ndr_pk != ndr.id or shipment.get("awb") != ndr.awb:
+        return status
     ndr.looked_at = engine.clock.now()
     if is_terminal(status) and ndr.tms_status != status:
         ndr.tms_status = status
+        conv.followup_due_at = None
         audit.record(session, engine.clock, kind="shipment." + status.lower(), **engine._ctx(conv))
     return status
 
@@ -46,6 +52,7 @@ def _next(engine: Engine) -> tuple[Tenant, Conversation, uuid.UUID, str] | None:
     now, today = engine.clock.now(), ist_now(engine.clock)
     known = func.upper(func.trim(func.coalesce(Ndr.tms_status, "")))
     day = Action.payload["date"].as_string()
+    returning = select(Action.ndr_pk).where(Action.kind == "rto", Action.status.in_(LIVE_ACTION_STATUSES))
     with engine.sf.begin() as session:
         due = session.execute(
             select(Ndr, Conversation, Tenant, Action.payload)
@@ -53,6 +60,10 @@ def _next(engine: Engine) -> tuple[Tenant, Conversation, uuid.UUID, str] | None:
             .join(Conversation, Conversation.ndr_pk == Ndr.id)
             .join(Tenant, Tenant.id == Ndr.tenant_id)
             .where(
+                Ndr.id == latest_attempt(),
+                ~Conversation.opted_out,
+                Ndr.id.not_in(returning),
+                or_(Tenant.tms_retry_at.is_(None), Tenant.tms_retry_at <= now),
                 Action.kind == "reattempt",
                 Action.status.in_(CONFIRMED),
                 day <= today.date().isoformat(),

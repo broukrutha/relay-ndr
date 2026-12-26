@@ -11,7 +11,7 @@ from sqlalchemy import select
 from relay.db.models import Action, Conversation, Event, Message
 from relay.simulators.faketms.transport import Fault, FaultRule
 from relay.writeback.runner import MAX_READ_CHECKS
-from tests.support.factories import say, seed_ndr, start
+from tests.support.factories import expect_deferred, say, seed_ndr, start
 
 
 def _conv(sf, conv_id) -> Conversation:
@@ -157,7 +157,7 @@ def test_next_turn_finishes_an_orphaned_write_and_reports_it(make_app, settings,
     conv_id, _ = start(c, tenant_key, ndr["awb"])
     say(c, conv_id, "tomorrow afternoon")
     transport.add(FaultRule("POST", "/reattempt", Fault.NOT_SENT))
-    say(c, conv_id, "yes")
+    expect_deferred(c, conv_id, "yes")
     assert _action(sf).status == "pending" and fake.bookings(tenant_key) == []
 
     clock.advance(seconds=5)
@@ -174,7 +174,7 @@ def test_cron_tick_recovers_writes_and_followups(make_app, settings, fake, trans
     conv_id, _ = start(c, tenant_key, ndr["awb"])
     say(c, conv_id, "tomorrow afternoon")
     transport.add(FaultRule("POST", "/reattempt", Fault.COMMIT_THEN_TIMEOUT))
-    say(c, conv_id, "yes")
+    expect_deferred(c, conv_id, "yes")
     assert _action(sf).status == "uncertain"
 
     clock.advance(seconds=5)
@@ -237,7 +237,7 @@ def test_unreadable_timeline_escalates_instead_of_resending(engine, client, fake
         return original(request)
 
     transport.handle_request = reads_fail_after_write
-    say(client, conv_id, "yes")
+    expect_deferred(client, conv_id, "yes")
     for _ in range(40):
         clock.advance(minutes=15)
         engine.runner.run_due()
@@ -256,7 +256,7 @@ def test_write_is_never_sent_blind_when_the_shipment_cannot_be_read(engine, clie
     conv_id, _ = start(client, tenant_key, ndr["awb"])
     say(client, conv_id, "tomorrow afternoon")
     transport.add(FaultRule("GET", f"/shipments/{ndr['awb']}", Fault.ERROR_500_BEFORE, times=1_000))
-    say(client, conv_id, "yes")
+    expect_deferred(client, conv_id, "yes")
     for _ in range(40):
         clock.advance(minutes=15)
         engine.runner.run_due()

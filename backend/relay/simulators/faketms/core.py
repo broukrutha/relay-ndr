@@ -79,6 +79,7 @@ class FakeTmsCore:
         # Emulates an eventually consistent read model: the next N shipment
         # reads omit reattempt entries even though the write was applied.
         self.timeline_lag_reads = 0
+        self.shipment_lag_reads = 0
         self.keeps_streets = True  # off where the state is stored (stored.py)
 
     # -- test/demo helpers -------------------------------------------------
@@ -186,10 +187,13 @@ class FakeTmsCore:
             view = json.loads(json.dumps(shipment))
             # Lag only hides a write that exists: reads made before any re-attempt
             # (such as Relay's pre-write check) see nothing to hide.
-            if self.timeline_lag_reads > 0 and any(e.get("event") == "REATTEMPT_SCHEDULED" for e in view["timeline"]):
-                self.timeline_lag_reads -= 1
+            if (self.timeline_lag_reads or self.shipment_lag_reads) and any(e.get("event") == "REATTEMPT_SCHEDULED" for e in view["timeline"]):
                 view["timeline"] = [e for e in view["timeline"] if e.get("event") != "REATTEMPT_SCHEDULED"]
-                view |= {"status": "NDR", "next_attempt": None}
+                if self.shipment_lag_reads:
+                    self.shipment_lag_reads -= 1
+                    view |= {"status": "NDR", "next_attempt": None}
+                else:
+                    self.timeline_lag_reads -= 1
             return 200, {}, view
         m = re.fullmatch(r"/v1/pincodes/([^/]+)", path)
         if method == "GET" and m:

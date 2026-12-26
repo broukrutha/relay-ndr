@@ -10,6 +10,8 @@ An agreeable phrase missing from the lists costs the customer one more "yes".
 
 from __future__ import annotations
 
+import re
+
 from relay.conversation.nlu import Message, Parsed
 from relay.conversation.questions import asks, is_note
 
@@ -33,6 +35,16 @@ _WITH_A_TIME = {"about", "around", "in", "on", "at", "by", "for", "between", "co
 
 # "yes, send it again" asks for another delivery, not for a payment link, an address or a return.
 _AGAIN = {"మళ్ళీ", "మళ్లీ", "malli", "phir", "fer", "fari", "farithi", "puni", "veendum", "dobara", "फिर", "दोबारा"}
+
+
+# Calling before arrival is a delivery instruction. Calling before the
+# booking is a prerequisite and cannot be swallowed by a free-form note.
+_BEFORE_BOOKING = re.compile(
+    r"\bbefore\s+(?:(?:you|we|i)\s+)?(?:book|reschedul|schedul|confirm|chang|process|finali[sz])\w*|"
+    r"\b(?:book|confirm|schedule)\w* (?:karne )?se peh?le|(?:बुक|कन्फर्म|पुष्टि).{0,14}पहले|"
+    r"(?:பதிவு|உறுதி).{0,18}முன்|\b(?:call|ring|ask|check)(?: me| us)? first\b",
+    re.I,
+)
 
 
 def _covered(m: Message, *names: str) -> set[int]:
@@ -92,6 +104,8 @@ def agrees(p: Parsed, kind: str) -> bool:
     kind = "rto" if kind == "refusal" else kind
     m = p.message
     # "yes, change it" agrees to a change of payment or of address, not to a day or a return
+    if _BEFORE_BOOKING.search(m.text):
+        return False
     other = p.changes and not (kind in ("prepaid", "address") and m.at("change") <= m.at(_BESIDE[kind]))
     if not _says_yes(p, kind) or other or any(mark in m.text for mark in "?？؟"):
         return False

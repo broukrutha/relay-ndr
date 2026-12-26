@@ -206,7 +206,11 @@ def _one_pin(text: str) -> tuple[str, bool]:
     name one code; "500085 or 500081" names none, so Relay asks."""
     p = _patterns()
     if len(set(PIN.findall(text))) < 2:
-        return (p.pin_wrong.sub(" ", text), True) if p.pin_wrong.search(text) else (text, False)
+        for pattern in (p.pin_wrong, p.pin_no, p.pin_not):
+            rejected = pattern.search(text)
+            if rejected and (pattern is p.pin_wrong or not text[rejected.end():].strip(" .!,।")):
+                return pattern.sub(" ", text), True
+        return text, False
     settled = {code for pair in p.pin_right.findall(p.pin_not.sub(" ", p.pin_wrong.sub(" ", text))) for code in pair if code}
     if len(settled) == 1:
         text = re.sub(rf"(?<!\d)(?!{next(iter(settled))})[1-9]\d{{5}}(?!\d)", " ", text)

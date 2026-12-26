@@ -17,7 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from relay.db.models import Action, Conversation, Message
 from relay.integrations.tms.client import TmsClient
 from relay.simulators.faketms.transport import Fault, FaultRule, SimulatedCrash
-from tests.support.factories import say, seed_ndr, start
+from tests.support.factories import expect_deferred, say, seed_ndr, start
 
 
 def _action(sf, kind="reattempt") -> Action:
@@ -42,7 +42,10 @@ def test_commit_then_500_and_process_restart_recovers_once(make_app, settings, f
     say(client, conv_id, "kal shaam")
     transport.add(FaultRule("POST", "/reattempt", Fault.COMMIT_THEN_500))
 
-    replies = say(client, conv_id, "haan")
+    expect_deferred(client, conv_id, "haan")
+    # The customer chat still records a pending notice while the API defers.
+    with sf() as db:
+        replies = db.scalars(select(Message.text).where(Message.conversation_id == conv_id, Message.template == "pending")).all()
     assert replies == ["Dhanyavaad. Booking courier system se confirm ki ja rahi hai. Confirm hote hi yahin bataenge."]
     assert _action(sf).status == "uncertain"  # never claimed as success
 

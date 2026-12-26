@@ -8,7 +8,7 @@ from sqlalchemy import select
 
 from relay.db.models import Action, Conversation, Event
 from relay.simulators.faketms.transport import Fault, FaultRule
-from tests.support.factories import say, seed_ndr, start
+from tests.support.factories import expect_deferred, say, seed_ndr, start
 
 ELSEWHERE = {"date": "2027-01-11", "slot": "morning", "note": "call centre"}
 
@@ -55,11 +55,13 @@ def test_the_same_booking_of_another_channel_is_what_the_customer_wants(chat, fa
 
 
 @pytest.mark.parametrize("fault", [Fault.ERROR_500_BEFORE, Fault.NOT_SENT])
-def test_a_retry_looks_again(chat, fake, tenant_key, transport, clock, engine, fault):
+def test_a_retry_looks_again(chat, client, sf, fake, tenant_key, transport, clock, engine, fault):
     """Relay's first try did not arrive. Before the second one the call centre books."""
     awb, write, state = chat
     transport.add(FaultRule("POST", "/reattempt", fault, times=99))
-    assert "booked for" not in write("yes")
+    with sf() as db:
+        cid = db.scalars(select(Conversation.id)).one()
+    expect_deferred(client, cid, "yes")
     transport.rules.clear()
     book_elsewhere(fake, tenant_key, awb)
     clock.advance(minutes=5)

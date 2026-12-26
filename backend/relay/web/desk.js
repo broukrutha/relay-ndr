@@ -121,7 +121,8 @@ function renderQueue() {
       return [
         r.conversation_id,
         '<button class="ticket" type="button" data-cid="' + esc(r.conversation_id) + '" aria-current="' + (cid === r.conversation_id) + '">' +
-          "<b>" + esc(r.shipment.awb) + "</b><time>" + (r.view === "needs" ? waited(r.updated_at) : ago(r.updated_at)) + "</time>" +
+          "<b>" + esc(r.shipment.awb) +
+          (r.shipment.attempt_no > 1 ? ' <span class="attempt">· Attempt ' + esc(r.shipment.attempt_no) + '</span>' : "") + "</b><time>" + (r.view === "needs" ? waited(r.updated_at) : ago(r.updated_at)) + "</time>" +
           "<span>" + (tab === "all" && r.view === "needs" ? tag("needs") + " " : "") + esc(standing(r)[0]) + "</span>" +
           '<small class="' + (unread ? "unread" : "") + '">' + (unread ? '<i class="hide">New: </i>' : "") +
           esc(r.last ? speakers[r.last.actor] + ": " + r.last.text : reasons[r.shipment.reason_code] || "") + "</small></button>",
@@ -197,27 +198,31 @@ function costRow(n) {
 }
 function renderNumbers(n) {
   const minutes = n.median_seconds == null ? "–" : n.median_seconds < 60 ? n.median_seconds + " s" : Math.round(n.median_seconds / 60) + " min";
-  draw(
-    $("stats"),
-    [
-      ["Contacted", n.not_contacted ? n.contacted + " of " + n.failed_deliveries.toLocaleString("en-IN") : n.contacted,
-        n.not_contacted ? n.not_contacted.toLocaleString("en-IN") + " customers wait for a first message" : "Every customer with a failed delivery has a first message"],
-      ["Replied", n.replied],
-      ["Resolved", n.resolved],
-      ["Rescued", n.rescued_pct != null ? n.rescued_pct + "%" : n.reattempts_pending_outcome ? n.reattempts_pending_outcome + " on the way" : "–",
-        n.final_shipments ? "Delivered after a missed attempt, of " + n.final_shipments + " with a final outcome in the TMS"
-          : n.reattempts_pending_outcome ? "Booked again and waiting for the courier. Shown as a percentage once the TMS reports a delivery or a return" : "Counted once the TMS shows a delivery or a return"],
-      ["Median time to resolve", minutes],
-      ["With your team", n.escalated],
-    ]
-      .map(([k, v, hint]) => "<div" + (hint ? ' title="' + esc(hint) + '"' : "") + "><dt>" + k + "</dt><dd>" + esc(v) + "</dd></div>")
-      .join(""),
-  );
+  const coverage = n.outreach || {};
+  const counts = [
+    ["Contacted", n.contacted, (coverage.awaiting || 0).toLocaleString("en-IN") + " awaiting contact"],
+    ["Replied", n.replied, (coverage.reminders_due || 0) + (coverage.reminders_due === 1 ? " reminder due" : " reminders due"), coverage.reminders_due],
+    ["Resolved", n.resolved, n.verified_reattempts + " rebooked"],
+    ["Rescued", n.rescued_pct == null ? "–" : n.rescued_pct + "%",
+      n.final_shipments ? n.delivered + " of " + n.final_shipments + " final" : "No final results"],
+    ["Median time", minutes, "To first resolution"],
+    ["With your team", n.escalated, n.escalated ? "Needs attention" : "Queue clear", n.escalated],
+  ];
+  draw($("stats"), counts.map(([label, value, note, warn]) =>
+    "<div" + (warn ? ' class="warn"' : "") + "><dt>" + label + "</dt><dd>" + esc(value) +
+    "<small>" + esc(note) + "</small></dd></div>"
+  ).join(""));
+  const waiting = n.reattempts_pending_outcome;
+  const missed = (coverage.late || 0) + (coverage.overdue || 0);
+  $("pilotSummary").textContent = "Pilot targets" + (missed ? " · " + missed + " missed 30 min" : "") +
+    (waiting ? " · " + waiting + " awaiting delivery outcome" : "");
+  $("pilotSummary").classList.toggle("warn", !!missed);
   const rate = (value, numerator, denominator) =>
     value == null ? "No data yet" : value + "% (" + numerator + "/" + denominator + ")";
   const pilot = [
     ["Failed deliveries", n.failed_deliveries, n.not_contacted + " waiting for a first message."],
-    ["First message within 30 min", rate(n.within_30m_pct, n.within_30m, n.timed_contacts), "Counted from the failed attempt, or from the import for a list you imported. Target 100%."],
+    ["First message within 30 min", rate(coverage.on_time_pct, coverage.on_time, coverage.measured),
+      "From the courier’s attempt. " + (coverage.late || 0) + " reached late, " + (coverage.overdue || 0) + " still overdue. Target 100%."],
     ["Bookings", n.verified_reattempts, "Confirmed by the TMS. " + n.writes.bookings_open + " still being confirmed."],
     ["Deliveries confirmed", n.reattempts_delivered, "Of these bookings, delivered according to the TMS. Relay asks by itself once the booked time is over."],
     ["Return rate", rate(n.rto_pct, n.returns, n.final_shipments), "Returns among checked final shipments. Target below 24%."],
@@ -471,7 +476,8 @@ function renderRecord() {
     Payment: d.shipment.payment_mode === "COD" ? "Cash on delivery" + (d.shipment.cod_amount ? ", ₹" + d.shipment.cod_amount.toLocaleString("en-IN") : "") : d.shipment.payment_mode && human(d.shipment.payment_mode.toLowerCase()),
     Brand: d.shipment.brand,
     Language: langs[d.language] || d.language,
-    "TMS status": checks.get(cid),
+    "TMS status": d.shipment.tms_status && !["open", "closed"].includes(d.shipment.tms_status)
+      ? inTms(d.shipment.tms_status) : checks.get(cid),
   };
   draw(
     $("events"),

@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from relay.db.models import Action, Tenant
 from relay.simulators.faketms.transport import Fault, FaultRule
-from tests.support.factories import say, seed_ndr, start
+from tests.support.factories import expect_deferred, say, seed_ndr, start
 
 
 @pytest.fixture(autouse=True)
@@ -21,7 +21,7 @@ def waits(monkeypatch, clock):
         slept.append(seconds)
         clock.advance(seconds=seconds)
 
-    monkeypatch.setattr("relay.integrations.tms.client.time.sleep", sleep)
+    monkeypatch.setattr(clock, "sleep", sleep)
     return slept
 
 
@@ -44,7 +44,7 @@ def test_a_longer_wait_is_told_and_booked_later(client, engine, fake, transport,
     say(client, cid, "tomorrow evening")
     rule = ("GET", "/shipments/" + ndr["awb"]) if read_first else ("POST", "/reattempt")
     transport.add(FaultRule(*rule, Fault.RATE_LIMIT, retry_after=300))
-    assert "confirm" in say(client, cid, "yes")[0]  # never "booked"
+    expect_deferred(client, cid, "yes")
     assert not fake.bookings(tenant_key, ndr["awb"])
     clock.advance(seconds=301)
     engine.runner.run_due()
@@ -56,7 +56,7 @@ def test_an_outage_without_a_known_end_is_not_waited_for_that_long(client, fake,
     say(client, cid, "tomorrow evening")
     transport.add(FaultRule("POST", "/reattempt", Fault.ERROR_500_BEFORE, times=50))
     before = clock.now()
-    assert "confirm" in say(client, cid, "yes")[0]
+    expect_deferred(client, cid, "yes")
     assert (clock.now() - before).total_seconds() <= 21
 
 
@@ -108,14 +108,14 @@ def test_another_key_is_not_held_back(client, fake, transport, tenant_key, sf, c
     cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key)["awb"])
     say(client, cid, "tomorrow evening")
     transport.add(FaultRule("POST", "/reattempt", Fault.RATE_LIMIT, retry_after=300))
-    say(client, cid, "yes")
+    expect_deferred(client, cid, "yes")
     before = clock.now()
     other = fake.create_tenant("another account")
     assert start(client, other, seed_ndr(fake, other)["awb"])[1]
     assert (clock.now() - before).total_seconds() < 1
     with sf() as db:
-        full = [len([t for t in row.request_times if t > clock.now().timestamp() - 60]) for row in db.scalars(select(Tenant))]
-        assert sorted(full)[0] <= 2 and sorted(full)[-1] == 30
+        delayed = [row for row in db.scalars(select(Tenant)) if row.tms_retry_at and row.tms_retry_at > before]
+        assert len(delayed) == 1 and (delayed[0].tms_retry_at - before).total_seconds() == 300
 
 
 def test_twelve_chats_of_one_key_are_all_booked(client, fake, tenant_key, sf, clock):

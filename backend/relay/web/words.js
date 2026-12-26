@@ -48,6 +48,7 @@ const events = {
   "action.rejected_after_uncertain": "Rejected on a retry, checking the timeline",
   "action.stale_result_dropped": "Late result ignored",
   "action.verify_pending": "Waiting to see it on the TMS timeline",
+  "action.awaiting_reference": "Slot visible, checking who booked it",
   "action.recheck": "Operator checked the TMS again",
   "action.checked_by_desk": "Operator checked it in the TMS",
   "stop.write_already_sent": "Customer opted out after the change was sent",
@@ -82,6 +83,10 @@ const events = {
   "notice.sent": "Customer notified outside the chat",
   "notice.failed": "Notification could not be sent",
   "shipment.rto_confirmed": "Returning to the seller",
+  "shipment.rto": "Returning to the seller",
+  "shipment.rto_initiated": "Return started",
+  "shipment.lost": "Shipment lost",
+  "shipment.destroyed": "Shipment destroyed",
   "shipment.returned": "Returned to the seller",
   "shipment.cancelled": "Cancelled in the TMS",
 };

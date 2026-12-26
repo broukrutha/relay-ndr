@@ -9,7 +9,7 @@ Relay runs on Vercel as a single Python function backed by a Neon PostgreSQL dat
 | File | Purpose |
 | --- | --- |
 | `app.py` | Vercel entry point. Imports the ASGI app from `backend/relay/api/serverless.py`. |
-| `vercel.json` | Sets the 60-second limit, excludes tests and private data, and schedules a daily maintenance call. |
+| `vercel.json` | Sets the 120-second limit, excludes tests and private data, and schedules a daily maintenance call. |
 | `requirements.txt` | Pinned runtime dependencies, the same versions the test suite runs against. |
 | `.python-version` | Python 3.12. |
 | `.vercelignore` | Keeps `private/`, `.env` files, JSONL and ZIP files out of uploads. |
@@ -75,7 +75,7 @@ Then run the black-box smoke test from your own machine. It creates a fresh sand
 python tools/smoke_eval.py --relay https://<your-project>.vercel.app --tms https://d2fx6o52qv8n2b.cloudfront.net
 ```
 
-Finally, open `https://<your-project>.vercel.app/desk` in a private browser window and choose **New test shipment**. Against the sandbox this creates a synthetic shipment through `POST /v1/sandbox/ndr`. It is refused for any other TMS URL.
+Finally, open `https://<your-project>.vercel.app/desk` in a private browser window and choose **New test shipment**. The demo normally creates a synthetic shipment through `POST /v1/sandbox/ndr`. If the sandbox refuses new shipments, the desk labels its own test TMS. This fallback is restricted to practice accounts.
 
 ## Language model
 
@@ -185,7 +185,34 @@ Locally `python -m relay.worker` retries writes, reconciles uncertain ones and s
 3. **When a page closes.** The page says so, and Relay first sends what is due within the next eight seconds. A customer who asks for a person and closes the page still alerts the desk.
 4. **`/api/cron/tick`.** Vercel Cron calls it once a day (`17 3 * * *` UTC), the most frequent schedule the Hobby plan allows. For timely 30-minute reminders while nobody has a page open, have an uptime monitor or scheduled job call it every few minutes with `Authorization: Bearer <OPS_TOKEN>` or `Bearer <CRON_SECRET>`.
 
-The evaluator path does not depend on any of these. Each evaluator request waits for its own write-back, up to 20 seconds, before replying.
+The evaluator waits up to 20 seconds for an unknown write outcome (`EVAL_WRITE_DEADLINE_S`), or up to 61 seconds for a known rate-limit delay (`EVAL_RATE_WAIT_S`). Keep time for network I/O inside the 120-second host limit. An unfinished dispatch returns HTTP 503 with `Retry-After`. Retry the same turn on that conversation after the delay. Acknowledged changes can continue verification in the worker.
+
+**Release check.** Revision `0015` follows the demo and maintenance migrations and adds the nullable `tenants.tms_retry_at` column for shared cooldowns. Verify the schema revision on `/healthz` before smoke tests. For strict opt-out set `RELAY_STOP_ACK=silent`. Only enable `ENABLE_EVAL_ENDPOINTS=true` on the evaluation deployment. The scheduled maintenance workflow also calls `/api/cron/github` with a short-lived identity. Verify that it runs on the main branch. An inactive schedule can delay reminders and final status checks while the app is idle.
+
+## Keeping reminders on time when nobody has the app open
+
+A schedule in GitHub Actions can run late. For example, three production runs started at 21:38, 01:44 and 07:49 UTC on 25–26 December. A successful run tells you that one pass completed. Check the age of the last pass on `/healthz` too.
+
+For a pilot with a continuously running worker, use `python -m relay.worker` with the same database, TMS URL and keys as the API. For a serverless pilot with an available Linux host, the optional [timer](../deploy/relay-maintenance.timer) and [service](../deploy/relay-maintenance.service) call the existing authenticated endpoint every two minutes. This second option uses only a maintenance credential. The timer is inactive until installed and enabled.
+
+1. Set a separate `CRON_SECRET` on the deployment and confirm the final HTTPS hostname. The endpoint processes real reminders, pending writes and notifications. Start on a test deployment with synthetic data.
+2. On a host with systemd credential support and curl at `/usr/bin/curl`, create a root-only `/etc/relay/maintenance.curl` with mode `0600`. Place these two lines in it using a secure editor. Replace both placeholders. Keep this file outside the repository.
+
+```text
+url = "https://YOUR-DEPLOYMENT/api/cron/tick"
+header = "Authorization: Bearer YOUR-CRON-SECRET"
+```
+
+3. From the repository root, install the units. The first start may run immediately on a host that has already been up for a minute.
+
+```bash
+sudo install -m 0644 deploy/relay-maintenance.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now relay-maintenance.timer
+systemctl list-timers relay-maintenance.timer
+```
+
+4. Check `systemctl status relay-maintenance.service` and `background.last_pass_s` on `/healthz`. With a healthy timer the age should normally be under three minutes. Verify one reminder and then one handoff for an unanswered test shipment. If `background.behind` stays true, inspect the overdue counts before retrying. To stop the timer use `sudo systemctl disable --now relay-maintenance.timer`.
 
 ## Troubleshooting
 

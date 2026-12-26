@@ -2,6 +2,12 @@
 
 Updated 26 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## Recovery branch checks, 26 December
+
+The [recovery evidence](evidence.md#recovery-checks-26-december-2026) covers lost responses, stale attempts, opt-out during a pre-write check, delayed timeline reads and a second channel booking the same shipment. All 13 live scenarios passed against the hosted TMS with synthetic shipments. The local replay matched all 300 development labels in both runs. In the second run the simulator discarded 224 successful write responses.
+
+This branch uses schema `0015` and keeps the two evaluator success responses unchanged. A pending dispatch returns HTTP 503 with `Retry-After` if the wait expires. The desk reports first contact from the failed delivery, including overdue cases that have no chat. Calendar checks use IST. Deployment settings and the earlier production results below are separate from these branch checks.
+
 ## A missed booking is booked again, 26 December
 
 A customer wrote in Telugu: "that time has passed, so which other day should I choose?" Relay repeated the old booking and passed the chat to the team. That was built on purpose, and it was wrong: another day is the one thing Relay can settle alone.

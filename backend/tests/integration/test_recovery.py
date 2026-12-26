@@ -28,7 +28,13 @@ def test_resolution_after_dropped_response(
     done = say(client, cid, confirm)
     assert done and say(client, cid, confirm) == done  # a second yes hears the outcome again and writes nothing
     calls = fake.writes("/" + path)
-    assert len(calls) == 2 and calls[0].idempotency_key == calls[1].idempotency_key
+    if path == "rto":
+        # Terminal read-back proves a return. No retry is necessary.
+        assert len(calls) == 1
+        with sf() as db:
+            assert db.scalar(select(Action)).evidence == {"source": "shipment_status", "status": "RTO_CONFIRMED"}
+    else:
+        assert len(calls) == 2 and calls[0].idempotency_key == calls[1].idempotency_key
     with sf() as db:
         assert db.get(Conversation, cid).state == "resolved"
         if path == "address":

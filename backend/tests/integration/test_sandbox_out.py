@@ -12,7 +12,7 @@ from relay.db.models import Action, Conversation, Event, TestTms
 from relay.simulators.faketms.transport import Fault, FaultRule
 from relay.writeback import runner
 from tests.integration.test_practice import BASE, public  # noqa: F401
-from tests.support.factories import practice_chat, seed_ndr, start
+from tests.support.factories import expect_deferred, practice_chat, say, seed_ndr, start
 
 STREET = "Flat 9, Rose Street"
 ADDRESS = STREET + ", near City Bakery, Pune 411014"
@@ -129,9 +129,8 @@ def test_a_real_account_never_moves(public, client, fake, transport, tenant_key,
     cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
     account = {"Authorization": "Bearer " + public.post(BASE + "/account", json={"tms_api_key": tenant_key}).json()["account"]}
     refuse(transport)
-    for text in ("tomorrow evening", "yes"):
-        said = client.post(f"/api/eval/conversations/{cid}/messages", json={"text": text}).json()["messages"]
-    assert "booked for" not in said[-1]["text"]
+    say(client, cid, "tomorrow evening")
+    expect_deferred(client, cid, "yes")
     for _ in range(12):
         clock.sleep(60)
         engine.maintain()

@@ -22,6 +22,59 @@ from relay.conversation.nlu import detect_language, parse
 from relay.conversation.scripts import script_counts
 from relay.core.text import canonical
 
+# Reviewed alternatives by language. These are intentionally separate from
+# delivery templates: no dates, prices, promises, instructions or actions.
+# In other languages use the built-in template if the feeling is unavailable.
+_CHOICES = {
+    "en": {
+        "apology": "I'm sorry for the inconvenience.",
+        "hurry": "I understand you are in a hurry.",
+        "health": "Take care, health comes first.",
+        "loss": "I'm so sorry for your loss.",
+        "frustration": "I understand, that must be frustrating.",
+        "worry": "I understand your worry.",
+        "busy": "That sounds like a busy week.",
+        "repeat": "You're right, you should not have to repeat yourself.",
+        "family": "Congratulations to your family!",
+        "upset": "That must be upsetting.",
+    },
+    "hinglish": {
+        "apology": "Maaf kijiye, aapko pareshani hui.",
+        "hurry": "Main samajh sakta hoon, aap jaldi mein hain.",
+        "health": "Yeh sunkar bura laga, apna khayal rakhiye.",
+        "understood": "Koi baat nahi, main samajh gaya.",
+        "wedding": "Shaadi ki bahut badhai ho!",
+    },
+    "hi": {
+        "apology": "माफ़ कीजिए, आपको परेशानी हुई।",
+        "hurry": "मैं समझ सकता हूँ, आप जल्दी में हैं।",
+        "health": "यह सुनकर दुख हुआ, अपना ध्यान रखिए।",
+        "wedding": "शादी की बहुत बधाई!",
+        "job": "नई नौकरी की बधाई।",
+    },
+    "ta": {
+        "apology": "மன்னிக்கவும், உங்களுக்கு சிரமம் ஏற்பட்டது.",
+        "hurry": "உங்கள் அவசரம் புரிகிறது.",
+        "health": "கேட்க வருத்தமாக இருக்கிறது, கவனமாக இருங்கள்.",
+    },
+    "te": {
+        "apology": "క్షమించండి, మీకు ఇబ్బంది కలిగింది.",
+        "hurry": "మీ తొందర నాకు అర్థమైంది.",
+        "health": "వినడానికి బాధగా ఉంది, జాగ్రత్తగా ఉండండి.",
+        "understood": "అర్థమైంది, చెప్పినందుకు ధన్యవాదాలు.",
+    },
+    "kn": {"apology": "ಕ್ಷಮಿಸಿ, ನಿಮಗೆ ತೊಂದರೆಯಾಗಿದೆ.", "hurry": "ನಿಮ್ಮ ಆತುರ ಅರ್ಥವಾಗುತ್ತದೆ."},
+    "ml": {"apology": "ക്ഷമിക്കണം, നിങ്ങൾക്ക് ബുദ്ധിമുട്ടുണ്ടായി.", "hurry": "നിങ്ങളുടെ തിരക്ക് എനിക്ക് മനസ്സിലാകുന്നു."},
+    "mr": {"apology": "माफ करा, तुम्हाला त्रास झाला.", "hurry": "तुमची घाई मला समजते."},
+    "gu": {"apology": "માફ કરશો, તમને તકલીફ થઈ.", "hurry": "તમારી ઉતાવળ હું સમજું છું."},
+    "bn": {"apology": "দুঃখিত, আপনার কষ্ট হয়েছে।", "hurry": "আপনার তাড়া আছে, বুঝতে পারছি।"},
+    "pa": {"apology": "ਮਾਫ਼ ਕਰਨਾ, ਤੁਹਾਨੂੰ ਤਕਲੀਫ਼ ਹੋਈ।", "hurry": "ਮੈਂ ਸਮਝਦਾ ਹਾਂ, ਤੁਸੀਂ ਕਾਹਲੀ ਵਿੱਚ ਹੋ।"},
+    "or": {"apology": "କ୍ଷମା କରିବେ, ଆପଣଙ୍କୁ ଅସୁବିଧା ହେଲା।", "hurry": "ଆପଣଙ୍କ ତରତର ମୁଁ ବୁଝୁଛି।"},
+    "as": {"apology": "দুঃখিত, আপোনাৰ অসুবিধা হ'ল।", "hurry": "আপোনাৰ খৰখেদা মই বুজি পাইছোঁ।"},
+    "ur": {"apology": "معاف کیجیے، آپ کو پریشانی ہوئی۔", "hurry": "میں سمجھ سکتا ہوں، آپ جلدی میں ہیں۔"},
+}
+KEYS = sorted({key for local in _CHOICES.values() for key in local})
+
 MAX_WORDS, MAX_CHARS = 16, 130
 # Letters, their marks and simple punctuation. No digits, questions, links, brackets or signs.
 _PLAIN = re.compile(r"(?:[^\W\d_]|[\u0300-\u036f\u064b-\u0670\u0900-\u0d7f\u200c\u200d]|[ ,.!'\u2019\u060c\u0964\u06d4-])+")
@@ -69,6 +122,11 @@ def checked(said: object, language: str, now: datetime, before: str = "") -> str
     """The sentence as it may be shown, or None. `before` is Relay's last message."""
     if not isinstance(said, str) or "\n" in said.strip():
         return None
+    # Current providers select a reviewed local opening by key. Legacy text
+    # still has to pass the language, vocabulary and promise checks below.
+    if said in KEYS:
+        opening = _CHOICES.get(language, {}).get(said)
+        return opening if opening and opening.rstrip(_ENDS) not in before else None
     text = " ".join(unicodedata.normalize("NFC", said).split()).strip("\"' ")
     if not 3 < len(text) <= MAX_CHARS or not 2 <= len(text.split()) <= MAX_WORDS or not _PLAIN.fullmatch(text):
         return None

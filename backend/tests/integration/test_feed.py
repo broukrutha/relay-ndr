@@ -115,8 +115,7 @@ def test_a_page_that_fails_is_read_again(public, fill, desk, sf, transport, cloc
     assert said["repeated"] == 1
 
 
-def test_a_tms_that_is_down_keeps_what_was_read(public, fill, desk, sf, transport, monkeypatch):
-    monkeypatch.setattr("relay.integrations.tms.client.time.sleep", lambda s: None)
+def test_a_tms_that_is_down_keeps_what_was_read(public, fill, desk, sf, transport):
     fill(120)
     rule = FaultRule("GET", "/v1/ndr", Fault.ERROR_500_BEFORE, times=1000)
     transport.add(rule)
@@ -240,6 +239,11 @@ def test_chosen_customers_are_contacted_once_and_their_record_starts_with_the_im
     totals = numbers(public, desk)
     # The clock of an imported backlog starts at the import, not at the failed attempt.
     assert totals["within_30m"] == totals["timed_contacts"] == 3 and totals["feed"]["waiting"] == 27
+    # The pilot target is measured from the courier's attempt, including the untouched backlog.
+    coverage = totals["outreach"]
+    assert coverage["awaiting"] == coverage["overdue"] == 27
+    assert coverage["late"] == 3 and coverage["on_time"] == 0 and coverage["measured"] == 30
+    assert coverage["on_time_pct"] == 0
     with sf() as session:
         assert session.scalar(select(func.count()).select_from(Conversation)) == 3
 
@@ -364,3 +368,38 @@ def test_keys_open_no_desk_when_the_evaluator_is_off(settings, sf, clock, transp
     app = create_app(replace(settings, enable_eval_endpoints=False), session_factory=sf, clock=clock, public_demo=True,
                      tms_transport=transport)
     assert TestClient(app).post(ACCOUNT, json={"tms_api_key": tenant_key}).status_code == 404
+
+
+def test_full_pilot_import_with_two_feed_errors_and_a_lost_booking_reply(
+    public, fill, desk, sf, fake, transport, clock, tenant_key,
+):
+    """One key serves the operator's bulk import and the customer's live turn."""
+    fake.rate_limit_per_minute = 30
+    items = fill(2000, language="en")
+    transport.add(FaultRule("GET", "/v1/ndr", Fault.ERROR_500_BEFORE, times=2))
+    for _ in range(35):
+        response = public.post(FEED, headers=desk)
+        if response.status_code == 503:
+            clock.advance(seconds=5)
+            continue
+        assert response.status_code == 200
+        page = response.json()
+        if page["read"] and page["wait_s"]:
+            break
+        clock.advance(seconds=page["wait_s"])
+    else:
+        pytest.fail("Import never yielded during pagination")
+    assert 0 < page["read"] < 2000
+    cid, _ = start(public, tenant_key, items[0]["awb"])
+    say(public, cid, "kal shaam")
+    transport.add(FaultRule("POST", "/reattempt", Fault.COMMIT_THEN_TIMEOUT))
+    say(public, cid, "haan ji")
+    clock.advance(seconds=60)
+    read(public, desk, clock)
+    stats = numbers(public, desk)
+    assert transport.injected == [Fault.ERROR_500_BEFORE, Fault.ERROR_500_BEFORE, Fault.COMMIT_THEN_TIMEOUT]
+    assert stored(sf) == {item["awb"] for item in items}
+    assert [b["slot"] for b in fake.bookings(tenant_key)] == ["evening"]
+    assert all(r.status != 429 for r in fake.request_log)
+    assert stats["outreach"]["awaiting"] == 1999 and stats["total"] == 1
+    assert stats["rescued_pct"] is None and stats["verified_reattempts"] == 1

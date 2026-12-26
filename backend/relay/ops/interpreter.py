@@ -32,6 +32,7 @@ from relay.conversation.ordinary import WORD, ordinary
 from relay.conversation.scripts import script_counts
 from relay.conversation.spelling import settle_venam
 from relay.core import place
+from relay.core.privacy import spoken_digits
 from relay.core.text import canonical
 from relay.db.models import Message, Ndr, UsageRecord
 from relay.integrations import llm
@@ -63,7 +64,7 @@ def veil(text: str, private: Iterable[str] = ()) -> tuple[str, list[str]] | None
     text = canonical(text)
     folded = settle_venam(text.casefold())
     words = WORD.findall(folded)
-    if not words or len(words) > MAX_WORDS or _STAYS_HERE.search(text) or not model.CUES.isdisjoint(words):
+    if not words or len(words) > MAX_WORDS or spoken_digits(text) or _STAYS_HERE.search(text) or not model.CUES.isdisjoint(words):
         return None
     known = model.private_words(private)
     hidden: list[str] = []
@@ -97,7 +98,7 @@ def cover(text: str, private: Iterable[str] = ()) -> tuple[str, list[str]] | Non
     on a list. A capital letter inside a sentence and what follows "name is" or "Mr" can be a name: both are hidden."""
     text = canonical(text).strip()
     words = WORD.findall(text)
-    if not words or len(words) > MAX_WORDS or _STAYS_HERE.search(text):
+    if not words or len(words) > MAX_WORDS or spoken_digits(text) or _STAYS_HERE.search(text):
         return None
     if text.isupper():
         text = text.capitalize()
@@ -124,7 +125,7 @@ def cover(text: str, private: Iterable[str] = ()) -> tuple[str, list[str]] | Non
 
 def unveil(text: object, hidden: list[str]) -> str | None:
     """The translation with the hidden words back in place, or None when it is not to be trusted."""
-    if not isinstance(text, str) or not text.strip() or len(text) > 600 or _STAYS_HERE.search(text):
+    if not isinstance(text, str) or not text.strip() or len(text) > 600 or spoken_digits(text) or _STAYS_HERE.search(text):
         return None
     if sorted(map(int, _NUMBERED.findall(text))) != list(range(1, len(hidden) + 1)):
         return None

@@ -49,6 +49,7 @@ from relay.db.models import (
     Ndr,
     Notice,
     Tenant,
+    latest_attempt,
 )
 from relay.ingestion.poller import upsert_ndr
 from relay.integrations.tms.client import TmsClient
@@ -1582,12 +1583,21 @@ class Engine:
             if p.soon and not (p.yes or p.no or p.changes):  # "fast": the offer stands
                 return "reconfirm", {"date": conv.proposal_date, "slot": conv.proposal_slot, "lead": [("soon", {})]}, None
             if p.no or p.changes or {conv.proposal_date, conv.proposal_slot} & set(p.excludes):
-                offered = [conv.proposal_date.isoformat(), conv.proposal_slot] if conv.proposal_date else None
+                day, slot = conv.proposal_date, conv.proposal_slot
                 self._clear_proposal(session, conv, reason="customer_declined")
-                conv.draft = {"not_on": not_on} if not_on else {}
-                if offered and not p.excludes:
-                    conv.draft = {**conv.draft, "turned_down": offered}
                 conv.state = "collecting"
+                conv.draft = {"not_on": not_on} if not_on else {}
+                # "Not in the morning" rejects just the slot. Ask about the
+                # remaining times on that day and require a fresh confirmation.
+                if (
+                    day and slot in p.excludes and all(v in SLOTS for v in p.excludes)
+                    and day.isoformat() not in not_on and check_booking(day, None, now) is None
+                    and any(s not in without for s in open_slots(day, now))
+                ):
+                    conv.draft = {**conv.draft, "date": day.isoformat(), "without": without}
+                    return self._ask(session, conv)
+                if day and not p.excludes:
+                    conv.draft = {**conv.draft, "turned_down": [day.isoformat(), slot]}
                 return "declined", {}, None
             if p.slot_unavailable or p.hour_ambiguous:
                 self._clear_proposal(session, conv, reason="customer_requested_slot_unavailable")
@@ -2175,6 +2185,10 @@ class Engine:
         until they end (settings can change after it was scheduled)."""
         if not self._can_message(conv) or conv.state not in ACTIVE_STATES:
             conv.followup_due_at = None
+            return None
+        if not session.scalar(select(Ndr.id).where(Ndr.id == conv.ndr_pk, Ndr.id == latest_attempt())):
+            conv.followup_due_at = None
+            audit.record(session, self.clock, kind="message.suppressed", reason="newer_attempt", **self._ctx(conv))
             return None
         if timer and self.calls.open(session, conv.id):
             conv.followup_due_at = now + timedelta(minutes=1)  # they are talking
