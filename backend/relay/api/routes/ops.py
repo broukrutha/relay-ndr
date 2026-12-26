@@ -49,6 +49,7 @@ from relay.live import presence
 from relay.live.pulse import Change
 from relay.live.updates import MAX_WAIT_S, follow, note_presence
 from relay.ops import brief, copilot, feed, interpreter, metrics, parcel, proof, resolve
+from relay.ops.promises import contains_offer
 from relay.ops.timeline import conversation_summary, conversation_view
 from relay.ops.where import around
 
@@ -377,6 +378,8 @@ def desk_routes(prefix: str, access: Callable[..., Desk]) -> APIRouter:
     def reply(cid: str, body: DeskReply, desk: Desk = Depends(owned)) -> dict:
         if not body.text.strip():
             raise HTTPException(status_code=422, detail="Write a message first.")
+        if contains_offer(body.text) or contains_offer(body.english or ""):
+            raise HTTPException(422, detail="Remove any offer of a refund, a discount or free delivery.")
         engine = desk.engine
         try:
             with engine.sf.begin() as session:

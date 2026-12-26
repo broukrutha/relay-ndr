@@ -248,7 +248,7 @@ def test_the_instructions_cover_every_meaning_and_their_examples_are_valid():
     for language, said, meaning, day, slot, opening in model.EXAMPLES:
         assert meaning in model.MEANS and day in (*model.DAYS, "none") and slot in (*model.SLOTS, "none"), said
         assert said in model.PROMPT
-        assert not opening or checked(opening, codes[language], datetime(2026, 12, 24, 13)) == opening
+        assert not opening or (opening in model.KEYS and checked(opening, codes[language], datetime(2026, 12, 24, 13)))
 
 
 def test_a_name_relay_knows_is_hidden_even_if_it_is_a_common_word():

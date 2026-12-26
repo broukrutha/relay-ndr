@@ -12,7 +12,27 @@ import re
 
 from relay.core.text import canonical
 
+# A sequence of spoken digits may be a phone, OTP or postal code. Do not
+# convert it to digits or keep it as separate harmless-looking words.
+_DIGIT_WORDS = (
+    "zero oh one two three four five six seven eight nine double triple "
+    "shunya ek do teen tin chaar char paanch panch chhe che chhah saat aath ath nau "
+    "शून्य जीरो एक दो तीन चार पांच पाँच छह छः सात आठ नौ डबल ट्रिपल "
+    "poojiyam onnu ondru rendu irandu moonu moondru naalu naangu anju aindhu aaru ezhu ettu onbadhu "
+    "பூஜ்ஜியம் பூஜ்யம் ஒன்று இரண்டு மூன்று நான்கு ஐந்து ஆறு ஏழு எட்டு ஒன்பது"
+).split()
+_SPOKEN = re.compile(
+    r"(?<!\w)(?:" + "|".join(_DIGIT_WORDS) + r")(?!\w)(?:[\s.,/–-]+(?:" + "|".join(_DIGIT_WORDS) + r")(?!\w)){3,}",
+    re.I,
+)
+
+
+def spoken_digits(text: str) -> bool:
+    return bool(_SPOKEN.search(canonical(text)))
+
+
 _PATTERNS = [
+    (_SPOKEN, "<spoken digits>"),
     (re.compile(r"(?<![\d.])-?\d{1,3}\.\d{3,}\s*[,;]\s*-?\d{1,3}\.\d{3,}"), "<location>"),
     (re.compile(r"(?i)\bdigi\s?pin\b\W{0,4}[2-9CFJKLMPT][2-9CFJKLMPT\s-]{8,12}"), "<location>"),
     (re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"), "<email>"),
@@ -126,6 +146,13 @@ class RedactingFilter(logging.Filter):
             message = record.getMessage()
         except Exception:  # noqa: BLE001 - never let logging crash the app
             message = str(record.msg)
+        # Logging formatters append the raw exception *after* message filters.
+        # Retain the class for diagnosis, never exception text, SQL or values.
+        if record.exc_info:
+            kind = getattr(record.exc_info[0], "__name__", "Exception")
+            message = f"{message} ({kind})"
+            record.exc_info = None
+        record.exc_text = None
         record.msg = redact(message)
         record.args = None
         return True
