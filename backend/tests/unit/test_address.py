@@ -668,6 +668,55 @@ def test_a_sentence_with_a_whole_address_in_it(text, line1, landmark):
     assert (fields.get("line1"), fields.get("landmark"), fields.get("pincode"), missing) == (line1, landmark, "411014", None)
 
 
+@pytest.mark.parametrize("text, line1", [
+    ("it is 14/2 not 14, Rose Lane", "14/2, Rose Lane"), ("the h.no is wrong, it is 14/2 not 14, Rose Lane", "14/2, Rose Lane"),
+    ("21 Rose Lane not 12 Rose Lane", "21 Rose Lane"), ("21 Rose Lane, not 12", "21 Rose Lane"), ("not 12 but 21 Rose Lane", "21 Rose Lane"), ("not 12, 21 Rose Lane", "21 Rose Lane"),
+    ("flat 302 not 203, Rose Villa", "flat 302, Rose Villa"), ("flat 302 instead of 203, Rose Villa", "flat 302, Rose Villa"),
+    ("12 nahi 21 Rose Lane", "21 Rose Lane"), ("12 nahi, 21 Rose Lane", "21 Rose Lane"), ("21 Rose Lane hai 12 nahi", "21 Rose Lane"),
+    ("flat 203 nahi 302 hai, Rose Villa", "flat 302, Rose Villa"), ("flat 203 ki jagah 302, Rose Villa", "flat 302, Rose Villa"),
+    ("house no 14 galat hai, 41 hai, Rose Lane", "house no 41, Rose Lane"), ("12 नहीं 21, रोज़ लेन", "21, रोज़ लेन"), ("12 नहीं, 21 रोज़ लेन", "21 रोज़ लेन"),
+    ("12 இல்ல 21, ரோஸ் லேன்", "21, ரோஸ் லேன்"), ("12 இல்ல, 21 ரோஸ் லேன்", "21 ரோஸ் லேன்"), ("12 illa 21, Rose Lane", "21, Rose Lane"),
+    ("no, 21 Rose Lane", "21 Rose Lane"), ("no 21, Rose Lane", "no 21, Rose Lane"), ("14 no gali, Rose Nagar", "14 no gali, Rose Nagar"),
+    ("Flat 3, 12 Nai Sarak", "Flat 3, 12 Nai Sarak"), ("H.No 14, 3 Nai Abadi", "H.No 14, 3 Nai Abadi"), ("Flat 3, 12 Kadu Road", "Flat 3, 12 Kadu Road"), ("Flat 3, 12 Alla Street", "Flat 3, 12 Alla Street"),
+    ("Flat 12, Building not 5 but 6, Rose Lane", "Flat 12, Building 6, Rose Lane"), ("House 45, Sector 21 not Sector 12", "House 45, Sector 21"), ("Sector 21 not 12, House 45", "Sector 21, House 45"),
+    ("House 45, not 54, Sector 21", "House 45, Sector 21"), ("B-204 not A-204, Rose Villa", "B-204, Rose Villa"), ("flat 203 nahi flat 302, Rose Villa", "flat 302, Rose Villa"),
+    ("12 ke badle 21 Rose Lane", "21 Rose Lane"), ("12 nahi hai, 21 hai, Rose Lane", "21, Rose Lane"), ("फ्लैट 302 है 203 नहीं, रोज़ विला", "फ्लैट 302, रोज़ विला"), ("பிளாட் 203 இல்ல 302, ரோஸ் வில்லா", "பிளாட் 302, ரோஸ் வில்லா"),
+])  # fmt: skip
+def test_of_two_house_numbers_the_right_one_counts(text, line1):
+    fields, missing = address_fields(f"{text}, near Star Bakery, Pune 411014", {}, "Pune")
+    assert (fields.get("line1"), fields.get("landmark"), missing) == (line1, "Star Bakery", None)
+
+
+@pytest.mark.parametrize("known, text, line1", [
+    ("B-12, 14 Rose Lane", "15, not 14", "B-12, 15 Rose Lane"), ("B-12, 14 Rose Lane", "15 not 14", "B-12, 15 Rose Lane"), ("B-12, 14 Rose Lane", "14 nahi, 15 hai", "B-12, 15 Rose Lane"),
+    ("B-12, 14 Rose Lane", "sorry, B-13 not B-12", "B-13, 14 Rose Lane"), ("flat 203, Rose Villa", "302, not 203", "flat 302, Rose Villa"), ("flat 203, Rose Villa", "203 ki jagah 302", "flat 302, Rose Villa"),
+    ("flat 203, Rose Villa", "203 is wrong, it's 302", "flat 302, Rose Villa"), ("flat 203, Rose Villa", "203 இல்ல, 302", "flat 302, Rose Villa"),
+])  # fmt: skip
+def test_a_corrected_number_goes_where_the_old_one_stood(known, text, line1):
+    fields, missing = address_fields(text, {"line1": known, "landmark": "Star Bakery", "city": "Pune", "pincode": "411014"}, "Pune")
+    assert (fields["line1"], fields["landmark"], missing) == (line1, "Star Bakery", None)
+
+
+@pytest.mark.parametrize("pieces, line1, landmark", [
+    (["house no is 14", "Rose Lane", "near Star Bakery", "411014"], "house no 14, Rose Lane", "Star Bakery"),
+    (["flat 12B", "Shanti Apartments, MG Road", "411014", "Star Bakery"], "flat 12B, Shanti Apartments, MG Road", "Star Bakery"),
+    (["H.No 14", "Gandhi Nagar", "opposite Star Bakery", "411014"], "H.No 14, Gandhi Nagar", "opposite Star Bakery"),
+    (["फ्लैट 12", "शिवाजी नगर", "स्टार बेकरी के पास", "411014"], "फ्लैट 12, शिवाजी नगर", "स्टार बेकरी"),
+    (["வீட்டு எண் 12", "காந்தி தெரு", "ஸ்டார் பேக்கரி பக்கத்துல", "411014"], "வீட்டு எண் 12, காந்தி தெரு", "ஸ்டார் பேக்கரி"),
+    (["Rose Lane", "14", "near Star Bakery", "411014"], "14, Rose Lane", "Star Bakery"),
+    (["flat 12B", "411014", "Rose Lane"], "flat 12B", "Rose Lane"),
+    (["flat 12B, 411014", "Rose Lane", "near Star Bakery"], "flat 12B, Rose Lane", "Star Bakery"),
+    (["flat 12B, 411014", "Rose Lane", "no, near Star Bakery"], "flat 12B", "Star Bakery"),
+    (["flat 12B, 411014", "Lake View Hospital", "near Star Bakery"], "flat 12B", "Star Bakery"),
+    (["14 Rose Lane, 411014", "Gandhi Road", "near Star Bakery"], "14 Rose Lane", "Star Bakery"),
+])  # fmt: skip
+def test_an_address_in_pieces_keeps_every_piece(pieces, line1, landmark):
+    fields, missing = {}, "address"
+    for piece in pieces:
+        fields, missing = address_fields(piece, fields, "Pune")
+    assert (fields.get("line1"), fields.get("landmark"), missing) == (line1, landmark, None)
+
+
 @pytest.mark.parametrize("text", [
     "Flat 3, 12 Old Airport Road", "Flat 3, Old Madras Road 12", "Old No 5, New No 7, Gandhi Street", "New No 7, Old No 5, Gandhi Street", "old door no 5, new door no 7, Gandhi Street",
     "பழைய எண் 5, புதிய எண் 7, காந்தி தெரு", "Flat 5, 2nd floor, Purani Haveli Road 3", "फ्लैट 5, 12 पुराना बाज़ार रोड", "Flat 3, 12 Pehle Wali Gali",

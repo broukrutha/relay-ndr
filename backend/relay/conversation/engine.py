@@ -560,7 +560,8 @@ class Engine:
                     conv.language = parsed.speak
                 if heard is None and not (spot or unread) and self._tells_more(parsed, self._kind_said(session, conv, parsed)) and conv.state not in ("booking", "closed") and not self._person_spoke_last(session, conv):
                     self._let_model_read(session, conv, ndr, text.strip(), aside=not self._nothing_read(parsed))
-                if questions.is_note(parsed.message) or (heard and heard.says == model.SAYS["note_for_delivery_person"]):
+                door = parsed.yes and conv.workflow != "address" and questions.own_door(parsed.message)  # "yes, 2nd floor"
+                if door or questions.is_note(parsed.message) or (heard and heard.says == model.SAYS["note_for_delivery_person"]):
                     audit.record(session, self.clock, kind="customer.note", message=message.id, **ctx)
                 wanted = self._wanted(session, conv, parsed)
                 if (conv.draft or {}).get("next"):
@@ -705,8 +706,10 @@ class Engine:
             return self._address_stands(session, conv, ndr, parsed)
         elif kept is not None and intent == "address":
             intent = None  # "nothing is wrong with my address"
-        wanted = intent == "recognised"  # "my order, where is it?" also says that the order is theirs
         agreed = conv.state == "awaiting_confirmation" and self._says_yes(parsed, conv.workflow or "reattempt")
+        if agreed and intent == "address" and (conv.workflow or "reattempt") == "reattempt":
+            intent = None  # "yes, flat no 14, 2nd floor" says where to ring, and changes nothing
+        wanted = intent == "recognised"  # "my order, where is it?" also says that the order is theirs
         topic = None if (intent and not wanted) or named_time or agreed else self._topic(conv, parsed, text)
         # A "no" answers an offer. In a longer message before one, it is part of something else.
         refused = parsed.no and (

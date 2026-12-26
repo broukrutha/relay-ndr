@@ -131,6 +131,16 @@ class _Patterns:
         self.old = compiled(rf"{_IN}(?:{_any('place_before')}){_OUT}")
         no = rf"(?:(?:{house})\s+)?(?:{number}){_OUT}"
         self.both_numbers = compiled(rf"{_IN}(?:old|பழைய|पुराना)\s+{no}.{{1,40}}?{_IN}(?:new|புதிய|புது|नया)\s+{no}|{_IN}(?:new|புதிய|புது|नया)\s+{no}.{{1,40}}?{_IN}(?:old|பழைய|पुराना)\s+{no}")
+        # "14/2 not 14", "not 12 but 21", "flat 203 nahi 302": the number a customer takes back
+        label = rf"(?:{house}|{_any('place_unit')})\s*(?:(?:{number})\s*)?"
+        one = rf"(?:{label})?{_NUMBER.pattern}"
+        # what follows is another number or nothing: "12 Nai Sarak" and "12 Kadu Road" are streets
+        not_it = rf"(?:\s+(?:hai|है))?\s+(?:{_any('place_not_it')}){_OUT}(?:\s+(?:hai|है){_OUT})?(?=\s*(?:$|[,;.।!?]|{one}))"
+        self.label = compiled(rf"{_IN}{label}$")
+        self.denied = compiled(rf"{_IN}(?:{_any('pin_not_this')})\s+(?:{label})?$")
+        self.not_it = compiled(not_it)
+        self.taken_back = compiled(rf"(?<=[^\s,;])\s+(?:(?:and|aur|और)\s+)?(?=(?:not|instead of|rather than)\s+{one}|{one}{not_it})")
+        self.instead = compiled(rf"({_IN}not\s+{one})\s*,?\s+(?:but|it is|it's|its|use)\s+|({one}{not_it})\s*,?\s+(?=\S)")
         self.unless = compiled(rf"{_IN}(?:provided|assuming|unless|if){_OUT}")
         self.sight_last = compiled(rf"{_IN}(?:{_any('place_sights')})(?:\s+(?:{number})?\s*[A-Za-z]?-?\d{{1,3}}[A-Za-z]?)?$")
         self.talks = compiled(rf"{_IN}(?:{_any('place_talks')}){_OUT}")
@@ -568,19 +578,41 @@ def _without_request(part: str) -> str:
 
 
 def _of_the_new_home(text: str) -> str:
-    """"12 MG Road is wrong, it is 21 MG Road", "my old address was 12 MG Road, now 21, Rose Lane": the
-    new one counts. "Old No 5, New No 7" are two numbers of one house, and "Old Airport Road" is a name."""
+    """"12 MG Road is wrong, it is 21 MG Road", "my old address was 12 MG Road, now 21, Rose Lane",
+    "flat 203 nahi 302": the new one counts. "Old No 5, New No 7" are two numbers of one house, and
+    "Old Airport Road" is a name."""
     p = _patterns()
     if p.both_numbers.search(text):
         return text
-    pieces = _CLAUSE.split(text)
-    numbers = [_NUMBER.search(piece) for piece in pieces]
-    over = [bool(n and (p.fault.search(piece) or p.old.search(piece) or p.not_this.search(piece[: n.start()]))) for piece, n in zip(pieces, numbers, strict=True)]
-    if not any(over) or not any(n and not gone for n, gone in zip(numbers, over, strict=True)):
-        return text
-    ends = [(m.start(), m.end()) for m in _CLAUSE.finditer(text)]
-    starts = [0, *(after for _, after in ends)]
-    return "".join(text[start : after] for start, after, gone in zip(starts, [*(after for _, after in ends), len(text)], over, strict=True) if not gone)
+    whole = text
+    if len(_NUMBER.findall(PIN.sub(" ", text))) > 1:
+
+        def apart(m: re.Match[str]) -> str:
+            before = re.split(r"[,;\n]", m.string[max(0, m.start() - 60) : m.start()])[-1]
+            return m[0] if p.label.search(before) and not _NUMBER.search(before) else ", "  # "Building not 5 but 6"
+
+        text = p.instead.sub(lambda m: f"{m[1] or m[2]}, ", p.taken_back.sub(apart, text))
+    breaks = [(m.start(), m.end()) for m in _CLAUSE.finditer(text)]
+    pieces, start = [], 0
+    for end, after in [*breaks, (len(text), len(text))]:
+        clause, number = text[start:end], _NUMBER.search(text, start, end)
+        before, behind = text[start : number.start()] if number else "", text[number.end() : end] if number else ""
+        over = bool(number and (p.fault.search(clause) or p.old.search(clause) or p.denied.search(before) or p.not_it.match(behind)))
+        pieces.append((text[start:after], before, bool(number), over))
+        start = after
+    if not any(over for *_, over in pieces) or not any(number and not over for *_, number, over in pieces):
+        return whole
+    kept, label = [], ""
+    for piece, before, number, over in pieces:
+        if over:
+            named = p.label.search(before) or p.label.search(p.denied.sub("", before))  # "Building not 5 but 6"
+            label = label or (named[0].strip() if named else "")
+            continue
+        if number and label and not p.label.search(before):  # "flat 203 nahi, 302 hai": flat 302
+            piece = f"{before.rstrip()} {label} {piece[len(before) :]}"
+        label = "" if number else label
+        kept.append(piece)
+    return "".join(kept)
 
 
 def _names_a_place(text: str) -> bool:
@@ -656,7 +688,9 @@ def address_fields(text: str, previous: dict, city: str | None) -> tuple[dict, s
     if city:
         data.setdefault("city", city)
     text = re.sub(r"[^\s,.;]+", lambda word: _TAMIL_IN.get(word[0], word[0]), canonical(text))
-    text = _from_the_number(_of_the_new_home(_to_the_point(re.sub(r"[()\[\]{}]", ",", text))))
+    text = _to_the_point(re.sub(r"[()\[\]{}]", ",", text))
+    corrected = _renumbered(data["line1"], text) if data.get("line1") and _only_number(text) else None  # "302, not 203"
+    text = _from_the_number(_of_the_new_home(text))
     text = _address_only(text, city or data.get("city"))
     text, unsettled = _one_pin(text)
     if unsettled:
@@ -738,6 +772,13 @@ def address_fields(text: str, previous: dict, city: str | None) -> tuple[dict, s
             data["landmark"], line = f"{line}, {data['landmark']}", ""
     elif line and previous.get("line1") and not (pin or data.get("landmark") or p.house.search(line)) and p.sight_last.search(line):
         data["landmark"], line = line, ""  # "gate 2", "1 MG Road signal"
+    if _only_number(previous.get("line1") or ""):  # "Flat 12B", and the street in a message of its own
+        with_it, asked = data.get("landmark") != previous.get("landmark"), previous.get("landmark") or ""
+        if line and _names_a_place(line):  # after "Which landmark?" a name is the landmark
+            if p.firm.search(line) or p.place.search(line) if pin else (with_it or not previous.get("pincode")):
+                data["line1"], line = f"{previous['line1']}, {line}", ""
+        elif not line and with_it and p.street_word.search(asked) and not p.none.search(text):
+            data["line1"] = f"{previous['line1']}, {asked}"  # the street was the answer, and here comes the landmark
     if pin and previous.get("line1") and not re.search(r"\d", line):
         line = ""
     if not data.get("city") and data.get("line1") and line and not pin and not re.search(r"\d", line):
@@ -751,7 +792,7 @@ def address_fields(text: str, previous: dict, city: str | None) -> tuple[dict, s
             data["line1"] = f"{line}, {street}"
         else:
             known = data.get("line1")
-            numbered = _renumbered(known or "", line) if _only_number(line) else ""
+            numbered = corrected or (_renumbered(known or "", line) if _only_number(line) else "")
             if numbered is not None:  # "not 5" names no house
                 data["line1"] = known and numbered or line
     elif data.get("line1") and not pin and not data.get("landmark") and line:

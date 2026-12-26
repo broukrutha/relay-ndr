@@ -29,12 +29,14 @@ from typing import Any
 from relay.conversation import languages, optout, speak
 from relay.conversation.lexicon import (
     CORE,
+    ENDS_A_NAME,
     ENGLISH_COMMON,
     ENGLISH_STRONG,
     FRIENDLY,
     HINDI_ALONE,
     HINDI_FUTURE,
     HINGLISH_MARKERS,
+    IN_NAMES,
     PLACE_JOINERS,
     PLACE_WORDS,
     ROMAN,
@@ -1142,6 +1144,37 @@ def detect_language(text: str, hint: str | None = None) -> str | None:
     return _latin_language(text, normalise(text).split(), hint)[0]
 
 
+# From here on an address holds names: its first number, or what stands before a landmark.
+_NAMES_BEGIN = re.compile(r"\d|\b(?:near|opposite|opp|behind|beside|next to|landmark)\b", re.I)
+_BEFORE_A_LANDMARK = re.compile(r"\b(?:near|opposite|opp|behind|beside|next to)\b[^,.;\n]*$", re.I)
+
+
+def _outside_names(text: str, hindi: list[str]) -> list[str]:
+    """The Hindi words of a message that belong to no name of a place. "Mera address 12 Rose Lane" and
+    "12 Rose Lane, SBI ke paas" show Hinglish; "12 Nai Sarak, near Apna Bazaar" does not."""
+    words = [(m[0], m.start(), m.end()) for m in re.finditer(r"[A-Za-z']+", text)]
+    begin = _NAMES_BEGIN.search(text)
+    if not begin and not (words and words[-1][0].lower() in ENDS_A_NAME and all(word[0].isupper() for word, *_ in words)):
+        return hindi  # "aaj market jana hai"; but "Apna Bazaar" is a name on its own
+    with_small = any(word[0].islower() for word, *_ in words)
+    spoken = []
+    for word, start, end in words:
+        plain, capital = normalise(word), word[0].isupper()
+        if begin and start < begin.start():
+            named = False
+        elif capital and with_small:
+            named = True  # "near Ghar Ka Khana"
+        elif {plain, word.lower()} & IN_NAMES:
+            rest = re.match(r"[A-Za-z' ]*", text[end:])
+            named = capital or bool(_BEFORE_A_LANDMARK.search(text[max(0, start - 60) : start])) or not ENDS_A_NAME.isdisjoint(rest[0].lower().split())
+        else:
+            named = False
+        if not named:
+            spoken.append(plain)
+    said = set(" ".join(spoken).split())
+    return [word for word in hindi if word in said]
+
+
 def _latin_language(text: str, words: list[str], hint: str | None) -> tuple[str | None, str | None]:
     """(language to reply in, language to read in) of a message in Roman
     letters. A reply language of None keeps the conversation's."""
@@ -1155,6 +1188,8 @@ def _latin_language(text: str, words: list[str], hint: str | None) -> tuple[str 
     if "hai" in hindi and re.search(r"\bhe\b", text.lower()):
         hindi.remove("hai")  # "what time will he come" is English
         tokens = ["he" if t == "hai" else t for t in tokens]
+    if hindi:
+        hindi = _outside_names(text, hindi)
     if hindi and hint in languages.REGIONAL:  # a Gujarati customer also says "haan ji" and "kal"
         own = SHARED_WITH_HINDI if hint in languages.NORTHERN else SAID_EVERYWHERE
         clear = {t for t in hindi if t not in own}

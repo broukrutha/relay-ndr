@@ -8,6 +8,7 @@ decides anything: after an answer the engine repeats its open question.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
 
 from relay.conversation.ordinary import WORD, ordinary
@@ -25,7 +26,10 @@ _ABOUT_US = ("my_order", "parcel", "delivery_talk", "deliver_verbs", "calls", "b
 _HAND = ("give", "hand", "handover", "leave", "drop", "deliver")  # "give it to my neighbour"
 _ASKING = re.compile(  # how a question opens when nobody types the "?"
     r"(is|are|can|could|will|would|do|does|did|has|have|should|may|shall)"
-    r" (it|you|u|i|we|they|he|she|this|that|the|there|my|your|any|anyone|someone)\b"
+    r" (it|you|u|i|we|they|he|hai|she|this|that|the|there|my|your|any|anyone|someone)\b"  # "he" may be a mistyped "hai"
+)
+_RELATIVES = frozenset(
+    "father dad mother mom mum brother sister wife husband son daughter uncle aunt aunty parent parents friend cousin roommate colleague inlaw in-law".split()
 )
 _CAME = frozenset("came called rang knocked arrived visited reached was were".split())
 _SHORT = 6  # words: "how much?", "ekkada undi" need no mention of the parcel
@@ -189,6 +193,12 @@ def asks(m: Message) -> bool:
     return len(said) > 1 and any(m.is_(i, "questions") for i in (said[0], said[-1]))
 
 
+def asks_in_order(m: Message, part: Iterable[int]) -> bool:
+    """"yes, is someone there": a part of the message in the order of a question. "Yes, do that" is none."""
+    said = [m.words[i] for i in part if not m.is_(i, "yes", "yes_alone", "vocatives", "and_words")]
+    return bool(_ASKING.match(" ".join(said))) and said[:2] not in (["do", "it"], ["do", "that"], ["do", "this"], ["do", "the"], ["have", "it"])
+
+
 _BESIDE_CAME = (
     "got_it", "beside_came", "past_times", "parcel", "own", "receivers", "thanks", "yes", "filler", "vocatives", "greeting", "yesterday",
 )
@@ -206,6 +216,48 @@ def came(parsed: Parsed) -> bool:
         return False
     when = {i for mention in m.mentions for i in range(mention.start, mention.end)}
     return all(word == "," or i in when or m.is_(i, *_BESIDE_CAME) for i, word in enumerate(m.words))
+
+
+_NTH = (
+    r"(?:\d{1,2} (?:st|nd|rd|th|वीं|वे|वां|வது)|\d{1,2}|ground|top|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|pehl[aei]|doosr[aei]|dusr[aei]|teesr[aei]|"
+    r"tisr[aei]|chauth[aei]|paanchv\w+|पहल[ीेा]|दूसर[ीेा]|तीसर[ीेा]|चौथ[ीेा]|पांचव\w+|ग्राउंड|फर्स्ट|सेकंड|थर्ड|முதல்|ரெண்டாவது|இரண்டாவது|மூணாவது|மூன்றாவது|நாலாவது|நான்காவது|அஞ்சாவது|"
+    r"கிரவுண்ட்|ஃபர்ஸ்ட்|செகண்ட்|தேர்ட்)"
+)
+_FLOOR = r"(?:floor|manzil|manjil|mala|male|मंजिल|माले|माला|फ्लोर|மாடி\S*|ஃப்ளோர்\S*|ப்ளோர்\S*|பிளோர்\S*|தளம்\S*)"
+_DOOR = (
+    r"(?:(?:flat|house|door|room|apartment|apt|makan|makaan|ghar(?: ka)?|फ्लैट|मकान|घर(?: का)?|रूम|कमरा|பிளாட்|ஃபிளாட்|ஃப்ளாட்|வீட்டு|வீடு|கதவு|டோர்|ரூம்)"
+    r"(?: (?:number|नंबर|नं ?,?|நம்பர்|எண்))?(?: is| hai| है)? (?:[a-z]{1,2} )?\d{1,5}(?: [a-z](?!\S))?(?:[/-]\w+)*|"
+    r"\d{1,5} number (?:flat|house|room|ghar|makan)|(?:gate|tower|block|wing) (?:number )?(?:\d{1,3}|[a-z])(?!\S)|(?:\d{1,2}|[a-z]) (?:wing|tower|block)|(?<=, )[a-z] \d{2,4}(?= ,|$))"
+)
+# "I am in flat 14", "haan, doosri manzil pe": the lead-in and the small word behind it belong to it.
+_OWN_DOOR = re.compile(
+    rf"(?<!\S)(?:(?:(?:i|we) (?:live|stay) (?:in|on|at)|(?:i'm|i am|we're|we are|it's|its|it is) (?:in|on|at)?|on|in|my|main|mera|मैं|मेरा|நான்) ?)?(?:the )?"
+    rf"(?:{_DOOR}|{_NTH} {_FLOOR})(?: (?:pe|par|me|mein|hai|hun|hoon|hu|rehta|rehti|rehte|पर|पे|में|है|हूं|रहता|रहती|रहते|ல|லா))*(?!\S)"
+)
+
+
+def own_door(m: Message) -> set[int]:
+    """The words that say behind which door they live: "flat 14", "2nd floor", "main doosri manzil
+    pe hu". Beside a yes this helps the delivery person. A new flat needs a word that is not here."""
+    return m.tokens.covered(_OWN_DOOR)
+
+
+_HOUSE = re.compile(r"(?:ghar|makan|makaan|yahan|yaha|flat|home|house|place|घर|मकान|यहां|फ्लैट)$")
+_TO_A_HOUSE = ("to", "at", "in", "from")
+
+
+def another_house(m: Message) -> bool:
+    """"haan, papa ke ghar bhej do", "deliver it to my brother's house", "அப்பா வீட்டுக்கு அனுப்புங்க": not the
+    address of this parcel. "Papa ghar pe honge" is at home, and the neighbour is next door."""
+    for i in (i for i, word in enumerate(m.words) if m.is_(i, "family") or word.removesuffix("'s").removesuffix("s") in _RELATIVES):
+        word, after = m.word(i), m.word(i + 1)
+        if after in ("ke", "ka", "के", "का") and _HOUSE.match(m.word(i + 2)):
+            return True
+        if _HOUSE.match(after) and (word.endswith("s") or any(m.word(j) in _TO_A_HOUSE for j in (i - 2, i - 1))):
+            return True
+        if after.startswith("வீட்டுக்கு") or (after.startswith("வீட்") and any(m.words[j].endswith("ேன்") for j in m.clause(i))):
+            return True
+    return False
 
 
 def is_note(m: Message) -> bool:

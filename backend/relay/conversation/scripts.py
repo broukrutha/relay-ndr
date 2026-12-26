@@ -98,6 +98,14 @@ _STEPS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\b(do|did|does|is|was|were|have|has|could|should) not\b"), r"\1n't"),
     (re.compile(r"\b(?:will|would) not\b"), "won't"),
     (re.compile(r"\bcan not\b"), "can't"),
+    (  # "yes, flat no 14" says no "no"
+        re.compile(
+            r"\b(flat|house|door|plot|room|shop|office|building|block|sector|gali|street|lane|road|ward|gate|wing|tower|floor|unit|quarter|villa|cross|main|"
+            r"ghar|makan|makaan|apartment|apt|order|awb|tracking|phone|mobile|contact|whatsapp|bill|invoice) no\b[\s,]*"
+            r"(?=(?:is )?[a-z]{0,2}[ -]?\d|(?:is|was|hai|galat|wrong|change|changed|sahi|correct)\b)"
+        ),
+        r"\1 number ",
+    ),
 )
 
 
@@ -106,10 +114,15 @@ _DAY_NUMBER = re.compile(
 )
 
 
+# "H.No 14", "the h.no is wrong", "h no 14", "H-14": a house. Alone, "h" is Hinglish for "is" ("theek h").
+_HOUSE_NUMBER = re.compile(r"(?<![^\W_])(?:[Hh]\.?[Nn][Oo](?![^\W_])\.?|[Hh]\s?\.?\s?[Nn][Oo](?=[\s.:#-]*(?:is\s+)?[A-Za-z]?-?\d)|(?:H\s?-?\s?|h-?)(?=\d))")
+
+
 def normalise(text: str) -> str:
     """The matching form of a message (or of a word-list entry)."""
     from relay.conversation.spelling import respell
 
+    text = _HOUSE_NUMBER.sub(lambda m: "house number" if m[0].lower().strip(" .").endswith("no") else "house ", text)
     text = _DAY_NUMBER.sub(lambda m: _DAY_WORDS[re.sub(r"[\s-]+", " ", m[1])], fold(text))
     for pattern, replacement in _STEPS:
         text = pattern.sub(replacement, text)

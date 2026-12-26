@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
+from relay.conversation.questions import own_door
 from relay.conversation.scripts import normalise
 
 if TYPE_CHECKING:
@@ -39,7 +40,7 @@ def intent(parsed: Parsed) -> str | None:
     if m.has("no_promise"):
         return "no_promise"
     same = [span for span in m.spans("address_same") if not _changes(m, *span)]
-    about_address = bool(m.at("address") - _not_known(m)) and not same and not (m.has("at_fault") and not actionable)
+    about_address = bool(m.at("address") - _not_known(m) - own_door(m)) and not same and not (m.has("at_fault") and not actionable)
     if (
         any(not _names_place(m, *span) for span in m.spans("off_topic"))
         or (m.has("weather") and not dated and not m.has("missed_it") and not m.at("deliver_verbs") - m.at("weather"))
