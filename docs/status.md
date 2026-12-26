@@ -14,6 +14,8 @@ A customer wrote in Telugu: "that time has passed, so which other day should I c
 
 Checked: **6,844** tests passed and 1 skipped (the private replay, run separately, **300 / 300**). In Chromium with a local server: the chat above in Telugu on a phone, the same for a case that waited for the team, and on a computer, 7 / 7 each, one standing booking in the TMS. The order page after the booked time in 14 languages 36 / 36. Desk buttons 37 / 37 and 40 / 40 on a phone.
 
+Live since 09:57 UTC (`b6efd5e`): an order of our own demo account that was really booked for 25 December evening. The customer's Telugu sentence was answered after 1.2 seconds with the open days, and Monday evening was booked 3.7 seconds after the yes (5 / 5). The evaluator route gives the same answer. **Not checked live:** the same in a voice call, and the order page after a booked time.
+
 ## After an outside audit, 26 December
 
 An audit of the version of 25 December, made with a second AI assistant, named seven critical and six further points. All were reproduced first. All are fixed, except what needs help from the TMS or a server that never sleeps. The [verification record](evidence.md#an-outside-audit-point-by-point-run-on-2026-12-26) lists each with its test.
