@@ -558,6 +558,13 @@ function lines(messages, { mine, read, name, lang, more = () => "", below = () =
       last = null;
       continue;
     }
+    if (m.blocked && m.actor === "agent") {
+      rows.push([m.ref, '<div class="blockedReply" role="alert"><strong>Not sent</strong><p>' + esc(m.why) +
+        '</p><button type="button" class="quiet" data-edit="' + esc(m.ref) + '">Edit reply</button>' +
+        '<button type="button" class="quiet" data-discard="' + esc(m.ref) + '">Discard</button></div>']);
+      last = null;
+      continue;
+    }
     const own = mine(m);
     const follows = last && last.actor === m.actor && new Date(m.at) - new Date(last.at) < 3e5;
     const [mark, word] =
@@ -631,6 +638,7 @@ function outbox({ deliver, changed }) {
         }
         // What was written after it waits too, so nothing arrives out of order.
         const lost = e.status === 0 || e.status >= 500;
+        next.blocked = e.status === 422;
         for (const m of items)
           if (m.state === "sending" && m.to === next.to) Object.assign(m, { state: "failed", lost, why: lost ? "" : e.message });
       }
@@ -640,6 +648,10 @@ function outbox({ deliver, changed }) {
   }
   return {
     of: (to) => items.filter((m) => m.to === to),
+    discard(ref) {
+      items = items.filter((m) => m.ref !== ref || m.state !== "failed");
+      changed();
+    },
     get sending() {
       return items.some((m) => m.state === "sending");
     },

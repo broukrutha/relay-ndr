@@ -189,6 +189,7 @@ function standing(r) {
     return ["An operator has this chat", "Relay stays silent until you hand it back or finish the case."];
   }
   if (r.opted_out) return ["The customer opted out", "Relay sends nothing more."];
+  if (r.waiting_for_slot) return ["Waiting for delivery time", (r.workflow === "address" ? "Address updated." : "Payment link sent.") + " No delivery slot has been booked yet."];
   const last = r.actions.filter((a) => a.kind !== "opt_out" && !["failed", "cancelled", "lapsed"].includes(a.status)).at(-1);
   if (r.state === "resolved" && last?.kind === "reattempt" && last.payload.date < dateOf(Date.now()))
     return ["The booked time has passed: " + longDay(last.payload.date) + ", " + slots[last.payload.slot], "Relay offers new days when the customer writes or answers a call."];
