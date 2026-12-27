@@ -2,6 +2,14 @@
 
 Updated 27 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## Where to start
+
+- [Try one delivery in two minutes](../README.md#try-it-in-two-minutes) or [run a local demo](local-demo.md).
+- [Check the recorded results](evidence.md#submission-checks) and [read the first scores on new wording](evidence.md#371-chats-in-wording-relay-was-not-built-for-run-on-2026-12-26).
+- [Trace a booking](../ARCHITECTURE.md#follow-one-shipment) or [respond to a wrong slot](runbook.md#incident-a-wrong-booking).
+
+The dated entries below describe the build tested on that day. Use the [current setup](../README.md#setup) for a new installation.
+
 ## Follow-ups while nobody has a page open, 27 December
 
 A silent customer gets one reminder after 30 minutes and the desk an hour later. With no page open that waited for a scheduled job, which came hours late. Now a delayed queue message wakes Relay for the next deadline, and retries of old bookings follow the customer's latest word (next section). Checking this before the release found four faults. Each is fixed and has a test:
