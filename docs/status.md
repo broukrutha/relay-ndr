@@ -2,6 +2,15 @@
 
 Updated 27 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## Live check after the release, 27 December
+
+Four customers who said nothing got their reminder within 19 seconds of its time, and the desk got their cases within 31 seconds, with nobody on the site. The same check found two faults that only show where a host starts and pauses machines. Both are fixed and have a test:
+
+- **A fresh machine refused its first request.** Under five seconds after its start it answered 503 without trying. One of 60 requests at once met that.
+- **A booking waited on a paused machine.** The page showed it 16 seconds late, once in 1,814 changes since 22 December. The TMS had it at once, and nothing was sent twice. A request now ends only when the work beside it is finished.
+
+[The checks](evidence.md#machines-that-vercel-starts-and-pauses-run-on-2026-12-27) · **8,831** tests passed and 2 skipped (the private replay, run separately, **300 / 300**).
+
 ## Follow-ups while nobody has a page open, 27 December
 
 A silent customer gets one reminder after 30 minutes and the desk an hour later. With no page open that waited for a scheduled job, which came hours late. Now a delayed queue message wakes Relay for the next deadline, and retries of old bookings follow the customer's latest word (next section). Checking this before the release found four faults. Each is fixed and has a test:
@@ -719,7 +728,7 @@ Either way Relay stops messaging at once, cancels unsent writes and waits for th
 
 ## Remaining risks
 
-1. **Scheduled work can lag.** On Vercel a delayed queue message wakes Relay for the next reminder, hand-over or retry, also while nobody has a page open. It carries only a time, so a late or lost message changes nothing but the moment. If the queue fails, the work waits for the next customer message, an open page, the daily pass or GitHub's scheduled pass, which has been hours apart. `/healthz` shows the last delivery (`delayed_work.last_delivery_s`) and what is overdue. For a pilot with guaranteed times run `python -m relay.worker` on a server.
+1. **Scheduled work can lag.** On Vercel a delayed queue message wakes Relay for the next reminder, hand-over or retry, also while nobody has a page open. It carries only a time, so a late or lost message changes nothing but the moment. On the live site it was up to 31 seconds late. If the queue fails, the work waits for the next customer message, an open page, the daily pass or GitHub's scheduled pass, which has been hours apart. `/healthz` shows the last delivery (`delayed_work.last_delivery_s`) and what is overdue. For a pilot with guaranteed times run `python -m relay.worker` on a server.
 2. **Rules tuned on the samples.** 300/300 is agreement on the development set. Whole chats in new wording, scored once before any tuning: 173 of 208 (83%), 46 of 52 (88%) and 63 of 71 (89%). Of 40 chats with two wishes in one message only 2 were right before Relay learned to do both. On single messages written separately, the parser read 418 of 470 correctly in the ten newer languages (89%), and between 78 and 86 of 100 in English, Hinglish, Hindi and Tamil. Short everyday messages did better on the latest sets, 126 of 140 and 55 of 61 (90% each). Unseen phrasing usually ends in a clarifying question or a hand-off to the desk.
 3. **Shared operator token.** The desk spans all tenants with one bearer token. That token also books, returns and changes brand settings, and the record says "operator", not which one. An exception to a brand's rule asks for a name, which is typed and not proven. The desk page swaps the token for a 12-hour session that scripts cannot read. Production still needs named operator identities and expiring customer links.
 4. **Evaluator endpoints are public while enabled.** Each conversation uses its own TMS key and a bad key is refused, but conversations accumulate in the database. Disable `ENABLE_EVAL_ENDPOINTS` after the evaluation and apply a retention policy.
