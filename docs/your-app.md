@@ -1,8 +1,10 @@
 # Relay inside the company's app
 
-Customers do not visit Relay. They open **My orders** in the company's app, choose the order that was missed and fix it there. Relay supplies what that order page shows, carries out the change and opens the chat from the same page.
+[Back to the README](../README.md) · [How the system works](../ARCHITECTURE.md)
 
-The demo at [relay-ndr.vercel.app](https://relay-ndr.vercel.app/) is such an app. Its order page uses the interface described here. The missed order in it is a real shipment in the TMS sandbox. The orders that arrived or are on the way are examples, and the page says so.
+A signed-in customer opens **My orders** in the company’s app. The company server checks that the shipment belongs to them, then asks Relay for available dates, allowed changes and a chat link.
+
+The [public demo](https://relay-ndr.vercel.app/) shows this flow with test shipments. The missed order normally comes from the TMS sandbox. If the sandbox is unavailable the desk can label it as a simulated shipment. Other orders are examples.
 
 ```mermaid
 sequenceDiagram

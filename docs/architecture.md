@@ -1,138 +1,101 @@
-# RELAY architecture
+# Relay engineering guide
 
-## One-paragraph summary
+[System diagram](../ARCHITECTURE.md#diagram) · [Data model](../ARCHITECTURE.md#data-model) · [Trade-offs](../ARCHITECTURE.md#trade-offs) · [Evaluator API](../README.md#evaluator-api)
 
-RELAY is a modular monolith: one FastAPI service, one background worker (replaced by request-driven maintenance on Vercel) and one PostgreSQL database. A customer message goes through a language layer that only *extracts* facts (language, date, slot, yes/no, STOP). A deterministic state machine decides what to do, and every consequential action becomes a row in an outbox table *before* anything is sent to the TMS. A worker (or the request itself, on the synchronous evaluator path) sends that row with a fixed idempotency key, and if the answer is lost it checks the shipment timeline before trying again. The desk sees every message, proposal, write attempt and piece of TMS evidence in one timeline.
-
-```mermaid
-flowchart LR
-  A[Company app: My orders] -->|/api/app + key| API[FastAPI]
-  C[Customer chat and evaluation] -->|chat or eval| API
-  D[Desk console] -->|/api/ops + token| API
-  API --> E[Engine: parse -> state machine -> policy -> templates]
-  E -->|one transaction| DB[(PostgreSQL: ndrs, conversations, messages, actions outbox, events)]
-  W[Worker: ActionRunner] -->|SKIP LOCKED + lease| DB
-  E -->|synchronous path| R[ActionRunner]
-  R --> T[TMS client]
-  W --> T
-  T -->|Bearer tenant key + Idempotency-Key| TMS[(Dellivery TMS)]
-  P[Poller] -->|GET /v1/ndr pages| TMS
-  P --> DB
-```
+Use this guide to trace a case in the code. Start with the [shipment example](../ARCHITECTURE.md#follow-one-shipment) for the customer’s view.
 
 ## Modules
 
-| Layer | Code | Responsibility |
-|---|---|---|
-| API | `relay/api/app.py`, `relay/api/routes/` | Evaluator contract, desk, health and maintenance endpoints, no request-body echo on errors |
-| Customer app | `relay/api/routes/orders.py`, `relay/ops/orders.py`, `relay/web/embed.js` | What an order page shows, the changes a customer confirms there, and the chat inside the company's own page. See [your-app.md](your-app.md) |
-| Pages | `relay/api/routes/pages.py`, `relay/web/` | The demo of the customer app (`/`), desk and customer chat. Plain HTML, CSS and JavaScript with self-hosted fonts and GSAP; no third-party requests |
-| Serverless | `relay/api/serverless.py`, `relay/db/migrate.py`, `app.py` | Lazy start, safe 503s, migrations under an advisory lock |
-| Engine | `relay/conversation/engine.py` | Conversation state machine, confirmation, STOP, takeover, outcome messages |
-| Language | `relay/conversation/nlu.py`, `lexicon.py`, `languages.py`, `packs/*.json` | Deterministic extraction in 14 languages. English, Hinglish, Hindi and Tamil live in code; each of the other ten is one JSON pack. What the chat page, notifications and emails say is one file per language in `words/*.json`, read through `phrases.py` |
-| Policy | `relay/conversation/policy.py` | Re-attempt window: today to +3 days IST, no Sundays, three slots |
-| Replies | `relay/conversation/templates.py` | Every customer-facing sentence, in 14 languages |
-| Write-back | `relay/writeback/runner.py` | Outbox execution, leases, retries, reconciliation, escalation |
-| Direct changes | `relay/ops/resolve.py` | Lets an operator, or the customer on the order page, book, correct, switch to prepaid or return through the same outbox |
-| Live updates | `relay/live/pulse.py`, `updates.py`, `presence.py`, `caretaker.py` | One database reader per process wakes the open pages; read marks and typing; due work on serverless |
-| Notifications | `relay/notifications/alerts.py`, `webpush.py`, `mailer.py`, `inbox.py` | Who asked for what, one stored notice per message, phone push and email, limits and opt-out; customers' answers by email |
-| Places | `relay/core/place.py`, `relay/conversation/address.py`, `cities.py` | A shared location, map link or DIGIPIN; street, landmark, city and PIN from a sentence in any of the languages |
-| TMS | `relay/integrations/tms/client.py` | HTTP client; errors say what is safe to assume |
-| Ingestion | `relay/ingestion/poller.py`, `relay/ops/feed.py` | Poll feed to `next_page: null`, dedupe by tenant + NDR id. The worker opens chats as it reads; the desk's **Import** reads the whole feed in short steps and opens a chat only when asked |
-| Calls | `relay/conversation/calls.py`, `spoken.py`, `relay/api/routes/calls.py`, `relay/web/call.js`, `ears.js` | When Relay may ring, a call as turns of the same conversation, how a sentence is said aloud, and the ringing and listening in the page |
-| Secrets | `relay/core/crypto.py`, `relay/core/tenants.py` | Tenant keys and customer PII encrypted at rest; tenant id = HMAC of key |
-| Privacy | `relay/core/privacy.py` | Log redaction filter (defence in depth; we never log text or bodies) |
-| Audit | `relay/core/audit.py`, `relay/ops/timeline.py` | Append-only events without PII; desk read model |
-| Practice desk | `relay/api/routes/preview.py`, `relay/integrations/tms/sandbox.py`, `relay/ops/practice.py` | A visitor's own test shipments in the TMS sandbox, through the same routes as the company desk. With a sandbox key, the account of that key and the chats the evaluator started in it. While the sandbox takes no new shipments or changes, `relay/simulators/faketms/stored.py` does, for these desks only (decision 22) |
-| Test doubles | `relay/simulators/faketms/` | Fake TMS with idempotency semantics, fault-injecting transport, standalone server |
+| Question | Start here | What to look for |
+| --- | --- | --- |
+| How does a report arrive? | [Worker](../backend/relay/worker.py), [poller](../backend/relay/ingestion/poller.py), [desk import](../backend/relay/ops/feed.py) | Page through open NDRs, save progress and ignore repeated reports. |
+| How does a chat start? | [Evaluator routes](../backend/relay/api/routes/eval.py), [conversation engine](../backend/relay/conversation/engine.py) | `start_conversation` finds the latest open attempt for the AWB. `open_case` opens or reuses its conversation. |
+| What did the customer mean? | [Parser](../backend/relay/conversation/nlu.py), [intent rules](../backend/relay/conversation/intents.py), [language packs](../backend/relay/conversation/packs) | Extract language, date, time, corrections and negative wording. |
+| Can Relay act? | [Consent](../backend/relay/conversation/consent.py), [booking policy](../backend/relay/conversation/policy.py), [address parser](../backend/relay/conversation/address.py) | Validate the exact proposal, delivery window and address. STOP takes priority. |
+| Who sends the change? | [Write runner](../backend/relay/writeback/runner.py), [TMS client](../backend/relay/integrations/tms/client.py) | Claim one action, check the shipment, send the saved request and record evidence. |
+| Can a person help? | [Desk API](../backend/relay/api/routes/ops.py), [operator actions](../backend/relay/ops/resolve.py), [booking proof](../backend/relay/ops/proof.py) | Take over, compare the agreement to the TMS and record the operator’s decision. |
+| How does the screen update? | [Pages](../backend/relay/web), [live updates](../backend/relay/live/updates.py), [timeline](../backend/relay/ops/timeline.py) | The page holds a request open until data changes or the wait ends. It then asks again. |
+| How are outcomes counted? | [Metrics](../backend/relay/ops/metrics.py), [delivery checks](../backend/relay/ops/outcomes.py) | Separate replies, resolved cases, confirmed bookings and final deliveries. |
+| Where is the evidence? | [Models](../backend/relay/db/models.py), [audit events](../backend/relay/core/audit.py), [integration tests](../backend/tests/integration) | Look up the NDR, conversation and action IDs. Avoid copying customer text into logs. |
 
-## Key decisions (and why, in plain words)
+## Three ways a case starts
 
-1. **PostgreSQL is the queue.** The outbox row and the customer's confirmation are saved in the same transaction, so a confirmed booking can never be lost or doubled by a crash between "save" and "enqueue". A separate broker (Redis, Kafka) would add a second system that can disagree with the database. Workers claim rows with `SELECT … FOR UPDATE SKIP LOCKED` and a time-limited lease.
-2. **One key per confirmed proposal, forever.** The idempotency key is created once, stored with the exact payload, and reused on every retry. A new key exists only when the customer confirms a *different* proposal (new row). The database enforces one action per (tenant, NDR, proposal version, kind) and at most one live re-attempt per NDR.
-3. **Unknown is a real state.** Timeouts, dropped connections and 5xx on writes make an action `uncertain`. A worker that dies mid-send leaves `in_flight` with an expiring lease, which also becomes `uncertain`. Before resending we read the shipment timeline. Each write's note carries a per-action reference (`Ref RL-<12 hex>`), and the live TMS echoes the note into the timeline (`detail: "2026-12-22 evening: … Ref RL-…"`), so the entry that proves *our* write is unambiguous. A note-free entry can corroborate a matching receipt. After a lost reply, a matching active booking without our reference is attributed to the existing TMS booking. A conflicting or unreadable booking stops dispatch. An expired slot can be booked again after fresh consent. An address, a payment link and an opt-out take no note. For them the shipment itself is the proof: it holds what the customer asked for, and its timeline shows the change within a minute after we sent it (`find_recorded`). What stood there before proves nothing.
-4. **Success needs evidence.** The customer is told "booked" only after a 2xx from the TMS (`acknowledged`) or a matching timeline entry (`verified`). Otherwise they get an honest "we're confirming" message, and the desk sees the case.
-5. **A model reads what the rules cannot, and may be kind** (`relay/conversation/model.py`, `opening.py`). Local rules read every message first, and a plain one is answered without a model. A message they cannot read goes to the model with every unlisted word hidden, together with one line about where the chat stands (`situation.py`) and the customer's last three messages, hidden the same way. The model picks one meaning from a closed list, with a day and a slot. Relay turns that into a fixed sentence and reads it with the same rules. No sentence says yes or STOP, so confirmation, policy and writes stay local. The model can select a short acknowledgement. `opening.py` resolves approved choices to local language templates and discards unknown suggestions. Relay's own text follows with every fact. When the rules have read a message that also tells a story, the model is asked for that sentence only, for two seconds at most.
-6. **Two model companies behind one function** (`relay/integrations/llm.py`). Groq is asked first because it answers fastest, and Sarvam stands in when Groq is slow, down or over its limit. `LLM_PROVIDER` turns that round, and with one key there is one company. No row is locked while Relay waits, and it waits five seconds at most for both. Whoever refuses rests for a minute, and so does whoever fails three times in a row. With nobody left, the rules answer alone. `/healthz` shows the last 24 hours for each company (`model_24h`).
-7. **Pictures and the delivery person come from outside the TMS.** The TMS sends item names and SKUs, but no picture and no courier details. Relay shows the brand's own picture when the brand gives an address with `{sku}` in it, and a plain parcel icon otherwise. Demo orders show catalogue photos marked as sample photos. The desk names the delivery person. Name and number are encrypted, and the number never appears in a message, a notification or a log.
-8. **Synchronous evaluator path.** The evaluator expects replies to reflect the write-back, so the request runs the action itself. The worker uses the same runner, so there is one code path for retries. A TMS answer "429, wait 35 seconds" is waited out before Relay replies, up to `EVAL_RATE_WAIT_S` (61 seconds, one full window of the limit), for the PIN check as well as for the write. The waiting time holds for every chat of the same key, so they do not run into the limit one after the other. An unknown outcome is chased for `EVAL_WRITE_DEADLINE_S` (45 seconds), with five seconds for each request to the TMS. A customer in the app sees a pending notice after six seconds. The evaluator receives HTTP 503 with `Retry-After` only while a write is still unconfirmed after that. We chose the longer wait because an answer with the result is worth more to a caller than a quick error. A tenant-specific cooldown is shared by all workers.
-9. **Tenants by key.** The evaluator passes a TMS key per conversation. Its HMAC is the tenant id, the key is stored encrypted with an expiry, and every TMS call for that conversation uses that key; there is no global fallback.
-10. **Live without sockets.** Each open page holds one request (`/updates`, up to 25 seconds) that answers as soon as something it shows has changed, with only the changed parts. It works on Vercel, behind any proxy and after a dropped connection. One reader per process looks for changes, so eighty open chats still use one database connection. A hidden or idle page asks every 10 to 20 seconds instead. On a host without a worker, a page that nobody has touched for two hours pauses until somebody comes back, so that a free database can sleep.
-11. **A notice is a row before it is sent.** It is written with the message it announces, then checked again at the last moment: already read, switched off, STOP or already handled means it is not sent. Senders claim it with a lease, so a crash repeats at most one notice and never loses one. Addresses and push endpoints are encrypted at rest, and an email address gets notices only after its owner has entered the code sent to it.
-12. **The company's app is trusted to know its customer, and nothing else.** Its server sends a key and a tracking number. Relay cannot check who is signed in there, so the company must. Everything after that is Relay's rule: which changes are possible, the brand's settings, the PIN code, one write with a stored key. A tap in the app, a yes in the chat and a click on the desk end in the same outbox row, and the database allows one live reattempt per failed delivery, so two of them at once book once.
-13. **The Copilot reads, and never acts** (`relay/ops/copilot.py`). It picks one of eight fixed reports, and Relay fills it from the desk's own scope. Built-in rules read the question. With a model key, English questions may be classified by a model that sees only listed question words: no names, numbers, shipments or messages.
-14. **An answer by email is one more way into the same conversation** (`relay/notifications/inbox.py`). It becomes a customer message with the channel `email` and goes through the same engine, so STOP, takeover and "only a plain yes" hold there too. The reply address proves which chat is meant, the confirmed sender proves who writes. The mail's own id makes a second reading harmless.
-15. **An exact place travels inside the landmark.** The TMS has no field for coordinates. Relay turns a position into a DIGIPIN, India Post's public code for a square of about 4 by 4 metres, and appends it to the landmark, which the courier reads. The code is calculated here, after the [published algorithm](https://github.com/INDIAPOST-gov/digipin) (Apache 2.0), and links are never opened. The *address* around a position does need a map: when a customer presses **Use my current location**, `relay/integrations/maps.py` sends the position, and nothing else, to OpenStreetMap's Nominatim, or to a server of your own. With a key, the address forms ask Ola Maps first and OpenStreetMap when Ola has no usable answer. The chat never asks Ola, because its terms keep its data away from AI systems. The street, landmark, city and PIN come back into a form. The house number stays empty, because a map often has the one next door, and the page asks to check the PIN. In a test with seven public places two PIN codes were wrong. The TMS is asked at once whether it serves the PIN, and the customer still confirms the whole address.
+1. **Worker polling.** With `RELAY_POLL_KEY` configured, the worker reads the account’s feed and opens chats. A page contains up to 50 reports. Follow `next_page` until it is null.
+2. **Desk import.** **Import** saves the next page with the account so an interrupted import can continue. Importing alone contacts nobody. Operators can start chats from the list, up to 20 at a time.
+3. **Evaluator lookup.** The caller supplies `awb` and `tms_api_key`. Relay uses this key to read the open NDR and for subsequent TMS requests on the conversation. The [tenant helper](../backend/relay/core/tenants.py) stores the key encrypted with an expiry.
 
-16. **An import in steps.** A feed of 2,000 needs 40 requests, and a key has 30 a minute, so no single request can read it all on a serverless host. The desk asks for one step after the other. Each claims the import with a lease, reads pages for a second and a half, stores each page in one statement and keeps the next page with the tenant. The import may use 24 of the 30 requests, and 15 when the account was opened with a key, so a customer or an evaluator on the same key is not held up. If a delivery is settled meanwhile and the rest move up, the last page is read again so none is missed. The clock for "within 30 minutes" and "time to resolve" starts at the import for these rows, because Relay could not have acted before. Deliveries nobody was contacted about are deleted after a day.
-17. **A call is the conversation, spoken.** What the customer says becomes text and goes through the same engine as a typed message: one plain yes before a change, STOP at any time, and nothing is called booked before the TMS confirms it. A ring takes the place of the one reminder when a device can ring, and never comes on top of it. A brand can choose the message instead. Relay also rings when the customer writes "call me", and when an operator lets it. A case with the team stays there until the customer picks up, and goes back after a call that settled nothing. Nobody is rung after STOP. Without having asked, nobody is rung before 9 am or after 9 pm, or more than twice a day. If no device rang, the reminder message goes out instead. The speech service listens for the chat's language. Left to guess, it took short Hindi, Tamil and Telugu answers for English. Only when it hears nothing, or Relay can make nothing of the words, does it listen again for any language. A bare yes that only this second listen heard after a silence is not taken: a noise must not book anything, so Relay asks again. An address is always typed, never spoken or read aloud, because speech goes to an outside service. Audio is turned into text and dropped.
+### Demo isolation
 
-18. **Words are prepared before they are needed** (`relay/conversation/warmup.py`). The rules match about 34,000 listed words and phrases in 14 languages. Turning them into search patterns takes seconds on a serverless host, and the first customer of each language used to wait for it. A new process now does it in a background thread right after the start, and gives way to requests meanwhile.
-19. **The desk reads every language** (`relay/ops/interpreter.py`). Relay's own message is rendered a second time from the same template in English and stored with it, so that line costs nothing and cannot be wrong. A customer's message is put into English by a model when an operator has the case on screen, once, and is kept. The model sees only words on Relay's own lists: those of the rules, and about 2,200 everyday words about people, feelings and occasions (`relay/ops/talk.py`). A rule that guesses what sounds like a name was tried and dropped: on public lists of Indian names it missed between 18% and 85%. Each other word or number travels as `[1]`, `[2]`, and the answer is shown only when every one of them came back exactly once. A message with a link, an email address or a word that introduces a name or an address stays here, and the desk says so.
+The [practice desk](../backend/relay/ops/practice.py) associates the browser with a demo account. An unavailable sandbox can cause these shipments to use the [stored simulator](../backend/relay/simulators/faketms/stored.py). New simulated numbers start with `RLT`. An existing demo shipment can keep its number when moved to the simulator, so check the desk’s source label and history.
 
-    The other way round the operator writes English and the customer reads their own language. Capitalised words inside a sentence, digits and words outside the lists are hidden as well. The other model, if it is available, sees only the translation and puts it back into English, so the operator can judge a message they cannot read. A model that checks its own sentence tends to repeat its own mistake. The answer must be in the customer's script and hold every hidden word exactly once. Nothing is sent without the operator's second press, and the English stays on the desk below the message. A person's own call is **not** translated: people say their address and phone number there, and those must not reach an outside model.
-
-20. **Relay calls first, a person second** (`relay/conversation/calls.py`, `relay/ops/brief.py`, `relay/web/phone.js`). Relay's call takes the place of the one reminder whenever a device can ring. If it settles nothing, the case goes to the desk with a brief built from the record, not by a model: when Relay called and how it ended, the customer's last words, and what is still open. Only then can the operator ring the same customer: `why_not` refuses an operator's call with `relay_first` until a call of Relay's within the last day settled nothing, unless the customer asked for a person or complained, or Relay may not call (its language, two calls already, a case only a person can settle). After a booking it is Relay's turn again. An operator's call is a direct WebRTC connection between the two browsers. The server passes one offer and one answer, encrypted at rest and deleted at the end, and never carries sound, so there is no recording and no cost per minute. The rules are the same as for Relay: nobody is rung after STOP, before 9 am or after 9 pm, or more than five times a day. Ringing takes the case over, so Relay stays silent, and the change agreed on the phone still goes through the one confirmed write on the desk. If the two devices cannot reach each other within 15 seconds, both sides are told. `RELAY_ICE_SERVERS` adds a relay server (TURN) for strict networks.
-
-21. **A booking can be explained** (`relay/ops/proof.py`). Every offer has a version. The offer, the customer's yes and the write all carry it, so the desk can show the exact words that led to one booking, also after a correction. It reads the TMS once more and compares: agreed, sent, recorded, now. No model takes part, and the verdict comes from these comparisons alone. Whether Relay misread the customer is left to a person, because the same rules would only repeat their own reading. A change made in the TMS by somebody else is recognised because it lacks Relay's reference.
-
-22. **The demo does not depend on the sandbox being up** (`relay/simulators/faketms/stored.py`). On 26 December the sandbox answered HTTP 500 to every write while reads still worked, and a new visitor could not open the demo. A shipment the sandbox refuses is now made in Relay's own test TMS: the same fake TMS the tests use, with its state in one Postgres row for each demo account, because serverless instances share no memory. It is chosen by the shipment number (`RLT…`) and only for demo accounts. A shipment made while the sandbox still worked moves there when the sandbox answers the same change with an error three times: Relay reads the shipment and its history once more, copies them without name, phone and street, and looks there for its own change before it sends it again. The case keeps its number, and its history says that it moved. The evaluator's key and a company's TMS always reach the TMS itself, and there Relay keeps saying "we're confirming this" until the TMS answers. The desk names the test TMS on the case, in the message after creating a shipment and in the figures. The next shipment is tried in the sandbox again, and the account moves there without losing its cases. A visitor can also ask this test TMS to store a change and drop its reply, to watch how Relay finds out.
-
-23. **No second visit beside another channel's booking** (`relay/writeback/runner.py`). The TMS books again whenever it is asked, so before each re-attempt Relay reads the booking the TMS holds. The same day and slot counts as done, whoever made it, and nothing is sent. Another day or slot goes to the desk, and the customer is told what stands. **What this cannot do:** when two systems book in the same second, both bookings are in the TMS. It has no "book only if nobody has". Relay looks at the timeline after its own write, and the desk gets the case when a second booking arrived in that moment. Preventing it needs a conditional write from the TMS.
-
-24. **Somebody notices when the background work stops** (`relay/ops/background.py`, `outcomes.py`). Every pass leaves its time. `/healthz` shows how long ago that was, and how many changes and reminders are more than ten minutes late, with the age of the oldest. The desk shows the same for its own cases. The scheduled job on GitHub fails when anything is still late after its pass, and GitHub then emails the owner. The same pass asks the TMS how one booked delivery ended, once the booked time is over: each at most every six hours, for five days, with the requests the customers leave over. Test accounts are left out, because the sandbox never reports a delivery.
-
-25. **An exception to a brand's rule has a name on it** (`relay/ops/resolve.py`). An operator can still make a change the brand has switched off, because a parcel with a broken address cannot wait for a settings meeting. The desk then asks who decides and why, from three reasons, and both stay in the record. Without them the server refuses. The name is typed, not proven: that needs named accounts.
-
-26. **A booking that nobody kept makes room for the next** (`Engine.lapse`). The database allows one live re-attempt per failed delivery, so a booking whose time has passed would block every new one. It gets the status `lapsed` when the customer comes back, not before, because until then the TMS may still report the delivery. Only a booking the TMS confirmed can lapse. An unclear one stays with a person, or the courier could be sent twice. The totals still count it as confirmed, since the TMS did confirm it.
-
-27. **Two wishes, one change at a time** (`relay/conversation/wishes.py`). "I'll pay online, bring it tomorrow evening" asks for two changes. Relay settles one, keeps the other in the conversation's draft, and offers it right after the first is made or turned down. Each change has its own question, its own yes and its own row in the outbox, so a yes to the payment never books a day. The time is read again when its turn comes, because "tomorrow" may be over by then. The page tells Relay which message was on the screen, so a quick second yes does not answer a question the customer has not seen. **The other way** would be one question for both. That saves a message, but a "no" would leave open which of the two was meant.
-28. **A yes must be nothing but a yes** (`relay/conversation/consent.py`). No list of doubts is ever complete, so Relay looks at it from the other side: every word of the answer has to belong to a yes, to the change it has just named, or to one topic people add to a yes (who is at home, cash ready, their own flat, on time). Each topic is a closed list of words. "Yes, I need it" books, "yes, I need time" does not. The price is a second question when a phrase is new. A wrong booking would cost the brand a return.
-
-## Write lifecycle
-
-```
-pending --claim--> in_flight --2xx--> acknowledged --timeline match--> verified
-   ^                  |  \--429 / not sent--> pending (retry after)
-   |                  |--timeout / 5xx / lost lease--> uncertain
-   |                  \--4xx--> failed (desk)
-uncertain --timeline match--> verified
-uncertain --no match--> resend same key+payload --> acknowledged | uncertain
-any unsettled + max attempts --> escalated (desk, with evidence)
-acknowledged + 8 timeline reads without a match --> escalated (desk; customer already told)
-uncertain + 8 failed timeline reads --> escalated (desk; never resent blind)
-pending + STOP --> cancelled
-acknowledged | verified + booked time over + customer comes back --> lapsed
-```
+The evaluator and the account desk using a supplied sandbox key stay on their configured TMS. The demo’s lost-reply checkbox exercises the simulated path. See [hosted sandbox checks](evidence.md#recovery-checks-26-december-2026) for separate evidence.
 
 ## Conversation lifecycle
 
-`opened → collecting → awaiting_confirmation → booking → resolved`, plus `escalated` (desk owns it) and `opted_out` (STOP: suppress, cancel unsent writes, record the opt-out in the TMS, never message again). Any change of date or slot creates proposal version n+1 and needs a fresh "yes". A yes counts only when Relay's last message named that exact change, and only when the whole reply is a yes (`relay/conversation/consent.py`): every word must be agreement, politeness or the change itself. Any other word, known or not, means nothing is written and Relay asks again. After a corrected address or a switch to prepaid, the customer can go on to choose a time, and either change can also follow a booking. A second time, address or payment change goes to the desk, not to a second automatic write.
+| State or event | What happens next |
+| --- | --- |
+| `collecting` | Ask for the missing part of the request. An address needs a street, landmark, city and serviceable PIN. |
+| `awaiting_confirmation` | Read back the current proposal. A correction replaces it. A qualified yes, such as “yes, if the price drops,” cannot authorize a booking. |
+| `booking` | Save the confirmed action in PostgreSQL and let the runner handle the TMS call. The same write path handles [order-page actions](../backend/relay/ops/orders.py) and operator decisions. |
+| `resolved` | Show the result. A customer who corrected an address can still ask for a new time. Delivery is tracked separately. |
+| `escalated` | Show the reason to the team. A human takeover pauses the bot. A customer who returns after silence may resume if a person has not taken over. |
+| `opted_out` | Suppress messages, cancel unsent changes and record the opt-out. An earlier uncertain booking can be checked without resending it. |
 
-An escalated case ends in one of three ways: the operator makes the change (`booking → resolved`), marks it done, or hands it back (`collecting`, with the old proposal withdrawn). A finished case comes back to the desk if the customer asks for something new. Thanks or "ok" gets the same outcome again, only when its write is settled.
+**Two requests in one sentence.** “I’ll pay online, bring it tomorrow evening” creates two decisions. [The draft](../backend/relay/conversation/wishes.py) keeps the second request while Relay confirms the first. Each change has its own proposal version, confirmation and action. When the next request comes up, Relay checks the date again.
 
-Relay hands a chat over when the customer asks for a person, complains, or stays unclear three times. While the team has the case, every further message is still answered: Relay says that the team has it and will reply, and adds what the shipment itself shows, but it changes nothing. It goes on by itself (`conversation.taken_back`) in two cases, because nobody asked for a person: the customer had not replied to the reminder and now writes, or Relay had not understood and the customer now says that they want the parcel or names a day. Only STOP, a takeover and an answer from a person keep Relay quiet. A note such as "leave it with security" is kept as an event for the desk and changes nothing else.
+**Time rules.** Re-attempts can be today through three days ahead in India, excluding Sundays. The pilot assumes morning 09:00–12:00, afternoon 12:00–16:00 and evening 16:00–20:00 IST. Same-day slots need at least one hour of lead time. The runner checks again immediately before sending. A confirmed booking can become `lapsed` when its window has ended and the customer comes back. A new booking needs fresh consent.
+
+## Write lifecycle
+
+The engine saves the confirmation, payload and idempotency key together. A runner selects a due row with `FOR UPDATE SKIP LOCKED`. It records a time-limited claim, called a lease, then commits before contacting the TMS. Other workers can process unrelated actions while this one waits.
+
+| Action state | Meaning | Safe next step |
+| --- | --- | --- |
+| `pending` | Saved and waiting, or rate-limited before processing | Wait for the retry deadline. A withdrawn, unsent booking can be cancelled. |
+| `in_flight` | A runner owns the dispatch | Respect its lease. An expired lease leaves the outcome uncertain. |
+| `uncertain` | The request may have reached the courier | Read the current shipment and timeline before considering another booking. |
+| `acknowledged` | The TMS accepted the change | Tell the customer the accepted result. Continue verification where needed. |
+| `verified` | The stored evidence confirms the change | Keep the receipt and update the timeline. |
+| `cancelled`, `failed` or `lapsed` | The action should no longer run | Preserve the record. Clarify, escalate or request new consent as appropriate. |
+
+Escalation is a separate flag. A case can be both uncertain and waiting for an operator. The runner limits dispatch attempts and uses a separate limit of eight checks for repeated verification or reconciliation failures.
+
+### Evidence after a lost response
+
+| Change | Evidence to look for |
+| --- | --- |
+| Re-attempt | A matching `Ref RL-…` in the timeline. Respect an existing matching booking even when its author cannot be proved. Hold conflicting visits for review. |
+| Address | Compare the full normalized address and the timing of the address update. A PIN shared by several streets cannot identify the customer’s building. |
+| Prepaid | Check the payment state and link event. A link issued by the TMS is not proof of payment. |
+| Return or STOP | Check the shipment’s terminal or opt-out state. Never resume customer messages after STOP. |
+
+On an eligible retry the runner reuses the exact saved payload and key. In sandbox checks, the same key with a changed payload replayed the earlier answer, while a fresh key could create a second visit. That is why a correction requires a new proposal. See [lost-answer tests](../backend/tests/integration/test_lost_answers.py) and [withdrawal tests](../backend/tests/integration/test_submission_review.py).
+
+### Rate limits and response deadlines
+
+[Request budgeting](../backend/relay/bootstrap.py) uses a database row shared across the account. It allows 30 requests per rolling minute per key. Background reads use a smaller share to leave capacity for customers. A 429 pauses the account for `Retry-After`. Transient reads retry with backoff. A write timeout or server error may represent a successful change.
+
+The evaluator waits up to 45 seconds for an unknown write result and allows up to 61 seconds for a known rate-limit wait by default. Pending dispatches return HTTP 503 with `Retry-After`. Retry on the same conversation. Background verification can continue after an acknowledged result.
+
+## Privacy and optional services
+
+- **Text.** The [model helper](../backend/relay/conversation/model.py) masks sensitive text and restricts suggestions. [Templates](../backend/relay/conversation/templates.py) supply the final words. [Log filters](../backend/relay/core/privacy.py) provide another layer of protection. See the [AI usage log](ai-usage.md).
+- **Voice.** [In-app calls](../backend/relay/conversation/calls.py) use the same conversation. The operator can call through WebRTC when policy allows. Browser connectivity can require a TURN relay. There is no telephone dialer.
+- **Location.** A [location code](../backend/relay/core/place.py) can travel in the landmark because the TMS has no coordinate field. [Map lookup](../backend/relay/integrations/maps.py) is optional. See [map configuration](deploy-vercel.md#use-my-current-location).
+- **Notifications.** [Alerts](../backend/relay/notifications/alerts.py) check subscriptions and whether the message was read. [Email replies](../backend/relay/notifications/inbox.py) enter the same conversation after sender checks. Live mailbox delivery still needs verification.
+- **Staff access.** The desk uses a shared credential. A brand override records a name and reason. Named accounts and expiring customer links remain rollout requirements.
 
 ## Two ways to run the same code
 
-| | Local / container | Vercel (serverless) |
-|---|---|---|
-| Entry | `uvicorn relay.api.app:create_app --factory` | `app.py` → `relay.api.serverless:app` (lazy start, JSON 503 on bad config) |
-| Migrations | `alembic upgrade head` as a release step | Applied on cold start under `pg_advisory_xact_lock`, using `DATABASE_URL_UNPOOLED` |
-| Database pool | 10 + 10 connections | 3 + 7, recycled every 5 minutes, no server-side prepared statements (works through PgBouncer/Neon pooling) |
-| Due writes, reminders and delivery results | `python -m relay.worker` loop | Start of each customer turn (that conversation's unconfirmed writes), while any chat or desk is open (every two seconds per instance), GitHub's schedule (asked for twice an hour, in fact hours apart), `/api/cron/tick` (Vercel Cron daily, or any pinger with `OPS_TOKEN`) |
-| TMS default | Local fake TMS | Challenge sandbox |
+| | Local Compose | Vercel |
+| --- | --- | --- |
+| Entry | [Demo API](../backend/relay/api/app.py) and [worker](../backend/relay/worker.py) | [HTTP entry](../app.py), [lazy startup](../backend/relay/api/serverless.py) and [subscriber](../relay_jobs.py) |
+| Migrations | `migrate` runs before the app and worker | [Migration lock](../backend/relay/db/migrate.py) coordinates cold starts |
+| Due work | Worker handles retries, reminders, notifications, calls and results | [Delayed wake-ups](../backend/relay/ops/wakeups.py), active pages and scheduled maintenance |
+| Feed | Simulated TMS, optional polling key | Sandbox import on request. Continuous polling needs a separate worker. |
 
-Every path claims work through the same leased `SELECT … FOR UPDATE SKIP LOCKED` query, so a cron tick, an open page and a customer turn running at once still send each write once. Timeline reads for verification and reconciliation back off on their own counter. After eight reads (about 5 to 10 minutes of growing backoff) the action goes to the desk with its evidence instead of polling the tenant's 30-requests-per-minute budget forever.
+The queue message contains only a time bucket. PostgreSQL owns the deadlines. A delayed or repeated message checks what is still due, so a reminder can be cancelled by a reply or takeover. Check [background health](../backend/relay/ops/background.py) and the [operations runbook](runbook.md#idle-maintenance) if work falls behind.
 
 ## Not built
 
-Webhook intake (`ndr.created`), outbound WhatsApp, calls over the phone network, scoped operator identities and expiring customer links, and a React build of the desk (the pages are plain HTML, CSS and JavaScript without a build step). See `docs/status.md`.
-
-## Live TMS findings that shaped the design (sandbox, 2026-12-21)
-
-- A retry with a **new** Idempotency-Key is accepted and books a second re-attempt. Keys are therefore created once, stored with the action, and reused on every retry.
-- The **same** key with a **different** payload is not rejected: the TMS replays the original response and ignores the new payload. A changed slot is therefore always a new proposal, a new action row and a new key; a stored payload is never edited.
-- Re-attempt success is HTTP 200 with the shipment view (`next_attempt`); a replay carries `Idempotent-Replay: true`.
-- After opt-out, a re-attempt is refused with 409 `OPTED_OUT`, which the runner treats as permanent (no retry, desk notified).
-- Same-day bookings: today is offered only while a slot still starts at least one hour from now (assumed windows 09–12, 12–16, 16–20 IST), and the check runs again at "yes".
+Direct WhatsApp delivery, calls to telephone numbers, webhook ingestion and payment collection are outside this pilot. See the [scope and rollout plan](discovery.md).

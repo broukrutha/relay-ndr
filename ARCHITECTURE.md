@@ -1,87 +1,114 @@
-# Relay architecture
+# How Relay handles a missed delivery
 
-One FastAPI service and one PostgreSQL database. The customer's words go through rules that only extract facts. A fixed state machine decides, a plain yes confirms, and every change is stored before it is sent to the TMS.
+[README](README.md) · [Code map](docs/architecture.md#modules) · [Run locally](docs/local-demo.md) · [Investigate a booking](docs/runbook.md#incident-a-wrong-booking)
+
+A courier cannot reach a customer. The customer asks for Saturday morning, then changes it to Saturday evening. **Which slot should the courier see?** Only the evening slot, after the customer confirms it. Relay keeps the request, the confirmation and the courier’s response together so an operator can explain the result.
 
 ## Diagram
 
+Relay runs one Python application with FastAPI and PostgreSQL. The web chat, order page, in-app calls and evaluator share one conversation engine. The desk uses the same shipment history and write path.
+
 ```mermaid
-flowchart LR
-  TMS[(Dellivery TMS)]
-  subgraph Relay
-    POLL[NDR poller] --> DB[(PostgreSQL)]
-    API[API] --> ENG[Conversation engine]
-    ENG <--> DB
-    ENG -->|confirmed change, stored first| OUT[Outbox]
-    OUT --> RUN[Write runner]
-    API --> LIVE[Live updates, notifications and calls]
-  end
-  TMS -->|feed, 50 per page| POLL
-  RUN -->|one write, one Idempotency-Key| TMS
-  RUN -->|reply lost: read the timeline| TMS
-  APP[Company app: My orders] --> API
-  CHAT[Customer chat] --> API
-  EVAL[Evaluator] --> API
-  DESK[Operations desk] --> API
-  ENG -.->|words the rules cannot read, details hidden| LLM[Sarvam model]
+flowchart TD
+    T["TMS reports"] -->|"Import or lookup"| E["Conversation engine"]
+    C["Customer chat or call"] <--> E
+    V["Evaluator API"] <--> E
+    E <-->|"Masked intent check"| M["Optional model"]
+    E -->|"Save confirmed action"| D[("PostgreSQL")]
+    D <-->|"Timeline and takeover"| O["Operations desk"]
+    D <-->|"Claim work and save result"| W["Write runner"]
+    W <-->|"Check and update shipment"| S["TMS shipment"]
 ```
 
-1. A failed delivery arrives from the TMS feed, read by the worker or on request from the desk, or opens for a shipment number.
-2. The engine opens one conversation per failure reason, in the customer's language.
-3. Rules read each reply. If they cannot, a model picks a meaning from a fixed list. It cannot confirm or write anything.
-4. Relay reads the change back. Only a plain yes stores it, with its key, in the same transaction as the yes.
-5. The runner sends it. If the reply is lost, it looks for its own reference on the shipment timeline before it sends the same key again.
-6. The order page, the chat and the desk show the result as soon as it is known.
+A **non-delivery report (NDR)** describes one failed attempt. The **air waybill number (AWB)** identifies the shipment. Two failed attempts for the same AWB can have separate conversations and a shared shipment history.
 
-## When nobody has the app open
+## Follow one shipment
 
-On Vercel, `relay_jobs.py` receives a delayed message containing only a time bucket. PostgreSQL stores the actual deadlines and the conversation state. After a pass, the subscriber schedules the next deadline if one exists. The worker, open pages and scheduled maintenance share the same database claims. STOP and takeover can invalidate a scheduled reminder before it runs.
+Suppose today is Friday in India and Saturday still has open slots.
 
-Before retrying a booking the runner verifies the latest NDR, the lease, the current delivery window and any withdrawal of consent. A previous write with an unknown outcome is reconciled first. A competing address update with the same PIN code and incomplete address evidence goes to the desk for review.
+| Step | What happens | Why it matters |
+| --- | --- | --- |
+| 1. Find the failure | The worker polls the transport management system (TMS), an operator imports a page, or the evaluator looks up an AWB. | Repeated reports reuse the same NDR. Lookup chooses the latest open attempt. |
+| 2. Ask the right question | For a missed contact Relay asks when someone can receive the parcel. The customer says `kal subah`, meaning tomorrow morning. | The engine checks the date in Indian Standard Time and reads back Saturday morning. |
+| 3. Handle a correction | The customer says `subah nahi, shaam ko`, meaning evening instead of morning. | The evening proposal replaces the morning one. Nothing has been sent to the courier. |
+| 4. Confirm | The customer says `haan`. Relay records that message, the current proposal version and a pending action in one database transaction. | A crash after this point leaves a recoverable record of what the customer approved. |
+| 5. Write and verify | The runner checks the current shipment and sends the confirmed slot. It saves the TMS response and checks the shipment timeline. | An operator can compare the request, confirmation, outgoing change and current booking under **How it was booked**. |
+| 6. Measure | After the slot ends, Relay can check the TMS for a final outcome. | A booking is a scheduled attempt. Only a confirmed delivery counts as rescued. |
+
+### Other paths through the conversation
+
+- **Wrong address.** Collect the street, landmark, city and six-digit PIN. Check serviceability before asking the customer to confirm.
+- **Cash unavailable.** Offer prepaid when the brand allows it. The TMS sends the payment link. A separate request to reschedule needs its own confirmation.
+- **Refusal or abuse.** Confirm a return with the customer. Close abuse politely. An abusive message alone does not authorize a return.
+- **Silence.** By default Relay sends one reminder after 30 minutes and hands the case to the desk 60 minutes later. Brand settings and quiet hours can change the timing.
+- **STOP or takeover.** STOP suppresses messages immediately, cancels unsent changes and records an opt-out. A human takeover pauses automated replies while the operator handles the case.
+
+## What if the TMS loses the reply?
+
+A timeout tells Relay that the answer is missing. The courier may already have booked the delivery. Relay saves the exact payload and an `Idempotency-Key` with the confirmed action. That key lets the TMS recognize a repeat of the same request.
+
+```mermaid
+sequenceDiagram
+    participant P as PostgreSQL
+    participant R as Relay
+    participant T as Courier TMS
+    R->>P: Save slot, consent and key
+    R->>T: Request Saturday evening
+    T--xR: Booking saved, reply lost
+    R->>P: Mark outcome uncertain
+    R->>T: Read shipment and timeline
+    alt Matching Relay reference
+        R->>P: Verify without resending
+    else No booking and retry still allowed
+        R->>T: Retry same payload and key
+        R->>P: Record the result
+    else Another booking or conflicting evidence
+        R->>P: Hold for operator review
+    end
+```
+
+Bookings carry a `Ref RL-…` marker in the TMS timeline. If the same slot already exists without that marker, Relay can respect the existing booking without claiming it created it. A conflicting slot goes to the desk. For an address change, a matching PIN alone is insufficient evidence.
+
+If the customer withdraws an unsent booking, Relay cancels it. If the courier may already have received it, Relay blocks automatic resends and asks a person to investigate. See the [write states and recovery rules](docs/architecture.md#write-lifecycle).
 
 ## Data model
 
+PostgreSQL holds the conversation and the list of actions waiting to be sent. That list is called the **outbox**. The diagram shows the main records. A shipment can have several NDRs over time.
+
 ```mermaid
 erDiagram
-  TENANT ||--o{ NDR : owns
-  NDR ||--o| CONVERSATION : opens
-  CONVERSATION ||--o{ MESSAGE : holds
-  CONVERSATION ||--o{ ACTION : confirms
-  CONVERSATION ||--o{ EVENT : records
-  TENANT ||--o{ BRAND_SETTING : "may override"
-  CONVERSATION ||--o{ NOTICE : announces
-  CONVERSATION ||--o{ CALL : rings
+    TENANTS ||--o{ NDRS : owns
+    NDRS ||--o| CONVERSATIONS : opens
+    CONVERSATIONS ||--o{ MESSAGES : contains
+    CONVERSATIONS ||--o{ CALLS : receives
+    NDRS ||--o{ ACTIONS : requests
+    TENANTS ||--o{ EVENTS : logs
+    ACTIONS o|--o{ EVENTS : explains
 ```
 
-| Table | What it holds | Rule kept by the database |
-| --- | --- | --- |
-| `tenants` | One TMS account, and how far its feed has been read. The key is encrypted; the id is derived from it | One row per key |
-| `ndrs` | One failed attempt, with the customer's details encrypted | One row per tenant and NDR id, so a repeated event changes nothing |
-| `conversations` | State, language, proposed change and its version, takeover, STOP | One per NDR |
-| `messages` | Every message of the customer, Relay and the team | A message sent twice is stored once |
-| `actions` | The outbox: kind, payload, idempotency key, attempts, result | One per confirmed proposal, and one live re-attempt per NDR |
-| `events` | The timeline and the figures. No message text, no personal details | Rows are only added |
-| `brand_settings` | Tone, actions, languages, reminder timing | One per brand |
-| `calls` | Who rang, whether it was answered, how long it took and why it ended. No recording | One open call per conversation |
-| `notices`, `subscriptions`, `presence` | Notifications, who asked for them, read marks | One notice per message and person |
-| `heartbeats` | When the background work last ran | One row per kind of work |
+| Record | What it protects |
+| --- | --- |
+| `tenants`, `ndrs` | Each TMS account has its own encrypted key. The account and NDR ID together identify a failed attempt. |
+| `conversations`, `messages` | One conversation per NDR. The conversation stores language, proposed change, version, takeover and opt-out state. Message references suppress duplicate submissions when supplied. |
+| `actions` | One row per account, NDR, proposal version and action kind. A unique index allows only one live action of each kind per NDR. |
+| `events` | A time-ordered audit record of decisions and TMS evidence. The desk combines these events with the conversation. |
+| `brand_settings`, `calls`, `notices`, `heartbeats` | Per-brand policy, call state, pending notifications and the last time background work ran. |
+
+[Database definitions](backend/relay/db/models.py) · [Migrations](backend/migrations/versions)
+
+## When nobody has the app open
+
+Locally, `python -m relay.worker` processes pending changes and follow-ups. In Vercel production an optional delayed message wakes [the subscriber](relay_jobs.py) for the next deadline. It contains a time bucket, with no customer details. The subscriber checks PostgreSQL again before acting. Scheduled maintenance and active pages can also process due work.
+
+Check [service health](https://relay-ndr.vercel.app/healthz) for overdue changes, first reminders and handoffs. Continuous import of new reports needs a worker configured with `RELAY_POLL_KEY`. [Deployment guide](docs/deploy-vercel.md#how-background-work-runs-without-a-worker)
 
 ## Trade-offs
 
-| Decision | Instead of | What it gives | What it costs |
-| --- | --- | --- | --- |
-| Rules read first, a model only helps | A model that runs the conversation | Same answer every time, no cost for most messages, personal details stay here, STOP and yes cannot be misread by a model | Unusual wording needs the model or a question back. The word lists need care in each language |
-| Fixed replies in 14 languages | Generated replies | Relay cannot promise a refund or invent a date | Less varied, and native speakers still have to review ten languages |
-| PostgreSQL as the queue | Redis or Kafka | A yes and its write are saved together; nothing to keep in step | Polling the table, and a limit far above this pilot's volume |
-| "Unknown" as a real state | Retry at once | A lost reply never books twice | The customer may read "we are confirming" for a few seconds |
-| Look at the booking in the TMS before each write | Send at once | No second visit when the courier or another desk has already booked | One more request per booking. Two systems that book in the same second can only be seen, not prevented: the TMS has no conditional write |
-| Polling the NDR feed | The TMS webhook | Nothing is missed; the webhook drops events | A case can start a little later, within the 30 requests a minute |
-| Voice calls ring in the open app, through the browser | A phone line | The customer hears the same engine as in the chat, for about ₹1 of speech per booking, and no number leaves Relay | A customer whose app is closed is not reached. They get the reminder message instead |
-| An operator's call goes straight from browser to browser (WebRTC) | A telephony service | No cost per minute, no recording, no third party hears it | On some strict networks the two cannot connect without a relay server of your own. The desk says so and offers Relay's call or the chat |
-| One held request per page | WebSockets | Works on serverless and behind any proxy | One open request per page |
-| Plain HTML, CSS and JavaScript | React with a build step | Fast on cheap phones, strict content policy, nothing to build | Larger screens would need more structure |
-| Vercel and Neon | An always-on server | No operations work during the pilot | Reminders run when a page is open or on GitHub's schedule, which has been hours late. `/healthz` and the desk show what is overdue. For strict timing run `python -m relay.worker` on a server |
-| One access token for the staff desk | Named accounts | Simple for a pilot | The record says "operator", not who. Only an exception to a brand's rule asks for a name. Named accounts are needed before a wider rollout |
-
-**Not built:** outbound WhatsApp, calls over the phone network, named operator accounts, the NDR webhook.
-
-[Modules, write states and detailed decisions](docs/architecture.md) · [Deployment](docs/deploy-vercel.md) · [What was checked](docs/evidence.md)
+| Choice | Benefit | Cost or limit |
+| --- | --- | --- |
+| Local consent rules and optional language help | A model cannot authorize a shipment change or invent a refund. | Unfamiliar wording can require another question or a human. |
+| Poll the feed | Recover from missed notifications and restart an import. | New cases can arrive late. Reads share the 30-request-per-minute budget for each key. |
+| Store actions with confirmations | A restart can resume a confirmed action using its original key. | Database locks, leases and retry deadlines need monitoring. |
+| Read the TMS before booking | Detect visits another channel already scheduled. | Another system could still book during the gap between the read and write. Preventing this needs a conditional TMS write. |
+| Browser chat and voice | Demonstrate the complete flow without a phone provider. | Voice requires an open app. Direct WhatsApp messages and telephone calls are outside this pilot. |
+| Shared staff token | Simple access for a supervised pilot. | A wider rollout needs individual operator identities and expiring customer links. |
