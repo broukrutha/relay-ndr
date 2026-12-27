@@ -118,12 +118,23 @@ The 300 sample chats repeat themselves: they hold 130 different message sequence
 - Written by the author's coding assistant, not by customers and not by native speakers.
 - What cannot be written as a list of messages is in the ordinary tests: lost replies and 500s (`test_writeback.py`), the request limit (`test_evaluator_waits.py`), simultaneous confirmations, takeover and silence.
 
+## Machines that Vercel starts and pauses (run on 2026-12-27)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| 60 requests at once to the live site, so that it starts new machines | `curl` in a loop on `/healthz` | **Found:** one answer was 503 "starting". A machine younger than five seconds took its own short uptime for a failed start a moment ago and refused without trying |
+| The first request of a fresh machine, and a start that did fail | `pytest tests/integration/test_serverless.py -k just_started` | PASS. Failed before the fix |
+| Time from sending a change to storing the TMS's answer, for every change on the live site since 22 December | SQL on the event log | 1,793 changes that needed one attempt, until 26 December: 1.5 seconds at most. 27 December: one of 21 took **16.3 seconds**, until the next visitor came |
+| The cause, rebuilt: three server processes, each stopped when its last request is over, two open pages per customer, and a wider gap between the yes and the booking so that it shows often | A local script, the same for both versions | Before the fix 4 of 37 bookings stayed on a stopped machine, for up to 8.3 seconds. After it none of 110, 0.3 seconds at most |
+| A request ends only when the pass beside it has ended, and the customer's answer does not wait for that | `pytest tests/integration/test_serverless.py -k pass_beside` | PASS. Failed before the fix |
+
 ## Follow-ups while nobody has a page open (run on 2026-12-27)
 
 | Check | Command | Observed |
 | --- | --- | --- |
 | Does a request arm the queue on Vercel? Relay's serverless app, its queue subscriber and the queue package's own local server, on one machine | A local script with `vercel.queue.embedded` | **Found before the release:** no. `TokenResolutionError`, nothing was sent, and only `last_failure_s` showed it. The token arrives as a header of the request and nothing handed it on |
 | The same after the fix, with a customer who says nothing and no page open | The same script | The reminder went out 24 seconds after it was due and the next deadline was armed. The messages hold a time and nothing else |
+| **The live site**, 03:24 to 04:58 UTC: four customers who say nothing, and nobody on the site when anything was due | Times read from the database afterwards | All four got the reminder 3 to 19 seconds after its time, and the desk got the case 29 to 31 seconds after its time. The queue works in steps of 30 seconds |
 | The token of a request reaches the queue and is not kept for the next one | `pytest tests/integration/test_delayed_work.py` | PASS, with the real package |
 | A time taken back, changed or only repeated while the TMS has not answered yet, and an address that is still being written | `pytest tests/integration/test_submission_review.py` | PASS. The old time is never sent, the same time stays booked, the address is finished first |
 | **Check the TMS again** after the customer took a booking back, once with a booking the TMS had made and once without | The same file | It finds the first and only reports the second. Nothing is sent |

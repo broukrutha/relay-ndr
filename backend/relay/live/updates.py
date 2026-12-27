@@ -18,10 +18,11 @@ from typing import Any
 
 from fastapi import Request, Response
 from fastapi.concurrency import run_in_threadpool
+from starlette.background import BackgroundTask
 
 from relay.api.schemas import PresenceInput
 from relay.live import presence
-from relay.live.pulse import Change
+from relay.live.pulse import Change, Ear
 
 MAX_WAIT_S = 25.0
 Parts = dict[str, Any]
@@ -69,14 +70,21 @@ async def follow(
         return answer(body)
     end = time.monotonic() + min(wait, MAX_WAIT_S)
     with caretaker.on_duty() if caretaker else nullcontext(), pulse.listen(concerns) as ear:
-        await ear.wait(2.0)  # the baseline: anything committed after it will be heard
-        while True:
-            body = await run_in_threadpool(lambda: pack(build(), since))
-            if body is not None:
-                return answer(body)
-            while not await ear.wait(max(0.0, min(end - time.monotonic(), 3.0))):
-                if time.monotonic() >= end or await request.is_disconnected():
-                    return answer(None)
+        reply = answer(await _change(request, build, ear, since, end))
+    if caretaker:
+        reply.background = BackgroundTask(caretaker.finish)
+    return reply
+
+
+async def _change(request: Request, build: Callable[[], Parts], ear: Ear, since: str, end: float) -> bytes | None:
+    await ear.wait(2.0)  # the baseline: anything committed after it will be heard
+    while True:
+        body = await run_in_threadpool(lambda: pack(build(), since))
+        if body is not None:
+            return body
+        while not await ear.wait(max(0.0, min(end - time.monotonic(), 3.0))):
+            if time.monotonic() >= end or await request.is_disconnected():
+                return None
 
 
 async def note_presence(request: Request, body: PresenceInput, conversation_id: str, side: presence.Side) -> None:

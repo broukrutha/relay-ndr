@@ -96,7 +96,7 @@ Return rate and cost per rescue need three to four weeks, because a parcel needs
 
 - **Deterministic understanding first.** Rules are predictable and auditable in 14 languages, but they miss phrasings nobody wrote down. Unknown turns get a clarifying question, never a guess, and the desk sees everything.
 - **Customer told on acknowledgement.** A 2xx from the TMS is enough to say "booked". Verification against the timeline continues in the background. An acknowledged write that never appears goes to the desk after eight checks.
-- **Serverless hosting.** Open pages, customers' messages, GitHub's schedule and a daily cron advance existing cases. With no page open, GitHub's schedule has been hours late. The evaluator route runs each write before it answers.
+- **Serverless hosting.** A delayed queue message wakes Relay for the next deadline, also with no page open. Open pages, customers' messages, GitHub's schedule and a daily cron do the same work, so a failed queue costs time and nothing else. The evaluator route runs each write before it answers.
 - **Shared desk token.** Simple for a pilot. An exception to a brand's rule asks for a name, but the name is typed, not proven. Production needs named operator identities and expiring customer links.
 
 ## Week-one guardrails
@@ -114,7 +114,7 @@ Return rate and cost per rescue need three to four weeks, because a parcel needs
 
 ## Idle maintenance
 
-For the pilot, use a continuously running worker or the [optional two-minute timer](deploy-vercel.md#keeping-reminders-on-time-when-nobody-has-the-app-open) if GitHub scheduling lags. Monitor the time between passes as well as the result of each pass.
+For the pilot, watch `delayed_work` on [/healthz](https://relay-ndr.vercel.app/healthz): the queue's last delivery and its last failure. If it fails, use a continuously running worker or the [optional two-minute timer](deploy-vercel.md#keeping-reminders-on-time-when-nobody-has-the-app-open). Monitor the time between passes as well as the result of each pass.
 
 The production workflow in `.github/workflows/maintenance.yml` requests a pass twice an hour once on main. More often would keep a free database awake all month ([limits](deploy-vercel.md#what-the-free-plans-allow)). It uses a short-lived GitHub identity scoped to the workflow, project, branch, event and audience. It has no checkout step or desk access. Scheduled runs can be delayed. Verify the response counts for actions, followups, notices and outcomes. Zero is normal when nothing is due.
 

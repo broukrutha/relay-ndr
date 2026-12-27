@@ -4,9 +4,12 @@ synthetic demo's guard rails."""
 
 from __future__ import annotations
 
+import asyncio
 import os
 import threading
+import time
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -241,6 +244,25 @@ def test_lazy_app_serves_health_when_configured(vercel_env, database_url):
         assert secret not in response.text
 
 
+def test_a_machine_that_has_just_started_serves_its_first_request(vercel_env, database_url):
+    """Its uptime is close to zero, which must not read as "a start failed a moment ago"."""
+    uptime = [1.0]
+    vercel_env.setattr("relay.api.serverless.time", SimpleNamespace(monotonic=lambda: uptime[0]))
+    vercel_env.setenv("DATABASE_URL", database_url)
+    vercel_env.setenv("RELAY_SECRET_KEY", SECRET)
+    with TestClient(LazyApp()) as c:
+        assert c.get("/healthz").status_code == 200
+
+    vercel_env.delenv("RELAY_SECRET_KEY")
+    with TestClient(LazyApp()) as c:  # a start that did fail is tried again, but not by every request
+        assert c.get("/healthz").json()["problems"] == ["RELAY_SECRET_KEY is not set"]
+        vercel_env.setenv("RELAY_SECRET_KEY", SECRET)
+        uptime[0] += 4
+        assert c.get("/healthz").status_code == 503
+        uptime[0] += 1
+        assert c.get("/healthz").status_code == 200
+
+
 def test_an_older_build_serves_the_schema_a_newer_build_applied(vercel_env, scratch_db):
     """After an instant rollback, the older build starts against a revision it
     does not know. It must serve, not answer every request with a 503."""
@@ -316,6 +338,40 @@ def test_a_page_in_the_background_does_not_repeat_maintenance_at_every_visit():
     caretaker.pass_if_idle()
     caretaker.pass_if_idle()
     assert len(calls) == 1 and calls[0]["max_actions"] == 5
+
+
+def test_a_request_is_over_only_when_the_pass_beside_it_is(make_app, settings, fake, tenant_key, monkeypatch):
+    """A serverless host pauses the process when its last request is over. A pass paused in the middle
+    kept a customer's booking for 16 seconds, until the next visitor came."""
+    app = make_app(settings, serverless=True)
+    app.state.caretaker.gap_s = 0.05
+    cid, _ = start(TestClient(app), tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
+    happened, begun, answered = [], threading.Event(), threading.Event()
+
+    def slow_pass(engine, **_):
+        happened.append("pass begins")
+        begun.set()
+        answered.wait(5)
+        time.sleep(0.3)
+        happened.append("pass ends")
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message):
+        if message["type"] == "http.response.body" and not message.get("more_body"):
+            begun.wait(5)
+            happened.append("answered")
+            answered.set()
+
+    monkeypatch.setattr("relay.live.caretaker.background.run", slow_pass)
+    me = [(b"authorization", b"Bearer " + chat_key(app.state.engine.vault, cid).encode())]
+    page = {"type": "http", "http_version": "1.1", "method": "GET", "scheme": "http", "path": f"/api/chat/{cid}/updates",
+            "query_string": b"wait=5", "headers": me, "client": ("test", 1), "server": ("test", 80), "root_path": ""}
+    asyncio.run(app(page, receive, send))
+    happened.append("request over")
+    time.sleep(0.3)  # and nobody is left, so no other pass begins
+    assert happened == ["pass begins", "answered", "pass ends", "request over"]
 
 
 def test_no_page_does_maintenance_when_a_worker_exists(app):

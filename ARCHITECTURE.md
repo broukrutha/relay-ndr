@@ -34,7 +34,7 @@ flowchart LR
 
 ## When nobody has the app open
 
-On Vercel, `relay_jobs.py` receives a delayed message containing only a time bucket. PostgreSQL stores the actual deadlines and the conversation state. After a pass, the subscriber schedules the next deadline if one exists. The worker, open pages and scheduled maintenance share the same database claims. STOP and takeover can invalidate a scheduled reminder before it runs.
+On Vercel, `relay_jobs.py` receives a delayed message containing only a time bucket. PostgreSQL stores the actual deadlines and the conversation state. After a pass, the subscriber schedules the next deadline if one exists. The worker, open pages and scheduled maintenance share the same database claims. STOP and takeover can invalidate a scheduled reminder before it runs. Work beside an open page is finished before its request ends, because the host pauses a machine without requests.
 
 Before retrying a booking the runner verifies the latest NDR, the lease, the current delivery window and any withdrawal of consent. A previous write with an unknown outcome is reconciled first. A competing address update with the same PIN code and incomplete address evidence goes to the desk for review.
 
@@ -79,7 +79,7 @@ erDiagram
 | An operator's call goes straight from browser to browser (WebRTC) | A telephony service | No cost per minute, no recording, no third party hears it | On some strict networks the two cannot connect without a relay server of your own. The desk says so and offers Relay's call or the chat |
 | One held request per page | WebSockets | Works on serverless and behind any proxy | One open request per page |
 | Plain HTML, CSS and JavaScript | React with a build step | Fast on cheap phones, strict content policy, nothing to build | Larger screens would need more structure |
-| Vercel and Neon | An always-on server | No operations work during the pilot | Reminders run when a page is open or on GitHub's schedule, which has been hours late. `/healthz` and the desk show what is overdue. For strict timing run `python -m relay.worker` on a server |
+| Vercel and Neon | An always-on server | No operations work during the pilot | A machine is paused as soon as its last request is over. So a delayed queue message starts each reminder and hand-over, on the live site up to 31 seconds after its time. If the queue fails they wait for a visitor or GitHub's schedule, which has been hours late. `/healthz` and the desk show what is overdue |
 | One access token for the staff desk | Named accounts | Simple for a pilot | The record says "operator", not who. Only an exception to a brand's rule asks for a name. Named accounts are needed before a wider rollout |
 
 **Not built:** outbound WhatsApp, calls over the phone network, named operator accounts, the NDR webhook.
