@@ -118,6 +118,29 @@ The 300 sample chats repeat themselves: they hold 130 different message sequence
 - Written by the author's coding assistant, not by customers and not by native speakers.
 - What cannot be written as a list of messages is in the ordinary tests: lost replies and 500s (`test_writeback.py`), the request limit (`test_evaluator_waits.py`), simultaneous confirmations, takeover and silence.
 
+## Follow-ups while nobody has a page open (run on 2026-12-27)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Does a request arm the queue on Vercel? Relay's serverless app, its queue subscriber and the queue package's own local server, on one machine | A local script with `vercel.queue.embedded` | **Found before the release:** no. `TokenResolutionError`, nothing was sent, and only `last_failure_s` showed it. The token arrives as a header of the request and nothing handed it on |
+| The same after the fix, with a customer who says nothing and no page open | The same script | The reminder went out 24 seconds after it was due and the next deadline was armed. The messages hold a time and nothing else |
+| The token of a request reaches the queue and is not kept for the next one | `pytest tests/integration/test_delayed_work.py` | PASS, with the real package |
+| A time taken back, changed or only repeated while the TMS has not answered yet, and an address that is still being written | `pytest tests/integration/test_submission_review.py` | PASS. The old time is never sent, the same time stays booked, the address is finished first |
+| **Check the TMS again** after the customer took a booking back, once with a booking the TMS had made and once without | The same file | It finds the first and only reports the second. Nothing is sent |
+| A lost reply to an address change in the demo's own TMS, and what is stored there | `pytest tests/integration/test_lost_reply_demo.py` | Settled by reading the shipment. The street is encrypted at rest |
+
+## Another address in any case (run on 2026-12-27)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| 45 new chats that name another place in a case that is not about the address, first score | `pytest tests/integration/test_another_address.py` on the version before | 38 of 45 went wrong there, for example a booking for the old address |
+| The same file now, with taking it back, "right here at home", a street without its PIN code, floors and gates that are no other address, and where somebody is | The same command | 124 passed |
+| "I'm at Flat 12B, ask him to call before coming" and "we are at my sister's place, send it on the 16th" | The full check before the release | **Found there:** the first version took both for another address. Fixed, with 29 more tests around them |
+| Words around an address ("please send it to my office at ...") in 264 typed addresses | A local script on both versions | The street line had missing or extra words in 84 before, in 25 now |
+| Yes, no and doubt after the change: 390 answers and 65 traps | A local script | 8 were asked again, none booked by mistake |
+| Random conversations | `RELAY_FUZZ_RUNS=60 pytest tests/integration/test_fuzz.py` with two seeds | 120 conversations, all passed |
+| An address change on the TMS sandbox with an own test shipment | A local script | The shipment shows street, landmark, city and PIN code exactly as sent, and the timeline has `ADDRESS_UPDATED` |
+
 ## A yes in the customer's own words (run on 2026-12-27)
 
 | Check | Command | Observed |

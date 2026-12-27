@@ -188,7 +188,7 @@ Locally `python -m relay.worker` retries writes, reconciles uncertain ones and s
 4. **Delayed work.** With `RELAY_DELAYED_WORK=true` in production, successful mutations and deferred evaluator turns schedule a wake-up for the earliest outstanding reminder, handoff, call deadline or write. The queue receives only a 30-second time bucket. The subscriber reads current database state, advances due work, then schedules the next deadline. With no pending work it stops. A stale or duplicate delivery cannot recreate cancelled work.
 5. **Fallbacks.** Vercel Cron calls `/api/cron/tick` daily. The GitHub workflow calls `/api/cron/github` on a separate schedule. Both still run if queue publication fails.
 
-**Check the queue.** Verify `delayed_work.enabled` on `/healthz`. After creating an unanswered synthetic conversation, check `last_publish_s`. After its due time check `last_delivery_s`, the timeline and `background.behind`. Ages are in seconds. A null age means no event of that type has been recorded. Investigate a recent `last_failure_s` or a rising backlog. `background.overdue.first_reminders` and `handoffs` separate the two deadlines. The legacy `reminders` counter is their sum. Do not sum all three.
+**Check the queue.** Verify `delayed_work.enabled` on `/healthz`. After creating an unanswered synthetic conversation, check `last_publish_s`. After its due time check `last_delivery_s`, the timeline and `background.behind`. Ages are in seconds. A null age means no event of that type has been recorded. Investigate a recent `last_failure_s` or a rising backlog. The queue accepts messages only with the token that Vercel adds to each request, so **Settings → Security → Secure Backend Access with OIDC Federation** must stay on, as it is by default. `background.overdue.first_reminders` and `handoffs` separate the two deadlines. The legacy `reminders` counter is their sum. Do not sum all three.
 
 To disable the subscriber set `RELAY_DELAYED_WORK=false` and redeploy. The database still holds pending work. Use the worker for continuous feed ingestion with a configured `RELAY_POLL_KEY`, or import from the desk. The queue does not poll a tenant's whole feed.
 
@@ -229,7 +229,7 @@ Read on 26 December 2026 from the [Neon plans](https://neon.com/docs/introductio
 
 | Limit a month | What uses it | What keeps Relay inside it |
 | --- | --- | --- |
-| Neon: 100 CU-hours, which is 400 hours awake at the smallest size. It sleeps after five minutes without a query | Every open page, every customer turn, the schedule | A page that nobody has touched for two hours pauses. The schedule asks twice an hour, which is at most 34 CU-hours a month |
+| Neon: 100 CU-hours, which is 400 hours awake at the smallest size. It sleeps after five minutes without a query | Every open page, every customer turn, each wake-up from the queue, the schedule | A page that nobody has touched for two hours pauses. The schedule asks twice an hour, which is at most 34 CU-hours a month |
 | Neon: 5 GB sent | Open pages | A look that finds nothing new reads one line. A desk in use costs about 6 MB an hour (59 MB before 26 December, measured on a local server) |
 | Vercel: 4 hours of CPU time and 1 million calls | Requests that do something. Waiting costs no CPU time | 22 minutes of heavy testing used 21 seconds of CPU time and 309 calls |
 

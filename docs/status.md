@@ -2,6 +2,25 @@
 
 Updated 27 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## Follow-ups while nobody has a page open, 27 December
+
+A silent customer gets one reminder after 30 minutes and the desk an hour later. With no page open that waited for a scheduled job, which came hours late. Now a delayed queue message wakes Relay for the next deadline, and retries of old bookings follow the customer's latest word (next section). Checking this before the release found four faults. Each is fixed and has a test:
+
+- **The queue had no permission.** Vercel sends the token for its queue as a header of each request, and nothing handed it on. Every wake-up would have failed quietly.
+- **The same time said again is a second yes.** While the TMS had not answered yet, "yes, today afternoon" cancelled that very booking and asked again. A time sent while an address was still being written stopped the address.
+- **"Check the TMS again" only looks** once a customer has taken a booking back. The desk's button could still have sent the old time.
+- **The demo's own TMS shows the whole address again**, as the sandbox does, so a lost reply to an address change is settled there too. The street is stored encrypted.
+
+## Another address in any case, 27 December
+
+"Somvaar shaam ko, papa ke ghar bhej do." Relay booked Monday evening for the address on the order and overlooked the other house.
+
+- **Another place is understood in every case**, not only after an address problem: in the first message, beside a time or a payment, inside a yes, in all 14 languages. Relay asks for the parts it lacks, reads the address back, and then goes on with the time the customer had named.
+- **"No, right here at home" takes it back.** The address on the order stays and the time goes on.
+- **Where somebody is, is not where the parcel goes.** "We are at my sister's place, send it on 16 January" books the day, and "send it there" asks for the address. The first version got two such messages wrong. The full check found them before the release.
+
+Checked: **8,829** tests passed and 2 skipped (the private replay, run separately, **300 / 300**). The verification record has the commands for [the follow-ups](evidence.md#follow-ups-while-nobody-has-a-page-open-run-on-2026-12-27) and [the addresses](evidence.md#another-address-in-any-case-run-on-2026-12-27). **Not checked:** the new wording by a native speaker.
+
 ## Submission review, 26 December
 
 A revised time now cancels an unsent booking. An uncertain dispatch goes to the desk if the customer withdraws consent. Relay checks that a time slot is still available at dispatch and requires complete address evidence before treating an address change as confirmed. Negated return and prepaid requests have additional checks in the four evaluation languages.
