@@ -2,7 +2,7 @@
 
 A courier couldn't reach a customer. Can the customer choose a new time in their language and be sure the courier gets the right one?
 
-[Download the interactive presentation](https://github.com/broukrutha/relay-ndr/raw/refs/heads/main/docs/Relay-Dellivery.html) · [Try the customer app](https://relay-ndr.vercel.app/) · [Open the operations desk](https://relay-ndr.vercel.app/desk)
+[Download the interactive presentation](Relay-Dellivery.html?raw=true) · [Try the customer app](https://relay-ndr.vercel.app/) · [Open the operations desk](https://relay-ndr.vercel.app/desk)
 
 ## One customer changes their mind
 

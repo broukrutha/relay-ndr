@@ -2,7 +2,7 @@
 
 **Relay helps customers fix a missed delivery in their own language.** It reads the courier’s failure report, asks for the missing details and sends the confirmed change to the transport management system (TMS). Operators can see the conversation and take over.
 
-**[Understand Relay in one minute](docs/relay-walkthrough.md)** · [Download the interactive slides](https://github.com/broukrutha/relay-ndr/raw/refs/heads/main/docs/Relay-Dellivery.html) (save the HTML file and open it in a browser)
+**[Understand Relay in one minute](docs/relay-walkthrough.md)** · [Download the interactive slides](docs/Relay-Dellivery.html?raw=true) (save the HTML file and open it in a browser)
 
 [Open customer app](https://relay-ndr.vercel.app/) · [Open operations desk](https://relay-ndr.vercel.app/desk) · [Guided demo](https://relay-ndr.vercel.app/guide) · [Service health](https://relay-ndr.vercel.app/healthz)
 
