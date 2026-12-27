@@ -17,6 +17,8 @@ Four customers who said nothing got their reminder within 19 seconds of its time
 - **A fresh machine refused its first request.** Under five seconds after its start it answered 503 without trying. One of 60 requests at once met that.
 - **A booking waited on a paused machine.** The page showed it 16 seconds late, once in 1,814 changes since 22 December. The TMS had it at once, and nothing was sent twice. A request now ends only when the work beside it is finished.
 
+With both fixes live, 240 requests in bursts of 80 were all answered, and changes were stored within 0.23 seconds of being sent.
+
 [The checks](evidence.md#machines-that-vercel-starts-and-pauses-run-on-2026-12-27) · **8,831** tests passed and 2 skipped (the private replay, run separately, **300 / 300**).
 
 ## Follow-ups while nobody has a page open, 27 December
