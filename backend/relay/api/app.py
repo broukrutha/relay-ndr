@@ -62,7 +62,7 @@ class NudgeOnWrite:
         mutation = scope["method"] in ("POST", "PUT", "PATCH", "DELETE") or scope["path"] == "/api/cron/tick"
         deferred = status == 503 and scope["path"].startswith("/api/eval/conversations/")
         if mutation and (deferred or status is not None and 200 <= status < 300):
-            await wakeups.after_request(self.state.engine)
+            await wakeups.after_request(self.state.engine, scope)
 
 
 def create_app(

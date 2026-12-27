@@ -10,6 +10,7 @@ import asyncio
 import logging
 import math
 import os
+from contextlib import nullcontext
 from datetime import datetime
 
 from sqlalchemy import func, select
@@ -24,6 +25,7 @@ log = logging.getLogger("relay.wakeups")
 TOPIC = "relay-due"
 BUCKET = 30
 MAX_DELAY = 12 * 60 * 60
+TOKEN = "x-vercel-oidc-token"
 
 
 def enabled() -> bool:
@@ -63,6 +65,17 @@ def status(db, now):
     return result
 
 
+def _permission(scope):
+    """Vercel hands the token for its queue over as a header of each request, never as a setting.
+    The queue package looks for it in a context of its own, which holds it for this publish only."""
+    token = dict((scope or {}).get("headers", [])).get(TOKEN.encode())
+    if not token:
+        return nullcontext()  # a delivery from the queue brings its own
+    from vercel.headers import HeadersContext
+
+    return HeadersContext({TOKEN: token.decode("latin-1")}).use()
+
+
 async def _send(*args, **kwargs):
     from vercel.queue import send
 
@@ -84,11 +97,12 @@ async def schedule(engine) -> bool:
     return True
 
 
-async def after_request(engine) -> None:
+async def after_request(engine, scope=None) -> None:
     # The HTTP response has been sent. A queue outage must never turn a
     # successful customer action into an error. Scheduled maintenance remains.
     try:
-        await schedule(engine)
+        with _permission(scope):
+            await schedule(engine)
     except Exception as exc:
         log.warning("Wake-up unavailable: %s", type(exc).__name__)
         try:

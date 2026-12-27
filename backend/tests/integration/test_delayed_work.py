@@ -108,3 +108,22 @@ def test_only_successful_writes_arm_queue(make_app, settings, fake, tenant_key, 
         assert client.get("/healthz").json()["delayed_work"]["last_publish_s"] == 0
         assert client.post("/api/eval/conversations", json={}).status_code == 422
         assert len(sent) == 1
+
+
+def test_a_request_hands_its_permission_to_the_queue(make_app, settings, fake, tenant_key, monkeypatch):
+    """Vercel sends the token for its queue as a header of each request, never as a setting."""
+    from fastapi.testclient import TestClient
+    from vercel.headers import get_headers
+
+    permissions = []
+
+    async def send(*args, **kwargs):
+        permissions.append((get_headers() or {}).get("x-vercel-oidc-token"))
+
+    monkeypatch.setenv("RELAY_DELAYED_WORK", "true")
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    monkeypatch.setattr(wakeups, "_send", send)
+    with TestClient(make_app(settings, serverless=True), headers={"x-vercel-oidc-token": "of-this-request"}) as client:
+        start(client, tenant_key, seed_ndr(fake, tenant_key)["awb"])
+    assert permissions == ["of-this-request"]
+    assert get_headers() is None  # and it is not kept for the next one
