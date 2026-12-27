@@ -403,8 +403,12 @@ def desk_routes(prefix: str, access: Callable[..., Desk]) -> APIRouter:
         try:
             with engine.sf.begin() as session:
                 conv = desk.find(session, cid, lock=True)
-                if conv.opted_out or not conv.human_takeover:
+                if conv.opted_out or not (conv.human_takeover or body.take_over):
                     raise HTTPException(status_code=409, detail="Take over an active conversation before replying.")
+                if not conv.human_takeover:
+                    engine.take_over(session, conv, body.agent)
+                # Insert under the same lock. A duplicate client ref rolls back
+                # this takeover as well, even if the team already handed back.
                 now = engine.clock.now()
                 message = Message(
                     conversation_id=cid,

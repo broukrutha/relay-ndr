@@ -704,6 +704,8 @@ class Engine:
             if not self._new_request(parsed):
                 topic = questions.topic(parsed)
                 if topic in ("thanks", "goodbye"):
+                    if conv.waiting_for_slot:
+                        conv.draft = {}
                     return "welcome", {}, None
                 if parsed.no and not done_by_desk:
                     if conv.workflow not in ("address", "prepaid"):  # "no" to a return that is on its way
@@ -2338,6 +2340,7 @@ class Engine:
         if also:
             key, values, _ = also
             self._say(session, conv, key, **about, **values)
+        if also or conv.waiting_for_slot:
             ndr = session.get(Ndr, conv.ndr_pk)
             assert ndr is not None
             self._schedule_followup(session, conv, ndr, self.clock.now())
@@ -2429,7 +2432,7 @@ class Engine:
 
         A timer-driven reminder that falls in the brand's quiet hours waits
         until they end (settings can change after it was scheduled)."""
-        if not self._can_message(conv) or conv.state not in ACTIVE_STATES:
+        if not self._can_message(conv) or (conv.state not in ACTIVE_STATES and not conv.waiting_for_slot):
             conv.followup_due_at = None
             return None
         if not session.scalar(select(Ndr.id).where(Ndr.id == conv.ndr_pk, Ndr.id == latest_attempt())):
@@ -2449,7 +2452,7 @@ class Engine:
             owed, made = self._owed(session, conv), ((conv.draft or {}).get("next") or {}).get("made")
             if made and not owed:  # the address or the payment is changed, only the other wish stayed open
                 self._clear_proposal(session, conv, reason="no_reply")
-                conv.workflow, conv.state, conv.draft = made, "resolved", {"time_next": True}
+                conv.workflow, conv.state, conv.draft = made, "resolved", {}
                 return None
             self._escalate(session, conv, owed or "no_reply", quiet=True)
             return None
@@ -2476,7 +2479,7 @@ class Engine:
         """After the bot asks something, arm the silence timer (one reminder, then desk).
         The reminder follows the brand's delay and quiet hours; the hand-off to
         the desk is not a customer message and keeps the platform timer."""
-        if conv.state in ACTIVE_STATES and self._can_message(conv):
+        if (conv.state in ACTIVE_STATES or conv.waiting_for_slot) and self._can_message(conv):
             if conv.reminder_count:
                 conv.followup_due_at = now + timedelta(minutes=self.settings.escalate_after_minutes)
             else:
@@ -2578,8 +2581,7 @@ class Engine:
             if conv is None:
                 raise ConversationNotFound(conversation_id)
             if active:
-                self.calls.stop(session, conv, "takeover")
-                return self._give_to(session, conv, agent)
+                return self.take_over(session, conv, agent)
             call = self.calls.open(session, conv.id)
             if call and call.by == PERSON:
                 self.calls.stop(session, conv, "handed_back")
@@ -2589,6 +2591,11 @@ class Engine:
             if not conv.opted_out:
                 self._resume(session, conv)
             audit.record(session, self.clock, kind="conversation.released", actor="agent", agent=agent, **self._ctx(conv))
+
+    def take_over(self, session: Session, conv: Conversation, agent: str) -> None:
+        """Use the caller's locked conversation so the first reply and takeover commit together."""
+        self.calls.stop(session, conv, "takeover")
+        self._give_to(session, conv, agent)
 
     def _give_to(self, session: Session, conv: Conversation, agent: str) -> None:
         """The operator has the chat, and Relay is silent."""

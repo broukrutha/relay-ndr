@@ -34,6 +34,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import DeclarativeBase, Mapped, aliased, mapped_column
 
 JsonType = JSON().with_variant(JSONB(), "postgresql")
@@ -158,6 +159,16 @@ class Conversation(Base):
     followup_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    @hybrid_property
+    def waiting_for_slot(self) -> bool:
+        """The TMS accepted the change, but the customer still has to choose a time."""
+        return self.state == "resolved" and self.workflow in ("address", "prepaid") and bool((self.draft or {}).get("time_next"))
+
+    @waiting_for_slot.inplace.expression
+    @classmethod
+    def _waiting_for_slot_sql(cls):
+        return (cls.state == "resolved") & cls.workflow.in_(("address", "prepaid")) & cls.draft["time_next"].as_boolean().is_(True)
 
 
 class Message(Base):

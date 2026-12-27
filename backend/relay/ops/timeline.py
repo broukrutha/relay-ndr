@@ -45,6 +45,7 @@ def conversation_summary(conv: Conversation, ndr: Ndr, actions: list[Action]) ->
         "tenant_id": conv.tenant_id,
         "workflow": conv.workflow,
         "reminders": conv.reminder_count,
+        "waiting_for_slot": conv.waiting_for_slot,
         "state": conv.state,
         "language": conv.language,
         "human_takeover": conv.human_takeover,
