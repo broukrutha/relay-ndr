@@ -66,7 +66,7 @@ from relay.integrations.tms.client import TmsClient
 from relay.integrations.tms.status import is_terminal
 from relay.live import presence
 from relay.notifications.alerts import Alerts
-from relay.writeback.runner import BOOKED_ELSEWHERE, SETTLED, STALE_PREFIX, ActionRunner
+from relay.writeback.runner import BOOKED_ELSEWHERE, SETTLED, STALE_PREFIX, WITHDRAWN, ActionRunner
 
 log = logging.getLogger("relay.engine")
 
@@ -418,20 +418,72 @@ class Engine:
         message on the customer's screen when they wrote."""
         with self.sf() as db:
             row = db.execute(
-                select(Conversation.channel, Conversation.language).where(Conversation.id == conversation_id)
+                select(Conversation.channel, Conversation.language, Conversation.state).where(Conversation.id == conversation_id)
             ).one_or_none()
         if row is None or (row.channel == "demo" and channel is None):
             raise ConversationNotFound(conversation_id)  # practice chats are not open to the evaluator
-        if text.strip() and parse(text, ist_now(self.clock), row.language).stop:
+        incoming = parse(text, ist_now(self.clock), row.language) if text.strip() else None
+        if incoming and incoming.stop:
             # STOP first: an older write settled afterwards is recorded, but
             # its confirmation is never sent in reply to a STOP.
             replies = self._customer_turn(conversation_id, text, channel=channel, ref=ref, seen=seen, wait_s=wait_s)
             self._finish_open_writes(conversation_id)
             return replies
+        if row.state == "booking" and incoming:
+            with self.sf() as db:
+                taken_back = self._taken_back(db, conversation_id, incoming) is not None
+            if taken_back:  # before the older booking is tried again: they no longer want it
+                return self._customer_turn(conversation_id, text, channel=channel, ref=ref, seen=seen, wait_s=wait_s)
         recovered = self._finish_open_writes(conversation_id)
         if not text.strip():
             return recovered + self.silence(conversation_id)
         return recovered + self._customer_turn(conversation_id, text, channel=channel, ref=ref, seen=seen, wait_s=wait_s)
+
+    @staticmethod
+    def _taken_back(session: Session, conversation_id: str, p: Parsed, *, lock: bool = False) -> Action | None:
+        """The booking without an answer from the TMS yet that this message takes back or moves to another
+        time. The same time once more is only a second yes."""
+        against = p.no or p.changes or p.date_negated or p.excludes or p.slot_unavailable
+        if not (against or p.has_fields or p.other_time or intents.intent(p) == "rto"):
+            return None
+        unanswered = select(Action).where(
+            Action.conversation_id == conversation_id, Action.kind == "reattempt", Action.status.in_(("pending", "in_flight", "uncertain"))
+        )
+        action = session.scalar(unanswered.with_for_update() if lock else unanswered)
+        if action is None or action.escalated:
+            return None
+        day, slot = action.payload["date"], action.payload["slot"]
+        if p.has_fields and not against and p.slot in (None, slot) and (not p.date or p.date.isoformat() == day):
+            return None
+        return action
+
+    def _take_back_booking(self, session: Session, conv: Conversation, p: Parsed) -> bool:
+        """A booking that was never sent is dropped, and the chat goes on with the new wish. True when the
+        courier may have it already: then nothing is sent again, and a person looks. The caller holds the lock."""
+        action = self._taken_back(session, conv.id, p, lock=True)
+        if action is None:
+            return False
+        now = self.clock.now()
+        ctx = dict(action_id=action.id, **self._ctx(conv))
+        action.updated_at, action.next_attempt_at = now, None
+        if action.status != "pending" and action.first_sent_at is not None:
+            action.escalated = action.customer_notified = True
+            action.evidence = {**(action.evidence or {}), WITHDRAWN: True}  # "Check the TMS again" only looks
+            action.last_error = "the customer took back a booking without an answer"
+            audit.record(session, self.clock, kind="action.escalated", reason="consent_changed", **ctx)
+            self._escalate(session, conv, "consent_changed")
+            return True
+        # A worker that is still reading the shipment loses its lease here, before it sends.
+        action.status, action.settled_at = "cancelled", now
+        action.lease_owner = action.lease_expires_at = None
+        audit.record(session, self.clock, kind="action.cancelled", reason="consent_changed", **ctx)
+        self._clear_proposal(session, conv, reason="consent_changed")
+        waits, day = (conv.draft or {}).get("next"), action.payload["date"]
+        conv.state, conv.workflow, conv.draft = "collecting", "reattempt", {"next": waits} if waits else {}
+        if p.slot and not p.date and not p.date_negated and not check_booking(date.fromisoformat(day), p.slot, ist_now(self.clock)):
+            conv.draft = {**conv.draft, "date": day}
+        session.flush()
+        return False
 
     def _customer_turn(
         self, conversation_id: str, text: str, *, channel: str | None, ref: str | None, seen: int | None, wait_s: float | None
@@ -533,6 +585,8 @@ class Engine:
                     self.calls.as_asked(session, conv, ndr)  # the operator sees it, and decides
                 self.alerts.customer_wrote(session, conv, message)
                 return []
+            elif conv.state == "booking" and self._take_back_booking(session, conv, parsed):
+                return [self._say(session, conv, "handoff")]
             elif payment_data:
                 reply = self._say(session, conv, "no_payment_details")
                 self._schedule_followup(session, conv, ndr, now)
@@ -696,6 +750,8 @@ class Engine:
         elif conv.state == "resolved":  # the TMS has a booking that Relay did not make
             return self._after_booking(session, conv, ndr, parsed)
         intent = intents.intent(parsed)
+        if intent in (None, "recognised", "address", "rto") and self._takes_place_back(conv, ndr, parsed):
+            return self._address_stands(session, conv, ndr, parsed)
         if intent == "handoff" and ndr.courier_enc and intents.wants_courier_number(parsed):
             intent = None  # the name and number are in the chat
         named_time = parsed.has_fields or parsed.slot_any or parsed.day_any or (parsed.other_time and not parsed.past_day)
@@ -1456,6 +1512,15 @@ class Engine:
         m = p.message
         return kept_fields(text, known, order, intents.keeps_address(m), begun=conv.workflow == "address", moved=m.has("place_new"))
 
+    def _takes_place_back(self, conv: Conversation, ndr: Ndr, p: Parsed) -> bool:
+        """They named another place, and now the one on the order is right after all."""
+        if conv.workflow != "address" or ndr.reason_code == "ADDRESS_ISSUE" or conv.state not in ("collecting", "awaiting_confirmation"):
+            return False
+        sealed = (conv.draft or {}).get("sealed")
+        given = {"line1", "landmark", "pincode"} & {*(self.vault.decrypt_json(sealed) if sealed else ())}
+        offered = conv.state == "awaiting_confirmation"
+        return (offered or not given) and intents.takes_place_back(p, offered=offered)
+
     def _address_stands(self, session: Session, conv: Conversation, ndr: Ndr, p: Parsed):
         """"The address is right, nobody came": there is nothing to correct, so the way
         on is a new delivery to the same address. The desk sees what the customer says."""
@@ -2194,6 +2259,13 @@ class Engine:
         if conv is None:
             return
         ctx = self._ctx(conv)
+        if action.status == "cancelled" and action.last_error == "slot_expired":
+            if conv.state == "booking" and self._can_message(conv):
+                self._clear_proposal(session, conv, reason="slot_expired")
+                conv.state, conv.workflow, conv.draft = "collecting", "reattempt", {}
+                self._say(session, conv, "ask_both", action_id=action.id)
+                self._schedule_followup(session, conv, session.get(Ndr, conv.ndr_pk), self.clock.now())
+            return
         if action.status in ("acknowledged", "verified"):
             if action.status == "acknowledged" and action.escalated:
                 # The TMS returned 2xx but the write never appeared in the

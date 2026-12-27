@@ -32,6 +32,12 @@ flowchart LR
 5. The runner sends it. If the reply is lost, it looks for its own reference on the shipment timeline before it sends the same key again.
 6. The order page, the chat and the desk show the result as soon as it is known.
 
+## When nobody has the app open
+
+On Vercel, `relay_jobs.py` receives a delayed message containing only a time bucket. PostgreSQL stores the actual deadlines and the conversation state. After a pass, the subscriber schedules the next deadline if one exists. The worker, open pages and scheduled maintenance share the same database claims. STOP and takeover can invalidate a scheduled reminder before it runs.
+
+Before retrying a booking the runner verifies the latest NDR, the lease, the current delivery window and any withdrawal of consent. A previous write with an unknown outcome is reconciled first. A competing address update with the same PIN code and incomplete address evidence goes to the desk for review.
+
 ## Data model
 
 ```mermaid

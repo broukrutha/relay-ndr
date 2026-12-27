@@ -180,6 +180,8 @@ def agrees(p: Parsed, kind: str) -> bool:
     said = [i for i, word in enumerate(m.words) if word != ","]
     if any(asks_in_order(m, m.clause(i)) for i in said):  # "yes, will he be on time"
         return False
+    if kind == "prepaid" and m.has("no_online"):
+        return False
     if m.is_(said[-1], "particles") or (kind == "rto" and m.has("keep_order")):
         return False  # "haan toh ..." goes on
     known = _known(p, kind)

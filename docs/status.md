@@ -2,6 +2,31 @@
 
 Updated 27 December 2026. [Customer app](https://relay-ndr.vercel.app/) · [Operations desk](https://relay-ndr.vercel.app/desk) · [Health](https://relay-ndr.vercel.app/healthz)
 
+## Follow-ups while nobody has a page open, 27 December
+
+A silent customer gets one reminder after 30 minutes and the desk an hour later. With no page open that waited for a scheduled job, which came hours late. Now a delayed queue message wakes Relay for the next deadline, and retries of old bookings follow the customer's latest word (next section). Checking this before the release found four faults. Each is fixed and has a test:
+
+- **The queue had no permission.** Vercel sends the token for its queue as a header of each request, and nothing handed it on. Every wake-up would have failed quietly.
+- **The same time said again is a second yes.** While the TMS had not answered yet, "yes, today afternoon" cancelled that very booking and asked again. A time sent while an address was still being written stopped the address.
+- **"Check the TMS again" only looks** once a customer has taken a booking back. The desk's button could still have sent the old time.
+- **The demo's own TMS shows the whole address again**, as the sandbox does, so a lost reply to an address change is settled there too. The street is stored encrypted.
+
+## Another address in any case, 27 December
+
+"Somvaar shaam ko, papa ke ghar bhej do." Relay booked Monday evening for the address on the order and overlooked the other house.
+
+- **Another place is understood in every case**, not only after an address problem: in the first message, beside a time or a payment, inside a yes, in all 14 languages. Relay asks for the parts it lacks, reads the address back, and then goes on with the time the customer had named.
+- **"No, right here at home" takes it back.** The address on the order stays and the time goes on.
+- **Where somebody is, is not where the parcel goes.** "We are at my sister's place, send it on 16 January" books the day, and "send it there" asks for the address. The first version got two such messages wrong. The full check found them before the release.
+
+Checked: **8,829** tests passed and 2 skipped (the private replay, run separately, **300 / 300**). The verification record has the commands for [the follow-ups](evidence.md#follow-ups-while-nobody-has-a-page-open-run-on-2026-12-27) and [the addresses](evidence.md#another-address-in-any-case-run-on-2026-12-27). **Not checked:** the new wording by a native speaker.
+
+## Submission review, 26 December
+
+A revised time now cancels an unsent booking. An uncertain dispatch goes to the desk if the customer withdraws consent. Relay checks that a time slot is still available at dispatch and requires complete address evidence before treating an address change as confirmed. Negated return and prepaid requests have additional checks in the four evaluation languages.
+
+Unattended follow-ups can use a delayed queue message on Vercel. The database remains the source of deadlines and the [deployment guide](deploy-vercel.md#how-background-work-runs-without-a-worker) explains how to check delivery and disable it. [Submission checks](evidence.md#submission-checks) separate the development sample, failure injection and new scripts.
+
 ## Recovery branch checks, 26 December
 
 The [recovery evidence](evidence.md#recovery-checks-26-december-2026) covers lost responses, stale attempts, opt-out during a pre-write check, delayed timeline reads and a second channel booking the same shipment. All 13 live scenarios passed against the hosted TMS with synthetic shipments. The local replay matched all 300 development labels in both runs. In the second run the simulator discarded 224 successful write responses.
@@ -690,11 +715,11 @@ The brief says to go silent after STOP. The sample conversations expect one shor
 
 Either way Relay stops messaging at once, cancels unsent writes and waits for the TMS opt-out write (up to `EVAL_WRITE_DEADLINE_S`, or `EVAL_RATE_WAIT_S` when the TMS names a waiting time) before it answers. Nothing is sent after that.
 
-**Decided 2026-12-22:** the owner chose `confirm_once`. It is set as `RELAY_STOP_ACK` for Vercel Production, so the evaluator receives one confirmation after STOP and empty `messages` arrays after that. Local runs keep `silent` as the default. `test_confirm_once_acknowledges_exactly_once` (English and Hindi) and the acceptance suite cover `confirm_once`; `test_stop_is_silent_by_default` covers `silent`.
+**Updated 26 December.** The challenge deployment uses `silent` to follow the client brief. This replaces the earlier `confirm_once` setting. The alternate setting remains available and tested.
 
 ## Remaining risks
 
-1. **Scheduled work can lag.** GitHub Actions is asked for a pass twice an hour, but in the last days its runs were four to seven hours apart. While a chat or the desk is open, or a customer writes, the work goes on at once. With nobody there, a reminder can be hours late. `/healthz` and the desk show what is overdue, and the scheduled job fails when something stays late. For the 30-minute target run `python -m relay.worker` on a server.
+1. **Scheduled work can lag.** On Vercel a delayed queue message wakes Relay for the next reminder, hand-over or retry, also while nobody has a page open. It carries only a time, so a late or lost message changes nothing but the moment. If the queue fails, the work waits for the next customer message, an open page, the daily pass or GitHub's scheduled pass, which has been hours apart. `/healthz` shows the last delivery (`delayed_work.last_delivery_s`) and what is overdue. For a pilot with guaranteed times run `python -m relay.worker` on a server.
 2. **Rules tuned on the samples.** 300/300 is agreement on the development set. Whole chats in new wording, scored once before any tuning: 173 of 208 (83%), 46 of 52 (88%) and 63 of 71 (89%). Of 40 chats with two wishes in one message only 2 were right before Relay learned to do both. On single messages written separately, the parser read 418 of 470 correctly in the ten newer languages (89%), and between 78 and 86 of 100 in English, Hinglish, Hindi and Tamil. Short everyday messages did better on the latest sets, 126 of 140 and 55 of 61 (90% each). Unseen phrasing usually ends in a clarifying question or a hand-off to the desk.
 3. **Shared operator token.** The desk spans all tenants with one bearer token. That token also books, returns and changes brand settings, and the record says "operator", not which one. An exception to a brand's rule asks for a name, which is typed and not proven. The desk page swaps the token for a 12-hour session that scripts cannot read. Production still needs named operator identities and expiring customer links.
 4. **Evaluator endpoints are public while enabled.** Each conversation uses its own TMS key and a bad key is refused, but conversations accumulate in the database. Disable `ENABLE_EVAL_ENDPOINTS` after the evaluation and apply a retention policy.

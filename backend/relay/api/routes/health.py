@@ -19,7 +19,7 @@ from relay.conversation.engine import Engine, models_resting
 from relay.core.config import Settings
 from relay.db.models import Event
 from relay.integrations import llm, maps
-from relay.ops import background
+from relay.ops import background, wakeups
 
 router = APIRouter(tags=["health"])
 
@@ -72,6 +72,7 @@ def healthz(
             body["database"] = "ok"
             body["schema_revision"] = session.execute(text("SELECT version_num FROM alembic_version")).scalar()
             body["background"] = background.health(session, engine.clock)
+            body["delayed_work"] = wakeups.status(session, engine.clock.now())
             if settings.language_models:
                 body["model_24h"] = _model(session, settings, engine.clock.now())
     except SQLAlchemyError as exc:

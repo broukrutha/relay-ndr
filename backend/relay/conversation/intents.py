@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
-from relay.conversation.questions import own_door
+from relay.conversation.questions import another_house, own_door
 from relay.conversation.scripts import normalise
 
 if TYPE_CHECKING:
@@ -40,7 +40,8 @@ def intent(parsed: Parsed) -> str | None:
     if m.has("no_promise"):
         return "no_promise"
     same = [span for span in m.spans("address_same") if not _changes(m, *span)]
-    about_address = bool(m.at("address") - _not_known(m) - own_door(m)) and not same and not (m.has("at_fault") and not actionable)
+    elsewhere = m.elsewhere  # it needs no word like "address"
+    about_address = elsewhere or (bool(m.at("address") - _not_known(m) - own_door(m)) and not same and not (m.has("at_fault") and not actionable))
     if (
         any(not _names_place(m, *span) for span in m.spans("off_topic"))
         or (m.has("weather") and not dated and not m.has("missed_it") and not m.at("deliver_verbs") - m.at("weather"))
@@ -53,12 +54,12 @@ def intent(parsed: Parsed) -> str | None:
     parting = {i for span in m.spans("handoff") if not m.at("goodbye").isdisjoint(range(*span)) for i in range(*span)}  # "call me later"
     if m.at("handoff") - curious - noted - parting - m.at("nobody_came") and not m.has("call_ahead") and not m.has("dont_call"):
         return "handoff"
-    if m.has("keep_order"):
+    if m.has("keep_order") and not elsewhere:
         return "recognised"  # "don't cancel": the parcel is wanted
     mistaken = m.has("by_mistake") and m.has("ordered") and not about_address
-    if (m.has("recognised") and not m.has("not_wanted")) or (_ordered_by_family(m) and not mistaken):
+    if not elsewhere and ((m.has("recognised") and not m.has("not_wanted")) or (_ordered_by_family(m) and not mistaken)):
         return "recognised"
-    if m.has("resend") and not (parsed.no or parsed.refuses or m.has("prohibit") or m.has("prepaid") or m.has("messages")):
+    if m.has("resend") and not (elsewhere or parsed.no or parsed.refuses or m.has("prohibit") or m.has("prepaid") or m.has("messages")):
         return "recognised"  # "send it again": the parcel is wanted
     not_today = _not_that_day(m)
     if m.at("rto") - m.unchanged - m.at("not_received") - _asked_why(m) - not_today or parsed.refuses or (mistaken and not dated):
@@ -68,6 +69,8 @@ def intent(parsed: Parsed) -> str | None:
         weak = weak - m.at("leave_it")  # "leave it for now" is no return
     if weak and not dated and not m.has("come_back") and not m.has("booking"):
         return "rto"
+    if elsewhere:
+        return "address"  # "I'll pay online, send it to 14 Rose Lane ...": the payment is offered after it
     paid = m.has("says_paid")  # "I already paid online": nothing to switch to
     if m.at("prepaid") - m.at("online_shopping") and not paid and not m.has("other_links") and not m.has("pay_at_door"):
         if m.has("no_online"):
@@ -184,6 +187,32 @@ def keeps_address(m: Message) -> set[str]:
         _KEEPS[name] for name, start, end in said
         if " ".join(m.words[i] for i in m.clause(start)) not in asked and not _taken_back(m, name, start, end)
     }
+
+
+# The place on the order in the customer's own words: "my home", "yahin", "the old address".
+_OWN_PLACE = re.compile(
+    r"(?:home|house|here|ghar(?:pe|par|e)?|yah(?:in|i|aa?n|a)|isi|veetl?a|vee?t{1,2}(?:uk+[aeu]*|il|ula)|inge(?:ye)?|intik[ei]|ikkad[ae]\w*|"
+    r"घर\S*|यहीं|यही|यहाँ|यहां|इधर|इथे\S*|वहीं|வீட்டுக்\S*|வீட்டில்\S*|வீட்டுல\S*|வீட்ல\S*|வீடு|இங்க\S*|ఇంటి\S*|ఇంట్లో\S*|ఇల్లు|ఇక్కడ\S*|ಮನೆ\S*|ಇಲ್ಲಿ\S*|വീട്\S*|ഇവിടെ\S*|"
+    r"বাড়ি\S*|বাড়ী\S*|বাসা\S*|এখানে\S*|ঘর\S*|ঘৰ\S*|ইয়াতে\S*|ઘર\S*|ઘેર|અહીં\S*|ਘਰ\S*|ਇੱਥੇ|ਇਥੇ|ଘର\S*|ଏଠି\S*|ଏଠାରେ|گھر|یہیں|یہاں)$"
+)
+_OLD = re.compile(r"(?:old|previous|earlier|original|purana|purani|purane|pehle ?wal[aei]|pahle ?wal[aei]|pazhaya|palaya|patha|pata|पुरान[ािे]|जुन[ाे]\S*|பழைய|పాత|ಹಳೆ\S*|പഴയ|পুরনো|পুরানো|পুৰণি|જૂન\S*|ਪੁਰਾਣ\S*|ପୁରୁଣା|پران[اےی])$")
+_NO_NEED = re.compile(r"(?:v[ae]n?d+a+m|venam|வேண்டாம்\S*|வேணாம்\S*|வேண்டா|vaddu|వద్దు|beda|ಬೇಡ|venda|വേണ്ട|nako|नको|নালাগে)$")
+
+
+def takes_place_back(p: Parsed, *, offered: bool) -> bool:
+    """"Send it to papa's house." "Which address?" "No, right here at home." The address on the order
+    stands after all. `offered`: the other one is up for a yes, so only words against it count."""
+    m = p.message
+    unneeded = {i for i, word in enumerate(m.words) if _NO_NEED.match(word)}
+    gone = m.at("rto") | (m.at("rto_weak") - m.at("leave_it") - m.at("no_need") - unneeded)
+    if gone or p.refuses or m.has("questions") or any(c.isdigit() for word in m.words for c in word) or another_house(m):
+        return False
+    old = any(_OLD.match(word) and any(m.is_(j, "address") for j in m.clause(i)) for i, word in enumerate(m.words))
+    against = p.no or m.only("leave_it_alone") or m.has("leave_it") or bool(unneeded)
+    own = old or keeps_address(m) == {"all"} or (any(map(_OWN_PLACE.match, m.words)) and not m.has("place_new") and not m.has("address"))
+    if old and not p.yes:
+        return True
+    return against and (own or m.has("leave_it") or m.only("leave_it_alone")) if offered else own or (against and len(m.words) <= 4 and not m.has("address"))
 
 
 def _elsewhere(m: Message, i: int) -> bool:

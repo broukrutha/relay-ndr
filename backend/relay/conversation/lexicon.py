@@ -1146,7 +1146,7 @@ CORE: dict = {
         "available", "free", "convenient", "prefer", "preferable", "great", "confirm", "yes", "receive", "collect", "take",
         "aana", "aao", "aaiye", "aa", "aaja", "aajana", "aajaiye", "jao", "jana", "jaiye", "bhejo", "bhej", "bhejna",
         "bhejiye", "bhejdo", "bhejdena", "bhijwa*", "de", "do", "dena", "dedo", "dedena", "dijiye", "karo", "kar", "karna",
-        "kardo", "kardena", "karwa*", "kijiye", "lana", "laana", "lao", "laiye", "le", "lena", "chalega", "chalegi", "theek",
+        "kardo", "kardena", "karwa*", "kijiye", "lana", "laana", "lao", "laao", "laiye", "le", "lena", "chalega", "chalegi", "theek",
         "sahi", "achha", "rahunga", "rahungi", "rahenge", "rahuga", "rhunga", "milunga", "milungi", "milenge", "hoga", "hogi",
         "hounga", "sakte", "sakta", "sakti", "chahiye", "hoon", "payega", "paega", "paunga", "paungi", "possible",
         "आना", "आओ", "आइए", "आ", "आजा", "आजाओ", "जाओ", "जाना", "जाइए", "भेज", "भेजो", "भेजना", "भेजिए", "भिजवा*", "दे", "दो",
@@ -1162,7 +1162,7 @@ CORE: dict = {
     # what "right now" must go with to be a day: "abhi bhej do", not "no cash right now"
     "deliver_verbs": [
         "come", "coming", "deliver", "delivery", "redeliver", "send", "bring", "drop", "resend", "aana", "aao", "aaiye", "aaja", "aajao",
-        "aajana", "bhejo", "bhej", "bhejna", "bhejiye", "bhejdo", "bhejdena", "bhijwa*", "lana", "laana", "lao", "laiye", "आना", "आओ",
+        "aajana", "bhejo", "bhej", "bhejna", "bhejiye", "bhejdo", "bhejdena", "bhijwa*", "lana", "laana", "lao", "laao", "laiye", "आना", "आओ",
         "आइए", "आजा", "आजाओ", "भेज", "भेजो", "भेजना", "भेजिए", "भिजवा*", "लाना", "लाओ", "लाइए", "डिलीवर", "डिलीवरी", "வாங்க*",
         "வரவும்", "வரலாம்*", "அனுப்பு*", "அனுப்ப", "அனுப்பி*", "அனுப்பவும்", "கொண்டு*", "டெலிவரி*", "vaanga", "vanga", "anuppunga",
         "anupunga", "anuppu",
@@ -1523,7 +1523,7 @@ CORE |= {
     # off-topic unless the message is about an address ("the pincode does not match")
     "match": ["match", "score", "मैच", "स्कोर", "மேட்ச்*", "ஸ்கோர்*"],
     "address": [
-        "address*", "pincode", "pin code", "pin", "landmark*", "location", "house number", "flat number", "street name",
+        "redirect", "redirected", "reroute", "address*", "pincode", "pin code", "pin", "landmark*", "location", "house number", "flat number", "street name",
         "galat pata", "pata galat", "pata badal*", "naya pata", "mera pata", "sahi pata", "pata change", "पता", "पते", "पिन",
         "पिनकोड", "मकान", "एड्रेस*", "अड्रेस*", "ऐड्रेस*", "लोकेशन*", "लैंडमार्क*", "முகவரி*", "பின்கோடு*", "பின் கோடு*", "பின்கோட்*",
         "பின் நம்பர்*", "அட்ரஸ்*", "அட்ரெஸ்*", "விலாச*", "லொகேஷன்*", "லொக்கேஷன்*", "லோகேஷன்*", "லேண்ட்மார்க்*", "லேண்ட் மார்க்*",
@@ -1540,7 +1540,7 @@ CORE |= {
         "different location", "another location", "office pe bhej*", "office par bhej*", "office me bhej*",
         "office mein bhej*", "office pe de do", "office me de do", "office mein de do", "dusre address*",
         "doosre address*", "dukaan pe bhej*", "dukan pe bhej*", "ऑफिस पर भेज*", "ऑफिस पे भेज*", "ऑफिस में भेज*",
-        "ऑफिस भेज*", "दूसरे पते*", "दुकान पर भेज*", "ஆபீஸ்க்கு அனுப்பு*", "ஆபீசுக்கு அனுப்பு*", "ஆபிஸ்க்கு அனுப்பு*",
+        "ऑफिस भेज*", "दूसरे पते*", "दुकान पर भेज*", "ஆபீஸ்க்கு அனுப்பு*", "ஆபீஸுக்கு அனுப்பு*", "ஆபிஸுக்கு அனுப்பு*", "ஆபிஸ்க்கு அனுப்பு*", "ஆபீசுக்கு அனுப்பு*", "ஆபிஸ்க்கு அனுப்பு*",
         "ஆஃபீஸுக்கு அனுப்பு*", "அலுவலகத்துக்கு அனுப்பு*", "வேற அட்ரஸ்*", "வேறு முகவரி*", "office ku anup*",
         "officeku anup*",
         "deliver ~ to my office", "deliver ~ to office", "send ~ to my office", "send ~ to office",
@@ -1802,6 +1802,18 @@ CORE |= {
         "don't want to come", "don't want to miss", "वापस आ*", "वापस लौट*", "திரும்பி வ*", "திரும்ப வ*",
     ],
     "keep_order": [
+        # Negating a return is different from refusing the parcel itself.
+        *(f"{negative} {action}" for negative in (
+            "don't want to", "do not want to", "never asked to", "didn't ask to",
+            "did not ask to", "never wanted to", "don't need to", "not asking to",
+        ) for action in ("cancel", "return", "reject", "refuse", "send it back")),
+        "do not cancel", "do not return", "don't send it back", "do not send it back",
+        "do not want ~ cancelled", "don't want ~ cancelled", "don't want ~ returned",
+        "cancel nahi chahiye", "return nahi chahiye", "wapas mat bhejna", "cancel mat karna",
+        "कैंसल नहीं करना", "रद्द नहीं करना", "वापस नहीं भेजना", "रिटर्न नहीं करना",
+        "ரத்து செய்ய வேண்டாம்*", "ரத்து பண்ண வேண்டாம்*", "கேன்சல் செய்ய வேண்டாம்*",
+        "கேன்சல் பண்ண வேண்டாம்*", "ரிட்டர்ன் பண்ண வேண்டாம்*", "திருப்பி அனுப்ப வேண்டாம்*",
+
         "don't cancel", "don't return", "never cancel", "cancel mat", "cancel nahi", "cancel na", "return mat", "return na karo",
         "वापस मत", "कैंसल मत", "कैंसिल मत", "रिटर्न मत", "रद्द मत", "கேன்சல் பண்ணாதீ*", "கேன்சல் செய்யாதீ*", "ரத்து செய்யாதீ*",
         "ரத்து பண்ணாதீ*", "ரிட்டர்ன் பண்ணாதீ*", "திருப்பி அனுப்பாதீ*", "திருப்பி அனுப்ப வேண்டாம்*",
@@ -1923,6 +1935,13 @@ CORE |= {
     "online_shopping": ["online shopping", "online order*", "online buying", "online purchase*", "ऑनलाइन शॉपिंग*", "ऑनलाइन ऑर्डर*", "ஆன்லைன் ஷாப்பிங்*"],
     "other_links": ["location link", "map link", "maps link", "google map*", "लोकेशन लिंक", "मैप लिंक", "லொகேஷன் லிங்க்*"],
     "no_online": [
+        *(f"{negative} {action}" for negative in ("don't", "do not", "never") for action in (
+            "switch to prepaid", "switch ~ to prepaid", "change to prepaid", "change ~ to prepaid",
+            "send ~ link", "want prepaid", "want to pay online",
+        )),
+        "no prepaid", "not prepaid", "prepaid mat", "prepaid nahi", "prepaid ~ nahi",
+        "प्रीपेड नहीं", "प्रीपेड मत", "ऑनलाइन मत", "ப்ரீபெய்ட் வேண்டாம்*", "ப்ரீபெய்டு வேண்டாம்*",
+
         "no online", "not online", "don't want ~ online", "don't need ~ online", "can't ~ online", "won't ~ online",
         "don't ~ upi", "no upi", "don't want ~ scan*", "can't ~ scan*", "won't ~ scan*", "not ~ scan*", "scan nahi", "scan nhi", "scan karna nahi", "स्कैन नहीं", "स्कैन करना नहीं", "online nahi", "online mat", "online ~ nahi", "cash only", "only cash", "cash hi", "ऑनलाइन नहीं",
         "ऑनलाइन ~ नहीं", "कैश ही", "ஆன்லைன்* வேண்டாம்*", "ஆன்லைன்* ~ வேண்டாம்*", "ஆன்லைன்* ~ முடியாது*", "ஆன்லைன்* ~ தெரியாது*",
@@ -2048,6 +2067,7 @@ CORE |= {
         "விலாசம்",
     ],
     "place_announces": [
+        "redirect", "reroute", "forward", "transfer", "ship", "drop", "visit",
         "live", "living", "stay", "staying", "reside", "residing", "shifted", "moved", "relocated", "deliver", "send", "reach", "use", "bhejo", "bhej", "bhejna", "bhejiye",
         "भेजो", "भेजना", "भेजिए", "भेजिएगा", "அனுப்புங்க", "அனுப்பு", "write", "note", "update", "likho", "likhiye", "likhna", "लिखो", "लिखिए", "लिखें", "लिखना", "नोट", "अपडेट",
         "எழுதுங்க", "எழுதிக்கோங்க", "எழுதிக்கங்க", "eluthunga", "podunga", "போடுங்க",
@@ -2060,6 +2080,13 @@ CORE |= {
     ],
     # the other words that lead to a house number: "so 12, Rose Lane", "ye lo 12, Rose Lane"
     "place_leads": [
+        # a time: "kal shaam ko 14, Rose Lane"
+        "ko", "को", "shaam", "sham", "subah", "dopahar", "dopeher", "kal", "parso", "aaj", "morning", "afternoon", "evening", "tomorrow", "today", "शाम", "सुबह", "दोपहर", "कल", "परसों", "आज",
+        "சாயங்காலம்", "சாயந்திரம்", "மாலை", "காலை", "காலைல", "மதியம்", "நாளைக்கு", "நாளை", "இன்னைக்கு",
+        "திங்கட்கிழமை", "செவ்வாய்க்கிழமை", "செவ்வாய்கிழமை", "புதன்கிழமை", "வியாழக்கிழமை", "வெள்ளிக்கிழமை", "சனிக்கிழமை", "ஞாயிற்றுக்கிழமை", "kaalaila", "saayangaalam", "sayangalam", "naalaiku",
+        # what is sent, and to whom: "isko 14, Rose Lane pe bhej do"
+        "isko", "ise", "isse", "usko", "use", "mujhe", "hame", "humein", "hume", "log", "abhi", "lekin", "kripya", "currently", "but", "इसको", "इसे", "उसको", "उसे", "मुझे", "हमें", "अभी", "लेकिन",
+        "இத", "இதை", "பார்சல", "ஆர்டர", "ஆர்டரை", "ஆனா", "ஆனால்", "ப்ளீஸ்", "செய்து", "aana", "itha", "idha",
         "so", "actually", "think", "just", "new", "put", "bro", "come", "one", "add", "addr", "ad", "adr", "adress", "address", "correct", "right", "lo", "raha", "rahe", "naya", "nayi", "sahi",
         "लो", "रहा", "रहे", "नया", "नई", "सही", "இதோ", "சரியானது", "sariyanadhu", "sariyanathu", "you", "aap", "tum", "आप", "तुम", "நீங்க", "நீங்கள்", "neenga",
         "parcel", "package", "order", "delivery", "saman", "samaan", "पार्सल", "ऑर्डर", "सामान", "डिलीवरी", "பார்சல்", "பார்சலை", "ஆர்டர்", "ஆர்டரை", "டெலிவரி",
@@ -2082,6 +2109,11 @@ CORE |= {
         "hello", "hey", "please", "plz", "pls", "kindly", "ok", "okay", "yes", "haan", "ha", "no", "sorry", "ghar", "home", "मेरा", "मेरी", "मेरे", "हमारा", "हमारी", "हमारे", "मैं", "हम",
         "भाई", "भैया", "जी", "नमस्ते", "हैलो", "कृपया", "हाँ", "हां", "सॉरी", "घर", "என்", "என்னோட", "எங்க", "எங்கள்", "நான்", "நாங்க", "நாங்கள்", "சார்", "மேடம்", "வணக்கம்", "en", "ennoda",
         "enga", "naan", "nanga", "anna", "veedu", "வீடு", "சரியான", "புது", "புதிய", "sariyana", "pudhu", "puthu",
+    ],
+    # behind an address: "14, Rose Lane pe chahiye"
+    "place_asks": [
+        "chahiye", "chahie", "chaiye", "de do", "dedo", "de dena", "de dijiye", "laao", "lao", "le aao", "le aana", "aa jao", "aajao", "aa jana", "aajana", "pahuncha do", "pahucha do", "pahuncha dena",
+        "चाहिए", "दे दो", "दे देना", "दे दीजिए", "ले आओ", "ले आना", "आ जाओ", "आ जाना", "पहुँचा दो", "पहुंचा दो", "पहुँचा देना", "வேணும்", "குடுங்க", "கொடுங்க", "கொண்டு வாங்க", "வாங்க",
     ],
     # behind an address: "Shanti Nagar me rehte hain", "சாந்தி நகர்ல இருக்கேன்"
     "place_lives": [

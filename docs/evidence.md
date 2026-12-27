@@ -2,6 +2,28 @@
 
 Status values: **PASS** means executed here and the result was observed. **FAIL** means executed and did not meet the requirement. **BLOCKED** means it needs an external dependency or permission this environment does not have. **UNTESTED** means not built or not run. Offline rows use the fake TMS behind real HTTP semantics and a frozen IST clock. A green offline row says nothing about live behaviour unless a live row says so.
 
+## Submission checks
+
+Rechecked 26 December on a disposable PostgreSQL database using the evaluator API. These figures describe local tests. They cannot predict the hidden score or a real delivery rate.
+
+| Check | Observed result |
+| --- | --- |
+| Pilot replay | **300/300** outcomes matched with the model off and the IST clock fixed. The sample contains 130 distinct customer-turn sequences. |
+| Simulated lost replies | **300/300** on the same set after dropping 224 successful write replies. Recovery is checked against the simulated TMS. |
+| New scripted chats | **16/16** on their first run across English, Hindi, Hinglish and Tamil. Each language covers a corrected slot with repeated confirmation, a conditional yes, Sunday and opt-out followed by silence. These are now regression cases. |
+| Consent and write-back | **66 tests passed** across the submission review, correction and lost-answer suites. Includes withdrawal during a rate limit, a change during a preflight read, an expired slot and an incomplete address receipt. |
+| Scheduled work | **55 tests passed** across the five suites below. A simulated delayed message led to one reminder and one handoff. A duplicate caused no second reminder. A failed publish kept the deadline in PostgreSQL. |
+
+From `backend/` with a disposable `RELAY_TEST_DATABASE_URL` ending in `_test`, run the following checks. Only the replay requires the private sample file.
+
+```bash
+RELAY_SAMPLE_FILE=../private/pilot/sample_conversations.jsonl RELAY_MIN_ACCURACY=1 pytest -s tests/test_replay.py
+pytest tests/integration/test_pilot_scenarios.py tests/integration/test_submission_review.py tests/integration/test_corrections_and_stop.py tests/integration/test_lost_answers.py
+pytest tests/integration/test_delayed_work.py tests/integration/test_scheduler.py tests/integration/test_background_work.py tests/integration/test_operational_visibility.py tests/integration/test_serverless.py
+```
+
+For a live check, use a new sandbox shipment. Request one slot, change it, and verify the shipment has no booking. Confirm twice. Verify the TMS has one booking for the revised slot, including its Relay reference. Use another shipment to check STOP. For a separate unattended reminder test, see [deployment checks](deploy-vercel.md#how-background-work-runs-without-a-worker).
+
 ## Recovery checks, 26 December 2026
 
 The replay and import use a disposable PostgreSQL database, the FastAPI evaluator routes and the local TMS simulator. A separate live check connects the same application to the hosted sandbox. All public test messages are invented. The pilot files stay outside version control.
@@ -95,6 +117,29 @@ The 300 sample chats repeat themselves: they hold 130 different message sequence
 - One sentence of the first set was reworded after scoring, because it happened to equal a sentence of the private samples.
 - Written by the author's coding assistant, not by customers and not by native speakers.
 - What cannot be written as a list of messages is in the ordinary tests: lost replies and 500s (`test_writeback.py`), the request limit (`test_evaluator_waits.py`), simultaneous confirmations, takeover and silence.
+
+## Follow-ups while nobody has a page open (run on 2026-12-27)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| Does a request arm the queue on Vercel? Relay's serverless app, its queue subscriber and the queue package's own local server, on one machine | A local script with `vercel.queue.embedded` | **Found before the release:** no. `TokenResolutionError`, nothing was sent, and only `last_failure_s` showed it. The token arrives as a header of the request and nothing handed it on |
+| The same after the fix, with a customer who says nothing and no page open | The same script | The reminder went out 24 seconds after it was due and the next deadline was armed. The messages hold a time and nothing else |
+| The token of a request reaches the queue and is not kept for the next one | `pytest tests/integration/test_delayed_work.py` | PASS, with the real package |
+| A time taken back, changed or only repeated while the TMS has not answered yet, and an address that is still being written | `pytest tests/integration/test_submission_review.py` | PASS. The old time is never sent, the same time stays booked, the address is finished first |
+| **Check the TMS again** after the customer took a booking back, once with a booking the TMS had made and once without | The same file | It finds the first and only reports the second. Nothing is sent |
+| A lost reply to an address change in the demo's own TMS, and what is stored there | `pytest tests/integration/test_lost_reply_demo.py` | Settled by reading the shipment. The street is encrypted at rest |
+
+## Another address in any case (run on 2026-12-27)
+
+| Check | Command | Observed |
+| --- | --- | --- |
+| 45 new chats that name another place in a case that is not about the address, first score | `pytest tests/integration/test_another_address.py` on the version before | 38 of 45 went wrong there, for example a booking for the old address |
+| The same file now, with taking it back, "right here at home", a street without its PIN code, floors and gates that are no other address, and where somebody is | The same command | 124 passed |
+| "I'm at Flat 12B, ask him to call before coming" and "we are at my sister's place, send it on the 16th" | The full check before the release | **Found there:** the first version took both for another address. Fixed, with 29 more tests around them |
+| Words around an address ("please send it to my office at ...") in 264 typed addresses | A local script on both versions | The street line had missing or extra words in 84 before, in 25 now |
+| Yes, no and doubt after the change: 390 answers and 65 traps | A local script | 8 were asked again, none booked by mistake |
+| Random conversations | `RELAY_FUZZ_RUNS=60 pytest tests/integration/test_fuzz.py` with two seeds | 120 conversations, all passed |
+| An address change on the TMS sandbox with an own test shipment | A local script | The shipment shows street, landmark, city and PIN code exactly as sent, and the timeline has `ADDRESS_UPDATED` |
 
 ## A yes in the customer's own words (run on 2026-12-27)
 
