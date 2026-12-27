@@ -4,6 +4,10 @@ Status values: **PASS** means executed here and the result was observed. **FAIL*
 
 ## Submission checks
 
+**27 December 2026 · Local recheck of [61339ad](https://github.com/broukrutha/relay-ndr/commit/61339ad5c87fcbb92c44c0e9bd305f9332ee4833).** On a disposable PostgreSQL database, all 300 development cases passed normally and all 300 passed with 224 successful write responses dropped. The local HTTP [smoke test](../tools/smoke_eval.py) found one booking carrying Relay’s reference. It used the Python API and simulated TMS directly. The Docker Compose launch was not exercised in this check.
+
+The write-back, four-language pilot scenarios, lost-reply demo, delayed-work and page suites passed **66 tests** in total. Ruff passed. The full suite of the release that followed ([68f91bd](https://github.com/broukrutha/relay-ndr/commit/68f91bd)) passed **8,831 tests** and skipped the two private replays, which were run separately with 300 of 300 right. [Reproduce the checks](local-demo.md#test-recovery-under-failure).
+
 Rechecked 26 December on a disposable PostgreSQL database using the evaluator API. These figures describe local tests. They cannot predict the hidden score or a real delivery rate.
 
 | Check | Observed result |

@@ -1,57 +1,78 @@
-# Run a delivery recovery locally
+# Run Relay locally
 
-The local stack uses a simulated transport management system (TMS), PostgreSQL 16, the RELAY API and a background worker. It uses synthetic shipments and offline language rules. No external account, model key or customer messaging service is needed.
+[Back to the README](../README.md) · [Evaluator API](../README.md#evaluator-api) · [Live deployment guide](deploy-vercel.md)
+
+The demo runs on your computer with PostgreSQL, a simulated courier system, an API and a background worker. It needs no external account, API key or customer data.
 
 ## Start the stack
 
-You need Docker with Compose 2.24 or newer. From the repository root:
+Install Docker with Compose 2.24 or newer. From the repository root, run the following commands.
 
 ```sh
 docker compose up --build -d
-docker compose ps
+docker compose ps -a
 ```
 
-Wait for migrations to finish and check [API health](http://127.0.0.1:8000/healthz). See the [route definitions](../backend/relay/api/routes/) for the API contracts.
+The `migrate` container should exit with code 0 after setting up the database. The `postgres`, `faketms`, `api` and `worker` containers should stay up. Check [health](http://localhost:8000/healthz) for `status: ok`, `database: ok`, `tms_mode: simulator` and `eval_endpoints: true`.
+
+Compose supplies defaults for a fresh checkout. If you have a local `.env`, check its overrides. In particular, [.env.example](../.env.example) sets `ENABLE_EVAL_ENDPOINTS=false` for safety. Set it to `true` before running the evaluator check below. After changing an environment variable, run `docker compose up -d api worker`.
 
 ## Try both sides of a delivery
 
-1. Open [the desk](http://localhost:8000/desk). There is no sign-in. The first visit creates two test shipments. The [customer app](http://localhost:8000/) in the same browser shows the same ones.
-2. Choose **New test shipment**, a reason and a language. The button appears with the local simulator, and with the Dellivery sandbox unless `RELAY_SANDBOX_DEMO=false`. It never appears for any other TMS.
-3. Choose **Customer's chat**, then **Open here**. The link opens that single conversation. (The code in the dialog is for a phone and needs an address the phone can reach, such as the Vercel deployment.) Treat the whole link as a secret.
-4. For an address case try “Flat 9, Example Road, near Central Park, 560034”. Check the summary before confirming. For payment try “Can I pay online?” and then “Yes”.
-5. On a fresh case, write "Can a person help me?" as the customer. The case moves to **Needs action** on the desk. Pick a ready reply, or choose **Reschedule**, a day and a time. The customer sees the result in their chat at once.
-6. **Take over** keeps Relay silent. **Hand back to Relay** lets it answer the next message. Enter STOP as the customer to verify suppression.
-7. **Check in TMS** reads the shipment status. A scheduled booking alone leaves verified rescue pending.
+Open the [desk](http://localhost:8000/desk) and [customer app](http://localhost:8000/) in the same browser profile. Neither needs a login. Choose **New test shipment** on the desk, then **Answer as the customer**. If you see a link dialog, choose **Open here**. Treat the chat link as private.
+
+Use a fresh shipment for each check.
+
+| Check | Try this | Expected result |
+| --- | --- | --- |
+| Reschedule | Choose an available day. Ask for morning, change to evening, then confirm. | **How it was booked** shows the evening slot. |
+| Incomplete PIN | Send `Flat 9, Example Road, near Central Park, Bengaluru, 56003`. | Relay asks for a valid PIN. No address is saved to the TMS yet. |
+| Cash unavailable | Ask “Can I pay online?” and confirm the offer. | The timeline shows a prepaid link request. No money changes hands. |
+| Human help | Ask for a person. On the desk choose **Take over**. | An operator can reply while Relay stays silent. **Hand back to Relay** resumes automation. |
+| Opt-out | Send `STOP`, then `hello`. | With the default silent policy, both replies are empty and the reminder is cancelled. |
 
 ## Verify one booking
 
-Copy the script into the running API container and execute it there. These commands work from PowerShell or Bash.
+Run these commands from the repository root in Bash or PowerShell. The check creates a synthetic account and shipment, calls both evaluation endpoints, then queries the simulated TMS independently.
 
 ```sh
 docker compose cp tools/smoke_eval.py api:/tmp/smoke_eval.py
 docker compose exec -T api python /tmp/smoke_eval.py --relay http://127.0.0.1:8000 --tms http://faketms:8100
 ```
 
-The script creates a synthetic tenant and shipment, opens a conversation, proposes a morning slot and confirms it in Hinglish. It reads the shipment timeline independently and exits unsuccessfully if the booking is missing, duplicated or lacks the RELAY reference.
+Look for **PASS** and one re-attempt on the timeline with a `Ref RL-` reference. The [script](../tools/smoke_eval.py) picks a valid weekday so it also works on Saturdays.
 
 | Symptom | Check |
 | --- | --- |
-| API returns 404 on conversation start | Check the evaluation flag in `.env` and recreate the API with `docker compose up -d api`. |
-| API fails at startup | Check `docker compose logs migrate api` and the Fernet key format. |
-| No booking appears | Inspect `docker compose logs worker api` and confirm both services use the same database and encryption key. |
+| App unavailable | Run `docker compose logs migrate api` and check that migrations succeeded. |
+| Evaluator returns 404 | Verify the flag on `/healthz`. Check that the shipment has an open report under the supplied key. |
+| No result appears | Check `docker compose logs worker api` and verify both services use the same database and secret. |
 
-Stop with `docker compose down`. This keeps the database volume. Disable the evaluation flag before exposing the application to other users.
+Run `docker compose down` to stop the stack and keep its database volume.
 
 ## Test recovery under failure
 
-Use Python 3.12 and an isolated PostgreSQL database named `relay_test`. The test fixture **drops and recreates the public schema**. Never use a shared or production database. Set `RELAY_TEST_DATABASE_URL` to the SQLAlchemy connection string for this disposable database, preferably through your shell’s secret manager.
+The Python tests use a **separate disposable PostgreSQL database**. The [fixture](../backend/tests/conftest.py) drops and recreates its public schema. Never point tests at a shared or production database.
+
+With Python 3.12 and PostgreSQL available on the host, create an empty database named `relay_test`. In an activated virtual environment set `RELAY_TEST_DATABASE_URL` to its SQLAlchemy connection string. The database name must end in `_test`. The following Bash example assumes a local server and a user with permission to create the database schema.
 
 ```sh
 cd backend
 python -m pip install -e ".[dev]"
-python -m pytest tests/integration/test_writeback.py -v
-python -m pytest
+export RELAY_TEST_DATABASE_URL='postgresql+psycopg://localhost:5432/relay_test'
 ruff check .
+python -m pytest tests/integration/test_writeback.py tests/integration/test_pilot_scenarios.py
+python -m pytest
 ```
 
-The write-back suite simulates a committed write followed by a lost response, a worker restart and concurrent confirmations. These are offline checks. A passing run does not establish live delivery rates.
+The focused tests cover retries, worker crashes, repeated confirmations and four-language scenarios. The full suite skips the two private replays when the sample file is absent.
+
+## Replay the pilot
+
+If you have the challenge pack, keep `sample_conversations.jsonl` in the ignored `private/pilot/` directory at the repository root. Continue from `backend/` with the disposable test database above.
+
+```sh
+RELAY_SAMPLE_FILE=../private/pilot/sample_conversations.jsonl RELAY_MIN_ACCURACY=1 python -m pytest -s tests/test_replay.py
+```
+
+This runs the samples normally and then simulates a lost reply after successful writes. The command sets a 100% threshold for these known cases. See [recorded results and limitations](evidence.md#submission-checks).
