@@ -131,6 +131,8 @@ The 300 sample chats repeat themselves: they hold 130 different message sequence
 | Time from sending a change to storing the TMS's answer, for every change on the live site since 22 December | SQL on the event log | 1,793 changes that needed one attempt, until 26 December: 1.5 seconds at most. 27 December: one of 21 took **16.3 seconds**, until the next visitor came |
 | The cause, rebuilt: three server processes, each stopped when its last request is over, two open pages per customer, and a wider gap between the yes and the booking so that it shows often | A local script, the same for both versions | Before the fix 4 of 37 bookings stayed on a stopped machine, for up to 8.3 seconds. After it none of 110, 0.3 seconds at most |
 | A request ends only when the pass beside it has ended, and the customer's answer does not wait for that | `pytest tests/integration/test_serverless.py -k pass_beside` | PASS. Failed before the fix |
+| **The live site with both fixes**, 05:44 to 05:58 UTC | Three bursts of 80 requests at once, and SQL on the event log | All 240 were answered. 28 of 29 changes were stored within 0.23 seconds of being sent. The other one was the demo's lost reply, found again on the timeline |
+| The [two-minute demo](../README.md#try-it-in-two-minutes) word for word, the examples of the [local guide](local-demo.md#try-both-sides-of-a-delivery) and eight customers in four languages, on the live site | A browser and the evaluator routes | All 10 steps and 14 chats ended as described, in the chat and in the TMS. The slowest answer took 0.9 seconds |
 
 ## Follow-ups while nobody has a page open (run on 2026-12-27)
 
