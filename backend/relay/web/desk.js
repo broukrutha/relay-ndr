@@ -272,9 +272,16 @@ function renderSafety(stats) {
     item(s.resends_ignored, "Repeated messages ignored", "A customer message sent again after a lost reply was recognised and not processed twice"),
   ].join(""));
 }
-const closeSafety = () => $("safety").removeAttribute("open");
-document.addEventListener("click", (e) => $("safety").contains(e.target) || closeSafety());
-document.addEventListener("keydown", (e) => e.key === "Escape" && closeSafety());
+for (const panel of [$("safety"), $("pilot")]) {
+  document.addEventListener("click", (e) => {
+    if (!panel.contains(e.target) && (panel === $("safety") || wide.matches)) panel.open = false;
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !panel.open) return;
+    panel.open = false;
+    panel.querySelector("summary").focus();
+  });
+}
 
 /* ---- The open case ---- */
 function open_(id, { stay } = {}) {
@@ -663,7 +670,9 @@ function openChange(kind) {
       '<div class="address">' + field("courierName", "Name", 'maxlength="60" value="' + esc(named?.name || "") + '"') +
       field("courierPhone", "Mobile number", 'type="tel" maxlength="20" value="' + esc(named?.phone ? phone(named.phone) : "") + '"') + "</div>" +
       "<p>The customer sees the name at the top of their chat, with a button to call the number." + (named ? " Clear both fields to take the person off." : "") + "</p>",
-    done: "<p>The TMS has not confirmed the last change. Look it up there before you finish.</p>",
+    done: d.desk.recheck
+      ? '<p id="unconfirmedChange">The TMS has not confirmed the last change. Look it up there before you finish.</p>'
+      : "<p>Close this case and stop reminders? This leaves the shipment unchanged. A new customer request can reopen it.</p>",
   }[kind];
   if (d.switched_off.includes(kind))
     $("changeFields").insertAdjacentHTML("beforeend",
@@ -674,7 +683,7 @@ function openChange(kind) {
   $("agreed").checked = false;
   $("agreed").required = kind !== "courier";
   $("agreement").hidden = kind === "courier";
-  $("agreedText").textContent = kind === "done" ? "I checked this change in the TMS" : "The customer agreed to this change";
+  $("agreedText").textContent = kind === "done" ? (d.desk.recheck ? "I checked this change in the TMS" : "No further follow-up is needed") : "The customer agreed to this change";
   $("apply").textContent = kind === "done" ? "Mark as done" : solutions[kind][1];
   $("changeNote").textContent = kind === "done" || kind === "courier" ? "" : "Relay tells the customer in " + (langs[d.language] || d.language) + " once the TMS accepts it.";
   $("solve").hidden = true;
@@ -696,7 +705,7 @@ $("cancelChange").onclick = closeChange;
 $("change").onsubmit = (e) => {
   e.preventDefault();
   const form = $("change").elements, kind = changing;
-  if (kind === "done") return act($("apply"), "done", { checked: true }, () => "Marked as done.");
+  if (kind === "done") return act($("apply"), "done", { checked: !!$("unconfirmedChange") }, () => "Marked as done.");
   if (kind === "courier") {
     const name = $("courierName").value.trim();
     return act($("apply"), "courier", { name, phone: $("courierPhone").value.trim() }, ({ told }) => (told ? "Saved. Relay told the customer." : name ? "Saved. The customer sees it in their chat." : "The delivery person was taken off."), true);
@@ -724,7 +733,6 @@ $("solve").onclick = $("menu").onclick = (e) => {
   else if (kind === "recheck") act(button, "recheck", {}, ({ status }) => (status === "uncertain" ? null : outcome(status, "The TMS confirmed the change")));
   else if (kind === "call") callCustomer((says) => act(button, "call", {}, () => says("Relay is calling"), true));
   else if (kind === "phone") callCustomer((says) => callMyself(button, says));
-  else if (kind === "done" && !current.desk.recheck) act(button, "done", {}, () => "Marked as done.");
   else openChange(kind);
 };
 async function act(button, path, body, says, stay) {
@@ -796,10 +804,8 @@ async function checkInTms(button) {
 /* ---- Writing to the customer ---- */
 const out = outbox({
   async deliver({ to, text, english, ref }) {
-    // Writing to the customer means taking the chat: Relay stops first.
-    const known = to === cid ? current : seen.get(to);
-    if (!known?.human_takeover) await request(caseUrl(to, "takeover"), { body: { agent: operator() } });
-    const answer = await request(caseUrl(to, "reply"), { body: { text, english, ref, agent: operator() } });
+    // Validation happens before the first reply and takeover commit together.
+    const answer = await request(caseUrl(to, "reply"), { body: { text, english, ref, agent: operator(), take_over: true } });
     typed.again();
     showCase(answer.case);
   },
@@ -865,6 +871,20 @@ function label() {
 }
 $("input").addEventListener("input", () => (prepared && prepared.english !== $("input").value.trim() ? unprepare() : label()));
 $("stream").onclick = (e) => {
+  const button = e.target.closest("[data-edit], [data-discard]");
+  if (button) {
+    const { edit, discard } = button.dataset;
+    const message = out.of(cid).find((m) => m.ref === (edit || discard));
+    if (!message?.blocked) return;
+    if (edit) {
+      if ($("input").value.trim()) return toast("Finish your current draft before editing this reply.");
+      $("input").value = message.english || message.text;
+      $("input").dispatchEvent(new Event("input", { bubbles: true }));
+      $("input").focus();
+    }
+    out.discard(message.ref);
+    return;
+  }
   const again = e.target.closest("[data-again]")?.dataset.again;
   if (again) out.retry(again);
 };

@@ -86,6 +86,7 @@ def view_of():
     """SQL: the queue tab a case belongs to. Every case is in exactly one."""
     return case(
         (needs_person(), "needs"),
+        (and_(~Conversation.opted_out, Conversation.waiting_for_slot), "active"),
         (or_(Conversation.opted_out, Conversation.state.in_(FINISHED)), "done"),
         else_="active",
     )
@@ -447,6 +448,8 @@ def finish(engine: Engine, cid: str, *, agent: str, checked: bool = False) -> No
         conv.human_takeover = False
         conv.followup_due_at = None
         conv.updated_at = now
+        if conv.waiting_for_slot:
+            conv.draft = {}
         if conv.state != "resolved":
             conv.state = "closed"
             conv.escalation_reason = CLOSED_BY_DESK

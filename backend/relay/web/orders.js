@@ -19,13 +19,21 @@ const waits = (o) => o.delivery.state === "missed" && o.changes.length > 0;
 const capital = (x) => x.charAt(0).toLocaleUpperCase() + x.slice(1);
 
 /* ---- The list ---- */
+const actionLabel = { address: "change_address", prepaid: "pay_online", reattempt: "choose_time", rto: "return_order" };
+function preferredChange(o) {
+  if (o.delivery.state === "late" && o.changes.includes("reattempt")) return "reattempt";
+  const need = urgent[o.shipment.reason];
+  if (o.changes.includes(need)) return need;
+  if (!waits(o)) return "";
+  return o.changes.includes("reattempt") ? "reattempt" : o.changes[0];
+}
 function row(o, lead) {
   const act = waits(o);
   return (
     '<li class="' + (act ? (lead ? "act lead" : "act") : "") + '"><a href="#' + esc(o.awb) + '">' + picture(o.shipment.items[0]) + '<span class="words">' + stateLabel(o.delivery) +
     '<strong><bdi>' + esc(o.shipment.item || t("parcel")) + "</bdi></strong><span class=\"line\">" + esc(stateLine(o)) + (o.unread ? "<b>" + o.unread + '<span class="hide"> ' + esc(t("new_message")) + "</span></b>" : "") + "</span><small>" +
-    [o.shipment.brand, ...facts(o)].filter(Boolean).map(esc).join(" · ") + "</small></span>" +
-    (act ? '<span class="button primary">' + esc(t("choose_time")) + "</span>" : icon("i-more")) + "</a></li>"
+    [o.shipment.brand, o.awb && "•••• " + o.awb.slice(-4), ...facts(o)].filter(Boolean).map(esc).join(" · ") + "</small></span>" +
+    (act ? '<span class="button primary">' + esc(t(actionLabel[preferredChange(o)] || "choose_time")) + "</span>" : icon("i-more")) + "</a></li>"
   );
 }
 function list() {
@@ -72,8 +80,7 @@ function order(o) {
   $("unread").textContent = o.unread;
 
   $("changes").hidden = !o.changes.length;
-  const again = d.state === "late" && o.changes.includes("reattempt"); // the booked time has passed
-  const best = !again && o.changes.includes(urgent[s.reason]) ? urgent[s.reason] : again || (d.state === "missed" && o.changes.includes("reattempt")) ? "reattempt" : "";
+  const best = preferredChange(o);
   const now = o.awb + " " + o.changes;
   for (const box of boxes) {
     box.hidden = !o.changes.includes(box.dataset.change);

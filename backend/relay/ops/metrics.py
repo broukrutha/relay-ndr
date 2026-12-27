@@ -174,7 +174,7 @@ def totals(session: Session, scope) -> dict[str, Any]:
         .select_from(first)
         .join(Conversation, Conversation.id == first.c.conversation_id)
         .join(Ndr, Conversation.ndr_pk == Ndr.id)
-        .where(scope)
+        .where(scope, ~Conversation.waiting_for_slot)
     ).one()
 
     unknown = and_(Action.escalated, Action.settled_at.is_(None))

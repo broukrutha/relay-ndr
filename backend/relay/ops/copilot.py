@@ -146,6 +146,8 @@ def advice(db, c, n, now_ist):
         return "agent"
     if action and action.kind == "reattempt" and action.status == "verified" and is_over(action.payload, now_ist):
         return "slot"  # the booked time has passed
+    if c.waiting_for_slot:
+        return "slot"
     if action and action.status == "verified":
         return "verified"
     if c.state in resolve.FINISHED:
@@ -202,7 +204,7 @@ def answer(desk, body):
             "silent": Conversation.last_customer_at.is_(None)
             & Conversation.last_bot_at.is_not(None)
             & ~Conversation.opted_out
-            & ~Conversation.state.in_(resolve.FINISHED),
+            & (~Conversation.state.in_(resolve.FINISHED) | Conversation.waiting_for_slot),
         }
         if topic in lists:
             rows = db.execute(

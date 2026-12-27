@@ -398,11 +398,15 @@ footer {
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-padding-inline: 14px;
-    scrollbar-width: none;
+    scrollbar-width: thin;
+    scrollbar-color: var(--brand-deep) transparent;
+    scroll-snap-type: x proximity;
   }
   .choice {
     flex: none;
-    white-space: nowrap;
+    max-width: 85%;
+    scroll-snap-align: start;
+    white-space: normal;
   }
   #parcel {
     padding-block: 12px;

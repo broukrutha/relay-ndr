@@ -324,3 +324,36 @@ def test_ready_replies_are_in_the_customers_language(client, fake, tenant_key, d
     replies = desk.get(cid)["desk"]["replies"]
     assert {"day", "address", "return", "payment"} == set(replies)
     assert all(any("஀" <= c <= "௿" for c in text) for text in replies.values())
+
+
+@pytest.mark.parametrize("action", ["address", "prepaid"])
+def test_changed_order_without_booking_stays_active_until_followup(desk, client, fake, tenant_key, clock, engine, action):
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
+    desk.solve(cid, action, **({"address": ADDRESS} if action == "address" else {}))
+    case = desk.get(cid)
+    assert case["waiting_for_slot"] and case["desk"]["view"] == "active"
+    assert desk.queue(view="active")["counts"]["active"] == 1
+    clock.advance(minutes=31)
+    assert engine.followups() == 1
+    assert desk.get(cid)["reminders"] == 1
+    clock.advance(minutes=61)
+    assert engine.followups() == 1
+    case = desk.get(cid)
+    assert case["desk"]["view"] == "needs" and case["reminders"] == 1
+    assert not fake.bookings(tenant_key)
+
+
+def test_rejected_or_replayed_first_reply_does_not_take_over(desk, client, fake, tenant_key):
+    cid, _ = start(client, tenant_key, seed_ndr(fake, tenant_key, language="en")["awb"])
+    body = {"agent": "Asha", "ref": "test-first-reply", "take_over": True}
+    desk.post(cid, "reply", dict(body, text="I will refund you tomorrow"), expect=422)
+    assert not desk.get(cid)["human_takeover"]
+    assert say(client, cid, "tomorrow morning")
+    body["text"] = "I can help you with delivery."
+    desk.post(cid, "reply", body)
+    assert desk.get(cid)["human_takeover"]
+    desk.post(cid, "release")
+    desk.post(cid, "reply", body)
+    case = desk.get(cid)
+    assert not case["human_takeover"]
+    assert sum(m["actor"] == "agent" for m in case["messages"]) == 1
