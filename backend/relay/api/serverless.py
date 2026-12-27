@@ -31,7 +31,7 @@ class LazyApp:
     def __init__(self) -> None:
         self._app: Any = None
         self._lock = threading.Lock()
-        self._failed_at = 0.0
+        self._failed_at: float | None = None  # by the uptime clock, which starts at zero on a fresh machine
         self._problem: dict[str, Any] | None = None
 
     def _initialise(self) -> None:
@@ -68,7 +68,8 @@ class LazyApp:
         if self._app is not None:
             return self._app
         with self._lock:
-            if self._app is None and time.monotonic() - self._failed_at >= RETRY_AFTER_S:
+            rested = self._failed_at is None or time.monotonic() - self._failed_at >= RETRY_AFTER_S
+            if self._app is None and rested:
                 try:
                     self._initialise()
                 except Exception:  # noqa: BLE001 - reported to the caller as a 503

@@ -5,6 +5,10 @@ no such process exists, every open page keeps this thread going instead: while
 a request is being held, a small maintenance pass runs every other second.
 All of it is claimed with leases, so passes in several processes, a cron call
 and a worker cannot do the same thing twice.
+
+Such a host pauses the process once its last request is over. A pass paused in
+the middle would keep a booking, and the lock on its chat, until the next
+visitor comes. So a held request ends only when no pass is under way.
 """
 
 from __future__ import annotations
@@ -23,6 +27,7 @@ from relay.ops import background
 
 log = logging.getLogger("relay.maintenance")
 LAST_LOOK_S = 8.0
+FINISH_S = 20.0  # longer than any pass
 
 
 class Caretaker:
@@ -36,6 +41,8 @@ class Caretaker:
         self._rest_until = 0.0
         self._lock = threading.Lock()
         self._nudge = threading.Event()
+        self._between = threading.Event()  # no pass of the thread is under way
+        self._between.set()
 
     @contextmanager
     def on_duty(self) -> Iterator[None]:
@@ -43,12 +50,17 @@ class Caretaker:
             self._visitors += 1
             if not self._running:
                 self._running = True
+                self._between.clear()
                 threading.Thread(target=self._run, name="relay-caretaker", daemon=True).start()
         try:
             yield
         finally:
             with self._lock:
                 self._visitors -= 1
+
+    async def finish(self) -> None:
+        """Runs after the answer has been sent, so nobody waits for it."""
+        await run_in_threadpool(self._between.wait, FINISH_S)
 
     def nudge(self) -> None:
         self._nudge.set()
@@ -89,9 +101,11 @@ class Caretaker:
     def _run(self) -> None:
         while True:
             self.pass_once()
+            self._between.set()
             self._nudge.wait(self.gap_s)
             self._nudge.clear()
             with self._lock:
                 if self._visitors <= 0:
                     self._running = False
                     return
+                self._between.clear()
