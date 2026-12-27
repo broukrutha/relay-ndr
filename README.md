@@ -2,6 +2,8 @@
 
 **Relay helps customers fix a missed delivery in their own language.** It reads the courier’s failure report, asks for the missing details and sends the confirmed change to the transport management system (TMS). Operators can see the conversation and take over.
 
+**[Understand Relay in one minute](docs/relay-walkthrough.md)** · [Download the interactive slides](https://github.com/broukrutha/relay-ndr/raw/refs/heads/main/docs/Relay-Dellivery.html) (save the HTML file and open it in a browser)
+
 [Open customer app](https://relay-ndr.vercel.app/) · [Open operations desk](https://relay-ndr.vercel.app/desk) · [Guided demo](https://relay-ndr.vercel.app/guide) · [Service health](https://relay-ndr.vercel.app/healthz)
 
 [Try it](#try-it-in-two-minutes) · [Feature status](#feature-status) · [Setup](#setup) · [Evaluator API](#evaluator-api) · [Results](#accuracy-and-cost) · [AI usage log](#ai-usage-log) · [Architecture](ARCHITECTURE.md)
@@ -105,7 +107,7 @@ The second route waits for the turn’s write-back. If a dispatch is still pendi
 | Labelled pilot chats | 300/300 | Development set with 130 distinct customer message sequences. |
 | Same chats with lost replies | 300/300 | The simulator dropped 224 successful write responses. |
 | New wording, first run | 173/208, 46/52 and 63/71 | Before tuning on each set. Combined requests went from 2/40 to 40/40 on the same examples after fixes. [See the breakdown](docs/evidence.md#371-chats-in-wording-relay-was-not-built-for-run-on-2026-12-26). |
-| Estimated cost per rescue | ₹5.93 | Assumes 70% of 97 re-attempts succeed and 47 handoffs take three minutes each. |
+| Estimated cost per rescue | ₹12.99 | The [updated replay](docs/runbook.md#cost-model) recorded 909 messages and 125 handoffs. It assumes three minutes per handoff and 70% success across 97 bookings. |
 
 The desk counts a rescue only after the TMS reports delivery. A booking alone is still pending. See the [test evidence](docs/evidence.md#submission-checks), [cost calculation](docs/runbook.md#cost-model) and [change history](docs/status.md).
 

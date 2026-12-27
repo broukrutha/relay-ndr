@@ -62,12 +62,14 @@ After a booked slot ends, background work can check eligible shipments for a fin
 
 | Pilot replay input | Calculation |
 | --- | ---: |
-| Outgoing messages | 831 × ₹0.145 = ₹120.50 |
-| Desk time | 47 handoffs × 3 minutes × ₹2 = ₹282 |
+| Outgoing messages | 909 × ₹0.145 ≈ ₹131.81 |
+| Desk time | 125 handoffs × 3 minutes × ₹2 = ₹750 |
 | Expected deliveries | 97 pending bookings × 70% = 67.9 |
-| Estimated cost per rescue | ₹402.50 ÷ 67.9 ≈ **₹5.93** |
+| Estimated cost per rescue | ₹881.81 ÷ 67.9 ≈ **₹12.99** |
 
-The replay used offline rules. If a handoff takes six minutes, the estimate rises to about **₹10.08**. The 70% success rate is an assumption. Actual delivery results take time.
+The 27 December replay after [the follow-up changes](https://github.com/broukrutha/relay-ndr/pull/17) used offline rules. The earlier [₹5.93 estimate](evidence.md#submission-checks) used 831 messages and 47 handoffs. The updated replay includes reminders and handoffs for customers who still need a delivery time after an address or payment change.
+
+The new estimate exceeds the ₹10 target. At six minutes per handoff it rises to **₹24.03**. The replay recorded 97 bookings and no final delivery results. Measure actual handling time and successful deliveries during the pilot.
 
 [The calculation](../backend/relay/ops/metrics.py) also includes model tokens and speech when used. It uses a messaging price assumption for comparison with WhatsApp, even though this pilot uses web chat. Fixed hosting is excluded from the projection. Replace the assumptions with the pilot’s actual charges.
 
