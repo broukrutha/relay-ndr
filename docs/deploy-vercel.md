@@ -1,8 +1,14 @@
 # Deploy Relay on Vercel
 
-Relay runs on Vercel with a Python HTTP function, an optional queue subscriber and a Neon PostgreSQL database. The same function serves the evaluator API, the customer chat and the operations desk, and it uses the same conversation engine as local runs and tests.
+[Local setup](local-demo.md) · [Settings](#3-set-environment-variables) · [Verify the deployment](#5-verify-from-outside) · [Late reminders](#how-background-work-runs-without-a-worker) · [Troubleshooting](#troubleshooting)
 
-`/` is the customer app with **My orders**, and `/desk` is the operations desk for the same demo account: each visitor gets their own test shipments in the TMS sandbox. Without the public demo, `/` leads to the staff desk, because customers then use the company's own app ([how to connect it](your-app.md)). Visitors without a staff session who open `/ops` go to the demo. Operators use `/ops?staff=1`.
+**First deployment.** Use the repository root, connect PostgreSQL and configure the variables below before deploying. The HTTP function serves the customer app, the desk and the evaluator. The optional queue subscriber handles due work while nobody has a page open.
+
+| Link | Who uses it |
+| --- | --- |
+| `/` and `/desk` | A demo visitor sees their own synthetic shipments in both tabs. |
+| `/ops?staff=1` | An operator signs in with the private staff token. |
+| `/healthz` | A reviewer checks the database, evaluation flag and delayed work. |
 
 ## What gets deployed
 
@@ -27,7 +33,7 @@ On the first request the app reads its settings, applies database migrations und
 
 1. Open the project → **Storage** → **Create Database** and choose **Neon** from the Marketplace. The free plan is enough for evaluation. See [what the free plans allow](#what-the-free-plans-allow).
 2. Pick AWS Asia Pacific (Singapore). `vercel.json` pins the function to Singapore (`sin1`), which is close to Indian customers. Keeping the database in the same region avoids a long round trip on every query. If your database is elsewhere, change `regions` in `vercel.json` to match.
-3. Connect the database to the project for **Production** and **Preview**.
+3. Connect the database to **Production**. If you use **Preview**, give it an isolated test database so preview migrations and test conversations stay separate.
 
 The integration adds `DATABASE_URL` (pooled), which Relay uses for requests, and `DATABASE_URL_UNPOOLED` (direct), which Relay uses for migrations. If you bring another provider, set `DATABASE_URL` yourself. Relay accepts `postgres://`, `postgresql://` and `postgresql+psycopg://` URLs, so you can paste them unchanged.
 
@@ -63,18 +69,19 @@ Preview deployments are protected by Vercel Authentication by default, so an ext
 
 ## 5. Verify from outside
 
-Replace the placeholder with your production domain.
+Replace `YOUR-PROJECT` with the public production hostname prefix. Run both checks in the same Bash session from the repository root.
 
 ```bash
-curl -s https://<your-project>.vercel.app/healthz
+RELAY_URL='https://YOUR-PROJECT.vercel.app'
+curl -fsS "$RELAY_URL/healthz"
 ```
 
-Expect `"status":"ok"`, `"database":"ok"`, `"schema_revision":"0015"`, `"tms_mode":"sandbox"`, `"serverless":true`, and `"eval_endpoints":true` while evaluation is enabled. The health check reports modes only, never keys or URLs.
+Expect `"status":"ok"`, `"database":"ok"`, `"schema_revision":"0015"`, `"tms_mode":"sandbox"`, `"serverless":true`, and `"eval_endpoints":true` while evaluation is enabled. The health check reports modes, counters and timings without credentials.
 
-Then run the black-box smoke test from your own machine. It creates a fresh sandbox tenant and its own synthetic shipment, holds a short Hinglish conversation through the public evaluator routes, and reads the TMS timeline directly to confirm exactly one re-attempt carrying Relay's reference.
+For an authorized sandbox check, use Python with `httpx` installed and run the smoke test from your own machine. It creates a fresh sandbox tenant and its own synthetic shipment, holds a short Hinglish conversation through the public evaluator routes, and reads the TMS timeline directly to confirm exactly one re-attempt carrying Relay's reference.
 
 ```bash
-python tools/smoke_eval.py --relay https://<your-project>.vercel.app --tms https://d2fx6o52qv8n2b.cloudfront.net
+python tools/smoke_eval.py --relay "$RELAY_URL" --tms https://d2fx6o52qv8n2b.cloudfront.net
 ```
 
 Finally, open `https://<your-project>.vercel.app/desk` in a private browser window and choose **New test shipment**. The demo normally creates a synthetic shipment through `POST /v1/sandbox/ndr`. If the sandbox refuses new shipments, the desk labels its own test TMS. This fallback is restricted to practice accounts.
